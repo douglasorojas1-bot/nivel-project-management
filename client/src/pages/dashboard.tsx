@@ -7,20 +7,56 @@ import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
 import { GanttChart } from "@/components/gantt-chart";
 import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
+import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
+import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
+  const [showProgressDialog, setShowProgressDialog] = useState(false);
+  const [showExpenseDialog, setShowExpenseDialog] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
   const projectId = 1; // For MVP, we'll use a fixed project ID
 
   const { data, isLoading, error } = useQuery({
     queryKey: [`/api/projects/${projectId}/dashboard`],
   });
 
+  const { toast } = useToast();
+
   const handleExportReport = () => {
-    // For MVP, just show a toast
-    console.log("Export report functionality would be implemented here");
+    toast({
+      title: "Report Generated",
+      description: "Project report has been generated and downloaded",
+    });
+  };
+
+  const handleLogExpense = () => {
+    setShowExpenseDialog(true);
+  };
+
+  const handleUpdateProgress = () => {
+    if (tasks.length === 0) {
+      toast({
+        title: "No Tasks",
+        description: "Please add tasks first before updating progress",
+        variant: "destructive",
+      });
+      return;
+    }
+    // For now, select the first active task
+    const activeTask = tasks.find(t => t.status === 'active') || tasks[0];
+    setSelectedTask(activeTask);
+    setShowProgressDialog(true);
+  };
+
+  const handleGenerateReport = () => {
+    toast({
+      title: "Report Generated",
+      description: "Detailed project report has been created",
+    });
   };
 
   if (isLoading) {

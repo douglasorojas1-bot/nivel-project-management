@@ -9,10 +9,13 @@ interface ProjectSidebarProps {
   project: Project;
   tasks: Task[];
   onAddTask: () => void;
+  onLogExpense: () => void;
+  onUpdateProgress: () => void;
+  onGenerateReport: () => void;
 }
 
-export function ProjectSidebar({ project, tasks, onAddTask }: ProjectSidebarProps) {
-  const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost), 0);
+export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport }: ProjectSidebarProps) {
+  const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
   const daysRemaining = getDaysRemaining(project.endDate);
@@ -91,15 +94,15 @@ export function ProjectSidebar({ project, tasks, onAddTask }: ProjectSidebarProp
             <Plus className="mr-2 h-4 w-4" />
             Add New Task
           </Button>
-          <Button variant="outline" className="w-full justify-start">
+          <Button variant="outline" className="w-full justify-start" onClick={onLogExpense}>
             <Receipt className="mr-2 h-4 w-4" />
             Log Expense
           </Button>
-          <Button variant="outline" className="w-full justify-start">
+          <Button variant="outline" className="w-full justify-start" onClick={onUpdateProgress}>
             <Calendar className="mr-2 h-4 w-4" />
             Update Progress
           </Button>
-          <Button variant="outline" className="w-full justify-start">
+          <Button variant="outline" className="w-full justify-start" onClick={onGenerateReport}>
             <FileText className="mr-2 h-4 w-4" />
             Generate Report
           </Button>
