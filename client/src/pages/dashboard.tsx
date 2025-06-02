@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ProjectHeader } from "@/components/project-header";
+import { HealthCards } from "@/components/health-cards";
+import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
+import { GanttChart } from "@/components/gantt-chart";
+import { ProjectSidebar } from "@/components/project-sidebar";
+import { AddTaskDialog } from "@/components/add-task-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AlertCircle } from "lucide-react";
+
+export default function Dashboard() {
+  const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
+  const projectId = 1; // For MVP, we'll use a fixed project ID
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: [`/api/projects/${projectId}/dashboard`],
+  });
+
+  const handleExportReport = () => {
+    // For MVP, just show a toast
+    console.log("Export report functionality would be implemented here");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Header Navigation */}
+        <header className="bg-white shadow-sm border-b border-gray-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center">
+                <h1 className="text-2xl font-bold text-blue-600">ProjectSync</h1>
+                <nav className="hidden md:ml-8 md:flex md:space-x-8">
+                  <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
+                    Dashboard
+                  </a>
+                  <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Projects
+                  </a>
+                  <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Reports
+                  </a>
+                </nav>
+              </div>
+              <div className="flex items-center space-x-4">
+                <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
+                  <span className="text-white text-sm font-medium">JD</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="space-y-8">
+            <Skeleton className="h-20 w-full" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-8">
+                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-96 w-full" />
+              </div>
+              <div className="space-y-6">
+                <Skeleton className="h-48 w-full" />
+                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-48 w-full" />
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Dashboard</h2>
+          <p className="text-gray-600">Failed to load project data. Please try again.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { project, tasks } = data;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Navigation */}
+      <header className="bg-white shadow-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <h1 className="text-2xl font-bold text-blue-600">ProjectSync</h1>
+              <nav className="hidden md:ml-8 md:flex md:space-x-8">
+                <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
+                  Dashboard
+                </a>
+                <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  Projects
+                </a>
+                <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  Reports
+                </a>
+              </nav>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
+                <span className="text-white text-sm font-medium">JD</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <ProjectHeader 
+          project={project} 
+          onAddTask={() => setShowAddTaskDialog(true)}
+          onExportReport={handleExportReport}
+        />
+
+        <HealthCards tasks={tasks} projectEndDate={project.endDate} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            <EarnedValueDashboard tasks={tasks} />
+            <GanttChart tasks={tasks} />
+          </div>
+          
+          <ProjectSidebar 
+            project={project} 
+            tasks={tasks}
+            onAddTask={() => setShowAddTaskDialog(true)}
+          />
+        </div>
+      </main>
+
+      <AddTaskDialog 
+        projectId={projectId}
+        open={showAddTaskDialog}
+        onOpenChange={setShowAddTaskDialog}
+      />
+    </div>
+  );
+}

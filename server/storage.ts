@@ -1,0 +1,221 @@
+import { projects, tasks, progressUpdates, type Project, type Task, type ProgressUpdate, type InsertProject, type InsertTask, type InsertProgressUpdate } from "@shared/schema";
+
+export interface IStorage {
+  // Projects
+  getProject(id: number): Promise<Project | undefined>;
+  getAllProjects(): Promise<Project[]>;
+  createProject(project: InsertProject): Promise<Project>;
+  updateProject(id: number, project: Partial<InsertProject>): Promise<Project | undefined>;
+
+  // Tasks
+  getTask(id: number): Promise<Task | undefined>;
+  getTasksByProject(projectId: number): Promise<Task[]>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined>;
+
+  // Progress Updates
+  getProgressUpdate(id: number): Promise<ProgressUpdate | undefined>;
+  getProgressUpdatesByTask(taskId: number): Promise<ProgressUpdate[]>;
+  createProgressUpdate(update: InsertProgressUpdate): Promise<ProgressUpdate>;
+}
+
+export class MemStorage implements IStorage {
+  private projects: Map<number, Project>;
+  private tasks: Map<number, Task>;
+  private progressUpdates: Map<number, ProgressUpdate>;
+  private currentProjectId: number;
+  private currentTaskId: number;
+  private currentProgressUpdateId: number;
+
+  constructor() {
+    this.projects = new Map();
+    this.tasks = new Map();
+    this.progressUpdates = new Map();
+    this.currentProjectId = 1;
+    this.currentTaskId = 1;
+    this.currentProgressUpdateId = 1;
+
+    // Initialize with sample project
+    this.initializeSampleData();
+  }
+
+  private initializeSampleData() {
+    const sampleProject: Project = {
+      id: 1,
+      name: "Brooklyn Heights Renovation",
+      description: "Complete renovation of historic brownstone",
+      location: "Brooklyn, NY",
+      startDate: new Date('2024-01-15'),
+      endDate: new Date('2024-08-30'),
+      totalBudget: "875000",
+      createdAt: new Date(),
+    };
+    this.projects.set(1, sampleProject);
+    this.currentProjectId = 2;
+
+    const sampleTasks: Task[] = [
+      {
+        id: 1,
+        projectId: 1,
+        name: "Permits & Planning",
+        description: "Obtain all necessary permits and finalize plans",
+        startDate: new Date('2024-01-15'),
+        endDate: new Date('2024-02-15'),
+        estimatedCost: "15000",
+        actualCost: "15000",
+        progressPercent: 100,
+        status: "complete",
+        createdAt: new Date(),
+      },
+      {
+        id: 2,
+        projectId: 1,
+        name: "Demolition",
+        description: "Selective demolition of interior spaces",
+        startDate: new Date('2024-02-16'),
+        endDate: new Date('2024-03-15'),
+        estimatedCost: "45000",
+        actualCost: "42000",
+        progressPercent: 85,
+        status: "active",
+        createdAt: new Date(),
+      },
+      {
+        id: 3,
+        projectId: 1,
+        name: "Structural Work",
+        description: "Foundation and structural improvements",
+        startDate: new Date('2024-03-16'),
+        endDate: new Date('2024-05-15'),
+        estimatedCost: "125000",
+        actualCost: "95000",
+        progressPercent: 35,
+        status: "at-risk",
+        createdAt: new Date(),
+      },
+      {
+        id: 4,
+        projectId: 1,
+        name: "MEP Installation",
+        description: "Mechanical, electrical, and plumbing systems",
+        startDate: new Date('2024-05-16'),
+        endDate: new Date('2024-07-15'),
+        estimatedCost: "85000",
+        actualCost: "0",
+        progressPercent: 0,
+        status: "scheduled",
+        createdAt: new Date(),
+      },
+      {
+        id: 5,
+        projectId: 1,
+        name: "Interior Finishes",
+        description: "Flooring, painting, fixtures, and final details",
+        startDate: new Date('2024-07-16'),
+        endDate: new Date('2024-08-30'),
+        estimatedCost: "95000",
+        actualCost: "0",
+        progressPercent: 0,
+        status: "scheduled",
+        createdAt: new Date(),
+      },
+    ];
+
+    sampleTasks.forEach(task => {
+      this.tasks.set(task.id, task);
+    });
+    this.currentTaskId = 6;
+  }
+
+  // Projects
+  async getProject(id: number): Promise<Project | undefined> {
+    return this.projects.get(id);
+  }
+
+  async getAllProjects(): Promise<Project[]> {
+    return Array.from(this.projects.values());
+  }
+
+  async createProject(insertProject: InsertProject): Promise<Project> {
+    const id = this.currentProjectId++;
+    const project: Project = {
+      ...insertProject,
+      id,
+      createdAt: new Date(),
+    };
+    this.projects.set(id, project);
+    return project;
+  }
+
+  async updateProject(id: number, updateData: Partial<InsertProject>): Promise<Project | undefined> {
+    const project = this.projects.get(id);
+    if (!project) return undefined;
+
+    const updatedProject = { ...project, ...updateData };
+    this.projects.set(id, updatedProject);
+    return updatedProject;
+  }
+
+  // Tasks
+  async getTask(id: number): Promise<Task | undefined> {
+    return this.tasks.get(id);
+  }
+
+  async getTasksByProject(projectId: number): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.projectId === projectId);
+  }
+
+  async createTask(insertTask: InsertTask): Promise<Task> {
+    const id = this.currentTaskId++;
+    const task: Task = {
+      ...insertTask,
+      id,
+      createdAt: new Date(),
+    };
+    this.tasks.set(id, task);
+    return task;
+  }
+
+  async updateTask(id: number, updateData: Partial<InsertTask>): Promise<Task | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return undefined;
+
+    const updatedTask = { ...task, ...updateData };
+    this.tasks.set(id, updatedTask);
+    return updatedTask;
+  }
+
+  // Progress Updates
+  async getProgressUpdate(id: number): Promise<ProgressUpdate | undefined> {
+    return this.progressUpdates.get(id);
+  }
+
+  async getProgressUpdatesByTask(taskId: number): Promise<ProgressUpdate[]> {
+    return Array.from(this.progressUpdates.values()).filter(update => update.taskId === taskId);
+  }
+
+  async createProgressUpdate(insertUpdate: InsertProgressUpdate): Promise<ProgressUpdate> {
+    const id = this.currentProgressUpdateId++;
+    const update: ProgressUpdate = {
+      ...insertUpdate,
+      id,
+      updatedAt: new Date(),
+    };
+    this.progressUpdates.set(id, update);
+
+    // Update the task's progress and actual cost
+    const task = this.tasks.get(insertUpdate.taskId);
+    if (task) {
+      const updatedTask = {
+        ...task,
+        progressPercent: insertUpdate.progressPercent,
+        actualCost: insertUpdate.actualCost || task.actualCost,
+      };
+      this.tasks.set(task.id, updatedTask);
+    }
+
+    return update;
+  }
+}
+
+export const storage = new MemStorage();
