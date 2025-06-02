@@ -191,6 +191,9 @@ export default function Dashboard() {
             project={project} 
             tasks={tasks}
             onAddTask={() => setShowAddTaskDialog(true)}
+            onLogExpense={handleLogExpense}
+            onUpdateProgress={handleUpdateProgress}
+            onGenerateReport={handleGenerateReport}
           />
         </div>
       </main>
@@ -199,6 +202,23 @@ export default function Dashboard() {
         projectId={projectId}
         open={showAddTaskDialog}
         onOpenChange={setShowAddTaskDialog}
+      />
+
+      {selectedTask && (
+        <ProgressUpdateDialog 
+          task={selectedTask}
+          open={showProgressDialog}
+          onOpenChange={(open) => {
+            setShowProgressDialog(open);
+            if (!open) setSelectedTask(null);
+          }}
+        />
+      )}
+
+      <ExpenseLogDialog 
+        tasks={tasks}
+        open={showExpenseDialog}
+        onOpenChange={setShowExpenseDialog}
       />
     </div>
   );
