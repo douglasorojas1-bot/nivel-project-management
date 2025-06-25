@@ -183,20 +183,32 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <EarnedValueDashboard tasks={tasks} />
             <GanttChart tasks={tasks} />
           </div>
           
-          <ProjectSidebar 
-            project={project} 
-            tasks={tasks}
-            onAddTask={() => setShowAddTaskDialog(true)}
-            onLogExpense={handleLogExpense}
-            onUpdateProgress={handleUpdateProgress}
-            onGenerateReport={handleGenerateReport}
-          />
+          <div className="space-y-6">
+            <ProjectSidebar 
+              project={project} 
+              tasks={tasks}
+              onAddTask={() => setShowAddTaskDialog(true)}
+              onLogExpense={handleLogExpense}
+              onUpdateProgress={handleUpdateProgress}
+              onGenerateReport={handleGenerateReport}
+            />
+          </div>
+
+          <div className="h-full">
+            <AiChat 
+              projectData={{
+                project,
+                tasks,
+                earnedValueMetrics: calculateEarnedValue(tasks)
+              }}
+            />
+          </div>
         </div>
       </main>
 
