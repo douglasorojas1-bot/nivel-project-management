@@ -9,9 +9,11 @@ import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
+import { AiChat } from "@/components/ai-chat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { calculateEarnedValue } from "@/lib/earned-value";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);

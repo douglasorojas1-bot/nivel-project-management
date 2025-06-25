@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
+import { analyzeProjectData } from "./anthropic";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Projects
@@ -121,6 +122,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch dashboard data" });
+    }
+  });
+
+  // AI Analysis Route
+  app.post("/api/ai/analyze", async (req, res) => {
+    try {
+      const { projectData, question } = req.body;
+      
+      if (!projectData || !question) {
+        return res.status(400).json({ message: "Missing project data or question" });
+      }
+
+      // Calculate earned value metrics for AI analysis
+      const tasks = projectData.tasks;
+      let earnedValueMetrics = {
+        plannedValue: 0,
+        earnedValue: 0,
+        actualCost: 0,
+        scheduleVariance: 0,
+        costVariance: 0,
+        schedulePerformanceIndex: 0,
+        costPerformanceIndex: 0,
+      };
+
+      if (tasks && tasks.length > 0) {
+        const currentDate = new Date();
+        let plannedValue = 0;
+        let earnedValue = 0;
+        let actualCost = 0;
+
+        tasks.forEach((task: any) => {
+          const startDate = new Date(task.startDate);
+          const endDate = new Date(task.endDate);
+          const estimatedCost = parseFloat(task.estimatedCost);
+          const taskActualCost = parseFloat(task.actualCost || "0");
+          const progress = (task.progressPercent || 0) / 100;
+
+          // Calculate Planned Value (PV)
+          if (currentDate >= endDate) {
+            plannedValue += estimatedCost;
+          } else if (currentDate >= startDate) {
+            const totalDuration = endDate.getTime() - startDate.getTime();
+            const elapsedDuration = currentDate.getTime() - startDate.getTime();
+            const timeProgress = Math.min(elapsedDuration / totalDuration, 1);
+            plannedValue += estimatedCost * timeProgress;
+          }
+
+          // Calculate Earned Value (EV)
+          earnedValue += estimatedCost * progress;
+
+          // Calculate Actual Cost (AC)
+          actualCost += taskActualCost;
+        });
+
+        const scheduleVariance = earnedValue - plannedValue;
+        const costVariance = earnedValue - actualCost;
+        const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 0;
+        const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 0;
+
+        earnedValueMetrics = {
+          plannedValue,
+          earnedValue,
+          actualCost,
+          scheduleVariance,
+          costVariance,
+          schedulePerformanceIndex,
+          costPerformanceIndex,
+        };
+      }
+
+      const analysisData = {
+        ...projectData,
+        earnedValueMetrics,
+      };
+
+      const analysis = await analyzeProjectData(analysisData, question);
+      
+      res.json({ analysis });
+    } catch (error: any) {
+      console.error('AI Analysis Error:', error);
+      res.status(500).json({ 
+        message: error.message || "Failed to analyze project data"
+      });
     }
   });
 
