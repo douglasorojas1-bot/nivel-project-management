@@ -183,7 +183,7 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <EarnedValueDashboard tasks={tasks} />
             <GanttChart tasks={tasks} />
@@ -199,16 +199,16 @@ export default function Dashboard() {
               onGenerateReport={handleGenerateReport}
             />
           </div>
+        </div>
 
-          <div className="h-full">
-            <AiChat 
-              projectData={{
-                project,
-                tasks,
-                earnedValueMetrics: calculateEarnedValue(tasks)
-              }}
-            />
-          </div>
+        <div className="mt-8">
+          <AiChat 
+            projectData={{
+              project,
+              tasks,
+              earnedValueMetrics: calculateEarnedValue(tasks)
+            }}
+          />
         </div>
       </main>
 
