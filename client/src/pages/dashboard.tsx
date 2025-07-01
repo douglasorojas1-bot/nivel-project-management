@@ -188,7 +188,7 @@ export default function Dashboard() {
             <EarnedValueDashboard tasks={tasks} />
             <GanttChart tasks={tasks} />
           </div>
-          
+
           <div className="space-y-6">
             <ProjectSidebar 
               project={project} 
@@ -213,7 +213,7 @@ export default function Dashboard() {
       </main>
 
       <AddTaskDialog 
-        projectId={projectId}
+        projectId={project.id}
         open={showAddTaskDialog}
         onOpenChange={setShowAddTaskDialog}
       />
