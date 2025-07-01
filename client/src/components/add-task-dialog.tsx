@@ -80,8 +80,8 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       description: formData.description || null,
       startDate: formData.startDate,
       endDate: formData.endDate,
-      estimatedCost: formData.estimatedCost,
-      actualCost: "0",
+      estimatedCost: parseFloat(formData.estimatedCost),
+      actualCost: 0,
       progressPercent: 0,
       status: formData.status,
     });

@@ -56,10 +56,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/projects/:projectId/tasks", async (req, res) => {
     try {
       const projectId = parseInt(req.params.projectId);
-      const result = insertTaskSchema.safeParse({
+      
+      // Transform the request data to match schema expectations
+      const taskData = {
         ...req.body,
         projectId,
-      });
+        startDate: new Date(req.body.startDate),
+        endDate: new Date(req.body.endDate),
+        estimatedCost: req.body.estimatedCost.toString(),
+        actualCost: req.body.actualCost?.toString() || "0",
+      };
+      
+      const result = insertTaskSchema.safeParse(taskData);
       
       if (!result.success) {
         return res.status(400).json({ message: "Invalid task data", errors: result.error.errors });
