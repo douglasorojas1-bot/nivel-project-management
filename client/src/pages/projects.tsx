@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +9,11 @@ import { Plus, Eye, Calendar, MapPin, DollarSign } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
+import { AddProjectDialog } from "@/components/add-project-dialog";
 
 export default function Projects() {
+  const [showAddProjectDialog, setShowAddProjectDialog] = useState(false);
+  
   const { data: projects, isLoading } = useQuery({
     queryKey: ['/api/projects'],
   });
@@ -70,7 +74,7 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Button>
+            <Button onClick={() => setShowAddProjectDialog(true)}>
               <Plus className="mr-2 h-4 w-4" />
               New Project
             </Button>
@@ -136,6 +140,11 @@ export default function Projects() {
           </div>
         )}
       </main>
+      
+      <AddProjectDialog 
+        open={showAddProjectDialog}
+        onOpenChange={setShowAddProjectDialog}
+      />
     </div>
   );
 }

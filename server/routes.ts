@@ -30,7 +30,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/projects", async (req, res) => {
     try {
-      const result = insertProjectSchema.safeParse(req.body);
+      // Transform the request data to match schema expectations
+      const projectData = {
+        ...req.body,
+        startDate: new Date(req.body.startDate),
+        endDate: new Date(req.body.endDate),
+        totalBudget: req.body.totalBudget.toString(),
+      };
+      
+      const result = insertProjectSchema.safeParse(projectData);
       if (!result.success) {
         return res.status(400).json({ message: "Invalid project data", errors: result.error.errors });
       }
