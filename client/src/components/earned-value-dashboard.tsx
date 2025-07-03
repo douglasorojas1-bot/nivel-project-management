@@ -12,15 +12,27 @@ interface EarnedValueDashboardProps {
 export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
   const metrics = calculateEarnedValue(tasks);
   const [animatedValues, setAnimatedValues] = useState({
-    plannedValue: 0,
-    earnedValue: 0,
-    actualCost: 0,
-    spi: 0,
-    cpi: 0
+    plannedValue: metrics.plannedValue,
+    earnedValue: metrics.earnedValue,
+    actualCost: metrics.actualCost,
+    spi: metrics.schedulePerformanceIndex,
+    cpi: metrics.costPerformanceIndex
   });
+  const [hasAnimated, setHasAnimated] = useState(false);
 
-  // Animate the values on component mount
+  // Animate values only on first load
   useEffect(() => {
+    if (hasAnimated) return;
+
+    // Start from zero for animation
+    setAnimatedValues({
+      plannedValue: 0,
+      earnedValue: 0,
+      actualCost: 0,
+      spi: 0,
+      cpi: 0
+    });
+
     const animationDuration = 1500;
     const steps = 60;
     const stepDuration = animationDuration / steps;
@@ -48,11 +60,25 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
           spi: metrics.schedulePerformanceIndex,
           cpi: metrics.costPerformanceIndex
         });
+        setHasAnimated(true);
       }
     }, stepDuration);
 
     return () => clearInterval(interval);
-  }, [metrics.plannedValue, metrics.earnedValue, metrics.actualCost, metrics.schedulePerformanceIndex, metrics.costPerformanceIndex]);
+  }, []);
+
+  // Update values instantly when data changes (after initial animation)
+  useEffect(() => {
+    if (hasAnimated) {
+      setAnimatedValues({
+        plannedValue: metrics.plannedValue,
+        earnedValue: metrics.earnedValue,
+        actualCost: metrics.actualCost,
+        spi: metrics.schedulePerformanceIndex,
+        cpi: metrics.costPerformanceIndex
+      });
+    }
+  }, [hasAnimated, metrics.plannedValue, metrics.earnedValue, metrics.actualCost, metrics.schedulePerformanceIndex, metrics.costPerformanceIndex]);
 
   const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
   const pvProgress = maxValue > 0 ? (animatedValues.plannedValue / maxValue) * 100 : 0;
