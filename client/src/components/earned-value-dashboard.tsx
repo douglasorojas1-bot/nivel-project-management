@@ -3,6 +3,7 @@ import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
+import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 
 interface EarnedValueDashboardProps {
@@ -19,6 +20,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     cpi: metrics.costPerformanceIndex
   });
   const [hasAnimated, setHasAnimated] = useState(false);
+  const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
 
   // Animate values only on first load
   useEffect(() => {
@@ -99,7 +101,10 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
           {/* EV Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             {/* Planned Value Card */}
-            <div className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300">
+            <div 
+              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              onClick={() => setSelectedMetric('pv')}
+            >
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center justify-center space-x-1 cursor-help">
@@ -129,7 +134,10 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
             </div>
 
             {/* Earned Value Card */}
-            <div className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-green-50 to-green-100 hover:shadow-lg transition-all duration-300">
+            <div 
+              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-green-50 to-green-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              onClick={() => setSelectedMetric('ev')}
+            >
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center justify-center space-x-1 cursor-help">
@@ -159,7 +167,10 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
             </div>
 
             {/* Actual Cost Card */}
-            <div className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-red-50 to-red-100 hover:shadow-lg transition-all duration-300">
+            <div 
+              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-red-50 to-red-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              onClick={() => setSelectedMetric('ac')}
+            >
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center justify-center space-x-1 cursor-help">
@@ -192,11 +203,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
           {/* Performance Indicators */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Schedule Performance Index */}
-            <div className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg ${
-              metrics.schedulePerformanceIndex < 0.9 
-                ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
-                : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
-            }`}>
+            <div 
+              className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg cursor-pointer ${
+                metrics.schedulePerformanceIndex < 0.9 
+                  ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
+                  : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
+              }`}
+              onClick={() => setSelectedMetric('spi')}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   {metrics.schedulePerformanceIndex < 0.9 ? (
@@ -266,11 +280,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
             </div>
 
             {/* Cost Performance Index */}
-            <div className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg ${
-              metrics.costPerformanceIndex < 0.9 
-                ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
-                : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
-            }`}>
+            <div 
+              className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg cursor-pointer ${
+                metrics.costPerformanceIndex < 0.9 
+                  ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
+                  : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
+              }`}
+              onClick={() => setSelectedMetric('cpi')}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   {metrics.costPerformanceIndex < 0.9 ? (
@@ -341,6 +358,13 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
           </div>
         </CardContent>
       </Card>
+
+      <MetricExplanationDialog 
+        tasks={tasks}
+        metricType={selectedMetric}
+        open={selectedMetric !== null}
+        onOpenChange={(open) => !open && setSelectedMetric(null)}
+      />
     </TooltipProvider>
   );
 }

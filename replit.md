@@ -25,6 +25,14 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
+### July 3, 2025 - Interactive Metric Explanations & Understanding
+- Created comprehensive clickable explanations for all dashboard metrics
+- Added detailed calculation breakdowns showing task-by-task contributions
+- Implemented interactive dialogs for earned value analysis (PV, EV, AC, SPI, CPI, SV, CV)
+- Built clickable health cards with formula explanations and status interpretations
+- Enhanced user understanding with visual progress bars and calculation formulas
+- Added interpretation guides explaining what each metric means in plain language
+
 ### July 3, 2025 - Metric Accuracy & Data Validation
 - Enhanced earned value calculations with robust data validation and error handling
 - Fixed TypeScript type safety issues for nullable task properties

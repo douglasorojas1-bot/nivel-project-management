@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, DollarSign, PieChart } from "lucide-react";
 import { calculateEarnedValue, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
+import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 
 interface HealthCardsProps {
   tasks: Task[];
@@ -10,12 +12,13 @@ interface HealthCardsProps {
 }
 
 export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
+  const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'timeline' | null>(null);
   const metrics = calculateEarnedValue(tasks);
   const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
   const daysRemaining = getDaysRemaining(projectEndDate);
   
   const overallProgress = tasks.length > 0 
-    ? Math.round(tasks.reduce((sum, task) => sum + task.progressPercent, 0) / tasks.length)
+    ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
     : 0;
 
   const getStatusInfo = (status: string) => {
@@ -36,7 +39,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Overall Status */}
-      <Card>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -53,7 +56,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
       </Card>
 
       {/* Schedule Performance */}
-      <Card>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('timeline')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -72,7 +75,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
       </Card>
 
       {/* Cost Performance */}
-      <Card>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -91,7 +94,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
       </Card>
 
       {/* Overall Progress */}
-      <Card>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -106,6 +109,14 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
           </div>
         </CardContent>
       </Card>
+
+      <HealthCardExplanationDialog 
+        tasks={tasks}
+        projectEndDate={projectEndDate}
+        cardType={selectedCard}
+        open={selectedCard !== null}
+        onOpenChange={(open) => !open && setSelectedCard(null)}
+      />
     </div>
   );
 }
