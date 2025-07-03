@@ -14,7 +14,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     <Card>
       <CardHeader>
         <CardTitle>Earned Value Analysis</CardTitle>
-        <p className="text-sm text-gray-500">Track project performance against budget and schedule</p>
+        <p className="text-sm text-gray-500">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
       </CardHeader>
       <CardContent>
         {/* EV Metrics Cards */}
