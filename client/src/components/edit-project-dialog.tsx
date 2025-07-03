@@ -53,6 +53,7 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${project?.id}/dashboard`] });
       toast({
         title: "Success",
         description: "Project updated successfully",
