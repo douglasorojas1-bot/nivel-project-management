@@ -5,9 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, FileText, Calendar, TrendingUp, AlertTriangle } from "lucide-react";
 import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
+import { CashFlowForecast } from "@/components/cash-flow-forecast";
+import { WhatIfScenario } from "@/components/what-if-scenario";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
@@ -162,7 +165,16 @@ export default function Reports() {
             <Skeleton className="h-64 w-full" />
           </div>
         ) : project && metrics ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Tabs defaultValue="summary" className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="summary">Project Summary</TabsTrigger>
+              <TabsTrigger value="cashflow">Cash Flow</TabsTrigger>
+              <TabsTrigger value="whatif">What-If Analysis</TabsTrigger>
+              <TabsTrigger value="exports">Export Reports</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="summary" className="mt-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Project Summary */}
             <Card>
               <CardHeader>
@@ -258,7 +270,50 @@ export default function Reports() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="cashflow" className="mt-6">
+              <CashFlowForecast 
+                tasks={dashboardData.tasks} 
+                projectStartDate={project.startDate}
+                projectEndDate={project.endDate}
+              />
+            </TabsContent>
+            
+            <TabsContent value="whatif" className="mt-6">
+              <WhatIfScenario 
+                tasks={dashboardData.tasks}
+                projectEndDate={project.endDate}
+              />
+            </TabsContent>
+            
+            <TabsContent value="exports" className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Export Options</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button variant="outline" onClick={() => generateReport('excel')} className="h-20">
+                      <div className="text-center">
+                        <FileText className="h-6 w-6 mx-auto mb-2" />
+                        <div>Excel Report</div>
+                        <div className="text-xs text-gray-500">Detailed data analysis</div>
+                      </div>
+                    </Button>
+                    <Button onClick={() => generateReport('pdf')} className="h-20">
+                      <div className="text-center">
+                        <Download className="h-6 w-6 mx-auto mb-2" />
+                        <div>PDF Report</div>
+                        <div className="text-xs text-gray-200">Executive summary</div>
+                      </div>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         ) : null}
       </main>
     </div>

@@ -61,6 +61,26 @@ export default function Dashboard() {
     });
   };
 
+  const handleJumpToGantt = (taskId: number) => {
+    // Scroll to Gantt chart and highlight specific task
+    const ganttElement = document.getElementById('gantt-chart');
+    if (ganttElement) {
+      ganttElement.scrollIntoView({ behavior: 'smooth' });
+      // Add visual highlight for the specific task
+      const taskElement = ganttElement.querySelector(`[data-task-id="${taskId}"]`);
+      if (taskElement) {
+        taskElement.classList.add('bg-yellow-200', 'ring-2', 'ring-yellow-400');
+        setTimeout(() => {
+          taskElement.classList.remove('bg-yellow-200', 'ring-2', 'ring-yellow-400');
+        }, 3000);
+      }
+    }
+    toast({
+      title: "Gantt Chart Focused",
+      description: "Scrolled to timeline view for the selected task",
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -181,12 +201,14 @@ export default function Dashboard() {
           onExportReport={handleExportReport}
         />
 
-        <HealthCards tasks={tasks} projectEndDate={project.endDate} />
+        <HealthCards tasks={tasks} projectEndDate={project.endDate} onJumpToGantt={handleJumpToGantt} />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <EarnedValueDashboard tasks={tasks} />
-            <GanttChart tasks={tasks} />
+            <div id="gantt-chart">
+              <GanttChart tasks={tasks} />
+            </div>
           </div>
 
           <div className="space-y-6">

@@ -25,7 +25,7 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
-### July 3, 2025 - Interactive Metric Explanations & Understanding
+### July 3, 2025 - Advanced Interactive Features & Analytics
 - Created comprehensive clickable explanations for all dashboard metrics
 - Added detailed calculation breakdowns showing task-by-task contributions
 - Implemented interactive dialogs for earned value analysis (PV, EV, AC, SPI, CPI, SV, CV)
@@ -34,6 +34,15 @@ A comprehensive web application for real estate and construction project managem
 - Added interpretation guides explaining what each metric means in plain language
 - Fixed Schedule Variance card to show actual schedule variance instead of days remaining
 - Added days remaining information to the overall progress card for comprehensive timeline tracking
+
+### July 3, 2025 - Executive Dashboard Enhancements
+- **Clickable Drill-downs**: Red tiles now link directly to problematic task lists with detailed analysis
+- **Trend Arrows**: Added ▲▼ indicators next to SPI/CPI showing performance vs. previous week
+- **Cash Flow Forecast**: Interactive line graph showing planned vs actual spending over time
+- **What-If Scenarios**: Real-time sliders for timeline (+/-30 days) and budget adjustments
+- **Task Problem Detection**: Automatic identification of schedule delays and budget overruns
+- **Gantt Chart Integration**: Jump-to functionality from problem tasks to timeline view
+- **Advanced Reports Tab**: Comprehensive tabbed interface with cash flow analysis and scenario planning
 
 ### July 3, 2025 - Metric Accuracy & Data Validation
 - Enhanced earned value calculations with robust data validation and error handling
