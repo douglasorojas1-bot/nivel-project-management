@@ -5,14 +5,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Eye, Calendar, MapPin, DollarSign } from "lucide-react";
+import { Plus, Eye, Calendar, MapPin, DollarSign, Edit } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
+import { EditProjectDialog } from "@/components/edit-project-dialog";
 
 export default function Projects() {
   const [showAddProjectDialog, setShowAddProjectDialog] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
   
   const { data: projects, isLoading } = useQuery({
     queryKey: ['/api/projects'],
@@ -124,13 +126,21 @@ export default function Projects() {
                         Budget: {formatCurrency(parseFloat(project.totalBudget))}
                       </div>
                       
-                      <div className="pt-4">
+                      <div className="pt-4 space-y-2">
                         <Link href={`/project/${project.id}`}>
                           <Button variant="outline" className="w-full">
                             <Eye className="mr-2 h-4 w-4" />
                             View Dashboard
                           </Button>
                         </Link>
+                        <Button 
+                          variant="ghost" 
+                          className="w-full" 
+                          onClick={() => setEditingProject(project)}
+                        >
+                          <Edit className="mr-2 h-4 w-4" />
+                          Edit Project
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
@@ -144,6 +154,12 @@ export default function Projects() {
       <AddProjectDialog 
         open={showAddProjectDialog}
         onOpenChange={setShowAddProjectDialog}
+      />
+      
+      <EditProjectDialog 
+        project={editingProject}
+        open={!!editingProject}
+        onOpenChange={(open) => !open && setEditingProject(null)}
       />
     </div>
   );

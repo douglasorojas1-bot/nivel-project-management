@@ -50,6 +50,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      // Transform the request data to match schema expectations
+      const projectData: any = { ...req.body };
+      if (req.body.startDate) {
+        projectData.startDate = new Date(req.body.startDate);
+      }
+      if (req.body.endDate) {
+        projectData.endDate = new Date(req.body.endDate);
+      }
+      if (req.body.totalBudget) {
+        projectData.totalBudget = req.body.totalBudget.toString();
+      }
+      
+      const project = await storage.updateProject(id, projectData);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      res.json(project);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
   // Tasks
   app.get("/api/projects/:projectId/tasks", async (req, res) => {
     try {
