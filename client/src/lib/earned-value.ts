@@ -15,12 +15,34 @@ export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date
   let earnedValue = 0;
   let actualCost = 0;
 
-  tasks.forEach(task => {
+  // Validate and clean task data
+  const validTasks = tasks.filter(task => {
+    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const actualCost = parseFloat(task.actualCost ?? '0');
+    const progress = task.progressPercent ?? 0;
+    
+    // Check for valid data
+    return !isNaN(estimatedCost) && 
+           !isNaN(actualCost) && 
+           typeof progress === 'number' && 
+           progress >= 0 && 
+           progress <= 100 &&
+           estimatedCost >= 0 &&
+           actualCost >= 0;
+  });
+
+  validTasks.forEach(task => {
     const startDate = new Date(task.startDate);
     const endDate = new Date(task.endDate);
-    const estimatedCost = parseFloat(task.estimatedCost);
-    const taskActualCost = parseFloat(task.actualCost);
-    const progress = task.progressPercent / 100;
+    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const taskActualCost = parseFloat(task.actualCost ?? '0');
+    const progress = (task.progressPercent ?? 0) / 100;
+
+    // Validate dates
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      console.warn(`Invalid dates for task: ${task.name}`);
+      return;
+    }
 
     // Calculate Planned Value (PV) - what should have been spent by now
     if (currentDate >= endDate) {
@@ -30,8 +52,12 @@ export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date
       // Task is in progress - calculate based on time elapsed
       const totalDuration = endDate.getTime() - startDate.getTime();
       const elapsedDuration = currentDate.getTime() - startDate.getTime();
-      const timeProgress = Math.min(elapsedDuration / totalDuration, 1);
-      plannedValue += estimatedCost * timeProgress;
+      
+      // Ensure we don't have negative durations
+      if (totalDuration > 0) {
+        const timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
+        plannedValue += estimatedCost * timeProgress;
+      }
     }
     // If current date is before start date, no planned value yet
 
@@ -42,19 +68,26 @@ export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date
     actualCost += taskActualCost;
   });
 
+  // Ensure we don't have negative values
+  plannedValue = Math.max(plannedValue, 0);
+  earnedValue = Math.max(earnedValue, 0);
+  actualCost = Math.max(actualCost, 0);
+
   const scheduleVariance = earnedValue - plannedValue;
   const costVariance = earnedValue - actualCost;
-  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 0;
-  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 0;
+  
+  // Calculate performance indices with safer division
+  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : (earnedValue > 0 ? 1 : 0);
+  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : (earnedValue > 0 ? 1 : 0);
 
   return {
-    plannedValue,
-    earnedValue,
-    actualCost,
-    scheduleVariance,
-    costVariance,
-    schedulePerformanceIndex,
-    costPerformanceIndex,
+    plannedValue: Math.round(plannedValue * 100) / 100,
+    earnedValue: Math.round(earnedValue * 100) / 100,
+    actualCost: Math.round(actualCost * 100) / 100,
+    scheduleVariance: Math.round(scheduleVariance * 100) / 100,
+    costVariance: Math.round(costVariance * 100) / 100,
+    schedulePerformanceIndex: Math.round(schedulePerformanceIndex * 1000) / 1000,
+    costPerformanceIndex: Math.round(costPerformanceIndex * 1000) / 1000,
   };
 }
 

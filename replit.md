@@ -25,6 +25,14 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
+### July 3, 2025 - Metric Accuracy & Data Validation
+- Enhanced earned value calculations with robust data validation and error handling
+- Fixed TypeScript type safety issues for nullable task properties
+- Updated sample project data to use realistic 2025 dates for accurate time-based calculations
+- Improved calculation precision with proper rounding for financial metrics
+- Ensured metric accuracy persists through project edits and data changes
+- Added comprehensive data filtering to handle edge cases and invalid data
+
 ### July 1, 2025 - Interactive Data Visualization & Animation
 - Implemented animated progress indicators for financial metrics with 1.5s smooth animations
 - Added interactive hover tooltips explaining PV, EV, AC, SPI, and CPI metrics
