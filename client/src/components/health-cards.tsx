@@ -12,7 +12,7 @@ interface HealthCardsProps {
 }
 
 export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
-  const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'timeline' | null>(null);
+  const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
   const metrics = calculateEarnedValue(tasks);
   const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
   const daysRemaining = getDaysRemaining(projectEndDate);
@@ -56,7 +56,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
       </Card>
 
       {/* Schedule Performance */}
-      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('timeline')}>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">

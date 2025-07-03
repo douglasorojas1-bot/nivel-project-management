@@ -32,6 +32,8 @@ A comprehensive web application for real estate and construction project managem
 - Built clickable health cards with formula explanations and status interpretations
 - Enhanced user understanding with visual progress bars and calculation formulas
 - Added interpretation guides explaining what each metric means in plain language
+- Fixed Schedule Variance card to show actual schedule variance instead of days remaining
+- Added days remaining information to the overall progress card for comprehensive timeline tracking
 
 ### July 3, 2025 - Metric Accuracy & Data Validation
 - Enhanced earned value calculations with robust data validation and error handling

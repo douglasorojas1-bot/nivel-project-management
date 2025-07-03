@@ -10,7 +10,7 @@ import { PieChart, Clock, DollarSign, BarChart } from "lucide-react";
 interface HealthCardExplanationDialogProps {
   tasks: Task[];
   projectEndDate: Date | string;
-  cardType: 'status' | 'progress' | 'budget' | 'timeline' | null;
+  cardType: 'status' | 'progress' | 'budget' | 'schedule' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -61,14 +61,14 @@ export function HealthCardExplanationDialog({
           formula: "Actual Cost ÷ Planned Value × 100",
           color: totalBudgetUsed <= 100 ? 'green' : totalBudgetUsed <= 115 ? 'yellow' : 'red'
         };
-      case 'timeline':
+      case 'schedule':
         return {
-          title: "Days Remaining",
+          title: "Schedule Variance",
           icon: <Clock className="h-5 w-5" />,
-          value: `${daysRemaining} days`,
-          description: "Time remaining until project completion deadline",
-          formula: "Project end date - current date",
-          color: daysRemaining > 30 ? 'green' : daysRemaining > 7 ? 'yellow' : 'red'
+          value: formatCurrency(metrics.scheduleVariance),
+          description: metrics.scheduleVariance >= 0 ? "Project is ahead of schedule" : "Project is behind schedule",
+          formula: "SV = EV - PV (Earned Value - Planned Value)",
+          color: metrics.scheduleVariance >= 0 ? 'green' : 'red'
         };
       default:
         return null;
@@ -162,6 +162,16 @@ export function HealthCardExplanationDialog({
 
               {cardType === 'progress' && (
                 <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-sm text-gray-600">Overall Progress</div>
+                      <div className="text-lg font-bold">{overallProgress.toFixed(1)}%</div>
+                    </div>
+                    <div>
+                      <div className="text-sm text-gray-600">Days Remaining</div>
+                      <div className="text-lg font-bold">{daysRemaining} days</div>
+                    </div>
+                  </div>
                   {tasks.map((task) => (
                     <div key={task.id} className="border border-gray-200 rounded p-3">
                       <div className="flex justify-between items-center mb-2">
@@ -175,7 +185,15 @@ export function HealthCardExplanationDialog({
                   ))}
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
-                      <strong>Calculation:</strong> ({tasks.map(t => `${t.progressPercent}%`).join(' + ')}) ÷ {tasks.length} = {overallProgress}%
+                      <strong>Progress Calculation:</strong> ({tasks.map(t => `${t.progressPercent}%`).join(' + ')}) ÷ {tasks.length} = {overallProgress}%
+                    </div>
+                    <div className="text-sm mt-2">
+                      <strong>Timeline Status:</strong> {
+                        daysRemaining > 30 ? "Plenty of time remaining for project completion" :
+                        daysRemaining > 7 ? "Time is getting tight, monitor progress closely" :
+                        daysRemaining > 0 ? "Critical - very little time left" :
+                        "Project is overdue"
+                      }
                     </div>
                   </div>
                 </div>
@@ -211,29 +229,34 @@ export function HealthCardExplanationDialog({
                 </div>
               )}
 
-              {cardType === 'timeline' && (
+              {cardType === 'schedule' && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-sm text-gray-600">Project End Date</div>
+                      <div className="text-sm text-gray-600">Earned Value</div>
                       <div className="text-lg font-bold">
-                        {new Date(projectEndDate).toLocaleDateString()}
+                        {formatCurrency(metrics.earnedValue)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-600">Current Date</div>
+                      <div className="text-sm text-gray-600">Planned Value</div>
                       <div className="text-lg font-bold">
-                        {new Date().toLocaleDateString()}
+                        {formatCurrency(metrics.plannedValue)}
                       </div>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <div className="text-sm text-gray-600">Schedule Variance Calculation</div>
+                    <div className="text-lg">
+                      {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)} = {formatCurrency(metrics.scheduleVariance)}
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
-                      <strong>Time Status:</strong> {
-                        daysRemaining > 30 ? "Plenty of time remaining" :
-                        daysRemaining > 7 ? "Time is getting tight, monitor closely" :
-                        daysRemaining > 0 ? "Critical - very little time left" :
-                        "Project is overdue"
+                      <strong>Schedule Status:</strong> {
+                        metrics.scheduleVariance >= 0 
+                          ? "Positive schedule variance indicates the project is ahead of schedule"
+                          : "Negative schedule variance indicates the project is behind schedule"
                       }
                     </div>
                   </div>
