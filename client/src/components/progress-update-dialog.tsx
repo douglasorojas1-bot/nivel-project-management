@@ -36,7 +36,11 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate all project-related queries to ensure complete synchronization
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/tasks`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${task.id}`] });
       toast({
         title: "Success",
         description: "Progress updated successfully",

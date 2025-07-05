@@ -41,7 +41,11 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       return response.json();
     },
     onSuccess: (data) => {
+      // Invalidate all project-related queries to ensure complete synchronization
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${data.projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${data.projectId}/tasks`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${data.id}`] });
       toast({
         title: "Success",
         description: "Expense logged successfully",

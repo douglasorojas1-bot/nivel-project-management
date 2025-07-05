@@ -39,7 +39,10 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate all project-related queries to ensure complete synchronization
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/tasks`] });
       toast({
         title: "Success",
         description: "Task created successfully",

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
@@ -13,7 +12,7 @@ import { AiChat } from "@/components/ai-chat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { calculateEarnedValue } from "@/lib/earned-value";
+import { useProjectData } from "@/hooks/use-project-data";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -22,9 +21,20 @@ export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const projectId = 1; // For MVP, we'll use a fixed project ID
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: [`/api/projects/${projectId}/dashboard`],
-  });
+  // Use centralized data hook for complete synchronization
+  const {
+    project,
+    tasks,
+    isLoading,
+    error,
+    earnedValueMetrics,
+    earnedValueMetricsWithTrends,
+    overallProgress,
+    budgetUtilization,
+    timelineProgress,
+    totalBudget,
+    totalActualCost
+  } = useProjectData(projectId);
 
   const { toast } = useToast();
 
@@ -49,7 +59,7 @@ export default function Dashboard() {
       return;
     }
     // For now, select the first active task
-    const activeTask = tasks.find(t => t.status === 'active') || tasks[0];
+    const activeTask = tasks.find((t: any) => t.status === 'active') || tasks[0];
     setSelectedTask(activeTask);
     setShowProgressDialog(true);
   };
@@ -128,8 +138,7 @@ export default function Dashboard() {
     );
   }
 
-  const project = data?.project;
-  const tasks = data?.tasks || [];
+
 
   if (!project) {
     return (
@@ -206,7 +215,7 @@ export default function Dashboard() {
             projectData={{
               project,
               tasks,
-              earnedValueMetrics: calculateEarnedValue(tasks)
+              earnedValueMetrics: earnedValueMetrics
             }}
           />
         </div>
