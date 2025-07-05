@@ -15,6 +15,8 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
   const metrics = calculateEarnedValue(tasks);
   const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
   
+
+  
   // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
     plannedValue: metrics.plannedValue,
@@ -86,10 +88,10 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     }
   }, [metrics, hasAnimated]);
 
-  const maxValue = Math.max(animatedValues.plannedValue, animatedValues.earnedValue, animatedValues.actualCost);
-  const pvProgress = maxValue > 0 ? (animatedValues.plannedValue / maxValue) * 100 : 0;
-  const evProgress = maxValue > 0 ? (animatedValues.earnedValue / maxValue) * 100 : 0;
-  const acProgress = maxValue > 0 ? (animatedValues.actualCost / maxValue) * 100 : 0;
+  const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
+  const pvProgress = maxValue > 0 ? (metrics.plannedValue / maxValue) * 100 : 0;
+  const evProgress = maxValue > 0 ? (metrics.earnedValue / maxValue) * 100 : 0;
+  const acProgress = maxValue > 0 ? (metrics.actualCost / maxValue) * 100 : 0;
 
   return (
     <TooltipProvider>
@@ -121,7 +123,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.plannedValue || 0)}
+                {formatCurrency(metrics.plannedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -154,7 +156,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-green-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.earnedValue || 0)}
+                {formatCurrency(metrics.earnedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -187,7 +189,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-red-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.actualCost || 0)}
+                {formatCurrency(metrics.actualCost)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -273,14 +275,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                   <span className={`text-xs font-bold ${
                     metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
                   }`}>
-                    {Math.round((animatedValues.spi || 0) * 100)}%
+                    {Math.round(metrics.schedulePerformanceIndex * 100)}%
                   </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
                 metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
               }`}>
-                {(animatedValues.spi || 0).toFixed(2)}
+                {metrics.schedulePerformanceIndex.toFixed(2)}
               </div>
               <div className="text-xs text-gray-600">
                 {metrics.schedulePerformanceIndex < 0.9 ? 'Behind schedule' : 'On or ahead of schedule'}
@@ -354,14 +356,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                   <span className={`text-xs font-bold ${
                     metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
                   }`}>
-                    {Math.round((animatedValues.cpi || 0) * 100)}%
+                    {Math.round(metrics.costPerformanceIndex * 100)}%
                   </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
                 metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
               }`}>
-                {(animatedValues.cpi || 0).toFixed(2)}
+                {metrics.costPerformanceIndex.toFixed(2)}
               </div>
               <div className="text-xs text-gray-600">
                 {metrics.costPerformanceIndex < 0.9 ? 'Over budget' : 'Under or on budget'}
