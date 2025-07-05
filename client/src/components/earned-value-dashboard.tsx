@@ -14,6 +14,8 @@ interface EarnedValueDashboardProps {
 export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
   const metrics = calculateEarnedValue(tasks);
   const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
+  
+  // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
     plannedValue: metrics.plannedValue,
     earnedValue: metrics.earnedValue,
@@ -119,7 +121,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.plannedValue)}
+                {formatCurrency(animatedValues.plannedValue || 0)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -152,7 +154,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-green-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.earnedValue)}
+                {formatCurrency(animatedValues.earnedValue || 0)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -185,7 +187,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-red-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.actualCost)}
+                {formatCurrency(animatedValues.actualCost || 0)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -271,14 +273,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                   <span className={`text-xs font-bold ${
                     metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
                   }`}>
-                    {Math.round(animatedValues.spi * 100)}%
+                    {Math.round((animatedValues.spi || 0) * 100)}%
                   </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
                 metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
               }`}>
-                {animatedValues.spi.toFixed(2)}
+                {(animatedValues.spi || 0).toFixed(2)}
               </div>
               <div className="text-xs text-gray-600">
                 {metrics.schedulePerformanceIndex < 0.9 ? 'Behind schedule' : 'On or ahead of schedule'}
@@ -352,14 +354,14 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                   <span className={`text-xs font-bold ${
                     metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
                   }`}>
-                    {Math.round(animatedValues.cpi * 100)}%
+                    {Math.round((animatedValues.cpi || 0) * 100)}%
                   </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
                 metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
               }`}>
-                {animatedValues.cpi.toFixed(2)}
+                {(animatedValues.cpi || 0).toFixed(2)}
               </div>
               <div className="text-xs text-gray-600">
                 {metrics.costPerformanceIndex < 0.9 ? 'Over budget' : 'Under or on budget'}
