@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, DollarSign, PieChart } from "lucide-react";
-import { calculateEarnedValue, getProjectStatus, formatCurrency } from "@/lib/earned-value";
+import { calculateEarnedValue, calculateEarnedValueWithTrends, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
+import { TrendIndicator } from "@/components/trend-indicator";
 
 interface HealthCardsProps {
   tasks: Task[];
@@ -14,6 +15,7 @@ interface HealthCardsProps {
 export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
   const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
   const metrics = calculateEarnedValue(tasks);
+  const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
   const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
   const daysRemaining = getDaysRemaining(projectEndDate);
   
@@ -102,7 +104,14 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Overall Progress</dt>
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 truncate">Overall Progress</span>
+                  <TrendIndicator 
+                    trend={metricsWithTrends.trends.overallProgress} 
+                    size="sm"
+                    formatValue={(value) => `${value.toFixed(1)}%`}
+                  />
+                </dt>
                 <dd className="text-lg font-semibold text-gray-900">{overallProgress}%</dd>
               </dl>
             </div>

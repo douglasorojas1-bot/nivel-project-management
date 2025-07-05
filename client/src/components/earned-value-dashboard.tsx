@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
+import { calculateEarnedValue, calculateEarnedValueWithTrends, formatCurrency } from "@/lib/earned-value";
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
+import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 
 interface EarnedValueDashboardProps {
@@ -12,6 +13,7 @@ interface EarnedValueDashboardProps {
 
 export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
   const metrics = calculateEarnedValue(tasks);
+  const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
   const [animatedValues, setAnimatedValues] = useState({
     plannedValue: metrics.plannedValue,
     earnedValue: metrics.earnedValue,
@@ -67,9 +69,9 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     }, stepDuration);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [metrics, hasAnimated]);
 
-  // Update values instantly when data changes (after initial animation)
+  // Update values when metrics change (but don't animate)
   useEffect(() => {
     if (hasAnimated) {
       setAnimatedValues({
@@ -80,9 +82,9 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
         cpi: metrics.costPerformanceIndex
       });
     }
-  }, [hasAnimated, metrics.plannedValue, metrics.earnedValue, metrics.actualCost, metrics.schedulePerformanceIndex, metrics.costPerformanceIndex]);
+  }, [metrics, hasAnimated]);
 
-  const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
+  const maxValue = Math.max(animatedValues.plannedValue, animatedValues.earnedValue, animatedValues.actualCost);
   const pvProgress = maxValue > 0 ? (animatedValues.plannedValue / maxValue) * 100 : 0;
   const evProgress = maxValue > 0 ? (animatedValues.earnedValue / maxValue) * 100 : 0;
   const acProgress = maxValue > 0 ? (animatedValues.actualCost / maxValue) * 100 : 0;
@@ -234,39 +236,43 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <div className="relative w-12 h-12">
-                  <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
-                    />
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
-                      strokeDasharray={`${Math.min(animatedValues.spi * 100, 100)} 100`}
-                      style={{
-                        transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
-                      }}
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className={`text-xs font-bold ${
-                      metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                    }`}>
-                      {Math.round(animatedValues.spi * 100)}%
-                    </span>
-                  </div>
+                <TrendIndicator 
+                  trend={metricsWithTrends.trends.spi} 
+                  size="sm"
+                />
+              </div>
+              <div className="relative w-12 h-12 mt-3">
+                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
+                  />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
+                    strokeDasharray={`${Math.min(animatedValues.spi * 100, 100)} 100`}
+                    style={{
+                      transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className={`text-xs font-bold ${
+                    metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
+                  }`}>
+                    {Math.round(animatedValues.spi * 100)}%
+                  </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
@@ -311,39 +317,43 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <div className="relative w-12 h-12">
-                  <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className={metrics.costPerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
-                    />
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      className={metrics.costPerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
-                      strokeDasharray={`${Math.min(animatedValues.cpi * 100, 100)} 100`}
-                      style={{
-                        transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
-                      }}
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className={`text-xs font-bold ${
-                      metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                    }`}>
-                      {Math.round(animatedValues.cpi * 100)}%
-                    </span>
-                  </div>
+                <TrendIndicator 
+                  trend={metricsWithTrends.trends.cpi} 
+                  size="sm"
+                />
+              </div>
+              <div className="relative w-12 h-12 mt-3">
+                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className={metrics.costPerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
+                  />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    className={metrics.costPerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
+                    strokeDasharray={`${Math.min(animatedValues.cpi * 100, 100)} 100`}
+                    style={{
+                      transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className={`text-xs font-bold ${
+                    metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
+                  }`}>
+                    {Math.round(animatedValues.cpi * 100)}%
+                  </span>
                 </div>
               </div>
               <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
