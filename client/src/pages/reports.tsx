@@ -9,6 +9,7 @@ import { Download, FileText, Calendar, TrendingUp, AlertTriangle } from "lucide-
 import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
+import { useProjectData } from "@/hooks/use-project-data";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
@@ -17,10 +18,13 @@ export default function Reports() {
     queryKey: ['/api/projects'],
   });
 
-  const { data: dashboardData, isLoading: dashboardLoading } = useQuery({
-    queryKey: [`/api/projects/${selectedProject}/dashboard`],
-    enabled: !!selectedProject,
-  });
+  // Use centralized data hook for complete synchronization
+  const {
+    project,
+    tasks,
+    isLoading: dashboardLoading,
+    earnedValueMetrics
+  } = useProjectData(selectedProject);
 
   const generateReport = (format: 'pdf' | 'excel') => {
     console.log(`Generating ${format.toUpperCase()} report for project ${selectedProject}`);
@@ -72,9 +76,7 @@ export default function Reports() {
     );
   }
 
-  const tasks = (dashboardData as any)?.tasks || [];
-  const project = (dashboardData as any)?.project;
-  const metrics = tasks.length > 0 ? calculateEarnedValue(tasks) : null;
+  // Metrics are now calculated in the centralized hook
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -163,7 +165,7 @@ export default function Reports() {
             <Skeleton className="h-64 w-full" />
             <Skeleton className="h-64 w-full" />
           </div>
-        ) : project && metrics ? (
+        ) : project ? (
           <Card className="mb-8">
             <CardHeader>
               <CardTitle className="flex items-center">
