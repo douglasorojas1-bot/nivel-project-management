@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Download, FileText, Calendar, TrendingUp, AlertTriangle } from "lucide-react";
 import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
+import { CashFlowForecast } from "@/components/cash-flow-forecast";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
@@ -71,8 +72,9 @@ export default function Reports() {
     );
   }
 
-  const metrics = dashboardData?.tasks ? calculateEarnedValue(dashboardData.tasks) : null;
-  const project = dashboardData?.project;
+  const tasks = (dashboardData as any)?.tasks || [];
+  const project = (dashboardData as any)?.project;
+  const metrics = tasks.length > 0 ? calculateEarnedValue(tasks) : null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -138,7 +140,7 @@ export default function Reports() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {projects?.map((proj: any) => (
+              {Array.isArray(projects) && projects.map((proj: any) => (
                 <div
                   key={proj.id}
                   className={`p-4 border rounded-lg cursor-pointer transition-colors ${
@@ -258,6 +260,17 @@ export default function Reports() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+        ) : null}
+
+        {/* Cash Flow Forecast */}
+        {project && tasks && !dashboardLoading ? (
+          <div className="mt-8">
+            <CashFlowForecast 
+              tasks={tasks}
+              projectStartDate={project.startDate}
+              projectEndDate={project.endDate}
+            />
           </div>
         ) : null}
       </main>
