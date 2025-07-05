@@ -166,6 +166,155 @@ export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange 
             </CardContent>
           </Card>
 
+          {/* Mathematical Calculation Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Calculator className="h-5 w-5" />
+                Step-by-Step Calculation
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-gray-50 p-4 rounded-lg font-mono text-sm">
+                {metricType === 'pv' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-blue-600">Planned Value (PV) Calculation:</div>
+                    {taskBreakdown.map((task, index) => (
+                      <div key={task.id} className="pl-4 border-l-2 border-blue-200">
+                        <div className="font-medium">{task.name}:</div>
+                        <div className="text-gray-700">
+                          {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% = {formatCurrency(task.taskPV)}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="border-t pt-2 mt-2 font-bold text-blue-600">
+                      Total PV = {taskBreakdown.map(t => formatCurrency(t.taskPV)).join(' + ')}
+                    </div>
+                    <div className="text-lg font-bold text-blue-600">
+                      Total PV = {formatCurrency(metrics.plannedValue)}
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'ev' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-green-600">Earned Value (EV) Calculation:</div>
+                    {taskBreakdown.map((task, index) => (
+                      <div key={task.id} className="pl-4 border-l-2 border-green-200">
+                        <div className="font-medium">{task.name}:</div>
+                        <div className="text-gray-700">
+                          {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% = {formatCurrency(task.taskEV)}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="border-t pt-2 mt-2 font-bold text-green-600">
+                      Total EV = {taskBreakdown.map(t => formatCurrency(t.taskEV)).join(' + ')}
+                    </div>
+                    <div className="text-lg font-bold text-green-600">
+                      Total EV = {formatCurrency(metrics.earnedValue)}
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'ac' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-red-600">Actual Cost (AC) Calculation:</div>
+                    {taskBreakdown.map((task, index) => (
+                      <div key={task.id} className="pl-4 border-l-2 border-red-200">
+                        <div className="font-medium">{task.name}:</div>
+                        <div className="text-gray-700">
+                          Actual Cost = {formatCurrency(task.taskAC)}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="border-t pt-2 mt-2 font-bold text-red-600">
+                      Total AC = {taskBreakdown.map(t => formatCurrency(t.taskAC)).join(' + ')}
+                    </div>
+                    <div className="text-lg font-bold text-red-600">
+                      Total AC = {formatCurrency(metrics.actualCost)}
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'sv' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-gray-700">Schedule Variance (SV) Calculation:</div>
+                    <div className="pl-4 space-y-1">
+                      <div>EV = {formatCurrency(metrics.earnedValue)}</div>
+                      <div>PV = {formatCurrency(metrics.plannedValue)}</div>
+                      <div className="border-t pt-2">
+                        <strong>SV = EV - PV</strong>
+                      </div>
+                      <div className="text-lg font-bold">
+                        SV = {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)}
+                      </div>
+                      <div className={`text-xl font-bold ${metrics.scheduleVariance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        SV = {formatCurrency(metrics.scheduleVariance)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'cv' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-gray-700">Cost Variance (CV) Calculation:</div>
+                    <div className="pl-4 space-y-1">
+                      <div>EV = {formatCurrency(metrics.earnedValue)}</div>
+                      <div>AC = {formatCurrency(metrics.actualCost)}</div>
+                      <div className="border-t pt-2">
+                        <strong>CV = EV - AC</strong>
+                      </div>
+                      <div className="text-lg font-bold">
+                        CV = {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.actualCost)}
+                      </div>
+                      <div className={`text-xl font-bold ${metrics.costVariance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        CV = {formatCurrency(metrics.costVariance)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'spi' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-gray-700">Schedule Performance Index (SPI) Calculation:</div>
+                    <div className="pl-4 space-y-1">
+                      <div>EV = {formatCurrency(metrics.earnedValue)}</div>
+                      <div>PV = {formatCurrency(metrics.plannedValue)}</div>
+                      <div className="border-t pt-2">
+                        <strong>SPI = EV ÷ PV</strong>
+                      </div>
+                      <div className="text-lg font-bold">
+                        SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
+                      </div>
+                      <div className={`text-xl font-bold ${metrics.schedulePerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                        SPI = {metrics.schedulePerformanceIndex.toFixed(3)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {metricType === 'cpi' && (
+                  <div className="space-y-2">
+                    <div className="font-bold text-gray-700">Cost Performance Index (CPI) Calculation:</div>
+                    <div className="pl-4 space-y-1">
+                      <div>EV = {formatCurrency(metrics.earnedValue)}</div>
+                      <div>AC = {formatCurrency(metrics.actualCost)}</div>
+                      <div className="border-t pt-2">
+                        <strong>CPI = EV ÷ AC</strong>
+                      </div>
+                      <div className="text-lg font-bold">
+                        CPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.actualCost)}
+                      </div>
+                      <div className={`text-xl font-bold ${metrics.costPerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                        CPI = {metrics.costPerformanceIndex.toFixed(3)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Task Breakdown */}
           <Card>
             <CardHeader>
