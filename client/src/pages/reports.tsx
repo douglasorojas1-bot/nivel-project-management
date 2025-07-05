@@ -164,103 +164,41 @@ export default function Reports() {
             <Skeleton className="h-64 w-full" />
           </div>
         ) : project && metrics ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Project Summary */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <FileText className="mr-2 h-5 w-5" />
-                  Project Summary
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <FileText className="mr-2 h-5 w-5" />
+                Project Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">{project.name}</h3>
+                  <p className="text-gray-600">{project.description}</p>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{project.name}</h3>
-                    <p className="text-gray-600">{project.description}</p>
+                    <dt className="text-sm font-medium text-gray-500">Start Date</dt>
+                    <dd className="text-sm text-gray-900">{formatDate(project.startDate)}</dd>
                   </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <dt className="text-sm font-medium text-gray-500">Start Date</dt>
-                      <dd className="text-sm text-gray-900">{formatDate(project.startDate)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-gray-500">End Date</dt>
-                      <dd className="text-sm text-gray-900">{formatDate(project.endDate)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-gray-500">Total Budget</dt>
-                      <dd className="text-sm text-gray-900">{formatCurrency(parseFloat(project.totalBudget))}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-gray-500">Location</dt>
-                      <dd className="text-sm text-gray-900">{project.location}</dd>
-                    </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">End Date</dt>
+                    <dd className="text-sm text-gray-900">{formatDate(project.endDate)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Total Budget</dt>
+                    <dd className="text-sm text-gray-900">{formatCurrency(parseFloat(project.totalBudget))}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Location</dt>
+                    <dd className="text-sm text-gray-900">{project.location}</dd>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Financial Performance */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <TrendingUp className="mr-2 h-5 w-5" />
-                  Financial Performance
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div className="p-3 bg-blue-50 rounded-lg">
-                      <div className="text-sm font-medium text-gray-500">Planned Value</div>
-                      <div className="text-lg font-semibold text-blue-600">
-                        {formatCurrency(metrics.plannedValue)}
-                      </div>
-                    </div>
-                    <div className="p-3 bg-green-50 rounded-lg">
-                      <div className="text-sm font-medium text-gray-500">Earned Value</div>
-                      <div className="text-lg font-semibold text-green-600">
-                        {formatCurrency(metrics.earnedValue)}
-                      </div>
-                    </div>
-                    <div className="p-3 bg-red-50 rounded-lg">
-                      <div className="text-sm font-medium text-gray-500">Actual Cost</div>
-                      <div className="text-lg font-semibold text-red-600">
-                        {formatCurrency(metrics.actualCost)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 border rounded-lg">
-                      <div className="text-sm font-medium text-gray-500">Schedule Performance</div>
-                      <div className={`text-lg font-semibold ${
-                        metrics.schedulePerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {metrics.schedulePerformanceIndex.toFixed(2)}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {metrics.scheduleVariance >= 0 ? 'Ahead of' : 'Behind'} schedule
-                      </div>
-                    </div>
-                    <div className="p-3 border rounded-lg">
-                      <div className="text-sm font-medium text-gray-500">Cost Performance</div>
-                      <div className={`text-lg font-semibold ${
-                        metrics.costPerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {metrics.costPerformanceIndex.toFixed(2)}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {metrics.costVariance >= 0 ? 'Under' : 'Over'} budget
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
         ) : null}
 
         {/* Cash Flow Forecast */}
