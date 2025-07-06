@@ -192,7 +192,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <ProjectHeader 
           project={project} 
           onAddTask={() => setShowAddTaskDialog(true)}
@@ -200,7 +200,7 @@ export default function Dashboard() {
         />
 
         {/* Top Section: Earned Value Analysis + Risk Alerts */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6 mb-6">
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 mb-4">
           <div className="xl:col-span-3">
             <EarnedValueDashboard tasks={tasks} />
           </div>
@@ -266,7 +266,7 @@ export default function Dashboard() {
         </div>
 
         {/* Middle Section: Project Timeline + Tasks */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
           <div className="xl:col-span-2">
             <GanttChart tasks={tasks} />
           </div>
@@ -276,83 +276,7 @@ export default function Dashboard() {
         </div>
 
         {/* Bottom Section: Project Summary + Quick Actions */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-          <div>
-            {/* Project Summary Card */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Project Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="space-y-3">
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Total Budget</dt>
-                    <dd className="text-xl font-semibold text-gray-900">
-                      {formatCurrency(parseFloat(project.totalBudget))}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Spent to Date</dt>
-                    <dd className="text-xl font-semibold text-gray-900">
-                      {formatCurrency(tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0))}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Days Remaining</dt>
-                    <dd className="text-xl font-semibold text-gray-900">
-                      {getDaysRemaining(project.endDate)} days
-                    </dd>
-                  </div>
-                  <div className="pt-3 border-t">
-                    <dt className="text-sm font-medium text-gray-500">Overall Progress</dt>
-                    <dd className="mt-1">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-medium text-gray-900">
-                          {Math.round(tasks.reduce((sum, task) => sum + task.progressPercent, 0) / tasks.length)}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                          style={{ width: `${Math.round(tasks.reduce((sum, task) => sum + task.progressPercent, 0) / tasks.length)}%` }}
-                        ></div>
-                      </div>
-                    </dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
-          </div>
-          <div>
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-start" onClick={() => setShowAddTaskDialog(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add New Task
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleLogExpense}>
-                  <Receipt className="mr-2 h-4 w-4" />
-                  Log Expense
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleUpdateProgress}>
-                  <Calendar className="mr-2 h-4 w-4" />
-                  Update Progress
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleGenerateReport}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Generate Report
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Bottom Section: Project Summary + Quick Actions */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
           <div>
             {/* Project Summary Card */}
             <Card>
