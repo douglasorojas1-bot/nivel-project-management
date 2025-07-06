@@ -24,14 +24,12 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   
   // STEP 3: Pure Calculation Functions - Calculate fresh values when tasks change
   const freshMetrics = useMemo(() => {
-    const freshPV = calculatePlannedValue(tasks);
     const freshWorkProgress = calculateWorkProgress(tasks);
     const freshCompleteMetrics = calculateCompleteEarnedValueMetrics(tasks);
     
-    console.log('🔄 Fresh Calculations - PV:', freshPV, 'Work Progress:', freshWorkProgress);
+    console.log('🔄 Fresh Calculations - PV:', freshCompleteMetrics.plannedValue, 'Work Progress:', freshWorkProgress);
     
     return {
-      plannedValue: freshPV,
       workProgress: freshWorkProgress,
       ...freshCompleteMetrics
     };
@@ -94,22 +92,22 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       const easeOut = 1 - Math.pow(1 - progress, 3);
 
       setAnimatedValues({
-        plannedValue: metrics.plannedValue * easeOut,
-        earnedValue: metrics.earnedValue * easeOut,
-        actualCost: metrics.actualCost * easeOut,
-        spi: metrics.schedulePerformanceIndex * easeOut,
-        cpi: metrics.costPerformanceIndex * easeOut
+        plannedValue: freshMetrics.plannedValue * easeOut,
+        earnedValue: freshMetrics.earnedValue * easeOut,
+        actualCost: freshMetrics.actualCost * easeOut,
+        spi: freshMetrics.schedulePerformanceIndex * easeOut,
+        cpi: freshMetrics.costPerformanceIndex * easeOut
       });
 
       if (currentStep >= steps) {
         clearInterval(interval);
         if (mounted) {
           setAnimatedValues({
-            plannedValue: metrics.plannedValue,
-            earnedValue: metrics.earnedValue,
-            actualCost: metrics.actualCost,
-            spi: metrics.schedulePerformanceIndex,
-            cpi: metrics.costPerformanceIndex
+            plannedValue: freshMetrics.plannedValue,
+            earnedValue: freshMetrics.earnedValue,
+            actualCost: freshMetrics.actualCost,
+            spi: freshMetrics.schedulePerformanceIndex,
+            cpi: freshMetrics.costPerformanceIndex
           });
         }
       }
@@ -119,7 +117,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       clearInterval(interval);
       if (!mounted) return;
     };
-  }, []); // Run only once on mount
+  }, [freshMetrics]); // Depend on freshMetrics for proper updates
 
   // Calculate meaningful progress indicators for each metric - recalculate when tasks and animated values change
   const progressIndicators = useMemo(() => {
@@ -138,11 +136,11 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     return { timelineProgress, workProgress };
   }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
   
-  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - use metrics directly
+  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - use freshMetrics directly
   const budgetUtilization = useMemo(() => {
     const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalEstimatedCost > 0 ? (metrics.actualCost / totalEstimatedCost) * 100 : 0;
-  }, [tasks, metrics.actualCost]);
+    return totalEstimatedCost > 0 ? (freshMetrics.actualCost / totalEstimatedCost) * 100 : 0;
+  }, [tasks, freshMetrics.actualCost]);
 
   return (
     <TooltipProvider>
