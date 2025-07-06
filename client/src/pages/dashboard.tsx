@@ -192,21 +192,31 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-2">
+      <main className="dashboard-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <ProjectHeader 
           project={project} 
           onAddTask={() => setShowAddTaskDialog(true)}
           onExportReport={handleExportReport}
         />
 
-        {/* Top Section: Earned Value Analysis + Risk Alerts */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-3 mb-3">
-          <div className="xl:col-span-3">
+        {/* Main Dashboard Grid: 2fr 1fr (Left Column Wider, Right Column Narrower) */}
+        <div className="dashboard-grid">
+          {/* LEFT COLUMN (Wider - 2fr) */}
+          <div className="dashboard-left-column">
+            {/* 1. Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
+
+            {/* 2. Project Timeline */}
+            <GanttChart tasks={tasks} />
+
+            {/* 3. Tasks (Moved from right column) */}
+            <TaskListEfficient tasks={tasks} />
           </div>
-          <div className="xl:col-span-1">
-            {/* Risk Alerts */}
-            <Card>
+
+          {/* RIGHT COLUMN (Narrower - 1fr) */}
+          <div className="dashboard-right-column">
+            {/* 1. Risk Alerts */}
+            <Card className="dashboard-card">
               <CardHeader>
                 <CardTitle>Risk Alerts</CardTitle>
               </CardHeader>
@@ -262,24 +272,9 @@ export default function Dashboard() {
                 })()}
               </CardContent>
             </Card>
-          </div>
-        </div>
 
-        {/* Middle Section: Project Timeline + Tasks */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 mb-3">
-          <div className="xl:col-span-2">
-            <GanttChart tasks={tasks} />
-          </div>
-          <div className="xl:col-span-1">
-            <TaskListEfficient tasks={tasks} />
-          </div>
-        </div>
-
-        {/* Bottom Section: Project Summary + Quick Actions */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 mb-3">
-          <div>
-            {/* Project Summary Card */}
-            <Card>
+            {/* 2. Project Summary (Moved from bottom left) */}
+            <Card className="dashboard-card">
               <CardHeader>
                 <CardTitle className="text-lg">Project Summary</CardTitle>
               </CardHeader>
@@ -322,10 +317,9 @@ export default function Dashboard() {
                 </dl>
               </CardContent>
             </Card>
-          </div>
-          <div>
-            {/* Quick Actions */}
-            <Card>
+
+            {/* 3. Quick Actions */}
+            <Card className="dashboard-card">
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
               </CardHeader>
@@ -351,14 +345,16 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Communication Section */}
-        <AiChat 
-          projectData={{
-            project,
-            tasks,
-            earnedValueMetrics: earnedValueMetrics
-          }}
-        />
+        {/* Communication Section - Full Width */}
+        <div className="ai-chat-section">
+          <AiChat 
+            projectData={{
+              project,
+              tasks,
+              earnedValueMetrics: earnedValueMetrics
+            }}
+          />
+        </div>
       </main>
 
       <AddTaskDialog 
