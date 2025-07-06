@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateEarnedValue, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress } from "@/lib/earned-value";
+import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress } from "@/lib/earned-value";
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
@@ -26,19 +26,14 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   const freshMetrics = useMemo(() => {
     const freshPV = calculatePlannedValue(tasks);
     const freshWorkProgress = calculateWorkProgress(tasks);
-    const freshEV = calculateEarnedValue(tasks);
+    const freshCompleteMetrics = calculateCompleteEarnedValueMetrics(tasks);
     
     console.log('🔄 Fresh Calculations - PV:', freshPV, 'Work Progress:', freshWorkProgress);
     
     return {
       plannedValue: freshPV,
       workProgress: freshWorkProgress,
-      earnedValue: freshEV.earnedValue,
-      actualCost: freshEV.actualCost,
-      scheduleVariance: freshEV.scheduleVariance,
-      costVariance: freshEV.costVariance,
-      schedulePerformanceIndex: freshEV.schedulePerformanceIndex,
-      costPerformanceIndex: freshEV.costPerformanceIndex
+      ...freshCompleteMetrics
     };
   }, [tasks]);
   

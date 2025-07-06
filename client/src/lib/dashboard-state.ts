@@ -4,7 +4,7 @@
  */
 
 import { Task } from "@shared/schema";
-import { calculateEarnedValue } from "./earned-value";
+import { calculateCompleteEarnedValueMetrics } from "./earned-value";
 
 type DashboardUpdateListener = () => void;
 
@@ -35,7 +35,7 @@ class DashboardState {
   
   // Get fresh calculated metrics
   getMetrics() {
-    return calculateEarnedValue(this.tasks);
+    return calculateCompleteEarnedValueMetrics(this.tasks);
   }
   
   // Subscribe to state changes

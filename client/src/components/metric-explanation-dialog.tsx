@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { calculateEarnedValue, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
+import { calculateCompleteEarnedValueMetrics, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
 import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
 
@@ -16,7 +16,10 @@ interface MetricExplanationDialogProps {
 
 export function MetricExplanationDialog({ metricType, open, onOpenChange }: MetricExplanationDialogProps) {
   // Use centralized dashboard state for always-fresh data
-  const { tasks, metrics } = useDashboardState();
+  const { tasks } = useDashboardState();
+  
+  // Calculate fresh metrics for this dialog
+  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks, open]);
   
 
 
