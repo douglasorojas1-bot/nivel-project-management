@@ -78,12 +78,12 @@ A comprehensive web application for real estate and construction project managem
   - Cards were displaying static metrics values instead of animated values
   - Changed all three cards to use animatedValues that get updated by useEffect
   - All earned value cards now sync immediately with task changes and show smooth animations
-- **OPTIMIZATION**: Centralized metric calculations prevent inconsistencies and ensure real-time accuracy
 - **PROGRESS BAR FIX**: Corrected misleading progress indicators in earned value analysis cards
   - **PV Card**: Now shows timeline progress (how far into project schedule) instead of relative value
   - **EV Card**: Shows work completion percentage (average task progress) for meaningful progress tracking
   - **AC Card**: Shows budget utilization (actual vs planned spending) instead of arbitrary percentage
   - Fixed 100% progress bar issue on Planned Value card that occurred when PV was highest value
+- **OPTIMIZATION**: Centralized metric calculations prevent inconsistencies and ensure real-time accuracy
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

@@ -9,13 +9,14 @@ import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-
 
 interface MetricExplanationDialogProps {
   tasks: Task[];
+  metrics?: any;
   metricType: 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
-  const metrics = calculateEarnedValue(tasks);
+export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
+  const metrics = passedMetrics || calculateEarnedValue(tasks);
   const currentDate = new Date();
 
   const getMetricDetails = () => {

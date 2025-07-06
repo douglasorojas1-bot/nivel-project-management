@@ -97,21 +97,28 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     };
   }, []); // Run only once on mount
 
-  // Calculate meaningful progress indicators for each metric
-  const currentDate = new Date();
+  // Calculate meaningful progress indicators for each metric - recalculate when tasks change
+  const progressIndicators = useMemo(() => {
+    const currentDate = new Date();
+    
+    // For PV: Calculate timeline progress (how far we are in the project schedule)
+    const projectStartDate = tasks.length > 0 ? new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime()))) : new Date();
+    const projectEndDate = tasks.length > 0 ? new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime()))) : new Date();
+    const totalProjectDuration = projectEndDate.getTime() - projectStartDate.getTime();
+    const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
+    const timelineProgress = totalProjectDuration > 0 ? Math.min(Math.max((elapsedProjectDuration / totalProjectDuration) * 100, 0), 100) : 0;
+    
+    // For EV: Calculate work completion progress (average progress across tasks)
+    const workProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length : 0;
+    
+    return { timelineProgress, workProgress };
+  }, [tasks]);
   
-  // For PV: Calculate timeline progress (how far we are in the project schedule)
-  const projectStartDate = tasks.length > 0 ? new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime()))) : new Date();
-  const projectEndDate = tasks.length > 0 ? new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime()))) : new Date();
-  const totalProjectDuration = projectEndDate.getTime() - projectStartDate.getTime();
-  const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
-  const timelineProgress = totalProjectDuration > 0 ? Math.min(Math.max((elapsedProjectDuration / totalProjectDuration) * 100, 0), 100) : 0;
-  
-  // For EV: Calculate work completion progress (average progress across tasks)
-  const workProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length : 0;
-  
-  // For AC: Calculate budget utilization (actual cost vs planned value)
-  const budgetUtilization = metrics.plannedValue > 0 ? (metrics.actualCost / metrics.plannedValue) * 100 : 0;
+  // For AC: Calculate budget utilization (actual cost vs total estimated cost)
+  const budgetUtilization = useMemo(() => {
+    const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    return totalEstimatedCost > 0 ? (metrics.actualCost / totalEstimatedCost) * 100 : 0;
+  }, [tasks, metrics.actualCost]);
 
   return (
     <TooltipProvider>
@@ -148,12 +155,12 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
                   <span>Timeline Progress</span>
-                  <span>{Math.round(timelineProgress)}%</span>
+                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${timelineProgress}%` }}
+                    style={{ width: `${progressIndicators.timelineProgress}%` }}
                   />
                 </div>
               </div>
@@ -181,12 +188,12 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
                   <span>Work Complete</span>
-                  <span>{Math.round(workProgress)}%</span>
+                  <span>{Math.round(progressIndicators.workProgress)}%</span>
                 </div>
                 <div className="w-full bg-green-200 rounded-full h-2">
                   <div 
                     className="bg-green-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${workProgress}%` }}
+                    style={{ width: `${progressIndicators.workProgress}%` }}
                   />
                 </div>
               </div>
@@ -395,6 +402,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
 
       <MetricExplanationDialog 
         tasks={tasks}
+        metrics={metrics}
         metricType={selectedMetric}
         open={selectedMetric !== null}
         onOpenChange={(open) => !open && setSelectedMetric(null)}
