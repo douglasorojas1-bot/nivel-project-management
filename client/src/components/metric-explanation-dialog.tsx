@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,12 @@ interface MetricExplanationDialogProps {
 export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
   // Always recalculate metrics fresh to ensure current data
   const metrics = useMemo(() => calculateEarnedValue(tasks), [tasks]);
+  
+  // Debug: Log component mount/remount
+  useEffect(() => {
+    console.log('🔄 MetricExplanationDialog MOUNTED/REMOUNTED with tasks:', 
+      tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
+  }, []);
 
   const getMetricDetails = () => {
     switch (metricType) {
@@ -90,6 +96,8 @@ export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange 
 
   const taskBreakdown = useMemo(() => {
     const currentDate = new Date();
+    console.log('📊 Calculating task breakdown with current task data:', 
+      tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
     
     return tasks.map(task => {
       const startDate = new Date(task.startDate);
@@ -125,7 +133,7 @@ export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange 
       
       return result;
     });
-  }, [tasks, metricType, open]); // Add open dependency to recalculate when dialog opens
+  }, [tasks, metricType]); // Recalculate when tasks or metric type changes
 
   const details = getMetricDetails();
 

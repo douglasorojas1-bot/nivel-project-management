@@ -27,6 +27,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     cpi: metrics.costPerformanceIndex
   });
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
+  const [dialogKey, setDialogKey] = useState(0);
 
   // Update values when tasks change
   useEffect(() => {
@@ -43,6 +44,9 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       });
     }, 100);
 
+    // Force dialog remount when tasks change
+    setDialogKey(prev => prev + 1);
+    
     return () => clearTimeout(timer);
   }, [tasks]);
 
@@ -401,6 +405,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       </Card>
 
       <MetricExplanationDialog 
+        key={dialogKey}
         tasks={tasks}
         metricType={selectedMetric}
         open={selectedMetric !== null}
