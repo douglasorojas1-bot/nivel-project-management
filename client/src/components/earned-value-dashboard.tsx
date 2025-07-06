@@ -27,27 +27,27 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   
   // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
-    plannedValue: metrics.plannedValue,
-    earnedValue: metrics.earnedValue,
-    actualCost: metrics.actualCost,
-    spi: metrics.schedulePerformanceIndex,
-    cpi: metrics.costPerformanceIndex
+    plannedValue: 0,
+    earnedValue: 0,
+    actualCost: 0,
+    spi: 0,
+    cpi: 0
   });
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
   const [dialogKey, setDialogKey] = useState(0);
 
-  // Update values when tasks change
+  // Update values when tasks change using centralized metrics
   useEffect(() => {
-    const currentMetrics = calculateEarnedValue(tasks);
+    console.log('📊 EarnedValueDashboard: Updating animated values with metrics:', metrics);
     
     // Animate to new values
     const timer = setTimeout(() => {
       setAnimatedValues({
-        plannedValue: currentMetrics.plannedValue,
-        earnedValue: currentMetrics.earnedValue,
-        actualCost: currentMetrics.actualCost,
-        spi: currentMetrics.schedulePerformanceIndex,
-        cpi: currentMetrics.costPerformanceIndex
+        plannedValue: metrics.plannedValue,
+        earnedValue: metrics.earnedValue,
+        actualCost: metrics.actualCost,
+        spi: metrics.schedulePerformanceIndex,
+        cpi: metrics.costPerformanceIndex
       });
     }, 100);
 
@@ -55,7 +55,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     setDialogKey(prev => prev + 1);
     
     return () => clearTimeout(timer);
-  }, [tasks]);
+  }, [metrics, tasks]);
 
   // Initial animation effect - runs only once on mount
   useEffect(() => {
@@ -125,11 +125,11 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     return { timelineProgress, workProgress };
   }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
   
-  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - recalculate with animated values
+  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - use metrics directly
   const budgetUtilization = useMemo(() => {
     const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalEstimatedCost > 0 ? (animatedValues.actualCost / totalEstimatedCost) * 100 : 0;
-  }, [tasks, animatedValues.actualCost]);
+    return totalEstimatedCost > 0 ? (metrics.actualCost / totalEstimatedCost) * 100 : 0;
+  }, [tasks, metrics.actualCost]);
 
   return (
     <TooltipProvider>
