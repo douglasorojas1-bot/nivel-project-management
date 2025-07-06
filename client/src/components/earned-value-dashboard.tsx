@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateEarnedValue, calculateEarnedValueWithTrends, formatCurrency } from "@/lib/earned-value";
+import { calculateEarnedValue, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress } from "@/lib/earned-value";
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
@@ -13,7 +13,7 @@ interface EarnedValueDashboardProps {
 }
 
 export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardProps) {
-  // Use centralized dashboard state
+  // STEP 2: Single Source of Truth - Centralized State Management
   const { tasks, metrics, setTasks } = useDashboardState();
   
   // Initialize dashboard state with prop tasks
@@ -21,6 +21,27 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     console.log('📊 EarnedValueDashboard: Initializing with tasks from props');
     setTasks(propTasks);
   }, [propTasks, setTasks]);
+  
+  // STEP 3: Pure Calculation Functions - Calculate fresh values when tasks change
+  const freshMetrics = useMemo(() => {
+    const freshPV = calculatePlannedValue(tasks);
+    const freshWorkProgress = calculateWorkProgress(tasks);
+    const freshEV = calculateEarnedValue(tasks);
+    
+    console.log('🔄 Fresh Calculations - PV:', freshPV, 'Work Progress:', freshWorkProgress);
+    
+    return {
+      plannedValue: freshPV,
+      workProgress: freshWorkProgress,
+      earnedValue: freshEV.earnedValue,
+      actualCost: freshEV.actualCost,
+      scheduleVariance: freshEV.scheduleVariance,
+      costVariance: freshEV.costVariance,
+      schedulePerformanceIndex: freshEV.schedulePerformanceIndex,
+      costPerformanceIndex: freshEV.costPerformanceIndex
+    };
+  }, [tasks]);
+  
   const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
   
 
@@ -36,22 +57,23 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
   const [dialogKey, setDialogKey] = useState(0);
 
-  // Update values when tasks change using centralized metrics
+  // STEP 4: Update Handler - Main function responsible for updating dashboard
   useEffect(() => {
-    console.log('📊 EarnedValueDashboard: Updating animated values with metrics:', metrics);
+    console.log('🔄 updateDashboardMetricsAndUI: Using fresh calculations');
+    console.log('📊 EarnedValueDashboard: Updating animated values with fresh metrics:', freshMetrics);
     
     // Set values immediately for initial display, then animate
     setAnimatedValues({
-      plannedValue: metrics.plannedValue,
-      earnedValue: metrics.earnedValue,
-      actualCost: metrics.actualCost,
-      spi: metrics.schedulePerformanceIndex,
-      cpi: metrics.costPerformanceIndex
+      plannedValue: freshMetrics.plannedValue,
+      earnedValue: freshMetrics.earnedValue,
+      actualCost: freshMetrics.actualCost,
+      spi: freshMetrics.schedulePerformanceIndex,
+      cpi: freshMetrics.costPerformanceIndex
     });
 
     // Force dialog remount when tasks change
     setDialogKey(prev => prev + 1);
-  }, [metrics, tasks]);
+  }, [freshMetrics]);
 
   // Initial animation effect - runs only once on mount
   useEffect(() => {
@@ -161,13 +183,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Schedule Progress</span>
-                  <span>{Math.round(progressIndicators.workProgress)}%</span>
+                  <span>Work Progress</span>
+                  <span>{Math.round(freshMetrics.workProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${progressIndicators.workProgress}%` }}
+                    style={{ width: `${freshMetrics.workProgress}%` }}
                   />
                 </div>
               </div>

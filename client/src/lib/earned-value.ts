@@ -25,8 +25,47 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
   };
 }
 
-export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date()): EarnedValueMetrics {
+// STEP 1: Pure Calculation Functions - Single Source of Truth
+export function calculatePlannedValue(tasks: Task[]): number {
+  console.log('🔢 Calculating Planned Value from tasks:', tasks.map(t => ({name: t.name, progress: t.progressPercent, cost: t.estimatedCost})));
+  
   let plannedValue = 0;
+  
+  tasks.forEach(task => {
+    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const progress = (task.progressPercent ?? 0) / 100; // Convert to decimal
+    
+    // PV = Sum of (Task's Estimated Cost × Task's Progress as Decimal)
+    const taskPV = estimatedCost * progress;
+    plannedValue += taskPV;
+    
+    console.log(`📊 Task: ${task.name}, Cost: ${estimatedCost}, Progress: ${progress}, PV: ${taskPV}`);
+  });
+  
+  console.log('🎯 Total Planned Value:', plannedValue);
+  return Math.round(plannedValue * 100) / 100;
+}
+
+export function calculateWorkProgress(tasks: Task[]): number {
+  if (tasks.length === 0) return 0;
+  
+  // Calculate weighted average based on task cost
+  let totalWeightedProgress = 0;
+  let totalWeight = 0;
+  
+  tasks.forEach(task => {
+    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const progress = task.progressPercent ?? 0;
+    
+    totalWeightedProgress += progress * estimatedCost;
+    totalWeight += estimatedCost;
+  });
+  
+  const workProgress = totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
+  return Math.round(workProgress * 100) / 100;
+}
+
+export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date()): EarnedValueMetrics {
   let earnedValue = 0;
   let actualCost = 0;
 
@@ -47,34 +86,9 @@ export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date
   });
 
   validTasks.forEach(task => {
-    const startDate = new Date(task.startDate);
-    const endDate = new Date(task.endDate);
     const estimatedCost = parseFloat(task.estimatedCost ?? '0');
     const taskActualCost = parseFloat(task.actualCost ?? '0');
     const progress = (task.progressPercent ?? 0) / 100;
-
-    // Validate dates
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-      console.warn(`Invalid dates for task: ${task.name}`);
-      return;
-    }
-
-    // Calculate Planned Value (PV) - what should have been spent by now
-    if (currentDate >= endDate) {
-      // Task should be complete
-      plannedValue += estimatedCost;
-    } else if (currentDate >= startDate) {
-      // Task is in progress - calculate based on time elapsed
-      const totalDuration = endDate.getTime() - startDate.getTime();
-      const elapsedDuration = currentDate.getTime() - startDate.getTime();
-      
-      // Ensure we don't have negative durations
-      if (totalDuration > 0) {
-        const timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
-        plannedValue += estimatedCost * timeProgress;
-      }
-    }
-    // If current date is before start date, no planned value yet
 
     // Calculate Earned Value (EV) - value of work actually completed
     earnedValue += estimatedCost * progress;
@@ -83,8 +97,8 @@ export function calculateEarnedValue(tasks: Task[], currentDate: Date = new Date
     actualCost += taskActualCost;
   });
 
-  // Ensure we don't have negative values
-  plannedValue = Math.max(plannedValue, 0);
+  // Use the new pure calculation function for PV
+  const plannedValue = Math.max(calculatePlannedValue(validTasks), 0);
   earnedValue = Math.max(earnedValue, 0);
   actualCost = Math.max(actualCost, 0);
 
