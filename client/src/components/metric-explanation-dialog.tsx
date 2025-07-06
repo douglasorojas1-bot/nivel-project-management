@@ -18,8 +18,13 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
   // Use centralized dashboard state for always-fresh data
   const { tasks, metrics } = useDashboardState();
   
-  console.log('💡 MetricExplanationDialog: Using dashboard state with tasks:', 
-    tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
+  // Log when dialog opens and what data we have
+  useEffect(() => {
+    if (open) {
+      console.log('🔔 Dialog OPENED - Current task data:', 
+        tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
+    }
+  }, [open, tasks]);
 
   const getMetricDetails = () => {
     switch (metricType) {
@@ -128,6 +133,16 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
         taskAC
       };
       
+      if (task.name === 'MEP Installation' || task.name === 'Interior Finishes') {
+        console.log(`🎯 ${task.name} FINAL breakdown result:`, {
+          rawProgressPercent: task.progressPercent,
+          calculatedWorkProgress: result.progress,
+          calculatedTimeProgress: result.timeProgress,
+          taskPV: result.taskPV,
+          taskEV: result.taskEV
+        });
+      }
+
       return result;
     });
   }, [tasks, metricType]); // Recalculate when tasks or metric type changes
