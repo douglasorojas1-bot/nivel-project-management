@@ -199,6 +199,9 @@ export default function Dashboard() {
           onExportReport={handleExportReport}
         />
 
+        {/* Health Cards - Status indicators at top */}
+        <HealthCards tasks={tasks} projectEndDate={project.endDate} />
+
         {/* Main Dashboard Grid: 2fr 1fr (Left Column Wider, Right Column Narrower) */}
         <div className="dashboard-grid">
           {/* LEFT COLUMN (Wider - 2fr) */}
