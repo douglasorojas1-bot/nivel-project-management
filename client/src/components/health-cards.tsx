@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, DollarSign, PieChart } from "lucide-react";
-import { calculateEarnedValue, calculateEarnedValueWithTrends, getProjectStatus, formatCurrency } from "@/lib/earned-value";
+import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
@@ -14,7 +14,7 @@ interface HealthCardsProps {
 
 export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
   const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
-  const metrics = calculateEarnedValue(tasks);
+  const metrics = calculateCompleteEarnedValueMetrics(tasks);
   const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
   const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
   const daysRemaining = getDaysRemaining(projectEndDate);
@@ -57,18 +57,18 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
         </CardContent>
       </Card>
 
-      {/* Schedule Performance */}
+      {/* Days Remaining */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
+              <Clock className={`h-6 w-6 ${daysRemaining < 0 ? 'text-red-500' : daysRemaining < 30 ? 'text-yellow-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Schedule Variance</dt>
-                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
-                  {formatCurrency(metrics.scheduleVariance)}
+                <dt className="text-sm font-medium text-gray-500 truncate">Days Remaining</dt>
+                <dd className={`text-lg font-semibold ${daysRemaining < 0 ? 'text-red-500' : daysRemaining < 30 ? 'text-yellow-500' : 'text-green-500'}`}>
+                  {daysRemaining > 0 ? `${daysRemaining} days` : 'Overdue'}
                 </dd>
               </dl>
             </div>
@@ -76,18 +76,18 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
         </CardContent>
       </Card>
 
-      {/* Cost Performance */}
+      {/* Budget Usage */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <DollarSign className={`h-6 w-6 ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
+              <DollarSign className={`h-6 w-6 ${metrics.actualCost > metrics.plannedValue ? 'text-red-500' : metrics.actualCost > metrics.plannedValue * 0.8 ? 'text-yellow-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Cost Variance</dt>
-                <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
-                  {formatCurrency(metrics.costVariance)}
+                <dt className="text-sm font-medium text-gray-500 truncate">Budget Usage</dt>
+                <dd className={`text-lg font-semibold ${metrics.actualCost > metrics.plannedValue ? 'text-red-500' : metrics.actualCost > metrics.plannedValue * 0.8 ? 'text-yellow-500' : 'text-green-500'}`}>
+                  {Math.round((metrics.actualCost / (metrics.plannedValue || 1)) * 100)}%
                 </dd>
               </dl>
             </div>
