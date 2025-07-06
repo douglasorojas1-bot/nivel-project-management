@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -71,6 +71,23 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       status: task.status,
     },
   });
+
+  // Update form when task changes
+  useEffect(() => {
+    if (task) {
+      form.reset({
+        projectId: task.projectId,
+        name: task.name,
+        description: task.description || "",
+        startDate: new Date(task.startDate),
+        endDate: new Date(task.endDate),
+        estimatedCost: task.estimatedCost,
+        actualCost: task.actualCost,
+        progressPercent: task.progressPercent,
+        status: task.status,
+      });
+    }
+  }, [task, form]);
 
   const mutation = useMutation({
     mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
