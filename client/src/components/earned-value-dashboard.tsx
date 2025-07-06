@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,8 +12,9 @@ interface EarnedValueDashboardProps {
 }
 
 export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
-  const metrics = calculateEarnedValue(tasks);
-  const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
+  // Recalculate metrics whenever tasks change
+  const metrics = useMemo(() => calculateEarnedValue(tasks), [tasks]);
+  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
   
 
   
