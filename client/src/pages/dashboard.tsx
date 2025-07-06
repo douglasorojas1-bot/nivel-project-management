@@ -201,12 +201,12 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        {/* Top Section: Earned Value Analysis + Risk Alerts */}
+        {/* Top Section: Earned Value Analysis + Risk Alerts + Project Summary */}
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 mb-8">
           <div className="xl:col-span-3">
             <EarnedValueDashboard tasks={tasks} />
           </div>
-          <div className="xl:col-span-1">
+          <div className="xl:col-span-1 space-y-6">
             {/* Risk Alerts */}
             <Card>
               <CardHeader>
@@ -264,59 +264,7 @@ export default function Dashboard() {
                 })()}
               </CardContent>
             </Card>
-          </div>
-        </div>
 
-        {/* Middle Section: Project Timeline */}
-        <div className="mb-8">
-          <GanttChart tasks={tasks} />
-        </div>
-
-        {/* Tasks Section */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
-          <div>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center">
-                  <Calendar className="mr-2 h-5 w-5" />
-                  Task List
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {tasks.map((task) => (
-                    <div key={task.id} className="border border-gray-200 rounded-lg p-3 hover:shadow-sm transition-shadow">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h4 className="font-medium text-gray-900">{task.name}</h4>
-                          <p className="text-sm text-gray-600 mt-1">{task.description}</p>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            task.status === 'complete' ? 'bg-green-100 text-green-800' :
-                            task.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                            task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {task.status === 'complete' ? 'Complete' :
-                             task.status === 'active' ? 'Active' :
-                             task.status === 'at-risk' ? 'At Risk' :
-                             'Scheduled'}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-gray-500">
-                        <span>Progress: {task.progressPercent}%</span>
-                        <span>{formatCurrency(parseFloat(task.actualCost || "0"))} spent</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          
-          <div>
             {/* Project Summary Card */}
             <Card>
               <CardHeader>
@@ -362,6 +310,54 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Middle Section: Project Timeline */}
+        <div className="mb-8">
+          <GanttChart tasks={tasks} />
+        </div>
+
+        {/* Tasks Section - Made wider */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center">
+                <Calendar className="mr-2 h-5 w-5" />
+                Task List
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {tasks.map((task) => (
+                  <div key={task.id} className="border border-gray-200 rounded-lg p-3 hover:shadow-sm transition-shadow">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-900">{task.name}</h4>
+                        <p className="text-sm text-gray-600 mt-1">{task.description}</p>
+                      </div>
+                      <div className="flex items-center space-x-2 ml-3">
+                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                          task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                          task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                          task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {task.status === 'complete' ? 'Complete' :
+                           task.status === 'active' ? 'Active' :
+                           task.status === 'at-risk' ? 'At Risk' :
+                           'Scheduled'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <span>Progress: {task.progressPercent}%</span>
+                      <span>{formatCurrency(parseFloat(task.actualCost || "0"))} spent</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Quick Actions Section - Bottom */}
