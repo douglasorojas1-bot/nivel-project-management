@@ -40,21 +40,17 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   useEffect(() => {
     console.log('📊 EarnedValueDashboard: Updating animated values with metrics:', metrics);
     
-    // Animate to new values
-    const timer = setTimeout(() => {
-      setAnimatedValues({
-        plannedValue: metrics.plannedValue,
-        earnedValue: metrics.earnedValue,
-        actualCost: metrics.actualCost,
-        spi: metrics.schedulePerformanceIndex,
-        cpi: metrics.costPerformanceIndex
-      });
-    }, 100);
+    // Set values immediately for initial display, then animate
+    setAnimatedValues({
+      plannedValue: metrics.plannedValue,
+      earnedValue: metrics.earnedValue,
+      actualCost: metrics.actualCost,
+      spi: metrics.schedulePerformanceIndex,
+      cpi: metrics.costPerformanceIndex
+    });
 
     // Force dialog remount when tasks change
     setDialogKey(prev => prev + 1);
-    
-    return () => clearTimeout(timer);
   }, [metrics, tasks]);
 
   // Initial animation effect - runs only once on mount
