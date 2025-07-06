@@ -25,17 +25,6 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
-### July 6, 2025 - Playful Onboarding Tour with Interactive Tooltips
-- Created comprehensive onboarding tour system with 7 interactive steps
-- Built welcome popup with animated introduction and tour benefits
-- Implemented smart positioning tooltips with automatic viewport adjustment
-- Added visual highlights with colored borders and pulsing animations
-- Integrated localStorage persistence to prevent repeat tours for returning users
-- Created "Take Tour" button in header for easy tour restart
-- Added step-by-step navigation with progress indicators
-- Designed tour flow: Welcome popup → Interactive tooltips → Feature explanations
-- All major dashboard components included: health cards, earned value metrics, Gantt chart, AI chat, sidebar, and reports
-
 ### July 6, 2025 - Complete Task Editing System
 - Created comprehensive task editing functionality with EditTaskDialog component
 - Added clickable edit buttons to Gantt chart with hover effects and visual feedback
