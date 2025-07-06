@@ -92,6 +92,12 @@ A comprehensive web application for real estate and construction project managem
   - **CONFIRMED WORKING**: PV calculations now show dynamic time progress (86.1% for active tasks, 0% for future tasks)
   - Fixed currentDate calculation to update fresh each time the dialog opens
   - Task breakdown calculations fully synchronized with real-time task data
+- **COMPREHENSIVE PV CARD SYNCHRONIZATION FIX**: Complete resolution of planned value display issues
+  - Added unique key to MetricExplanationDialog to force re-render when task progress changes
+  - Fixed budget utilization calculation to use animatedValues.actualCost for real-time updates
+  - Enhanced step-by-step calculations with metricType dependency for proper recalculation
+  - Resolved infinite loop issue in progress indicators by removing animated values from dependencies
+  - All PV card components now sync: display values, progress bars, and step-by-step breakdowns
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

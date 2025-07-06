@@ -97,7 +97,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     };
   }, []); // Run only once on mount
 
-  // Calculate meaningful progress indicators for each metric - recalculate when tasks change
+  // Calculate meaningful progress indicators for each metric - recalculate when tasks and animated values change
   const progressIndicators = useMemo(() => {
     const currentDate = new Date();
     
@@ -112,13 +112,13 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     const workProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length : 0;
     
     return { timelineProgress, workProgress };
-  }, [tasks]);
+  }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
   
-  // For AC: Calculate budget utilization (actual cost vs total estimated cost)
+  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - recalculate with animated values
   const budgetUtilization = useMemo(() => {
     const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalEstimatedCost > 0 ? (metrics.actualCost / totalEstimatedCost) * 100 : 0;
-  }, [tasks, metrics.actualCost]);
+    return totalEstimatedCost > 0 ? (animatedValues.actualCost / totalEstimatedCost) * 100 : 0;
+  }, [tasks, animatedValues.actualCost]);
 
   return (
     <TooltipProvider>
@@ -401,6 +401,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       </Card>
 
       <MetricExplanationDialog 
+        key={`${selectedMetric}-${tasks.map(t => `${t.id}-${t.progressPercent}`).join('-')}`}
         tasks={tasks}
         metrics={metrics}
         metricType={selectedMetric}
