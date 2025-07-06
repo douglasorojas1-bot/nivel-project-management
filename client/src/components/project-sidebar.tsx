@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TriangleAlert, Clock, Info, Plus, Receipt, Calendar, FileText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { TriangleAlert, Clock, Info, Plus, Receipt, Calendar, FileText, Edit } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
+import { EditTaskDialog } from "./edit-task-dialog";
 
 interface ProjectSidebarProps {
   project: Project;
@@ -15,10 +18,28 @@ interface ProjectSidebarProps {
 }
 
 export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport }: ProjectSidebarProps) {
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
   const daysRemaining = getDaysRemaining(project.endDate);
+
+  const handleEditTask = (task: Task) => {
+    setEditingTask(task);
+    setIsEditDialogOpen(true);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'complete': return 'bg-green-100 text-green-800';
+      case 'active': return 'bg-blue-100 text-blue-800';
+      case 'at-risk': return 'bg-yellow-100 text-yellow-800';
+      case 'scheduled': return 'bg-gray-100 text-gray-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   // Generate risk alerts
   const alerts = [];
@@ -84,6 +105,40 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         </CardContent>
       </Card>
 
+      {/* Task List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Tasks</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {tasks.map((task) => (
+              <div key={task.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <div className="text-sm font-medium text-gray-900 truncate">{task.name}</div>
+                    <Badge className={`text-xs ${getStatusColor(task.status)}`}>
+                      {task.status}
+                    </Badge>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {task.progressPercent}% complete • {formatCurrency(parseFloat(task.actualCost || "0"))}
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleEditTask(task)}
+                  className="h-8 w-8 p-0 flex-shrink-0"
+                >
+                  <Edit className="h-3 w-3" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Quick Actions */}
       <Card>
         <CardHeader>
@@ -143,6 +198,15 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           </dl>
         </CardContent>
       </Card>
+      
+      {/* Edit Task Dialog */}
+      {editingTask && (
+        <EditTaskDialog
+          task={editingTask}
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+        />
+      )}
     </div>
   );
 }

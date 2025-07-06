@@ -1,16 +1,28 @@
+import { useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { getMonthAbbreviation } from "@/lib/date-utils";
+import { EditTaskDialog } from "./edit-task-dialog";
+import { Edit } from "lucide-react";
 
 interface GanttChartProps {
   tasks: Task[];
 }
 
 export function GanttChart({ tasks }: GanttChartProps) {
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
   // Generate month headers for the timeline
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
+
+  const handleEditTask = (task: Task) => {
+    setEditingTask(task);
+    setIsEditDialogOpen(true);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -53,15 +65,27 @@ export function GanttChart({ tasks }: GanttChartProps) {
         {/* Timeline Rows */}
         <div className="space-y-3">
           {tasks.map((task) => (
-            <div key={task.id} className="grid grid-cols-12 gap-2 items-center">
+            <div key={task.id} className="grid grid-cols-12 gap-2 items-center group hover:bg-gray-50 p-2 rounded-lg transition-colors">
               <div className="col-span-3">
-                <div className="text-sm font-medium text-gray-900">{task.name}</div>
-                <div className="text-xs text-gray-500">
-                  {formatCurrency(parseFloat(task.estimatedCost))}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">{task.name}</div>
+                    <div className="text-xs text-gray-500">
+                      {formatCurrency(parseFloat(task.estimatedCost))}
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleEditTask(task)}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+                  >
+                    <Edit className="h-3 w-3" />
+                  </Button>
                 </div>
               </div>
               <div className="col-span-8">
-                <div className="relative h-8 bg-gray-100 rounded">
+                <div className="relative h-8 bg-gray-100 rounded cursor-pointer" onClick={() => handleEditTask(task)}>
                   <div
                     className={`absolute left-0 top-0 h-full rounded ${getProgressColor(task.status, task.progressPercent)}`}
                     style={{ width: `${task.progressPercent}%` }}
@@ -82,6 +106,15 @@ export function GanttChart({ tasks }: GanttChartProps) {
           ))}
         </div>
       </CardContent>
+      
+      {/* Edit Task Dialog */}
+      {editingTask && (
+        <EditTaskDialog
+          task={editingTask}
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+        />
+      )}
     </Card>
   );
 }
