@@ -401,9 +401,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       </Card>
 
       <MetricExplanationDialog 
-        key={`${selectedMetric}-${JSON.stringify(tasks.map(t => ({ id: t.id, progress: t.progressPercent, actual: t.actualCost })))}`}
         tasks={tasks}
-        metrics={metrics}
         metricType={selectedMetric}
         open={selectedMetric !== null}
         onOpenChange={(open) => !open && setSelectedMetric(null)}

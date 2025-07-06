@@ -9,14 +9,14 @@ import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-
 
 interface MetricExplanationDialogProps {
   tasks: Task[];
-  metrics?: any;
   metricType: 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
-  const metrics = passedMetrics || calculateEarnedValue(tasks);
+export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
+  // Always recalculate metrics fresh to ensure current data
+  const metrics = useMemo(() => calculateEarnedValue(tasks), [tasks]);
 
   const getMetricDetails = () => {
     switch (metricType) {
@@ -89,7 +89,7 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
   };
 
   const taskBreakdown = useMemo(() => {
-    const currentDate = new Date(); // Calculate fresh current date each time
+    const currentDate = new Date();
     
     return tasks.map(task => {
       const startDate = new Date(task.startDate);
@@ -112,7 +112,7 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
       const taskEV = estimatedCost * progress;
       const taskAC = actualCost;
 
-      return {
+      const result = {
         ...task,
         estimatedCost,
         actualCost,
@@ -122,8 +122,10 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
         taskEV,
         taskAC
       };
+      
+      return result;
     });
-  }, [tasks, metricType]); // Dependencies: tasks and metricType to force recalculation
+  }, [tasks, metricType, open]); // Add open dependency to recalculate when dialog opens
 
   const details = getMetricDetails();
 
