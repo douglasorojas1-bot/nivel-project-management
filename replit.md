@@ -84,6 +84,11 @@ A comprehensive web application for real estate and construction project managem
   - **AC Card**: Shows budget utilization (actual vs planned spending) instead of arbitrary percentage
   - Fixed 100% progress bar issue on Planned Value card that occurred when PV was highest value
 - **OPTIMIZATION**: Centralized metric calculations prevent inconsistencies and ensure real-time accuracy
+- **STEP-BY-STEP CALCULATION SYNCHRONIZATION**: Fixed metric explanation dialogs to update dynamically
+  - Added useMemo to taskBreakdown calculations to recalculate when tasks change
+  - Step-by-step calculations now show current task progress percentages
+  - PV, EV, AC calculation breakdowns update immediately with task changes
+  - All metric explanation dialogs now sync with real-time data
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,7 +89,7 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
     }
   };
 
-  const getTaskBreakdown = () => {
+  const taskBreakdown = useMemo(() => {
     return tasks.map(task => {
       const startDate = new Date(task.startDate);
       const endDate = new Date(task.endDate);
@@ -122,10 +122,9 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
         taskAC
       };
     });
-  };
+  }, [tasks, currentDate]);
 
   const details = getMetricDetails();
-  const taskBreakdown = getTaskBreakdown();
 
   if (!details) return null;
 
