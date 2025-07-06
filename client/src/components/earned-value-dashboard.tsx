@@ -27,7 +27,6 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   
   // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
-    plannedValue: 0,
     earnedValue: 0,
     actualCost: 0,
     spi: 0,
@@ -42,7 +41,6 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     
     // Set values immediately for initial display, then animate
     setAnimatedValues({
-      plannedValue: metrics.plannedValue,
       earnedValue: metrics.earnedValue,
       actualCost: metrics.actualCost,
       spi: metrics.schedulePerformanceIndex,
@@ -59,7 +57,6 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     
     // Start from zero for initial animation
     setAnimatedValues({
-      plannedValue: 0,
       earnedValue: 0,
       actualCost: 0,
       spi: 0,
@@ -77,7 +74,6 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       const easeOut = 1 - Math.pow(1 - progress, 3);
 
       setAnimatedValues({
-        plannedValue: metrics.plannedValue * easeOut,
         earnedValue: metrics.earnedValue * easeOut,
         actualCost: metrics.actualCost * easeOut,
         spi: metrics.schedulePerformanceIndex * easeOut,
@@ -88,7 +84,6 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         clearInterval(interval);
         if (mounted) {
           setAnimatedValues({
-            plannedValue: metrics.plannedValue,
             earnedValue: metrics.earnedValue,
             actualCost: metrics.actualCost,
             spi: metrics.schedulePerformanceIndex,
@@ -140,7 +135,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         <CardContent>
           {/* EV Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            {/* Planned Value Card - REBUILT FROM SCRATCH */}
+            {/* Planned Value Card - RECREATED FROM EARNED VALUE PATTERN */}
             <div 
               className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('pv')}
@@ -153,7 +148,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p className="max-w-xs">The authorized budget for work scheduled to be completed by a specific date. This is what you planned to spend by now.</p>
+                  <p className="max-w-xs">The budget for work scheduled to be completed by a specific date. This is how much work should be done according to the plan.</p>
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
