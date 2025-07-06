@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { calculateEarnedValue, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { Task, Project } from "@shared/schema";
+import { dashboardState } from "@/lib/dashboard-state";
 
 /**
  * Centralized project data hook that ensures all components use consistent data
@@ -66,4 +68,12 @@ export function useProjectData(projectId: number) {
       // This will be triggered by mutations to ensure synchronization
     }
   };
+  
+  // Update dashboard state when tasks change
+  useEffect(() => {
+    if (tasks) {
+      console.log('📊 useProjectData: Updating dashboard state with fresh tasks');
+      dashboardState.setTasks(tasks);
+    }
+  }, [tasks]);
 }

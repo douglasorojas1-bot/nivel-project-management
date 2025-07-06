@@ -6,14 +6,21 @@ import { calculateEarnedValue, calculateEarnedValueWithTrends, formatCurrency } 
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
+import { useDashboardState } from "@/lib/dashboard-state";
 
 interface EarnedValueDashboardProps {
   tasks: Task[];
 }
 
-export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
-  // Recalculate metrics whenever tasks change
-  const metrics = useMemo(() => calculateEarnedValue(tasks), [tasks]);
+export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardProps) {
+  // Use centralized dashboard state
+  const { tasks, metrics, setTasks } = useDashboardState();
+  
+  // Initialize dashboard state with prop tasks
+  useEffect(() => {
+    console.log('📊 EarnedValueDashboard: Initializing with tasks from props');
+    setTasks(propTasks);
+  }, [propTasks, setTasks]);
   const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
   
 
@@ -405,8 +412,6 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       </Card>
 
       <MetricExplanationDialog 
-        key={dialogKey}
-        tasks={tasks}
         metricType={selectedMetric}
         open={selectedMetric !== null}
         onOpenChange={(open) => !open && setSelectedMetric(null)}

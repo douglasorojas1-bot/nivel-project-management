@@ -39,6 +39,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
+import { dashboardState } from "@/lib/dashboard-state";
 import { apiRequest } from "@/lib/queryClient";
 import { insertTaskSchema, Task } from "@shared/schema";
 
@@ -103,7 +104,12 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (updatedTask) => {
+      console.log('✅ Task updated successfully, triggering dashboard refresh');
+      
+      // Force dashboard state to refresh immediately
+      dashboardState.forceRefresh();
+      
       // Invalidate all project-related queries for complete synchronization
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });

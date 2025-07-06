@@ -6,23 +6,20 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
 import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-react";
+import { useDashboardState } from "@/lib/dashboard-state";
 
 interface MetricExplanationDialogProps {
-  tasks: Task[];
   metricType: 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function MetricExplanationDialog({ tasks, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
-  // Always recalculate metrics fresh to ensure current data
-  const metrics = useMemo(() => calculateEarnedValue(tasks), [tasks]);
+export function MetricExplanationDialog({ metricType, open, onOpenChange }: MetricExplanationDialogProps) {
+  // Use centralized dashboard state for always-fresh data
+  const { tasks, metrics } = useDashboardState();
   
-  // Debug: Log component mount/remount
-  useEffect(() => {
-    console.log('🔄 MetricExplanationDialog MOUNTED/REMOUNTED with tasks:', 
-      tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
-  }, []);
+  console.log('💡 MetricExplanationDialog: Using dashboard state with tasks:', 
+    tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
 
   const getMetricDetails = () => {
     switch (metricType) {
