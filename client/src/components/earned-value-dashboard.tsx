@@ -96,10 +96,21 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     };
   }, []); // Run only once on mount
 
-  const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
-  const pvProgress = maxValue > 0 ? (metrics.plannedValue / maxValue) * 100 : 0;
-  const evProgress = maxValue > 0 ? (metrics.earnedValue / maxValue) * 100 : 0;
-  const acProgress = maxValue > 0 ? (metrics.actualCost / maxValue) * 100 : 0;
+  // Calculate meaningful progress indicators for each metric
+  const currentDate = new Date();
+  
+  // For PV: Calculate timeline progress (how far we are in the project schedule)
+  const projectStartDate = tasks.length > 0 ? new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime()))) : new Date();
+  const projectEndDate = tasks.length > 0 ? new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime()))) : new Date();
+  const totalProjectDuration = projectEndDate.getTime() - projectStartDate.getTime();
+  const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
+  const timelineProgress = totalProjectDuration > 0 ? Math.min(Math.max((elapsedProjectDuration / totalProjectDuration) * 100, 0), 100) : 0;
+  
+  // For EV: Calculate work completion progress (average progress across tasks)
+  const workProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length : 0;
+  
+  // For AC: Calculate budget utilization (actual cost vs planned value)
+  const budgetUtilization = metrics.plannedValue > 0 ? (metrics.actualCost / metrics.plannedValue) * 100 : 0;
 
   return (
     <TooltipProvider>
@@ -135,13 +146,13 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Progress</span>
-                  <span>{Math.round(pvProgress)}%</span>
+                  <span>Timeline Progress</span>
+                  <span>{Math.round(timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${pvProgress}%` }}
+                    style={{ width: `${timelineProgress}%` }}
                   />
                 </div>
               </div>
@@ -168,13 +179,13 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Progress</span>
-                  <span>{Math.round(evProgress)}%</span>
+                  <span>Work Complete</span>
+                  <span>{Math.round(workProgress)}%</span>
                 </div>
                 <div className="w-full bg-green-200 rounded-full h-2">
                   <div 
                     className="bg-green-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${evProgress}%` }}
+                    style={{ width: `${workProgress}%` }}
                   />
                 </div>
               </div>
@@ -201,13 +212,13 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Progress</span>
-                  <span>{Math.round(acProgress)}%</span>
+                  <span>Budget Used</span>
+                  <span>{Math.round(budgetUtilization)}%</span>
                 </div>
                 <div className="w-full bg-red-200 rounded-full h-2">
                   <div 
                     className="bg-red-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${acProgress}%` }}
+                    style={{ width: `${budgetUtilization}%` }}
                   />
                 </div>
               </div>
