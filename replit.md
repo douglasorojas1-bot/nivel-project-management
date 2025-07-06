@@ -33,7 +33,8 @@ A comprehensive web application for real estate and construction project managem
 - **ENHANCED**: Status-based color coding for progress bars and top indicator lines
 - **ENHANCED**: Grid layout replacing vertical list for better organization
 - **ENHANCED**: Improved error logging and API request debugging
-- **ENHANCED**: Clean information hierarchy with single display of each metric
+- **ENHANCED**: Clean information hierarchy - removed $ and % from cards since they appear in timeline
+- **ENHANCED**: Minimalist card design with clean progress indicators only
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

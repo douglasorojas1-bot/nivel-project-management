@@ -127,12 +127,7 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
                         </div>
                       )}
                       
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                          <span className="text-xs font-medium text-gray-700">{formatCurrency(parseFloat(task.actualCost || "0"))}</span>
-                        </div>
-                        
+                      <div className="flex items-center justify-end">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -145,15 +140,11 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
                     </div>
                   </div>
                   
-                  {/* Progress bar at bottom */}
-                  <div className="mt-3 pt-3 border-t border-gray-100">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs text-gray-500">Progress</span>
-                      <span className="text-xs font-medium text-gray-700">{task.progressPercent}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                  {/* Clean progress bar without text */}
+                  <div className="mt-3 pt-2">
+                    <div className="w-full bg-gray-200 rounded-full h-1.5">
                       <div 
-                        className={`h-2 rounded-full transition-all duration-300 ${
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
                           task.status === 'complete' ? 'bg-green-500' :
                           task.status === 'active' ? 'bg-blue-500' :
                           task.status === 'at-risk' ? 'bg-yellow-500' :
