@@ -50,70 +50,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
 
   return (
     <div className="space-y-6">
-      {/* Risk Alerts */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Risk Alerts</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {alerts.length === 0 ? (
-            <div className="text-sm text-gray-500 text-center py-4">
-              No active alerts
-            </div>
-          ) : (
-            alerts.map((alert, index) => {
-              const Icon = alert.icon;
-              const bgColor = alert.type === 'error' ? 'bg-red-50 border-red-200' : 
-                             alert.type === 'warning' ? 'bg-yellow-50 border-yellow-200' : 
-                             'bg-blue-50 border-blue-200';
-              const iconColor = alert.type === 'error' ? 'text-red-500' : 
-                               alert.type === 'warning' ? 'text-yellow-500' : 
-                               'text-blue-500';
-              const textColor = alert.type === 'error' ? 'text-red-700' : 
-                               alert.type === 'warning' ? 'text-yellow-700' : 
-                               'text-blue-700';
 
-              return (
-                <div key={index} className={`flex items-start p-3 border rounded-lg ${bgColor}`}>
-                  <Icon className={`mt-1 mr-3 h-4 w-4 ${iconColor}`} />
-                  <div>
-                    <div className={`text-sm font-medium ${textColor}`}>{alert.title}</div>
-                    <div className="text-xs text-gray-600 mt-1">{alert.message}</div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Efficient Task List */}
-      <TaskListEfficient tasks={tasks} />
-
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button variant="outline" className="w-full justify-start" onClick={onAddTask}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add New Task
-          </Button>
-          <Button variant="outline" className="w-full justify-start" onClick={onLogExpense}>
-            <Receipt className="mr-2 h-4 w-4" />
-            Log Expense
-          </Button>
-          <Button variant="outline" className="w-full justify-start" onClick={onUpdateProgress}>
-            <Calendar className="mr-2 h-4 w-4" />
-            Update Progress
-          </Button>
-          <Button variant="outline" className="w-full justify-start" onClick={onGenerateReport}>
-            <FileText className="mr-2 h-4 w-4" />
-            Generate Report
-          </Button>
-        </CardContent>
-      </Card>
 
 
 

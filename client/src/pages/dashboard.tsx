@@ -13,11 +13,12 @@ import { AiChat } from "@/components/ai-chat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Plus, Receipt, Calendar, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
 import { formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
+import { TaskListEfficient } from "@/components/task-list-efficient";
 
 
 export default function Dashboard() {
@@ -200,13 +201,86 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        {/* Strategic Overview Section */}
+        {/* Top Section: Earned Value + Risk Alerts */}
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 mb-8">
           <div className="xl:col-span-3">
             <EarnedValueDashboard tasks={tasks} />
           </div>
           <div className="xl:col-span-1">
-            {/* Quick Project Summary Card */}
+            {/* Risk Alerts */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Risk Alerts</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {(() => {
+                  const alerts = [];
+                  const atRiskTasks = tasks.filter(task => task.status === 'at-risk');
+                  if (atRiskTasks.length > 0) {
+                    alerts.push({
+                      type: 'error',
+                      icon: 'TriangleAlert',
+                      title: 'Schedule Delay',
+                      message: `${atRiskTasks.length} task(s) behind schedule`,
+                    });
+                  }
+                  const upcomingTasks = tasks.filter(task => task.status === 'scheduled');
+                  if (upcomingTasks.length > 0) {
+                    alerts.push({
+                      type: 'info',
+                      icon: 'Info',
+                      title: 'Upcoming Tasks',
+                      message: `${upcomingTasks.length} task(s) scheduled to start`,
+                    });
+                  }
+                  
+                  return alerts.length === 0 ? (
+                    <div className="text-sm text-gray-500 text-center py-4">
+                      No active alerts
+                    </div>
+                  ) : (
+                    alerts.map((alert, index) => {
+                      const bgColor = alert.type === 'error' ? 'bg-red-50 border-red-200' : 
+                                     alert.type === 'warning' ? 'bg-yellow-50 border-yellow-200' : 
+                                     'bg-blue-50 border-blue-200';
+                      const iconColor = alert.type === 'error' ? 'text-red-500' : 
+                                       alert.type === 'warning' ? 'text-yellow-500' : 
+                                       'text-blue-500';
+                      const textColor = alert.type === 'error' ? 'text-red-700' : 
+                                       alert.type === 'warning' ? 'text-yellow-700' : 
+                                       'text-blue-700';
+
+                      return (
+                        <div key={index} className={`flex items-start p-3 border rounded-lg ${bgColor}`}>
+                          <AlertCircle className={`mt-1 mr-3 h-4 w-4 ${iconColor}`} />
+                          <div>
+                            <div className={`text-sm font-medium ${textColor}`}>{alert.title}</div>
+                            <div className="text-xs text-gray-600 mt-1">{alert.message}</div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Middle Section: Project Timeline + Tasks */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-8">
+          <div className="xl:col-span-2">
+            <GanttChart tasks={tasks} />
+          </div>
+          <div className="xl:col-span-1">
+            <TaskListEfficient tasks={tasks} />
+          </div>
+        </div>
+
+        {/* Bottom Section: Project Summary + Quick Actions */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+          <div>
+            {/* Project Summary Card */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Project Summary</CardTitle>
@@ -251,22 +325,31 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
-        </div>
-
-        {/* Operational Section */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-8">
-          <div className="xl:col-span-2">
-            <GanttChart tasks={tasks} />
-          </div>
-          <div className="xl:col-span-1">
-            <ProjectSidebar 
-              project={project} 
-              tasks={tasks}
-              onAddTask={() => setShowAddTaskDialog(true)}
-              onLogExpense={handleLogExpense}
-              onUpdateProgress={handleUpdateProgress}
-              onGenerateReport={handleGenerateReport}
-            />
+          <div>
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button variant="outline" className="w-full justify-start" onClick={() => setShowAddTaskDialog(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add New Task
+                </Button>
+                <Button variant="outline" className="w-full justify-start" onClick={handleLogExpense}>
+                  <Receipt className="mr-2 h-4 w-4" />
+                  Log Expense
+                </Button>
+                <Button variant="outline" className="w-full justify-start" onClick={handleUpdateProgress}>
+                  <Calendar className="mr-2 h-4 w-4" />
+                  Update Progress
+                </Button>
+                <Button variant="outline" className="w-full justify-start" onClick={handleGenerateReport}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  Generate Report
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
