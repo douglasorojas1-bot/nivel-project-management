@@ -401,7 +401,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
       </Card>
 
       <MetricExplanationDialog 
-        key={`${selectedMetric}-${tasks.map(t => `${t.id}-${t.progressPercent}`).join('-')}`}
+        key={`${selectedMetric}-${JSON.stringify(tasks.map(t => ({ id: t.id, progress: t.progressPercent, actual: t.actualCost })))}`}
         tasks={tasks}
         metrics={metrics}
         metricType={selectedMetric}

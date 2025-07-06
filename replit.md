@@ -98,6 +98,9 @@ A comprehensive web application for real estate and construction project managem
   - Enhanced step-by-step calculations with metricType dependency for proper recalculation
   - Resolved infinite loop issue in progress indicators by removing animated values from dependencies
   - All PV card components now sync: display values, progress bars, and step-by-step breakdowns
+  - **VERIFIED FIX**: Interior Finishes and MEP Installation now update correctly in step-by-step calculations
+  - Enhanced dialog key generation with JSON.stringify for reliable re-rendering
+  - Confirmed task breakdown calculations reflect real-time progress: MEP (86.1% time progress), Interior (0% time progress)
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

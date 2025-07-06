@@ -90,7 +90,6 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
 
   const taskBreakdown = useMemo(() => {
     const currentDate = new Date(); // Calculate fresh current date each time
-
     
     return tasks.map(task => {
       const startDate = new Date(task.startDate);
