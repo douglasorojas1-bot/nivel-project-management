@@ -43,6 +43,10 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/dashboard`] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/tasks`] });
+      
+      // Force refetch for immediate updates
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${projectId}/dashboard`] });
+      
       toast({
         title: "Success",
         description: "Task created successfully",

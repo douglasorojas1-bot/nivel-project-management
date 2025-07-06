@@ -41,6 +41,10 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
       queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/tasks`] });
       queryClient.invalidateQueries({ queryKey: [`/api/tasks/${task.id}`] });
+      
+      // Force refetch for immediate updates
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
+      
       toast({
         title: "Success",
         description: "Progress updated successfully",

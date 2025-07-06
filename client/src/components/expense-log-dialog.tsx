@@ -46,6 +46,10 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${data.projectId}/tasks`] });
       queryClient.invalidateQueries({ queryKey: [`/api/tasks/${data.id}`] });
+      
+      // Force refetch for immediate updates
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${data.projectId}/dashboard`] });
+      
       toast({
         title: "Success",
         description: "Expense logged successfully",

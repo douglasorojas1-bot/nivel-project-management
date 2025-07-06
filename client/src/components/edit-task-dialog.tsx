@@ -105,10 +105,12 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
     },
     onSuccess: () => {
       // Invalidate all project-related queries for complete synchronization
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/projects', task.projectId] });
-      queryClient.invalidateQueries({ queryKey: ['/api/projects', task.projectId, 'dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      
+      // Force refetch of the current dashboard data
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
       
       toast({
         title: "Task Updated",
