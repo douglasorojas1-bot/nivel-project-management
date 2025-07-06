@@ -25,7 +25,7 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
-### July 6, 2025 - Complete Dashboard Layout Restructure: Two-Column CSS Grid Design
+### July 6, 2025 - Complete Dashboard Layout Restructure + Task Editing Bug Fix
 - **MAJOR ARCHITECTURAL CHANGE**: Completely restructured dashboard from responsive grid to precise two-column layout
 - **LEFT COLUMN (2fr - Wider)**: Sequential vertical flow with precise card ordering
   - 1. Earned Value Analysis (comprehensive financial metrics)
@@ -39,7 +39,10 @@ A comprehensive web application for real estate and construction project managem
 - **CSS GRID IMPLEMENTATION**: Used `grid-template-columns: 2fr 1fr` for precise width control
 - **STYLING**: Custom `.dashboard-card` class with prototype-matching shadows and borders
 - **RESPONSIVE**: Mobile-first approach with single column fallback for smaller screens
-- **COMPLETED**: Exact layout replication per detailed user specifications
+- **BUG FIX**: Fixed critical task editing error where apiRequest parameters were passed incorrectly
+  - Changed from: `apiRequest(url, {method: "PATCH", body: data})`
+  - To correct: `apiRequest("PATCH", url, data)`
+- **COMPLETED**: Exact layout replication per detailed user specifications with full task editing functionality
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task

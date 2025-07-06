@@ -92,17 +92,14 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
   const mutation = useMutation({
     mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
       try {
-        const response = await apiRequest(`/api/tasks/${task.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            ...taskData,
-            startDate: taskData.startDate.toISOString(),
-            endDate: taskData.endDate.toISOString(),
-          }),
+        const response = await apiRequest("PATCH", `/api/tasks/${task.id}`, {
+          ...taskData,
+          startDate: taskData.startDate.toISOString(),
+          endDate: taskData.endDate.toISOString(),
         });
         return response;
       } catch (error) {
-        console.error('API request failed:', error);
+        console.error('Task update error:', error);
         throw error;
       }
     },
