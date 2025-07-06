@@ -115,40 +115,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         </CardContent>
       </Card>
 
-      {/* Project Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Project Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="space-y-4">
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Total Budget</dt>
-              <dd className="text-lg font-semibold text-gray-900">
-                {formatCurrency(totalBudget)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Spent to Date</dt>
-              <dd className="text-lg font-semibold text-gray-900">
-                {formatCurrency(totalSpent)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Remaining Budget</dt>
-              <dd className={`text-lg font-semibold ${remainingBudget >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {formatCurrency(remainingBudget)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Days Remaining</dt>
-              <dd className="text-lg font-semibold text-gray-900">
-                {daysRemaining} days
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+
 
     </div>
   );

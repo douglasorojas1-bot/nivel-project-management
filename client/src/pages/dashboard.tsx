@@ -12,9 +12,12 @@ import { AiChat } from "@/components/ai-chat";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
+import { formatCurrency } from "@/lib/earned-value";
+import { getDaysRemaining } from "@/lib/date-utils";
 
 
 export default function Dashboard() {
@@ -197,13 +200,65 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
+        {/* Strategic Overview Section */}
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 mb-8">
+          <div className="xl:col-span-3">
             <EarnedValueDashboard tasks={tasks} />
+          </div>
+          <div className="xl:col-span-1">
+            {/* Quick Project Summary Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Project Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="space-y-3">
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Total Budget</dt>
+                    <dd className="text-xl font-semibold text-gray-900">
+                      {formatCurrency(parseFloat(project.totalBudget))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Spent to Date</dt>
+                    <dd className="text-xl font-semibold text-gray-900">
+                      {formatCurrency(tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Days Remaining</dt>
+                    <dd className="text-xl font-semibold text-gray-900">
+                      {getDaysRemaining(project.endDate)} days
+                    </dd>
+                  </div>
+                  <div className="pt-3 border-t">
+                    <dt className="text-sm font-medium text-gray-500">Overall Progress</dt>
+                    <dd className="mt-1">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-medium text-gray-900">
+                          {Math.round(tasks.reduce((sum, task) => sum + task.progressPercent, 0) / tasks.length)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${Math.round(tasks.reduce((sum, task) => sum + task.progressPercent, 0) / tasks.length)}%` }}
+                        ></div>
+                      </div>
+                    </dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Operational Section */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-8">
+          <div className="xl:col-span-2">
             <GanttChart tasks={tasks} />
           </div>
-
-          <div className="space-y-6">
+          <div className="xl:col-span-1">
             <ProjectSidebar 
               project={project} 
               tasks={tasks}
@@ -215,15 +270,14 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mt-8">
-          <AiChat 
-            projectData={{
-              project,
-              tasks,
-              earnedValueMetrics: earnedValueMetrics
-            }}
-          />
-        </div>
+        {/* Communication Section */}
+        <AiChat 
+          projectData={{
+            project,
+            tasks,
+            earnedValueMetrics: earnedValueMetrics
+          }}
+        />
       </main>
 
       <AddTaskDialog 
