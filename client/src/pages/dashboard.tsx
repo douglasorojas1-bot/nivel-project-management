@@ -9,10 +9,14 @@ import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { AiChat } from "@/components/ai-chat";
+import { OnboardingTour } from "@/components/onboarding-tour";
+import { WelcomePopup } from "@/components/welcome-popup";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
+import { useOnboarding } from "@/hooks/use-onboarding";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -20,6 +24,16 @@ export default function Dashboard() {
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const projectId = 1; // For MVP, we'll use a fixed project ID
+
+  // Onboarding tour management
+  const {
+    isWelcomeVisible,
+    isOnboardingVisible,
+    startOnboardingFromWelcome,
+    completeOnboarding,
+    skipOnboarding,
+    resetOnboarding,
+  } = useOnboarding();
 
   // Use centralized data hook for complete synchronization
   const {
@@ -169,12 +183,20 @@ export default function Dashboard() {
                 <Link href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                   Projects
                 </Link>
-                <Link href="/reports" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                <Link href="/reports" className="nav-reports text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                   Reports
                 </Link>
               </nav>
             </div>
             <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={resetOnboarding}
+                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                🎯 Take Tour
+              </Button>
               <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
                 <span className="text-white text-sm font-medium">JD</span>
               </div>
@@ -184,33 +206,43 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <ProjectHeader 
-          project={project} 
-          onAddTask={() => setShowAddTaskDialog(true)}
-          onExportReport={handleExportReport}
-        />
+        <div className="project-header">
+          <ProjectHeader 
+            project={project} 
+            onAddTask={() => setShowAddTaskDialog(true)}
+            onExportReport={handleExportReport}
+          />
+        </div>
 
-        <HealthCards tasks={tasks} projectEndDate={project.endDate} />
+        <div className="health-cards">
+          <HealthCards tasks={tasks} projectEndDate={project.endDate} />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <EarnedValueDashboard tasks={tasks} />
-            <GanttChart tasks={tasks} />
+            <div className="earned-value-dashboard">
+              <EarnedValueDashboard tasks={tasks} />
+            </div>
+            <div className="gantt-chart">
+              <GanttChart tasks={tasks} />
+            </div>
           </div>
 
           <div className="space-y-6">
-            <ProjectSidebar 
-              project={project} 
-              tasks={tasks}
-              onAddTask={() => setShowAddTaskDialog(true)}
-              onLogExpense={handleLogExpense}
-              onUpdateProgress={handleUpdateProgress}
-              onGenerateReport={handleGenerateReport}
-            />
+            <div className="project-sidebar">
+              <ProjectSidebar 
+                project={project} 
+                tasks={tasks}
+                onAddTask={() => setShowAddTaskDialog(true)}
+                onLogExpense={handleLogExpense}
+                onUpdateProgress={handleUpdateProgress}
+                onGenerateReport={handleGenerateReport}
+              />
+            </div>
           </div>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-8 ai-chat">
           <AiChat 
             projectData={{
               project,
@@ -242,6 +274,20 @@ export default function Dashboard() {
         tasks={tasks}
         open={showExpenseDialog}
         onOpenChange={setShowExpenseDialog}
+      />
+      
+      {/* Welcome Popup */}
+      <WelcomePopup
+        isVisible={isWelcomeVisible}
+        onStartTour={startOnboardingFromWelcome}
+        onSkip={skipOnboarding}
+      />
+
+      {/* Onboarding Tour */}
+      <OnboardingTour
+        isVisible={isOnboardingVisible}
+        onComplete={completeOnboarding}
+        onSkip={skipOnboarding}
       />
     </div>
   );
