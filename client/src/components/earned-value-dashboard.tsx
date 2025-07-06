@@ -143,7 +143,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
-                {formatCurrency(metrics.plannedValue)}
+                {formatCurrency(animatedValues.plannedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -176,7 +176,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-green-600 transition-all duration-300 mt-2">
-                {formatCurrency(metrics.earnedValue)}
+                {formatCurrency(animatedValues.earnedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
@@ -209,7 +209,7 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-red-600 transition-all duration-300 mt-2">
-                {formatCurrency(metrics.actualCost)}
+                {formatCurrency(animatedValues.actualCost)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
