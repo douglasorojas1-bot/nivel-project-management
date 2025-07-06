@@ -201,7 +201,7 @@ export default function Dashboard() {
 
         <HealthCards tasks={tasks} projectEndDate={project.endDate} />
 
-        {/* Top Section: Earned Value + Risk Alerts */}
+        {/* Top Section: Earned Value Analysis + Risk Alerts */}
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 mb-8">
           <div className="xl:col-span-3">
             <EarnedValueDashboard tasks={tasks} />
@@ -267,18 +267,55 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Middle Section: Project Timeline + Tasks */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-8">
-          <div className="xl:col-span-2">
-            <GanttChart tasks={tasks} />
-          </div>
-          <div className="xl:col-span-1">
-            <TaskListEfficient tasks={tasks} />
-          </div>
+        {/* Middle Section: Project Timeline */}
+        <div className="mb-8">
+          <GanttChart tasks={tasks} />
         </div>
 
-        {/* Bottom Section: Project Summary + Quick Actions */}
+        {/* Tasks Section */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+          <div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center">
+                  <Calendar className="mr-2 h-5 w-5" />
+                  Task List
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {tasks.map((task) => (
+                    <div key={task.id} className="border border-gray-200 rounded-lg p-3 hover:shadow-sm transition-shadow">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-medium text-gray-900">{task.name}</h4>
+                          <p className="text-sm text-gray-600 mt-1">{task.description}</p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                            task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                            task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                            task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {task.status === 'complete' ? 'Complete' :
+                             task.status === 'active' ? 'Active' :
+                             task.status === 'at-risk' ? 'At Risk' :
+                             'Scheduled'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-sm text-gray-500">
+                        <span>Progress: {task.progressPercent}%</span>
+                        <span>{formatCurrency(parseFloat(task.actualCost || "0"))} spent</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          
           <div>
             {/* Project Summary Card */}
             <Card>
@@ -325,32 +362,35 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
-          <div>
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-start" onClick={() => setShowAddTaskDialog(true)}>
+        </div>
+
+        {/* Quick Actions Section - Bottom */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Button variant="outline" className="justify-start" onClick={() => setShowAddTaskDialog(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Add New Task
                 </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleLogExpense}>
+                <Button variant="outline" className="justify-start" onClick={handleLogExpense}>
                   <Receipt className="mr-2 h-4 w-4" />
                   Log Expense
                 </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleUpdateProgress}>
+                <Button variant="outline" className="justify-start" onClick={handleUpdateProgress}>
                   <Calendar className="mr-2 h-4 w-4" />
                   Update Progress
                 </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={handleGenerateReport}>
+                <Button variant="outline" className="justify-start" onClick={handleGenerateReport}>
                   <FileText className="mr-2 h-4 w-4" />
                   Generate Report
                 </Button>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Communication Section */}
