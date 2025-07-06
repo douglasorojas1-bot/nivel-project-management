@@ -140,7 +140,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         <CardContent>
           {/* EV Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            {/* Planned Value Card */}
+            {/* Planned Value Card - REBUILT FROM SCRATCH */}
             <div 
               className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('pv')}
@@ -157,7 +157,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.plannedValue)}
+                {formatCurrency(metrics.plannedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
