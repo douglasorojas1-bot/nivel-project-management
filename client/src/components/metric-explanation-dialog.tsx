@@ -206,7 +206,10 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                       <div key={task.id} className="pl-4 border-l-2 border-blue-200">
                         <div className="font-medium">{task.name}:</div>
                         <div className="text-gray-700">
-                          {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% = {formatCurrency(task.taskPV)}
+                          {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% (time) = {formatCurrency(task.taskPV)}
+                        </div>
+                        <div className="text-xs text-gray-500 pl-2">
+                          Work Progress: {task.progress.toFixed(1)}% | Time Progress: {task.timeProgress.toFixed(1)}%
                         </div>
                       </div>
                     ))}
