@@ -55,7 +55,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     console.log('🔄 updateDashboardMetricsAndUI: Using fresh calculations');
     console.log('📊 EarnedValueDashboard: Updating animated values with fresh metrics:', freshMetrics);
     
-    // Set values immediately for initial display, then animate
+    // Set values immediately for display
     setAnimatedValues({
       plannedValue: freshMetrics.plannedValue,
       earnedValue: freshMetrics.earnedValue,
@@ -68,56 +68,18 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     setDialogKey(prev => prev + 1);
   }, [freshMetrics]);
 
-  // Initial animation effect - runs only once on mount
+  // Initial setup - set values immediately when component mounts
   useEffect(() => {
-    let mounted = true;
-    
-    // Start from zero for initial animation
-    setAnimatedValues({
-      plannedValue: 0,
-      earnedValue: 0,
-      actualCost: 0,
-      spi: 0,
-      cpi: 0
-    });
-
-    const animationDuration = 1500;
-    const steps = 60;
-    const stepDuration = animationDuration / steps;
-
-    let currentStep = 0;
-    const interval = setInterval(() => {
-      currentStep++;
-      const progress = currentStep / steps;
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-
+    if (freshMetrics.plannedValue || freshMetrics.earnedValue || freshMetrics.actualCost) {
       setAnimatedValues({
-        plannedValue: freshMetrics.plannedValue * easeOut,
-        earnedValue: freshMetrics.earnedValue * easeOut,
-        actualCost: freshMetrics.actualCost * easeOut,
-        spi: freshMetrics.schedulePerformanceIndex * easeOut,
-        cpi: freshMetrics.costPerformanceIndex * easeOut
+        plannedValue: freshMetrics.plannedValue,
+        earnedValue: freshMetrics.earnedValue,
+        actualCost: freshMetrics.actualCost,
+        spi: freshMetrics.schedulePerformanceIndex,
+        cpi: freshMetrics.costPerformanceIndex
       });
-
-      if (currentStep >= steps) {
-        clearInterval(interval);
-        if (mounted) {
-          setAnimatedValues({
-            plannedValue: freshMetrics.plannedValue,
-            earnedValue: freshMetrics.earnedValue,
-            actualCost: freshMetrics.actualCost,
-            spi: freshMetrics.schedulePerformanceIndex,
-            cpi: freshMetrics.costPerformanceIndex
-          });
-        }
-      }
-    }, stepDuration);
-
-    return () => {
-      clearInterval(interval);
-      if (!mounted) return;
-    };
-  }, [freshMetrics]); // Depend on freshMetrics for proper updates
+    }
+  }, []); // Run only once on mount
 
   // Calculate meaningful progress indicators for each metric - recalculate when tasks and animated values change
   const progressIndicators = useMemo(() => {
@@ -251,6 +213,58 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                     style={{ width: `${budgetUtilization}%` }}
                   />
                 </div>
+              </div>
+            </div>
+
+            {/* Schedule Variance Card */}
+            <div 
+              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              onClick={() => setSelectedMetric('sv')}
+            >
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center justify-center space-x-1 cursor-help">
+                    <span className="text-sm font-medium text-gray-600">Schedule Variance (SV)</span>
+                    <Info className="h-3 w-3 text-gray-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="max-w-xs">Difference between Earned Value and Planned Value (EV - PV). Positive means ahead of schedule, negative means behind schedule.</p>
+                </TooltipContent>
+              </Tooltip>
+              <div className={`text-2xl font-bold transition-all duration-300 mt-2 ${
+                freshMetrics.scheduleVariance >= 0 ? 'text-green-600' : 'text-red-600'
+              }`}>
+                {formatCurrency(freshMetrics.scheduleVariance)}
+              </div>
+              <div className="mt-2 text-xs text-gray-500">
+                {freshMetrics.scheduleVariance >= 0 ? 'Ahead of Schedule' : 'Behind Schedule'}
+              </div>
+            </div>
+
+            {/* Cost Variance Card */}
+            <div 
+              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              onClick={() => setSelectedMetric('cv')}
+            >
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center justify-center space-x-1 cursor-help">
+                    <span className="text-sm font-medium text-gray-600">Cost Variance (CV)</span>
+                    <Info className="h-3 w-3 text-gray-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="max-w-xs">Difference between Earned Value and Actual Cost (EV - AC). Positive means under budget, negative means over budget.</p>
+                </TooltipContent>
+              </Tooltip>
+              <div className={`text-2xl font-bold transition-all duration-300 mt-2 ${
+                freshMetrics.costVariance >= 0 ? 'text-green-600' : 'text-red-600'
+              }`}>
+                {formatCurrency(freshMetrics.costVariance)}
+              </div>
+              <div className="mt-2 text-xs text-gray-500">
+                {freshMetrics.costVariance >= 0 ? 'Under Budget' : 'Over Budget'}
               </div>
             </div>
           </div>
