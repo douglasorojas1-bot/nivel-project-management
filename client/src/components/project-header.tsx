@@ -11,7 +11,7 @@ interface ProjectHeaderProps {
 
 export function ProjectHeader({ project, onAddTask, onExportReport }: ProjectHeaderProps) {
   return (
-    <div className="mb-8">
+    <div className="mb-3">
       <div className="md:flex md:items-center md:justify-between">
         <div className="flex-1 min-w-0">
           <h2 className="text-3xl font-bold leading-7 text-gray-900 sm:text-4xl sm:truncate">

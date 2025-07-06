@@ -67,7 +67,7 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
           <span>Tasks ({filteredTasks.length})</span>
           <div className="text-sm text-gray-500">
@@ -76,7 +76,7 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
         </CardTitle>
         
         {/* Search and Filter Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+        <div className="flex flex-col sm:flex-row gap-2 pt-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
             <Input
@@ -101,9 +101,9 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
         </div>
       </CardHeader>
       
-      <CardContent>
+      <CardContent className="pt-3">
         {/* Task List */}
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {paginatedTasks.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
