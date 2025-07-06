@@ -91,15 +91,20 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
 
   const mutation = useMutation({
     mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
-      const response = await apiRequest(`/api/tasks/${task.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          ...taskData,
-          startDate: taskData.startDate.toISOString(),
-          endDate: taskData.endDate.toISOString(),
-        }),
-      });
-      return response;
+      try {
+        const response = await apiRequest(`/api/tasks/${task.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            ...taskData,
+            startDate: taskData.startDate.toISOString(),
+            endDate: taskData.endDate.toISOString(),
+          }),
+        });
+        return response;
+      } catch (error) {
+        console.error('API request failed:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       // Invalidate all project-related queries for complete synchronization
@@ -116,6 +121,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       form.reset();
     },
     onError: (error) => {
+      console.error('Task update error:', error);
       toast({
         title: "Error",
         description: "Failed to update task. Please try again.",

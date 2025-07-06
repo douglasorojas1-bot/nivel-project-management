@@ -103,38 +103,75 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
       
       <CardContent>
         {/* Task List */}
-        <div className="space-y-3">
+        <div className="grid gap-4">
           {paginatedTasks.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
             </div>
           ) : (
             paginatedTasks.map((task) => (
-              <div key={task.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <div className="text-sm font-medium text-gray-900 truncate">{task.name}</div>
-                    <Badge className={`text-xs ${getStatusColor(task.status)}`}>
-                      {task.status}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {task.progressPercent}% complete • {formatCurrency(parseFloat(task.actualCost || "0"))}
-                  </div>
-                  {task.description && (
-                    <div className="text-xs text-gray-400 mt-1 truncate">
-                      {task.description}
+              <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
+                <div className="p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="text-sm font-semibold text-gray-900 truncate">{task.name}</div>
+                        <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
+                          {task.status}
+                        </Badge>
+                      </div>
+                      
+                      {task.description && (
+                        <div className="text-xs text-gray-600 mb-3 line-clamp-2">
+                          {task.description}
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                          <span className="text-xs font-medium text-gray-700">{formatCurrency(parseFloat(task.actualCost || "0"))}</span>
+                        </div>
+                        
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditTask(task)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600"
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
-                  )}
+                  </div>
+                  
+                  {/* Progress bar at bottom */}
+                  <div className="mt-3 pt-3 border-t border-gray-100">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs text-gray-500">Progress</span>
+                      <span className="text-xs font-medium text-gray-700">{task.progressPercent}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div 
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          task.status === 'complete' ? 'bg-green-500' :
+                          task.status === 'active' ? 'bg-blue-500' :
+                          task.status === 'at-risk' ? 'bg-yellow-500' :
+                          'bg-gray-400'
+                        }`}
+                        style={{ width: `${task.progressPercent}%` }}
+                      ></div>
+                    </div>
+                  </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleEditTask(task)}
-                  className="h-8 w-8 p-0 flex-shrink-0"
-                >
-                  <Edit className="h-3 w-3" />
-                </Button>
+                
+                {/* Status indicator line */}
+                <div className={`absolute top-0 left-0 w-full h-1 ${
+                  task.status === 'complete' ? 'bg-green-500' :
+                  task.status === 'active' ? 'bg-blue-500' :
+                  task.status === 'at-risk' ? 'bg-yellow-500' :
+                  'bg-gray-400'
+                }`}></div>
               </div>
             ))
           )}
