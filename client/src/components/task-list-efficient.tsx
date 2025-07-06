@@ -110,11 +110,11 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
             </div>
           ) : (
             paginatedTasks.map((task) => (
-              <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
-                <div className="p-4">
-                  <div className="flex items-start justify-between">
+              <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
+                <div className="p-3">
+                  <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-3">
+                      <div className="flex items-center gap-2 mb-1">
                         <div className="text-sm font-semibold text-gray-900 truncate">{task.name}</div>
                         <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
                           {task.status}
@@ -122,29 +122,27 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
                       </div>
                       
                       {task.description && (
-                        <div className="text-xs text-gray-600 mb-3 line-clamp-2">
+                        <div className="text-xs text-gray-600 truncate">
                           {task.description}
                         </div>
                       )}
-                      
-                      <div className="flex items-center justify-end">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleEditTask(task)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600"
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
                     </div>
+                    
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEditTask(task)}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
+                    >
+                      <Edit className="h-3 w-3" />
+                    </Button>
                   </div>
                   
                   {/* Clean progress bar without text */}
-                  <div className="mt-3 pt-2">
-                    <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="mt-2">
+                    <div className="w-full bg-gray-200 rounded-full h-1">
                       <div 
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                        className={`h-1 rounded-full transition-all duration-300 ${
                           task.status === 'complete' ? 'bg-green-500' :
                           task.status === 'active' ? 'bg-blue-500' :
                           task.status === 'at-risk' ? 'bg-yellow-500' :
@@ -157,7 +155,7 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
                 </div>
                 
                 {/* Status indicator line */}
-                <div className={`absolute top-0 left-0 w-full h-1 ${
+                <div className={`absolute top-0 left-0 w-full h-0.5 ${
                   task.status === 'complete' ? 'bg-green-500' :
                   task.status === 'active' ? 'bg-blue-500' :
                   task.status === 'at-risk' ? 'bg-yellow-500' :
