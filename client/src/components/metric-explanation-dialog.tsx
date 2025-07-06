@@ -17,7 +17,6 @@ interface MetricExplanationDialogProps {
 
 export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
   const metrics = passedMetrics || calculateEarnedValue(tasks);
-  const currentDate = new Date();
 
   const getMetricDetails = () => {
     switch (metricType) {
@@ -90,6 +89,8 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
   };
 
   const taskBreakdown = useMemo(() => {
+    const currentDate = new Date(); // Calculate fresh current date each time
+    
     return tasks.map(task => {
       const startDate = new Date(task.startDate);
       const endDate = new Date(task.endDate);
@@ -122,7 +123,7 @@ export function MetricExplanationDialog({ tasks, metrics: passedMetrics, metricT
         taskAC
       };
     });
-  }, [tasks, currentDate]);
+  }, [tasks]); // Remove currentDate from dependencies since we calculate it fresh
 
   const details = getMetricDetails();
 

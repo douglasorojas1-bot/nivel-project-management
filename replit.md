@@ -89,6 +89,9 @@ A comprehensive web application for real estate and construction project managem
   - Step-by-step calculations now show current task progress percentages
   - PV, EV, AC calculation breakdowns update immediately with task changes
   - All metric explanation dialogs now sync with real-time data
+  - **CONFIRMED WORKING**: PV calculations now show dynamic time progress (86.1% for active tasks, 0% for future tasks)
+  - Fixed currentDate calculation to update fresh each time the dialog opens
+  - Task breakdown calculations fully synchronized with real-time task data
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes
 - **FIXED**: Task editing bug where all edit buttons redirected to "Permits & Planning" task
