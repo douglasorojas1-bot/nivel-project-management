@@ -47,6 +47,11 @@ A comprehensive web application for real estate and construction project managem
   - Added forced refetch calls after all mutations (edit task, add task, progress update, expense log)
   - All dashboard components, task cards, gantt chart, reports tab now sync immediately
   - Centralized data hook ensures consistent state across dashboard, reports, and all tabs
+- **EARNED VALUE REAL-TIME UPDATES**: Fixed earned value analysis card to recalculate with task changes
+  - Removed blocking hasAnimated flag that prevented updates after initial load
+  - Added useEffect hook to recalculate metrics when tasks data changes
+  - Earned value metrics, step-by-step calculations, and explanation dialogs now update instantly
+  - All financial performance indicators reflect current task status in real-time
 - **COMPLETED**: Exact layout replication per detailed user specifications with full real-time synchronization
 
 ### July 6, 2025 - Efficient Task Management & Bug Fixes

@@ -25,14 +25,31 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
     spi: metrics.schedulePerformanceIndex,
     cpi: metrics.costPerformanceIndex
   });
-  const [hasAnimated, setHasAnimated] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
 
-  // Animate values only on first load
+  // Update values when tasks change
   useEffect(() => {
-    if (hasAnimated) return;
+    const currentMetrics = calculateEarnedValue(tasks);
+    
+    // Animate to new values
+    const timer = setTimeout(() => {
+      setAnimatedValues({
+        plannedValue: currentMetrics.plannedValue,
+        earnedValue: currentMetrics.earnedValue,
+        actualCost: currentMetrics.actualCost,
+        spi: currentMetrics.schedulePerformanceIndex,
+        cpi: currentMetrics.costPerformanceIndex
+      });
+    }, 100);
 
-    // Start from zero for animation
+    return () => clearTimeout(timer);
+  }, [tasks]);
+
+  // Initial animation effect - runs only once on mount
+  useEffect(() => {
+    let mounted = true;
+    
+    // Start from zero for initial animation
     setAnimatedValues({
       plannedValue: 0,
       earnedValue: 0,
@@ -61,32 +78,23 @@ export function EarnedValueDashboard({ tasks }: EarnedValueDashboardProps) {
 
       if (currentStep >= steps) {
         clearInterval(interval);
-        setAnimatedValues({
-          plannedValue: metrics.plannedValue,
-          earnedValue: metrics.earnedValue,
-          actualCost: metrics.actualCost,
-          spi: metrics.schedulePerformanceIndex,
-          cpi: metrics.costPerformanceIndex
-        });
-        setHasAnimated(true);
+        if (mounted) {
+          setAnimatedValues({
+            plannedValue: metrics.plannedValue,
+            earnedValue: metrics.earnedValue,
+            actualCost: metrics.actualCost,
+            spi: metrics.schedulePerformanceIndex,
+            cpi: metrics.costPerformanceIndex
+          });
+        }
       }
     }, stepDuration);
 
-    return () => clearInterval(interval);
-  }, [metrics, hasAnimated]);
-
-  // Update values when metrics change (but don't animate)
-  useEffect(() => {
-    if (hasAnimated) {
-      setAnimatedValues({
-        plannedValue: metrics.plannedValue,
-        earnedValue: metrics.earnedValue,
-        actualCost: metrics.actualCost,
-        spi: metrics.schedulePerformanceIndex,
-        cpi: metrics.costPerformanceIndex
-      });
-    }
-  }, [metrics, hasAnimated]);
+    return () => {
+      clearInterval(interval);
+      if (!mounted) return;
+    };
+  }, []); // Run only once on mount
 
   const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
   const pvProgress = maxValue > 0 ? (metrics.plannedValue / maxValue) * 100 : 0;
