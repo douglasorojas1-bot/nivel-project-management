@@ -133,7 +133,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
         taskAC
       };
       
-      if (task.name === 'MEP Installation' || task.name === 'Interior Finishes') {
+      if (task.name === 'MEP Installation' || task.name === 'Interior Finishes' || task.name === 'Demolition') {
         console.log(`🎯 ${task.name} FINAL breakdown result:`, {
           rawProgressPercent: task.progressPercent,
           calculatedWorkProgress: result.progress,
