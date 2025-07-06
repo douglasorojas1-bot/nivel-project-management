@@ -116,7 +116,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
             {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
               className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
