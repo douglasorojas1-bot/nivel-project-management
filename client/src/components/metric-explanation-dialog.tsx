@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
+import { calculateEarnedValue, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
 import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
 
@@ -28,7 +28,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
           icon: <Clock className="h-5 w-5" />,
           value: formatCurrency(metrics.plannedValue),
           description: "The authorized budget for work scheduled to be completed by today",
-          formula: "PV = Sum of (Estimated Cost × Time Progress) for all tasks",
+          formula: "PV = Sum of (Estimated Cost × Task Progress %) for all tasks",
           color: "blue"
         };
       case 'ev':
@@ -110,7 +110,8 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
         timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
       }
 
-      const taskPV = estimatedCost * timeProgress;
+      // FIX: Use task progress for PV calculation (not time progress)
+      const taskPV = estimatedCost * progress;
       const taskEV = estimatedCost * progress;
       const taskAC = actualCost;
 
@@ -190,10 +191,10 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                       <div key={task.id} className="pl-4 border-l-2 border-blue-200">
                         <div className="font-medium">{task.name}:</div>
                         <div className="text-gray-700">
-                          {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% (time) = {formatCurrency(task.taskPV)}
+                          {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% (task progress) = {formatCurrency(task.taskPV)}
                         </div>
                         <div className="text-xs text-gray-500 pl-2">
-                          Work Progress: {task.progress.toFixed(1)}% | Time Progress: {task.timeProgress.toFixed(1)}%
+                          Task Progress: {task.progress.toFixed(1)}% (used for PV calculation)
                         </div>
                       </div>
                     ))}
