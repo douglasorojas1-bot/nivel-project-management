@@ -27,6 +27,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   
   // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
+    plannedValue: 0,
     earnedValue: 0,
     actualCost: 0,
     spi: 0,
@@ -41,6 +42,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     
     // Set values immediately for initial display, then animate
     setAnimatedValues({
+      plannedValue: metrics.plannedValue,
       earnedValue: metrics.earnedValue,
       actualCost: metrics.actualCost,
       spi: metrics.schedulePerformanceIndex,
@@ -57,6 +59,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     
     // Start from zero for initial animation
     setAnimatedValues({
+      plannedValue: 0,
       earnedValue: 0,
       actualCost: 0,
       spi: 0,
@@ -74,6 +77,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       const easeOut = 1 - Math.pow(1 - progress, 3);
 
       setAnimatedValues({
+        plannedValue: metrics.plannedValue * easeOut,
         earnedValue: metrics.earnedValue * easeOut,
         actualCost: metrics.actualCost * easeOut,
         spi: metrics.schedulePerformanceIndex * easeOut,
@@ -84,6 +88,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         clearInterval(interval);
         if (mounted) {
           setAnimatedValues({
+            plannedValue: metrics.plannedValue,
             earnedValue: metrics.earnedValue,
             actualCost: metrics.actualCost,
             spi: metrics.schedulePerformanceIndex,
@@ -135,7 +140,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         <CardContent>
           {/* EV Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            {/* Planned Value Card - RECREATED FROM EARNED VALUE PATTERN */}
+            {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
               className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('pv')}
@@ -152,17 +157,17 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                 </TooltipContent>
               </Tooltip>
               <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
-                {formatCurrency(metrics.plannedValue)}
+                {formatCurrency(animatedValues.plannedValue)}
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Timeline Progress</span>
-                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
+                  <span>Schedule Progress</span>
+                  <span>{Math.round(progressIndicators.workProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${progressIndicators.timelineProgress}%` }}
+                    style={{ width: `${progressIndicators.workProgress}%` }}
                   />
                 </div>
               </div>
