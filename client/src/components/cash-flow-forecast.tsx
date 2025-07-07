@@ -253,7 +253,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             <div className="bg-blue-50 p-3 rounded-md">
               <p className="text-sm font-medium text-blue-900">Current Rate: {formatCurrency(monthlyBurnRate)}</p>
               <p className="text-xs text-blue-700 mt-1">
-                Based on actual spending divided by elapsed project time
+                {formatCurrency(currentActual)} spent ÷ {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months elapsed
               </p>
             </div>
             <p className="text-xs text-gray-500">
@@ -307,6 +307,9 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 Remaining: {formatCurrency(Math.max(0, totalBudget - currentActual))}
               </p>
               <p className="text-xs text-orange-700 mt-1">
+                {formatCurrency(totalBudget)} total budget - {formatCurrency(currentActual)} spent
+              </p>
+              <p className="text-xs text-orange-600 mt-1">
                 Available for {tasks.filter(t => t.progress < 100).length} incomplete tasks
               </p>
             </div>
