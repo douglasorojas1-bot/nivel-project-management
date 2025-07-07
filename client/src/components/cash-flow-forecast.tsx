@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { formatCurrency } from "@/lib/earned-value";
 import { TrendingUp, DollarSign } from "lucide-react";
+import { useDashboardState } from "@/lib/dashboard-state";
 
 interface CashFlowForecastProps {
   tasks: Task[];
@@ -17,8 +19,12 @@ interface CashFlowDataPoint {
   month: string;
 }
 
-export function CashFlowForecast({ tasks, projectStartDate, projectEndDate }: CashFlowForecastProps) {
-  const generateCashFlowData = (): CashFlowDataPoint[] => {
+export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEndDate }: CashFlowForecastProps) {
+  // Use centralized dashboard state for real-time synchronization
+  const { tasks: centralizedTasks } = useDashboardState();
+  const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
+
+  const generateCashFlowData = useMemo((): CashFlowDataPoint[] => {
     const startDate = new Date(projectStartDate);
     const endDate = new Date(projectEndDate);
     const currentDate = new Date();
@@ -75,16 +81,21 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate }: Ca
     }
     
     return dataPoints;
-  };
+  }, [tasks, projectStartDate, projectEndDate]);
 
-  const cashFlowData = generateCashFlowData();
+  const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
-  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+  const totalBudget = useMemo(() => 
+    tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0),
+    [tasks]
+  );
   
-  // Calculate burn rate (monthly average)
-  const currentActual = currentData?.actualCumulative || 0;
-  const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
-  const monthlyBurnRate = currentActual / monthsElapsed;
+  // Calculate burn rate (monthly average) - memoized for performance
+  const monthlyBurnRate = useMemo(() => {
+    const currentActual = currentData?.actualCumulative || 0;
+    const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
+    return currentActual / monthsElapsed;
+  }, [currentData, projectStartDate]);
 
   return (
     <div className="space-y-6">

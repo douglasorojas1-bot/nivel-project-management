@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, FileText, Calendar, TrendingUp, AlertTriangle } from "lucide-react";
-import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
+import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { useProjectData } from "@/hooks/use-project-data";
@@ -197,6 +197,91 @@ export default function Reports() {
               </div>
             </CardContent>
           </Card>
+        ) : null}
+
+        {/* Performance Metrics Cards */}
+        {project && tasks && earnedValueMetrics && !dashboardLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {/* Planned Value Card */}
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600 flex items-center">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  Planned Value (PV)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">
+                  {formatCurrency(earnedValueMetrics.plannedValue)}
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  Budget for scheduled work
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Earned Value Card */}
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600 flex items-center">
+                  <TrendingUp className="mr-2 h-4 w-4" />
+                  Earned Value (EV)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {formatCurrency(earnedValueMetrics.earnedValue)}
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  Value of completed work
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Actual Cost Card */}
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600 flex items-center">
+                  <span className="mr-2">💰</span>
+                  Actual Cost (AC)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-red-600">
+                  {formatCurrency(earnedValueMetrics.actualCost)}
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  Actual money spent
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Performance Index Card */}
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600 flex items-center">
+                  <AlertTriangle className="mr-2 h-4 w-4" />
+                  Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">SPI:</span>
+                    <span className={`text-sm font-semibold ${earnedValueMetrics.schedulePerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      {earnedValueMetrics.schedulePerformanceIndex.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">CPI:</span>
+                    <span className={`text-sm font-semibold ${earnedValueMetrics.costPerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      {earnedValueMetrics.costPerformanceIndex.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
 
         {/* Cash Flow Forecast */}
