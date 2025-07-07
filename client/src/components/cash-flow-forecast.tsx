@@ -21,8 +21,9 @@ interface CashFlowDataPoint {
 }
 
 export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEndDate }: CashFlowForecastProps) {
-  // Use centralized dashboard state for real-time synchronization
+  // Use centralized dashboard state for real-time synchronization with all dashboard changes
   const { tasks: centralizedTasks } = useDashboardState();
+  // Always prioritize centralized tasks for real-time updates, fallback to props if empty
   const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
   
   // State for managing explanation dialogs
@@ -89,15 +90,18 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
 
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
+  // Recalculate total budget when tasks change (responds to dashboard edits)
   const totalBudget = useMemo(() => 
     tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0),
     [tasks]
   );
   
-  // Calculate current actual cost for display
-  const currentActual = currentData?.actualCumulative || 0;
+  // Calculate current actual cost for display (updates with task actual cost changes)
+  const currentActual = useMemo(() => {
+    return currentData?.actualCumulative || tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+  }, [currentData, tasks]);
   
-  // Calculate burn rate (monthly average) - memoized for performance
+  // Calculate burn rate (monthly average) - updates with task changes from dashboard
   const monthlyBurnRate = useMemo(() => {
     const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
     return currentActual / monthsElapsed;
