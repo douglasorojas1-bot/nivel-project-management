@@ -90,12 +90,14 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     [tasks]
   );
   
+  // Calculate current actual cost for display
+  const currentActual = currentData?.actualCumulative || 0;
+  
   // Calculate burn rate (monthly average) - memoized for performance
   const monthlyBurnRate = useMemo(() => {
-    const currentActual = currentData?.actualCumulative || 0;
     const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
     return currentActual / monthsElapsed;
-  }, [currentData, projectStartDate]);
+  }, [currentActual, projectStartDate]);
 
   return (
     <div className="space-y-6">

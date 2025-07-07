@@ -212,7 +212,7 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(earnedValueMetrics.plannedValue)}
+                  {formatCurrency(earnedValueMetrics.plannedValue || 0)}
                 </div>
                 <p className="text-sm text-gray-500 mt-1">
                   Budget for scheduled work
@@ -230,7 +230,7 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">
-                  {formatCurrency(earnedValueMetrics.earnedValue)}
+                  {formatCurrency(earnedValueMetrics.earnedValue || 0)}
                 </div>
                 <p className="text-sm text-gray-500 mt-1">
                   Value of completed work
@@ -248,7 +248,7 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">
-                  {formatCurrency(earnedValueMetrics.actualCost)}
+                  {formatCurrency(earnedValueMetrics.actualCost || 0)}
                 </div>
                 <p className="text-sm text-gray-500 mt-1">
                   Actual money spent
@@ -268,14 +268,14 @@ export default function Reports() {
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">SPI:</span>
-                    <span className={`text-sm font-semibold ${earnedValueMetrics.schedulePerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
-                      {earnedValueMetrics.schedulePerformanceIndex.toFixed(2)}
+                    <span className={`text-sm font-semibold ${(earnedValueMetrics.schedulePerformanceIndex || 0) >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      {(earnedValueMetrics.schedulePerformanceIndex || 0).toFixed(2)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">CPI:</span>
-                    <span className={`text-sm font-semibold ${earnedValueMetrics.costPerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
-                      {earnedValueMetrics.costPerformanceIndex.toFixed(2)}
+                    <span className={`text-sm font-semibold ${(earnedValueMetrics.costPerformanceIndex || 0) >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      {(earnedValueMetrics.costPerformanceIndex || 0).toFixed(2)}
                     </span>
                   </div>
                 </div>
