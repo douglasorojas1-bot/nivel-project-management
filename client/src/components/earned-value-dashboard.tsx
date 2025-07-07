@@ -116,10 +116,10 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
             {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
-              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('pv')}
             >
               <Tooltip>
@@ -152,7 +152,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
             {/* Earned Value Card */}
             <div 
-              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-green-50 to-green-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-green-50 to-green-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('ev')}
             >
               <Tooltip>
@@ -185,7 +185,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
             {/* Actual Cost Card */}
             <div 
-              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-red-50 to-red-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-red-50 to-red-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('ac')}
             >
               <Tooltip>
@@ -218,7 +218,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
             {/* Schedule Variance Card */}
             <div 
-              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('sv')}
             >
               <Tooltip>
@@ -244,7 +244,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
             {/* Cost Variance Card */}
             <div 
-              className="text-center p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('cv')}
             >
               <Tooltip>

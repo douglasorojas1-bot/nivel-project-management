@@ -112,9 +112,9 @@
   }
 
   .dashboard-grid {
-    /* Two-column grid: 2fr (wider left) 1fr (narrower right) */
+    /* Two-column grid: 3fr (wider left) 1fr (narrower right) - optimized for card spacing */
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 3fr 1fr;
     gap: 24px;
     margin-bottom: 24px;
   }
