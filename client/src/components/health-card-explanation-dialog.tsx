@@ -1,11 +1,13 @@
+import { useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { calculateEarnedValue, getProjectStatus, formatCurrency } from "@/lib/earned-value";
+import { calculateCompleteEarnedValueMetrics, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { PieChart, Clock, DollarSign, BarChart } from "lucide-react";
+import { useDashboardState } from "@/lib/dashboard-state";
 
 interface HealthCardExplanationDialogProps {
   tasks: Task[];
@@ -16,23 +18,34 @@ interface HealthCardExplanationDialogProps {
 }
 
 export function HealthCardExplanationDialog({ 
-  tasks, 
+  tasks: propTasks, 
   projectEndDate, 
   cardType, 
   open, 
   onOpenChange 
 }: HealthCardExplanationDialogProps) {
-  const metrics = calculateEarnedValue(tasks);
-  const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
-  const daysRemaining = getDaysRemaining(projectEndDate);
+  // Use centralized dashboard state for real-time synchronization
+  const { tasks: centralizedTasks } = useDashboardState();
+  const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
   
-  const overallProgress = tasks.length > 0 
-    ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
-    : 0;
+  // Memoized calculations that update when tasks change
+  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
+  const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
+  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
+  
+  const overallProgress = useMemo(() =>
+    tasks.length > 0 
+      ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
+      : 0,
+    [tasks]
+  );
 
-  const totalBudgetUsed = metrics.plannedValue > 0 
-    ? (metrics.actualCost / metrics.plannedValue) * 100 
-    : 0;
+  const totalBudgetUsed = useMemo(() =>
+    metrics.plannedValue > 0 
+      ? (metrics.actualCost / metrics.plannedValue) * 100 
+      : 0,
+    [metrics]
+  );
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -78,16 +91,25 @@ export function HealthCardExplanationDialog({
   };
 
   const getStatusExplanation = () => {
-    const spi = metrics.schedulePerformanceIndex;
-    const cpi = metrics.costPerformanceIndex;
+    const spi = metrics.schedulePerformanceIndex || 0;
+    const cpi = metrics.costPerformanceIndex || 0;
     
     if (spi >= 0.95 && cpi >= 0.95) {
-      return "Both schedule and cost performance are good. Project is proceeding as planned.";
+      return "Both schedule and cost performance are excellent. Project is proceeding as planned with efficient resource utilization.";
     } else if (spi >= 0.85 && cpi >= 0.85) {
-      return "Some performance issues detected. Project needs attention but is manageable.";
+      return "Some performance issues detected. Project needs attention but is manageable with corrective actions.";
     } else {
-      return "Significant performance issues. Immediate action required to get project back on track.";
+      return "Significant performance issues detected. Immediate action required to get project back on track and prevent further delays or cost overruns.";
     }
+  };
+
+  const getDetailedMetrics = () => {
+    return {
+      scheduleHealth: metrics.schedulePerformanceIndex >= 1 ? 'Ahead' : metrics.schedulePerformanceIndex >= 0.9 ? 'On Track' : 'Behind',
+      costHealth: metrics.costPerformanceIndex >= 1 ? 'Under Budget' : metrics.costPerformanceIndex >= 0.9 ? 'On Budget' : 'Over Budget',
+      workCompleted: `${overallProgress}%`,
+      budgetUtilized: `${totalBudgetUsed.toFixed(1)}%`
+    };
   };
 
   const details = getCardDetails();
@@ -155,9 +177,27 @@ export function HealthCardExplanationDialog({
                       </div>
                     </div>
                   </div>
+                  
+                  {/* Real-time Performance Summary */}
+                  <div className="grid grid-cols-2 gap-4 mt-4">
+                    <div className="p-3 bg-blue-50 rounded">
+                      <div className="text-sm font-medium text-blue-800">Work Progress</div>
+                      <div className="text-lg font-bold text-blue-900">{getDetailedMetrics().workCompleted}</div>
+                      <div className="text-xs text-blue-600">Average task completion</div>
+                    </div>
+                    <div className="p-3 bg-green-50 rounded">
+                      <div className="text-sm font-medium text-green-800">Budget Usage</div>
+                      <div className="text-lg font-bold text-green-900">{getDetailedMetrics().budgetUtilized}</div>
+                      <div className="text-xs text-green-600">Of planned value spent</div>
+                    </div>
+                  </div>
+
                   <div className="mt-4 p-3 bg-gray-50 rounded">
-                    <div className="text-sm font-medium mb-2">Status Determination Logic:</div>
+                    <div className="text-sm font-semibold mb-2">Real-time Status Analysis</div>
                     <div className="text-sm">{getStatusExplanation()}</div>
+                    <div className="mt-2 text-xs text-gray-600">
+                      Schedule: {getDetailedMetrics().scheduleHealth} | Budget: {getDetailedMetrics().costHealth}
+                    </div>
                   </div>
                 </div>
               )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, DollarSign, PieChart } from "lucide-react";
@@ -6,22 +6,32 @@ import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, ge
 import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
+import { useDashboardState } from "@/lib/dashboard-state";
 
 interface HealthCardsProps {
   tasks: Task[];
   projectEndDate: Date | string;
 }
 
-export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
+export function HealthCards({ tasks: propTasks, projectEndDate }: HealthCardsProps) {
   const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
-  const metrics = calculateCompleteEarnedValueMetrics(tasks);
-  const metricsWithTrends = calculateEarnedValueWithTrends(tasks, 1);
-  const status = getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
-  const daysRemaining = getDaysRemaining(projectEndDate);
   
-  const overallProgress = tasks.length > 0 
-    ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
-    : 0;
+  // Use centralized dashboard state for real-time synchronization
+  const { tasks: centralizedTasks } = useDashboardState();
+  const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
+  
+  // Memoized calculations that update when tasks change
+  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
+  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
+  const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
+  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
+  
+  const overallProgress = useMemo(() => 
+    tasks.length > 0 
+      ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
+      : 0,
+    [tasks]
+  );
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -40,7 +50,7 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      {/* Overall Status */}
+      {/* Overall Status - Enhanced with real-time metrics */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
@@ -49,8 +59,20 @@ export function HealthCards({ tasks, projectEndDate }: HealthCardsProps) {
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Project Status</dt>
-                <dd className="text-lg font-semibold text-gray-900">{statusInfo.text}</dd>
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 truncate">Project Status</span>
+                  <div className="text-xs text-gray-400">
+                    SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)} | CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
+                  </div>
+                </dt>
+                <dd className="flex items-center justify-between">
+                  <span className="text-lg font-semibold text-gray-900">{statusInfo.text}</span>
+                  <TrendIndicator 
+                    trend={metricsWithTrends.trends.overallProgress} 
+                    size="sm"
+                    showValue={false}
+                  />
+                </dd>
               </dl>
             </div>
           </div>
