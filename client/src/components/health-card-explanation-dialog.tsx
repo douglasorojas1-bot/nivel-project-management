@@ -30,7 +30,9 @@ export function HealthCardExplanationDialog({
     ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
     : 0;
 
-  const totalBudgetUsed = (metrics.actualCost / metrics.plannedValue) * 100;
+  const totalBudgetUsed = metrics.plannedValue > 0 
+    ? (metrics.actualCost / metrics.plannedValue) * 100 
+    : 0;
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -56,7 +58,7 @@ export function HealthCardExplanationDialog({
         return {
           title: "Budget Usage",
           icon: <DollarSign className="h-5 w-5" />,
-          value: `${totalBudgetUsed.toFixed(1)}%`,
+          value: `${(totalBudgetUsed || 0).toFixed(1)}%`,
           description: "Percentage of planned value that has been spent",
           formula: "Actual Cost ÷ Planned Value × 100",
           color: totalBudgetUsed <= 100 ? 'green' : totalBudgetUsed <= 115 ? 'yellow' : 'red'
