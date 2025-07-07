@@ -142,16 +142,16 @@ export function HealthCardExplanationDialog({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-sm text-gray-600">Schedule Performance Index</div>
-                      <div className="text-xl font-bold">{metrics.schedulePerformanceIndex.toFixed(3)}</div>
+                      <div className="text-xl font-bold">{(metrics.schedulePerformanceIndex || 0).toFixed(3)}</div>
                       <div className="text-sm">
-                        {metrics.schedulePerformanceIndex >= 1 ? "Ahead of schedule" : "Behind schedule"}
+                        {(metrics.schedulePerformanceIndex || 0) >= 1 ? "Ahead of schedule" : "Behind schedule"}
                       </div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Cost Performance Index</div>
-                      <div className="text-xl font-bold">{metrics.costPerformanceIndex.toFixed(3)}</div>
+                      <div className="text-xl font-bold">{(metrics.costPerformanceIndex || 0).toFixed(3)}</div>
                       <div className="text-sm">
-                        {metrics.costPerformanceIndex >= 1 ? "Under budget" : "Over budget"}
+                        {(metrics.costPerformanceIndex || 0) >= 1 ? "Under budget" : "Over budget"}
                       </div>
                     </div>
                   </div>
@@ -167,7 +167,7 @@ export function HealthCardExplanationDialog({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-sm text-gray-600">Overall Progress</div>
-                      <div className="text-lg font-bold">{overallProgress.toFixed(1)}%</div>
+                      <div className="text-lg font-bold">{(overallProgress || 0).toFixed(1)}%</div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Days Remaining</div>
@@ -218,14 +218,14 @@ export function HealthCardExplanationDialog({
                   <div className="mt-4">
                     <div className="text-sm text-gray-600 mb-2">Budget Usage Calculation</div>
                     <div className="text-lg">
-                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(metrics.plannedValue)} × 100 = {totalBudgetUsed.toFixed(1)}%
+                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(metrics.plannedValue)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
                       {totalBudgetUsed <= 100 
                         ? "Budget usage is within planned limits" 
-                        : `Budget is ${(totalBudgetUsed - 100).toFixed(1)}% over planned spending`}
+                        : `Budget is ${((totalBudgetUsed || 0) - 100).toFixed(1)}% over planned spending`}
                     </div>
                   </div>
                 </div>
