@@ -208,6 +208,7 @@ export default function Reports() {
               tasks={tasks}
               projectStartDate={project.startDate}
               projectEndDate={project.endDate}
+              projectBudget={parseFloat(project.totalBudget)}
             />
           </div>
         ) : null}

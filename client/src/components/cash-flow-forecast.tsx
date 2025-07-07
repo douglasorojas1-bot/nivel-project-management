@@ -11,6 +11,7 @@ interface CashFlowForecastProps {
   tasks: Task[];
   projectStartDate: Date | string;
   projectEndDate: Date | string;
+  projectBudget?: number;
 }
 
 interface CashFlowDataPoint {
@@ -20,7 +21,7 @@ interface CashFlowDataPoint {
   month: string;
 }
 
-export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEndDate }: CashFlowForecastProps) {
+export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEndDate, projectBudget }: CashFlowForecastProps) {
   // Use centralized dashboard state for real-time synchronization with all dashboard changes
   const { tasks: centralizedTasks } = useDashboardState();
   // Always prioritize centralized tasks for real-time updates, fallback to props if empty
@@ -90,10 +91,10 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
 
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
-  // Recalculate total budget when tasks change (responds to dashboard edits)
+  // Use project's official budget instead of summing task costs
   const totalBudget = useMemo(() => 
-    tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0),
-    [tasks]
+    projectBudget || tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0),
+    [projectBudget, tasks]
   );
   
   // Calculate current actual cost for display (updates with task actual cost changes)
