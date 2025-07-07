@@ -8,7 +8,7 @@ import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
-import { AiChat } from "@/components/ai-chat";
+
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -374,16 +374,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Communication Section - Full Width */}
-        <div className="ai-chat-section">
-          <AiChat 
-            projectData={{
-              project,
-              tasks,
-              earnedValueMetrics: earnedValueMetrics
-            }}
-          />
-        </div>
+
       </main>
 
       <AddTaskDialog 

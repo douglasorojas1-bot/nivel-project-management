@@ -222,10 +222,7 @@
     padding: 20px;
   }
 
-  .ai-chat-section {
-    /* Full-width AI chat section */
-    margin-top: 20px;
-  }
+
 
   /* Responsive adjustments */
   @media (max-width: 1024px) {
