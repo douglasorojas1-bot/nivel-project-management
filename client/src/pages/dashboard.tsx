@@ -26,6 +26,7 @@ export default function Dashboard() {
   const [showProgressDialog, setShowProgressDialog] = useState(false);
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [taskFilter, setTaskFilter] = useState<string>("all"); // New state for filtering
   const projectId = 1; // For MVP, we'll use a fixed project ID
 
 
@@ -77,6 +78,20 @@ export default function Dashboard() {
     toast({
       title: "Report Generated",
       description: "Detailed project report has been created",
+    });
+  };
+
+  // Handle risk alert clicks - filter tasks and scroll to task list
+  const handleRiskAlertClick = (filterType: string) => {
+    setTaskFilter(filterType);
+    // Scroll to task list section
+    const taskListElement = document.querySelector('.task-list-section');
+    if (taskListElement) {
+      taskListElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    toast({
+      title: "Tasks Filtered",
+      description: `Showing ${filterType === 'at-risk' ? 'at-risk' : 'scheduled'} tasks only.`,
     });
   };
 
@@ -213,7 +228,13 @@ export default function Dashboard() {
             <GanttChart tasks={tasks} />
 
             {/* 3. Tasks (Moved from right column) */}
-            <TaskListEfficient tasks={tasks} />
+            <div className="task-list-section">
+              <TaskListEfficient 
+                tasks={tasks} 
+                initialFilter={taskFilter}
+                onFilterChange={setTaskFilter}
+              />
+            </div>
           </div>
 
           {/* RIGHT COLUMN (Narrower - 1fr) */}
@@ -262,13 +283,18 @@ export default function Dashboard() {
                                        'text-blue-700';
 
                       return (
-                        <div key={index} className={`flex items-start p-3 border rounded-lg ${bgColor}`}>
+                        <button 
+                          key={index} 
+                          onClick={() => handleRiskAlertClick(alert.type === 'error' ? 'at-risk' : 'scheduled')}
+                          className={`w-full flex items-start p-3 border rounded-lg ${bgColor} cursor-pointer hover:shadow-md transition-all duration-200 text-left`}
+                        >
                           <AlertCircle className={`mt-1 mr-3 h-4 w-4 ${iconColor}`} />
                           <div>
                             <div className={`text-sm font-medium ${textColor}`}>{alert.title}</div>
                             <div className="text-xs text-gray-600 mt-1">{alert.message}</div>
+                            <div className="text-xs text-blue-600 mt-1 font-medium">Click to view tasks →</div>
                           </div>
-                        </div>
+                        </button>
                       );
                     })
                   );

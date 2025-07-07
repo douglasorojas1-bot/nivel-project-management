@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,15 @@ import { EditTaskDialog } from "./edit-task-dialog";
 interface TaskListEfficientProps {
   tasks: Task[];
   onEditTask?: (task: Task) => void;
+  initialFilter?: string;
+  onFilterChange?: (filter: string) => void;
 }
 
-export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps) {
+export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange }: TaskListEfficientProps) {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -53,7 +55,16 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
   const handleStatusChange = (value: string) => {
     setStatusFilter(value);
     setCurrentPage(1);
+    onFilterChange?.(value); // Notify parent component
   };
+
+  // Update filter when initialFilter changes (from parent)
+  useEffect(() => {
+    if (initialFilter !== statusFilter) {
+      setStatusFilter(initialFilter);
+      setCurrentPage(1);
+    }
+  }, [initialFilter, statusFilter]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -70,8 +81,20 @@ export function TaskListEfficient({ tasks, onEditTask }: TaskListEfficientProps)
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
           <span>Tasks ({filteredTasks.length})</span>
-          <div className="text-sm text-gray-500">
-            {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
+          <div className="flex items-center gap-2">
+            {statusFilter !== "all" && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => handleStatusChange("all")}
+                className="text-xs"
+              >
+                Clear Filter
+              </Button>
+            )}
+            <div className="text-sm text-gray-500">
+              {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
+            </div>
           </div>
         </CardTitle>
         
