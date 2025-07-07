@@ -71,6 +71,22 @@ A comprehensive web application for real estate and construction project managem
   - Updated main documentation title in replit.md
   - Consistent branding maintained throughout the interface
 
+### July 7, 2025 - Critical Earned Value Management (EVM) Calculation Fixes
+- **PLANNED VALUE CALCULATION CORRECTED**: Fixed fundamental EVM calculation error
+  - **Before**: PV = sum of (task cost × task progress) - WRONG methodology
+  - **After**: PV = sum of (task cost × time elapsed percentage) - CORRECT time-based calculation
+  - Now properly reflects scheduled progress based on calendar time, not work completion
+- **SCHEDULE VARIANCE ACCURACY**: Fixed contradiction where SV = $0 while SPI ≠ 1.0
+  - Schedule Variance now correctly calculated as SV = EV - PV
+  - Negative SV properly indicates schedule delays, positive SV indicates ahead of schedule
+- **BUDGET USAGE CONSISTENCY**: Ensured all budget calculations use consistent denominators
+  - Budget utilization = Actual Cost ÷ Total Project Budget ($875,000)
+  - All financial cards now show mathematically consistent percentages
+- **ENHANCED DEBUGGING**: Added comprehensive console logging for EVM verification
+  - Real-time validation of PV (time-based), EV (work-based), AC calculations
+  - Step-by-step schedule and cost variance calculations displayed
+  - Performance index calculations (SPI, CPI) with proper mathematical relationships
+
 ### July 6, 2025 - Complete Dashboard Integration & Synchronization Verification
 - **COMPREHENSIVE SYNCHRONIZATION**: Verified complete real-time synchronization across all dashboard elements
 - **ALL COMPONENTS LINKED**: Dashboard, reports tab, risk cards, step-by-step calculations all use centralized data
