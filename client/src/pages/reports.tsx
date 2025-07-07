@@ -39,7 +39,7 @@ export default function Reports() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
                 <Link href="/">
-                  <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectSync</h1>
+                  <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
                 </Link>
                 <nav className="hidden md:ml-8 md:flex md:space-x-8">
                   <Link href="/">
@@ -86,7 +86,7 @@ export default function Reports() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectSync</h1>
+                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
               </Link>
               <nav className="hidden md:ml-8 md:flex md:space-x-8">
                 <Link href="/" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">

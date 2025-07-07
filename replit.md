@@ -1,4 +1,4 @@
-# ProjectSync - Integrated Budget & Schedule Management
+# ProjectRojas - Integrated Budget & Schedule Management
 
 ## Overview
 A comprehensive web application for real estate and construction project management with earned value tracking, now enhanced with AI-powered data analysis.

@@ -88,7 +88,7 @@ export default function Dashboard() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
-                <h1 className="text-2xl font-bold text-blue-600">ProjectSync</h1>
+                <h1 className="text-2xl font-bold text-blue-600">ProjectRojas</h1>
                 <nav className="hidden md:ml-8 md:flex md:space-x-8">
                   <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
                     Dashboard
@@ -169,7 +169,7 @@ export default function Dashboard() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectSync</h1>
+                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
               </Link>
               <nav className="hidden md:ml-8 md:flex md:space-x-8">
                 <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">

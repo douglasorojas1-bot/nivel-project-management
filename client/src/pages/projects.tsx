@@ -38,7 +38,7 @@ export default function Projects() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectSync</h1>
+                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
               </Link>
               <nav className="hidden md:ml-8 md:flex md:space-x-8">
                 <Link href="/">
