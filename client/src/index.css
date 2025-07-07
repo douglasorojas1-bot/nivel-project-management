@@ -38,6 +38,14 @@
   --warning: 36 100% 56%; /* #FF9800 */
   --error: 4 90% 58%; /* #F44336 */
   --surface: 0 0% 98%; /* #FAFAFA */
+  
+  /* Enhanced UX colors */
+  --primary-light: 207 90% 61%; /* Lighter primary for hover states */
+  --primary-dark: 207 90% 47%; /* Darker primary for active states */
+  --surface-elevated: 0 0% 100%; /* Pure white for elevated cards */
+  --shadow-soft: 0 0% 0% / 0.05; /* Subtle shadow */
+  --shadow-medium: 0 0% 0% / 0.1; /* Medium shadow */
+  --shadow-strong: 0 0% 0% / 0.15; /* Strong shadow */
 }
 
 .dark {
@@ -70,11 +78,13 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased text-foreground;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     margin: 0;
     padding: 0;
-    background-color: #f5f5f5; /* Light grey background as specified */
+    /* Professional gradient background for better visual appeal */
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    min-height: 100vh;
   }
 }
 
@@ -99,6 +109,67 @@
   }
   .bg-surface {
     background-color: hsl(var(--surface));
+  }
+  
+  /* Enhanced UX utility classes */
+  .bg-surface-elevated {
+    background-color: hsl(var(--surface-elevated));
+  }
+  
+  .shadow-soft {
+    box-shadow: 0 1px 3px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
+  }
+  
+  .shadow-medium {
+    box-shadow: 0 4px 6px -1px hsla(var(--shadow-medium)), 0 2px 4px -1px hsla(var(--shadow-medium));
+  }
+  
+  .shadow-strong {
+    box-shadow: 0 10px 15px -3px hsla(var(--shadow-strong)), 0 4px 6px -2px hsla(var(--shadow-strong));
+  }
+  
+  /* Enhanced hover states */
+  .hover-lift {
+    transition: all 0.2s ease-in-out;
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -8px hsla(var(--shadow-medium));
+  }
+  
+  /* Improved button styles */
+  .btn-primary-enhanced {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-dark)) 100%);
+    border: none;
+    transition: all 0.3s ease;
+  }
+  
+  .btn-primary-enhanced:hover {
+    background: linear-gradient(135deg, hsl(var(--primary-light)) 0%, hsl(var(--primary)) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px hsla(var(--primary) / 0.3);
+  }
+  
+  /* Professional card styling */
+  .dashboard-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px 0 hsla(var(--shadow-soft));
+    border: 1px solid hsl(var(--border));
+    transition: all 0.2s ease-in-out;
+  }
+  
+  .dashboard-card:hover {
+    box-shadow: 0 4px 12px 0 hsla(var(--shadow-medium));
+    transform: translateY(-1px);
+  }
+  
+  /* Improved focus states for accessibility */
+  .focus-ring {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
   }
 }
 
