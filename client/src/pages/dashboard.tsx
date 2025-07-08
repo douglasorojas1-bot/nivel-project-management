@@ -115,7 +115,7 @@ export default function Dashboard() {
                   <a href={`/schedule/${project?.id || 1}`} className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                     Schedule
                   </a>
-                  <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  <a href={`/reports/${project?.id || 1}`} className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                     Reports
                   </a>
                 </nav>

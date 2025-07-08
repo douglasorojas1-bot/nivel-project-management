@@ -52,6 +52,11 @@ export default function Reports() {
                       Projects
                     </a>
                   </Link>
+                  <Link href="/schedule/1">
+                    <a className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                      Schedule
+                    </a>
+                  </Link>
                   <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
                     Reports
                   </a>
