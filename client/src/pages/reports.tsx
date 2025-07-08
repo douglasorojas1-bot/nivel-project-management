@@ -103,7 +103,7 @@ export default function Reports() {
               <Download className="mr-2 h-4 w-4" />
               Export PDF
             </Button>
-            <Button variant="outline" onClick={() => generateReport('excel')}>
+            <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
               <FileText className="mr-2 h-4 w-4" />
               Export Excel
             </Button>
