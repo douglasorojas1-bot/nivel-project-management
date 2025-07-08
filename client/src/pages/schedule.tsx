@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Calendar, Clock, DollarSign } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, DollarSign, AlertTriangle } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
+import { identifyCriticalPath, getCriticalPathStyles, getCriticalPathBadge } from "@/lib/critical-path";
 
 export default function Schedule() {
   const params = useParams();
@@ -115,6 +116,9 @@ export default function Schedule() {
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
   const timelineMonths = generateTimelineMonths(projectStart, projectEnd);
+  
+  // Calculate critical path tasks
+  const criticalPathTasks = identifyCriticalPath(tasks, project.endDate);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -192,18 +196,33 @@ export default function Schedule() {
 
                 {/* Task Rows */}
                 <div className="space-y-3">
-                  {tasks.map((task) => {
+                  {criticalPathTasks.map((task) => {
                     const position = calculateTaskPosition(task, projectStart, projectEnd);
+                    const criticalPathStyle = getCriticalPathStyles(task.isCritical);
+                    const criticalBadge = getCriticalPathBadge(task.isCritical);
+                    
                     return (
-                      <div key={task.id} className="flex items-center">
+                      <div key={task.id} className={`flex items-center ${criticalPathStyle}`}>
                         {/* Task Info */}
                         <div className="w-64 flex-shrink-0 pr-4">
                           <div className="flex items-center justify-between">
-                            <div>
-                              <div className="font-medium text-gray-900 text-sm">{task.name}</div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <div className="font-medium text-gray-900 text-sm">{task.name}</div>
+                                {task.isCritical && (
+                                  <AlertTriangle className="h-3 w-3 text-red-500" />
+                                )}
+                              </div>
                               <div className="text-xs text-gray-500">
                                 {formatDate(task.startDate)} - {formatDate(task.endDate)}
                               </div>
+                              {criticalBadge.show && (
+                                <div className="mt-1">
+                                  <span className={criticalBadge.className}>
+                                    {criticalBadge.text}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                             <Badge className={getStatusColor(task.status)}>
                               {task.status}
@@ -219,7 +238,7 @@ export default function Schedule() {
                               task.status === 'active' ? 'bg-blue-500' :
                               task.status === 'at-risk' ? 'bg-yellow-500' :
                               'bg-gray-400'
-                            }`}
+                            } ${task.isCritical ? 'ring-2 ring-red-500' : ''}`}
                             style={{
                               left: `${position.left}%`,
                               width: `${position.width}%`,

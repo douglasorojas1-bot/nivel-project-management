@@ -285,6 +285,7 @@ export default function Dashboard() {
                 tasks={tasks} 
                 initialFilter={taskFilter}
                 onFilterChange={setTaskFilter}
+                projectEndDate={project?.endDate}
               />
             </div>
           </div>
