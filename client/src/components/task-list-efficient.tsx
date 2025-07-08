@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { EditTaskDialog } from "./edit-task-dialog";
+import { TaskDetailDrawer } from "./task-detail-drawer";
 
 
 interface TaskListEfficientProps {
@@ -25,6 +26,8 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewDensity, setViewDensity] = useState<'normal' | 'compact'>('normal');
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const itemsPerPage = viewDensity === 'compact' ? 20 : 15;
 
   // Handle task editing
@@ -32,6 +35,11 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     setEditingTask(task);
     setIsEditDialogOpen(true);
     onEditTask?.(task);
+  };
+
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask(task);
+    setIsTaskDetailOpen(true);
   };
 
   // Filter tasks based on search and status
@@ -152,7 +160,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
               
               return (
-                <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
+                <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
                   <div className="p-4">
                     {/* Task header */}
                     <div className="flex items-start justify-between mb-3">
@@ -173,7 +181,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleEditTask(task)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditTask(task);
+                        }}
                         className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
                       >
                         <Edit className="h-3 w-3" />
@@ -304,6 +315,13 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
           onOpenChange={setIsEditDialogOpen}
         />
       )}
+
+      {/* Task Detail Drawer */}
+      <TaskDetailDrawer
+        task={selectedTask}
+        open={isTaskDetailOpen}
+        onOpenChange={setIsTaskDetailOpen}
+      />
     </Card>
   );
 }

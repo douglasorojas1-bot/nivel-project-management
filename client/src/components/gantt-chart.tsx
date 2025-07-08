@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { getMonthAbbreviation } from "@/lib/date-utils";
 import { EditTaskDialog } from "./edit-task-dialog";
+import { TaskDetailDrawer } from "./task-detail-drawer";
 import { Edit } from "lucide-react";
 
 interface GanttChartProps {
@@ -15,6 +16,8 @@ interface GanttChartProps {
 export function GanttChart({ tasks }: GanttChartProps) {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
 
   // Generate month headers for the timeline
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
@@ -22,6 +25,11 @@ export function GanttChart({ tasks }: GanttChartProps) {
   const handleEditTask = (task: Task) => {
     setEditingTask(task);
     setIsEditDialogOpen(true);
+  };
+
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask(task);
+    setIsTaskDetailOpen(true);
   };
 
   const getStatusBadge = (status: string) => {
@@ -85,7 +93,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                 </div>
               </div>
               <div className="col-span-8">
-                <div className="relative h-8 bg-gray-100 rounded cursor-pointer" onClick={() => handleEditTask(task)}>
+                <div className="relative h-8 bg-gray-100 rounded cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleTaskClick(task)}>
                   <div
                     className={`absolute left-0 top-0 h-full rounded ${getProgressColor(task.status, task.progressPercent)}`}
                     style={{ width: `${task.progressPercent}%` }}
@@ -115,6 +123,13 @@ export function GanttChart({ tasks }: GanttChartProps) {
           onOpenChange={setIsEditDialogOpen}
         />
       )}
+
+      {/* Task Detail Drawer */}
+      <TaskDetailDrawer
+        task={selectedTask}
+        open={isTaskDetailOpen}
+        onOpenChange={setIsTaskDetailOpen}
+      />
     </Card>
   );
 }
