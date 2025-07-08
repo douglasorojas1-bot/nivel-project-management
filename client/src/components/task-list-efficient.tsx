@@ -153,18 +153,18 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               
               return (
                 <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
-                  <div className="p-3">
-                    {/* Compact header */}
-                    <div className="flex items-center justify-between mb-2">
+                  <div className="p-4">
+                    {/* Task header */}
+                    <div className="flex items-start justify-between mb-3">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="text-base font-semibold text-gray-900 truncate">{task.name}</h3>
-                          <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
+                        <div className="flex items-start gap-2 mb-1">
+                          <h3 className="text-base font-semibold text-gray-900 leading-tight">{task.name}</h3>
+                          <Badge className={`text-xs font-medium ${getStatusColor(task.status)} flex-shrink-0`}>
                             {task.status}
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-xs text-gray-600 line-clamp-1">
+                          <p className="text-xs text-gray-600 leading-relaxed">
                             {task.description}
                           </p>
                         )}
@@ -180,38 +180,38 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       </Button>
                     </div>
                     
-                    {/* Compact info grid */}
-                    <div className="grid grid-cols-4 gap-2 mb-2 text-xs">
-                      <div className="bg-gray-50 rounded p-2">
+                    {/* Task info grid */}
+                    <div className="grid grid-cols-4 gap-3 mb-3 text-xs">
+                      <div className="bg-gray-50 rounded p-2.5">
                         <div className="flex items-center gap-1 text-gray-500 mb-1">
-                          <Calendar className="h-2.5 w-2.5" />
+                          <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
                         </div>
                         <div className="font-semibold text-gray-900">
                           {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-gray-50 rounded p-2">
+                      <div className="bg-gray-50 rounded p-2.5">
                         <div className="flex items-center gap-1 text-gray-500 mb-1">
-                          <Clock className="h-2.5 w-2.5" />
+                          <Clock className="h-3 w-3" />
                           <span className="font-medium">End</span>
                         </div>
                         <div className="font-semibold text-gray-900">
                           {new Date(task.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-blue-50 rounded p-2">
+                      <div className="bg-blue-50 rounded p-2.5">
                         <div className="flex items-center gap-1 text-blue-600 mb-1">
-                          <DollarSign className="h-2.5 w-2.5" />
+                          <DollarSign className="h-3 w-3" />
                           <span className="font-medium">Budget</span>
                         </div>
                         <div className="font-semibold text-blue-900">
                           ${(budgetCost / 1000).toFixed(0)}k
                         </div>
                       </div>
-                      <div className="bg-orange-50 rounded p-2">
+                      <div className="bg-orange-50 rounded p-2.5">
                         <div className="flex items-center gap-1 text-orange-600 mb-1">
-                          <TrendingUp className="h-2.5 w-2.5" />
+                          <TrendingUp className="h-3 w-3" />
                           <span className="font-medium">Spent</span>
                         </div>
                         <div className="font-semibold text-orange-900">
@@ -220,8 +220,8 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       </div>
                     </div>
                     
-                    {/* Compact progress section */}
-                    <div className="bg-gray-50 rounded p-2">
+                    {/* Progress section */}
+                    <div className="bg-gray-50 rounded p-2.5">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-medium text-gray-700">Progress: {task.progressPercent}%</span>
                         <span className="text-xs text-gray-600">
