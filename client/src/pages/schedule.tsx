@@ -11,12 +11,15 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
+import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 
 
 export default function Schedule() {
   const params = useParams();
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
 
   // Fetch all projects for the dropdown
   const { data: projects = [] } = useQuery({
@@ -31,6 +34,11 @@ export default function Schedule() {
 
   const project = projectData?.project;
   const tasks = projectData?.tasks || [];
+
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask(task);
+    setIsTaskDetailOpen(true);
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -220,7 +228,7 @@ export default function Schedule() {
                         </div>
 
                         {/* Timeline */}
-                        <div className="flex-1 relative h-8 bg-gray-100 rounded">
+                        <div className="flex-1 relative h-8 bg-gray-100 rounded cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleTaskClick(task)}>
                           <div
                             className={`absolute top-1 bottom-1 rounded ${
                               task.status === 'complete' ? 'bg-green-500' :
@@ -285,6 +293,13 @@ export default function Schedule() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Task Detail Drawer */}
+        <TaskDetailDrawer
+          task={selectedTask}
+          open={isTaskDetailOpen}
+          onOpenChange={setIsTaskDetailOpen}
+        />
       </main>
     </div>
   );
