@@ -111,9 +111,12 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Days Remaining</dt>
+                <dt className="text-sm font-medium text-gray-500 truncate">Schedule Status</dt>
                 <dd className={`text-lg font-semibold ${daysRemaining < 0 ? 'text-red-500' : daysRemaining < 30 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {daysRemaining > 0 ? `${daysRemaining} days` : 'Overdue'}
+                  {daysRemaining > 0 ? 
+                    `${daysRemaining} days left` : 
+                    'Project Overdue'
+                  }
                 </dd>
               </dl>
             </div>
@@ -130,9 +133,12 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Budget Usage</dt>
+                <dt className="text-sm font-medium text-gray-500 truncate">Budget Remaining</dt>
                 <dd className={`text-lg font-semibold ${budgetUsage > 100 ? 'text-red-500' : budgetUsage > 80 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {budgetUsage}%
+                  {totalProjectBudget ? 
+                    `$${((totalProjectBudget - metrics.actualCost) / 1000).toFixed(0)}k` : 
+                    `$${((tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0) - metrics.actualCost) / 1000).toFixed(0)}k`
+                  }
                 </dd>
               </dl>
             </div>
