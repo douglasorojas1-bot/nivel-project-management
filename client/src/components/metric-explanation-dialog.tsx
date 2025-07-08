@@ -31,7 +31,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
           icon: <Clock className="h-5 w-5" />,
           value: formatCurrency(metrics.plannedValue),
           description: "The authorized budget for work scheduled to be completed by today",
-          formula: "PV = Sum of (Estimated Cost × Task Progress %) for all tasks",
+          formula: "PV = Sum of (Estimated Cost × Time Elapsed %) for all tasks",
           color: "blue"
         };
       case 'ev':
@@ -113,8 +113,8 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
         timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
       }
 
-      // FIX: Use task progress for PV calculation (not time progress)
-      const taskPV = estimatedCost * progress;
+      // CORRECT: Use time progress for PV calculation, work progress for EV
+      const taskPV = estimatedCost * timeProgress;
       const taskEV = estimatedCost * progress;
       const taskAC = actualCost;
 
@@ -194,18 +194,20 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                       <div key={task.id} className="pl-4 border-l-2 border-blue-200">
                         <div className="font-medium">{task.name}:</div>
                         <div className="text-gray-700">
-                          {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% (task progress) = {formatCurrency(task.taskPV)}
+                          {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% (time elapsed) = {formatCurrency(task.taskPV)}
                         </div>
                         <div className="text-xs text-gray-500 pl-2">
-                          Task Progress: {task.progress.toFixed(1)}% (used for PV calculation)
+                          Time Progress: {task.timeProgress.toFixed(1)}% (used for PV calculation)
                         </div>
                       </div>
                     ))}
-                    <div className="border-t pt-2 mt-2 font-bold text-blue-600">
-                      Total PV = {taskBreakdown.map(t => formatCurrency(t.taskPV)).join(' + ')}
-                    </div>
-                    <div className="text-lg font-bold text-blue-600">
-                      Total PV = {formatCurrency(metrics.plannedValue)}
+                    <div className="border-t pt-2 mt-2">
+                      <div className="font-bold text-blue-600">
+                        Total PV = {formatCurrency(taskBreakdown.reduce((sum, task) => sum + task.taskPV, 0))}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        ✅ PV calculation uses time elapsed (schedule-based), not work progress
+                      </div>
                     </div>
                   </div>
                 )}

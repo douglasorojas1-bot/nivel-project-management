@@ -40,12 +40,11 @@ export function HealthCardExplanationDialog({
     [tasks]
   );
 
-  const totalBudgetUsed = useMemo(() =>
-    metrics.plannedValue > 0 
-      ? (metrics.actualCost / metrics.plannedValue) * 100 
-      : 0,
-    [metrics]
-  );
+  const totalBudgetUsed = useMemo(() => {
+    // Calculate budget utilization against total project budget
+    const totalProjectBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    return totalProjectBudget > 0 ? (metrics.actualCost / totalProjectBudget) * 100 : 0;
+  }, [tasks, metrics.actualCost]);
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -256,16 +255,20 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
                   <div className="mt-4">
-                    <div className="text-sm text-gray-600 mb-2">Budget Usage Calculation</div>
+                    <div className="text-sm text-gray-600 mb-2">Budget Utilization Calculation</div>
                     <div className="text-lg">
-                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(metrics.plannedValue)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
+                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0))} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
-                      {totalBudgetUsed <= 100 
-                        ? "Budget usage is within planned limits" 
-                        : `Budget is ${((totalBudgetUsed || 0) - 100).toFixed(1)}% over planned spending`}
+                      <div className="font-medium mb-1">Budget Utilization: {(totalBudgetUsed || 0).toFixed(1)}% of total project budget spent</div>
+                      <div className="text-red-600 font-medium">
+                        ⚠️ Cost Performance: CPI = {metrics.costPerformanceIndex.toFixed(2)} (Getting ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢ of value per $1 spent)
+                      </div>
+                      <div className="text-red-600 mt-1">
+                        Cost Variance: {formatCurrency(metrics.costVariance)} - Project is significantly over budget for work completed
+                      </div>
                     </div>
                   </div>
                 </div>
