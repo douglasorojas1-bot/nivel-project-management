@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, FileText, Calendar, TrendingUp, AlertTriangle } from "lucide-react";
+import { Download, FileText, Calendar, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";

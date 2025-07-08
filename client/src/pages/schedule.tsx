@@ -226,7 +226,7 @@ export default function Schedule() {
                               task.status === 'active' ? 'bg-blue-500' :
                               task.status === 'at-risk' ? 'bg-yellow-500' :
                               'bg-gray-400'
-                            } ${task.isCritical ? 'ring-2 ring-red-500' : ''}`}
+                            }`}
                             style={{
                               left: `${position.left}%`,
                               width: `${position.width}%`,
