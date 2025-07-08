@@ -261,6 +261,30 @@ A comprehensive web application for real estate and construction project managem
   - Clear visual feedback with hover states and cursor changes
   - Seamless navigation between overview and detailed task information
 
+### July 8, 2025 - Critical EVM Calculation Fixes: Professional Standards Implementation
+- **PLANNED VALUE PROGRESS BAR CORRECTED**: Fixed fundamental EVM display error
+  - **Before**: PV card showed work progress percentage (incorrect)
+  - **After**: PV card shows timeline progress: `(today - start) ÷ (finish - start) × 100`
+  - Added `calculateTimelineProgress()` function for accurate schedule progress tracking
+  - Progress bar now correctly represents "% of baseline budget elapsed to date"
+- **BUDGET USAGE CALCULATION FIXED**: Corrected budget tracking to use proper denominator
+  - **Before**: `actualCost / plannedValue` (mathematically incorrect)
+  - **After**: `actualCost / totalProjectBudget` (correct budget utilization)
+  - Ensures real-time updates when actual costs change (no hard-coding)
+  - Budget usage now shows accurate percentage of total project budget consumed
+- **SCHEDULE VARIANCE DEBUGGING**: Added comprehensive EVM calculation logging
+  - Real-time console debugging for PV, EV, AC, SV, CV calculations
+  - Mathematical relationship verification: SV = EV - PV, SPI = EV/PV
+  - Step-by-step calculation breakdown for troubleshooting SV = $0 when SPI ≠ 1.0
+- **ENHANCED REAL-TIME SYNCHRONIZATION**: Improved live updates across all financial metrics
+  - Budget usage cards update immediately with task cost changes
+  - Timeline progress updates reflect current date calculations
+  - All EVM metrics maintain mathematical consistency and accuracy
+- **PROFESSIONAL EVM COMPLIANCE**: Restored industry-standard earned value analysis
+  - Proper distinction between timeline-based PV and work-based EV
+  - Correct budget utilization against authorized project budget
+  - Accurate variance calculations for executive decision-making
+
 ### July 8, 2025 - Layout Shift Prevention: Suspense Pattern Implementation & Fix
 - **INITIAL SUSPENSE IMPLEMENTATION**: Added React Suspense boundaries to prevent "raw JSON tables pop then restyle" issues
   - Created component-specific skeleton loaders (TaskListSkeleton, EarnedValueSkeleton, HealthCardsSkeleton, etc.)

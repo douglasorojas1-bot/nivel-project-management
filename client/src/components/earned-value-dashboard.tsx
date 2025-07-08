@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress } from "@/lib/earned-value";
+import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress, calculateTimelineProgress } from "@/lib/earned-value";
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
@@ -25,12 +25,14 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   // STEP 3: Pure Calculation Functions - Calculate fresh values when tasks change
   const freshMetrics = useMemo(() => {
     const freshWorkProgress = calculateWorkProgress(tasks);
+    const freshTimelineProgress = calculateTimelineProgress(tasks);
     const freshCompleteMetrics = calculateCompleteEarnedValueMetrics(tasks);
     
 
     
     return {
       workProgress: freshWorkProgress,
+      timelineProgress: freshTimelineProgress,
       ...freshCompleteMetrics
     };
   }, [tasks]);
@@ -137,13 +139,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Work Progress</span>
-                  <span>{Math.round(freshMetrics.workProgress)}%</span>
+                  <span>Schedule Progress</span>
+                  <span>{Math.round(freshMetrics.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${freshMetrics.workProgress}%` }}
+                    style={{ width: `${freshMetrics.timelineProgress}%` }}
                   />
                 </div>
               </div>

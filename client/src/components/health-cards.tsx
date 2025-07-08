@@ -11,9 +11,10 @@ import { useDashboardState } from "@/lib/dashboard-state";
 interface HealthCardsProps {
   tasks: Task[];
   projectEndDate: Date | string;
+  totalProjectBudget?: number;
 }
 
-export function HealthCards({ tasks: propTasks, projectEndDate }: HealthCardsProps) {
+export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudget }: HealthCardsProps) {
   const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
   
   // Use centralized dashboard state for real-time synchronization
@@ -32,6 +33,16 @@ export function HealthCards({ tasks: propTasks, projectEndDate }: HealthCardsPro
       : 0,
     [tasks]
   );
+
+  // Calculate correct budget usage: actualCost / totalProjectBudget * 100
+  const budgetUsage = useMemo(() => {
+    if (!totalProjectBudget || totalProjectBudget === 0) {
+      // Fallback: calculate total estimated cost from tasks
+      const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+      return totalEstimatedCost > 0 ? Math.round((metrics.actualCost / totalEstimatedCost) * 100) : 0;
+    }
+    return Math.round((metrics.actualCost / totalProjectBudget) * 100);
+  }, [metrics.actualCost, totalProjectBudget, tasks]);
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -115,13 +126,13 @@ export function HealthCards({ tasks: propTasks, projectEndDate }: HealthCardsPro
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <DollarSign className={`h-6 w-6 ${metrics.actualCost > metrics.plannedValue ? 'text-red-500' : metrics.actualCost > metrics.plannedValue * 0.8 ? 'text-yellow-500' : 'text-green-500'}`} />
+              <DollarSign className={`h-6 w-6 ${budgetUsage > 100 ? 'text-red-500' : budgetUsage > 80 ? 'text-yellow-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="text-sm font-medium text-gray-500 truncate">Budget Usage</dt>
-                <dd className={`text-lg font-semibold ${metrics.actualCost > metrics.plannedValue ? 'text-red-500' : metrics.actualCost > metrics.plannedValue * 0.8 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {Math.round((metrics.actualCost / (metrics.plannedValue || 1)) * 100)}%
+                <dd className={`text-lg font-semibold ${budgetUsage > 100 ? 'text-red-500' : budgetUsage > 80 ? 'text-yellow-500' : 'text-green-500'}`}>
+                  {budgetUsage}%
                 </dd>
               </dl>
             </div>

@@ -140,6 +140,7 @@ export default function Dashboard() {
             <HealthCards 
               tasks={tasks} 
               projectEndDate={project.endDate}
+              totalProjectBudget={parseFloat(project.totalBudget || '0')}
             />
 
             {/* Earned Value Analysis */}

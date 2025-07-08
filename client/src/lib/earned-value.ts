@@ -119,6 +119,28 @@ export function calculateWorkProgress(tasks: Task[]): number {
   return Math.round(workProgress * 100) / 100;
 }
 
+// NEW: Calculate timeline progress (% of baseline schedule elapsed)
+export function calculateTimelineProgress(tasks: Task[]): number {
+  if (tasks.length === 0) return 0;
+  
+  const currentDate = new Date();
+  
+  // Find project start and end dates
+  const projectStart = new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime())));
+  const projectEnd = new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime())));
+  
+  // Calculate timeline progress: (today - start) ÷ (finish - start) × 100
+  const totalDuration = projectEnd.getTime() - projectStart.getTime();
+  const elapsedDuration = currentDate.getTime() - projectStart.getTime();
+  
+  if (totalDuration <= 0) return 0;
+  if (currentDate < projectStart) return 0;
+  if (currentDate > projectEnd) return 100;
+  
+  const timelineProgress = (elapsedDuration / totalDuration) * 100;
+  return Math.max(0, Math.min(100, Math.round(timelineProgress * 100) / 100));
+}
+
 // STEP 2: Complete metrics calculation using pure functions
 export function calculateCompleteEarnedValueMetrics(tasks: Task[]): EarnedValueMetrics {
   // Use pure calculation functions for consistency
@@ -133,7 +155,15 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[]): EarnedValueM
   const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : (earnedValue > 0 ? 1 : 0);
   const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : (earnedValue > 0 ? 1 : 0);
 
-
+  // DEBUG: Log EVM calculations for verification
+  console.log('🔍 EVM Calculation Debug:');
+  console.log('  PV (Planned Value):', plannedValue);
+  console.log('  EV (Earned Value):', earnedValue);
+  console.log('  AC (Actual Cost):', actualCost);
+  console.log('  SV (Schedule Variance):', scheduleVariance, '= EV - PV =', earnedValue, '-', plannedValue);
+  console.log('  CV (Cost Variance):', costVariance, '= EV - AC =', earnedValue, '-', actualCost);
+  console.log('  SPI (Schedule Performance Index):', schedulePerformanceIndex, '= EV/PV =', earnedValue + '/' + plannedValue);
+  console.log('  CPI (Cost Performance Index):', costPerformanceIndex, '= EV/AC =', earnedValue + '/' + actualCost);
 
   return {
     plannedValue: Math.round(plannedValue * 100) / 100,
