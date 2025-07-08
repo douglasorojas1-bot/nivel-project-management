@@ -80,10 +80,7 @@ export default function Reports() {
               <span className="text-sm text-gray-600">Project:</span>
               <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
                 <SelectTrigger className="w-[280px] h-9 bg-white border border-gray-300 hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <SelectValue placeholder="Select a project" />
-                  </div>
+                  <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>
                   <div className="px-2 py-1.5 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-100">
