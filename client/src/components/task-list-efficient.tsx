@@ -22,7 +22,8 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [viewDensity, setViewDensity] = useState<'normal' | 'compact'>('normal');
+  const itemsPerPage = viewDensity === 'compact' ? 20 : 15;
 
   // Handle task editing
   const handleEditTask = (task: Task) => {
@@ -121,6 +122,15 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               <SelectItem value="complete">Complete</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={viewDensity} onValueChange={(value: 'normal' | 'compact') => setViewDensity(value)}>
+            <SelectTrigger className="w-[120px]">
+              <SelectValue placeholder="View density" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="normal">Normal ({15} per page)</SelectItem>
+              <SelectItem value="compact">Compact ({20} per page)</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </CardHeader>
       
@@ -132,128 +142,112 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
             </div>
           ) : (
-            paginatedTasks.map((task) => (
-              <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
-                <div className="p-5">
-                  {/* Header with title and status */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900 truncate">{task.name}</h3>
-                        <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
-                          {task.status}
-                        </Badge>
+            paginatedTasks.map((task) => {
+              const actualCost = parseInt(task.actualCost || "0");
+              const budgetCost = parseInt(task.estimatedCost || task.cost || "0");
+              const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
+              
+              return (
+                <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
+                  <div className="p-3">
+                    {/* Compact header */}
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="text-base font-semibold text-gray-900 truncate">{task.name}</h3>
+                          <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
+                            {task.status}
+                          </Badge>
+                        </div>
+                        {task.description && (
+                          <p className="text-xs text-gray-600 line-clamp-1">
+                            {task.description}
+                          </p>
+                        )}
                       </div>
                       
-                      {task.description && (
-                        <p className="text-sm text-gray-600 line-clamp-2">
-                          {task.description}
-                        </p>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEditTask(task)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
                     </div>
                     
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEditTask(task)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-3"
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  
-                  {/* Task details */}
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-gray-50 rounded-lg p-3">
-                      <div className="flex items-center gap-2 text-gray-500 mb-1">
-                        <Calendar className="h-3 w-3" />
-                        <span className="text-xs font-medium">Start Date</span>
+                    {/* Compact info grid */}
+                    <div className="grid grid-cols-4 gap-2 mb-2 text-xs">
+                      <div className="bg-gray-50 rounded p-2">
+                        <div className="flex items-center gap-1 text-gray-500 mb-1">
+                          <Calendar className="h-2.5 w-2.5" />
+                          <span className="font-medium">Start</span>
+                        </div>
+                        <div className="font-semibold text-gray-900">
+                          {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </div>
                       </div>
-                      <div className="text-sm font-semibold text-gray-900">
-                        {new Date(task.startDate).toLocaleDateString()}
+                      <div className="bg-gray-50 rounded p-2">
+                        <div className="flex items-center gap-1 text-gray-500 mb-1">
+                          <Clock className="h-2.5 w-2.5" />
+                          <span className="font-medium">End</span>
+                        </div>
+                        <div className="font-semibold text-gray-900">
+                          {new Date(task.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </div>
                       </div>
-                    </div>
-                    <div className="bg-gray-50 rounded-lg p-3">
-                      <div className="flex items-center gap-2 text-gray-500 mb-1">
-                        <Clock className="h-3 w-3" />
-                        <span className="text-xs font-medium">End Date</span>
+                      <div className="bg-blue-50 rounded p-2">
+                        <div className="flex items-center gap-1 text-blue-600 mb-1">
+                          <DollarSign className="h-2.5 w-2.5" />
+                          <span className="font-medium">Budget</span>
+                        </div>
+                        <div className="font-semibold text-blue-900">
+                          ${(budgetCost / 1000).toFixed(0)}k
+                        </div>
                       </div>
-                      <div className="text-sm font-semibold text-gray-900">
-                        {new Date(task.endDate).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <div className="bg-blue-50 rounded-lg p-3">
-                      <div className="flex items-center gap-2 text-blue-600 mb-1">
-                        <DollarSign className="h-3 w-3" />
-                        <span className="text-xs font-medium">Budget</span>
-                      </div>
-                      <div className="text-sm font-semibold text-blue-900">
-                        ${parseInt(task.cost).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-orange-50 rounded-lg p-3">
-                      <div className="flex items-center gap-2 text-orange-600 mb-1">
-                        <TrendingUp className="h-3 w-3" />
-                        <span className="text-xs font-medium">Actual Cost</span>
-                      </div>
-                      <div className="text-sm font-semibold text-orange-900">
-                        ${parseInt(task.actualCost || "0").toLocaleString()}
+                      <div className="bg-orange-50 rounded p-2">
+                        <div className="flex items-center gap-1 text-orange-600 mb-1">
+                          <TrendingUp className="h-2.5 w-2.5" />
+                          <span className="font-medium">Spent</span>
+                        </div>
+                        <div className="font-semibold text-orange-900">
+                          ${(actualCost / 1000).toFixed(0)}k
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  
-                  {/* Progress section */}
-                  <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="h-4 w-4 text-gray-600" />
-                        <span className="text-sm font-semibold text-gray-700">Progress</span>
+                    
+                    {/* Compact progress section */}
+                    <div className="bg-gray-50 rounded p-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium text-gray-700">Progress: {task.progressPercent}%</span>
+                        <span className="text-xs text-gray-600">
+                          Budget: {budgetUsedPercent}% used
+                        </span>
                       </div>
-                      <span className="text-lg font-bold text-gray-900">{task.progressPercent}%</span>
-                    </div>
-                    <div className="relative">
-                      <div className="w-full bg-gray-300 rounded-full h-3 shadow-inner">
+                      <div className="w-full bg-gray-200 rounded-full h-2">
                         <div 
-                          className={`h-3 rounded-full transition-all duration-500 shadow-sm ${
-                            task.status === 'complete' ? 'bg-gradient-to-r from-green-400 to-green-600' :
-                            task.status === 'active' ? 'bg-gradient-to-r from-blue-400 to-blue-600' :
-                            task.status === 'at-risk' ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' :
-                            'bg-gradient-to-r from-gray-400 to-gray-500'
+                          className={`h-2 rounded-full transition-all duration-300 ${
+                            task.status === 'complete' ? 'bg-green-500' :
+                            task.status === 'active' ? 'bg-blue-500' :
+                            task.status === 'at-risk' ? 'bg-yellow-500' :
+                            'bg-gray-400'
                           }`}
                           style={{ width: `${task.progressPercent}%` }}
                         ></div>
                       </div>
-                      {task.progressPercent > 0 && (
-                        <div 
-                          className="absolute top-0 h-3 w-1 bg-white/30 rounded-full"
-                          style={{ left: `${Math.max(0, task.progressPercent - 2)}%` }}
-                        ></div>
-                      )}
-                    </div>
-                    
-                    {/* Additional progress insights */}
-                    <div className="flex justify-between text-xs text-gray-600">
-                      <span>
-                        {task.progressPercent === 100 ? 'Completed' : 
-                         task.progressPercent === 0 ? 'Not started' : 
-                         'In progress'}
-                      </span>
-                      <span>
-                        Budget: {Math.round((parseInt(task.actualCost || "0") / parseInt(task.cost)) * 100)}% used
-                      </span>
                     </div>
                   </div>
+                  
+                  {/* Status indicator line */}
+                  <div className={`absolute top-0 left-0 w-full h-0.5 ${
+                    task.status === 'complete' ? 'bg-green-500' :
+                    task.status === 'active' ? 'bg-blue-500' :
+                    task.status === 'at-risk' ? 'bg-yellow-500' :
+                    'bg-gray-400'
+                  }`}></div>
                 </div>
-                
-                {/* Status indicator line */}
-                <div className={`absolute top-0 left-0 w-full h-1 ${
-                  task.status === 'complete' ? 'bg-green-500' :
-                  task.status === 'active' ? 'bg-blue-500' :
-                  task.status === 'at-risk' ? 'bg-yellow-500' :
-                  'bg-gray-400'
-                }`}></div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
