@@ -102,25 +102,23 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
         </CardContent>
       </Card>
 
-      {/* Schedule Status */}
+      {/* Schedule Variance */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <Clock className={`h-6 w-6 ${metrics.schedulePerformanceIndex < 0.8 ? 'text-red-500' : metrics.schedulePerformanceIndex < 1.0 ? 'text-yellow-500' : 'text-green-500'}`} />
+              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-500 truncate">Schedule Status</span>
+                  <span className="text-sm font-medium text-gray-500 truncate">Schedule Variance</span>
                   <div className="text-xs text-gray-400">
                     SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
-                <dd className={`text-lg font-semibold ${metrics.schedulePerformanceIndex < 0.8 ? 'text-red-500' : metrics.schedulePerformanceIndex < 1.0 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {metrics.schedulePerformanceIndex < 0.8 ? 'Critical Delay' : 
-                   metrics.schedulePerformanceIndex < 1.0 ? 'Behind Schedule' : 
-                   'On Schedule'}
+                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                  {formatCurrency(metrics.scheduleVariance)}
                 </dd>
               </dl>
             </div>
@@ -133,16 +131,18 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <DollarSign className={`h-6 w-6 ${budgetUsage > 100 ? 'text-red-500' : budgetUsage > 80 ? 'text-yellow-500' : 'text-green-500'}`} />
+              <DollarSign className={`h-6 w-6 ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Budget Remaining</dt>
-                <dd className={`text-lg font-semibold ${budgetUsage > 100 ? 'text-red-500' : budgetUsage > 80 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {totalProjectBudget ? 
-                    `$${((totalProjectBudget - metrics.actualCost) / 1000).toFixed(0)}k` : 
-                    `$${((tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0) - metrics.actualCost) / 1000).toFixed(0)}k`
-                  }
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 truncate">Cost Variance</span>
+                  <div className="text-xs text-gray-400">
+                    CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
+                  </div>
+                </dt>
+                <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                  {formatCurrency(metrics.costVariance)}
                 </dd>
               </dl>
             </div>

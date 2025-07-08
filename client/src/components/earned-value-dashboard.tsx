@@ -118,7 +118,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
               className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
@@ -218,31 +218,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
             </div>
 
-            {/* Schedule Variance Card */}
-            <div 
-              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
-              onClick={() => setSelectedMetric('sv')}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-gray-600">Schedule Variance (SV)</span>
-                    <Info className="h-3 w-3 text-gray-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">Difference between Earned Value and Planned Value (EV - PV). Positive means ahead of schedule, negative means behind schedule.</p>
-                </TooltipContent>
-              </Tooltip>
-              <div className={`text-2xl font-bold transition-all duration-300 mt-2 ${
-                freshMetrics.scheduleVariance >= 0 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {formatCurrency(freshMetrics.scheduleVariance)}
-              </div>
-              <div className="mt-2 text-xs text-gray-500">
-                {freshMetrics.scheduleVariance >= 0 ? 'Ahead of Schedule' : 'Behind Schedule'}
-              </div>
-            </div>
+
 
             {/* Cost Variance Card */}
             <div 

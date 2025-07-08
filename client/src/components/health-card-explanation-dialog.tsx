@@ -68,27 +68,21 @@ export function HealthCardExplanationDialog({
         };
       case 'budget':
         return {
-          title: "Budget Usage",
+          title: "Cost Variance",
           icon: <DollarSign className="h-5 w-5" />,
-          value: `${(totalBudgetUsed || 0).toFixed(1)}%`,
-          description: "Percentage of planned value that has been spent",
-          formula: "Actual Cost ÷ Planned Value × 100",
-          color: totalBudgetUsed <= 100 ? 'green' : totalBudgetUsed <= 115 ? 'yellow' : 'red'
+          value: formatCurrency(metrics.costVariance),
+          description: metrics.costVariance >= 0 ? "Project is under budget" : "Project is over budget",
+          formula: "CV = EV - AC (Earned Value - Actual Cost)",
+          color: metrics.costVariance >= 0 ? 'green' : 'red'
         };
       case 'schedule':
-        const scheduleStatusText = metrics.schedulePerformanceIndex < 0.8 ? 'Critical Delay' : 
-                                  metrics.schedulePerformanceIndex < 1.0 ? 'Behind Schedule' : 
-                                  'On Schedule';
         return {
-          title: "Schedule Status",
+          title: "Schedule Variance",
           icon: <Clock className="h-5 w-5" />,
-          value: scheduleStatusText,
-          description: metrics.schedulePerformanceIndex < 0.8 ? "Project is critically behind schedule" : 
-                      metrics.schedulePerformanceIndex < 1.0 ? "Project is behind schedule" : 
-                      "Project is on or ahead of schedule",
-          formula: "Based on SPI (Schedule Performance Index = EV / PV)",
-          color: metrics.schedulePerformanceIndex < 0.8 ? 'red' : 
-                 metrics.schedulePerformanceIndex < 1.0 ? 'yellow' : 'green'
+          value: formatCurrency(metrics.scheduleVariance),
+          description: metrics.scheduleVariance >= 0 ? "Project is ahead of schedule" : "Project is behind schedule",
+          formula: "SV = EV - PV (Earned Value - Planned Value)",
+          color: metrics.scheduleVariance >= 0 ? 'green' : 'red'
         };
       default:
         return null;
