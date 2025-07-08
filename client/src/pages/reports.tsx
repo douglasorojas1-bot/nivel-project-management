@@ -100,6 +100,9 @@ export default function Reports() {
                 <Link href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                   Projects
                 </Link>
+                <Link href="/schedule/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  Schedule
+                </Link>
                 <span className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
                   Reports
                 </span>
