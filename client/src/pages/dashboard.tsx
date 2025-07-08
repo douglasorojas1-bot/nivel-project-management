@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
 import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
+import { Navigation } from "@/components/navigation";
 
 import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
@@ -105,20 +106,7 @@ export default function Dashboard() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
                 <h1 className="text-2xl font-bold text-blue-600">ProjectRojas</h1>
-                <nav className="hidden md:ml-8 md:flex md:space-x-8">
-                  <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
-                    Dashboard
-                  </a>
-                  <a href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                    Projects
-                  </a>
-                  <a href={`/schedule/${project?.id || 1}`} className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                    Schedule
-                  </a>
-                  <a href={`/reports/${project?.id || 1}`} className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                    Reports
-                  </a>
-                </nav>
+                <Navigation currentPage="dashboard" projectId={project?.id || 1} />
               </div>
               <div className="flex items-center space-x-4">
                 <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">

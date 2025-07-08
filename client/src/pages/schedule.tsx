@@ -9,6 +9,7 @@ import { ArrowLeft, Calendar, Clock, DollarSign } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
+import { Navigation } from "@/components/navigation";
 
 export default function Schedule() {
   const params = useParams();
@@ -122,11 +123,10 @@ export default function Schedule() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <Button variant="outline" size="sm" onClick={() => window.location.href = `/`}>
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Dashboard
-              </Button>
-              <h1 className="text-2xl font-bold text-gray-900">Project Schedule</h1>
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
+              </Link>
+              <Navigation currentPage="schedule" projectId={selectedProjectId} />
             </div>
             
             {/* Project Selector */}

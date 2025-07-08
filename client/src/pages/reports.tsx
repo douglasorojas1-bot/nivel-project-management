@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { useProjectData } from "@/hooks/use-project-data";
+import { Navigation } from "@/components/navigation";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
@@ -93,20 +94,7 @@ export default function Reports() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
               </Link>
-              <nav className="hidden md:ml-8 md:flex md:space-x-8">
-                <Link href="/" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                  Dashboard
-                </Link>
-                <Link href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                  Projects
-                </Link>
-                <Link href="/schedule/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
-                  Schedule
-                </Link>
-                <span className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
-                  Reports
-                </span>
-              </nav>
+              <Navigation currentPage="reports" projectId={selectedProject} />
             </div>
             <div className="flex items-center space-x-4">
               <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
