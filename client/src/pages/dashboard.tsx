@@ -198,7 +198,10 @@ export default function Dashboard() {
                 <Link href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                   Projects
                 </Link>
-                <Link href="/reports" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                <Link href="/schedule/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  Schedule
+                </Link>
+                <Link href="/reports/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                   Reports
                 </Link>
               </nav>
