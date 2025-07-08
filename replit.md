@@ -139,6 +139,11 @@ A comprehensive web application for real estate and construction project managem
   - **VIEW DENSITY TOGGLE**: Added compact/normal view options for user preference
   - **FIXED BUDGET CALCULATIONS**: Corrected field mapping to use estimatedCost and actualCost
   - **BUDGET UTILIZATION**: Shows accurate spending percentage vs allocated budget
+- **FIXED TEXT TRUNCATION**: Resolved card layout issues causing task names and descriptions to be cut off
+  - Removed truncate and line-clamp-1 classes that were hiding full text content
+  - Increased padding from p-3 to p-4 for better spacing
+  - Enhanced icon sizes and spacing for improved readability
+  - Task names and descriptions now display completely without truncation
 
 ### July 8, 2025 - Task Progress Overview Timeline Alignment Fix
 - **FIXED GRAY BAR ALIGNMENT**: Corrected Task Progress Overview component to show proper timeline positioning
