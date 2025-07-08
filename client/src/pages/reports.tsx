@@ -99,7 +99,7 @@ export default function Reports() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4 space-x-3">
-            <Button variant="outline" onClick={() => generateReport('pdf')}>
+            <Button variant="outline" className="bg-[#2094f3]" onClick={() => generateReport('pdf')}>
               <Download className="mr-2 h-4 w-4" />
               Export PDF
             </Button>
