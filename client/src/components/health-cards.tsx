@@ -102,21 +102,23 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
         </CardContent>
       </Card>
 
-      {/* Days Remaining */}
+      {/* Schedule Variance */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <Clock className={`h-6 w-6 ${daysRemaining < 0 ? 'text-red-500' : daysRemaining < 30 ? 'text-yellow-500' : 'text-green-500'}`} />
+              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="text-sm font-medium text-gray-500 truncate">Schedule Status</dt>
-                <dd className={`text-lg font-semibold ${daysRemaining < 0 ? 'text-red-500' : daysRemaining < 30 ? 'text-yellow-500' : 'text-green-500'}`}>
-                  {daysRemaining > 0 ? 
-                    `${daysRemaining} days left` : 
-                    'Project Overdue'
-                  }
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 truncate">Schedule Variance</span>
+                  <div className="text-xs text-gray-400">
+                    SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)}
+                  </div>
+                </dt>
+                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                  {formatCurrency(metrics.scheduleVariance)}
                 </dd>
               </dl>
             </div>
