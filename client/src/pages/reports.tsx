@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { CashFlowSkeleton } from "@/components/ui/component-skeletons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, FileText, Calendar, TrendingUp, ChevronLeft } from "lucide-react";
+import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
@@ -90,7 +90,7 @@ export default function Reports() {
                   {projects?.map((proj: any) => (
                     <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <CheckCircle2 className="w-4 h-4 text-green-500" />
                         <span>{proj.name}</span>
                       </div>
                     </SelectItem>
