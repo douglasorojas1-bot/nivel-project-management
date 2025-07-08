@@ -118,7 +118,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
             {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
               className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
@@ -220,31 +220,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
 
 
-            {/* Cost Variance Card */}
-            <div 
-              className="text-center p-5 border border-gray-200 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-lg transition-all duration-300 cursor-pointer"
-              onClick={() => setSelectedMetric('cv')}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-gray-600">Cost Variance (CV)</span>
-                    <Info className="h-3 w-3 text-gray-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">Difference between Earned Value and Actual Cost (EV - AC). Positive means under budget, negative means over budget.</p>
-                </TooltipContent>
-              </Tooltip>
-              <div className={`text-2xl font-bold transition-all duration-300 mt-2 ${
-                freshMetrics.costVariance >= 0 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {formatCurrency(freshMetrics.costVariance)}
-              </div>
-              <div className="mt-2 text-xs text-gray-500">
-                {freshMetrics.costVariance >= 0 ? 'Under Budget' : 'Over Budget'}
-              </div>
-            </div>
+
           </div>
 
           {/* Performance Indicators */}
