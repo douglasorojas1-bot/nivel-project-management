@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Download, FileText, Calendar, TrendingUp } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Download, FileText, Calendar, TrendingUp, ChevronLeft } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
@@ -66,6 +67,30 @@ export default function Reports() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="md:flex md:items-center md:justify-between mb-8">
           <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-4 mb-2">
+              <Link href="/dashboard/1">
+                <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
+                  <ChevronLeft className="mr-1 h-4 w-4" />
+                  Back to Dashboard
+                </Button>
+              </Link>
+              <div className="h-6 w-px bg-gray-300"></div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-gray-700">Project:</span>
+                <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
+                  <SelectTrigger className="w-[250px]">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects?.map((proj: any) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()}>
+                        {proj.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <h2 className="text-3xl font-bold leading-7 text-gray-900 sm:text-4xl">
               Reports
             </h2>
