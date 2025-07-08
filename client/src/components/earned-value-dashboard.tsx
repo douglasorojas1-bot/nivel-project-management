@@ -99,10 +99,11 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     return { timelineProgress, workProgress };
   }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
   
-  // For AC: Calculate budget utilization (actual cost vs total estimated cost) - use freshMetrics directly
+  // For AC: Calculate budget utilization (actual cost vs total project budget) - use freshMetrics directly
   const budgetUtilization = useMemo(() => {
-    const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalEstimatedCost > 0 ? (freshMetrics.actualCost / totalEstimatedCost) * 100 : 0;
+    // Use total project budget from tasks (sum of all estimated costs)
+    const totalProjectBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    return totalProjectBudget > 0 ? (freshMetrics.actualCost / totalProjectBudget) * 100 : 0;
   }, [tasks, freshMetrics.actualCost]);
 
   return (
@@ -139,13 +140,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Schedule Progress</span>
+                  <span>Budget Elapsed</span>
                   <span>{Math.round(freshMetrics.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${freshMetrics.timelineProgress}%` }}
+                    style={{ width: `${Math.min(100, freshMetrics.timelineProgress)}%` }}
                   />
                 </div>
               </div>
