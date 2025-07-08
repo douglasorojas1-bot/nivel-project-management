@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { InsertTask } from "@shared/schema";
@@ -100,83 +101,122 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Add New Task</DialogTitle>
+          <DialogDescription>
+            Create a new task with detailed information. All fields will be displayed in the task cards.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Task Name *</Label>
+          {/* Task Header */}
+          <div>
+            <Label htmlFor="name" className="text-base font-semibold">Task Name *</Label>
             <Input
               id="name"
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               placeholder="Enter task name"
+              className="text-base"
               required
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+          <div>
+            <Label htmlFor="description" className="text-sm font-medium">Description</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               placeholder="Enter task description"
-              rows={3}
+              className="resize-none h-16 text-sm"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date *</Label>
+          {/* Compact 4-column info grid matching task cards */}
+          <div className="grid grid-cols-4 gap-3">
+            <div className="bg-gray-50 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-gray-500 mb-2">
+                <CalendarIcon className="h-3 w-3" />
+                <Label htmlFor="startDate" className="text-xs font-medium m-0">Start Date *</Label>
+              </div>
               <Input
                 id="startDate"
                 type="date"
                 value={formData.startDate}
                 onChange={(e) => handleInputChange('startDate', e.target.value)}
+                className="h-8 text-xs font-semibold"
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="endDate">End Date *</Label>
+            
+            <div className="bg-gray-50 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-gray-500 mb-2">
+                <Clock className="h-3 w-3" />
+                <Label htmlFor="endDate" className="text-xs font-medium m-0">End Date *</Label>
+              </div>
               <Input
                 id="endDate"
                 type="date"
                 value={formData.endDate}
                 onChange={(e) => handleInputChange('endDate', e.target.value)}
+                className="h-8 text-xs font-semibold"
                 required
               />
             </div>
+            
+            <div className="bg-blue-50 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-blue-600 mb-2">
+                <DollarSign className="h-3 w-3" />
+                <Label htmlFor="estimatedCost" className="text-xs font-medium m-0">Budget *</Label>
+              </div>
+              <Input
+                id="estimatedCost"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.estimatedCost}
+                onChange={(e) => handleInputChange('estimatedCost', e.target.value)}
+                placeholder="0"
+                className="h-8 text-xs font-semibold border-blue-200 focus:border-blue-400"
+                required
+              />
+            </div>
+            
+            <div className="bg-orange-50 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-orange-600 mb-2">
+                <TrendingUp className="h-3 w-3" />
+                <Label className="text-xs font-medium m-0">Actual Cost</Label>
+              </div>
+              <div className="h-8 px-2 text-xs font-semibold text-orange-900 bg-orange-100 rounded border flex items-center">
+                $0 (starts at 0)
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="estimatedCost">Estimated Cost *</Label>
-            <Input
-              id="estimatedCost"
-              type="number"
-              min="0"
-              step="0.01"
-              value={formData.estimatedCost}
-              onChange={(e) => handleInputChange('estimatedCost', e.target.value)}
-              placeholder="0.00"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="scheduled">Scheduled</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="complete">Complete</SelectItem>
-                <SelectItem value="at-risk">At Risk</SelectItem>
-              </SelectContent>
-            </Select>
+          {/* Progress and Status Section */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-gray-50 rounded-lg p-3">
+              <Label className="text-sm font-medium text-gray-700 mb-2 block">Progress</Label>
+              <div className="h-8 px-2 text-sm font-semibold text-gray-900 bg-gray-100 rounded border flex items-center">
+                0% (starts at 0%)
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="status" className="text-sm font-medium">Status</Label>
+              <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="scheduled">Scheduled</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="at-risk">At Risk</SelectItem>
+                  <SelectItem value="complete">Complete</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">

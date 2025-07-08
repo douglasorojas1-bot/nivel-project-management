@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { format } from "date-fns";
-import { CalendarIcon, Edit } from "lucide-react";
+import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -98,14 +97,15 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
           startDate: taskData.startDate.toISOString(),
           endDate: taskData.endDate.toISOString(),
         });
-        return response;
+        return response.json();
       } catch (error) {
-        console.error('Task update error:', error);
+        console.error('API request failed:', error);
         throw error;
       }
     },
-    onSuccess: (updatedTask) => {
-      console.log('✅ Task updated successfully, invalidating queries and refreshing dashboard state');
+    onSuccess: () => {
+      // Force refresh of dashboard state for real-time updates
+      dashboardState.forceRefresh();
       
       // Invalidate all project-related queries for complete synchronization
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
@@ -147,167 +147,197 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="col-span-2">
-                    <FormLabel>Task Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter task name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem className="col-span-2">
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Enter task description"
-                        className="resize-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {/* Task Header */}
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-base font-semibold">Task Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter task name" className="text-base" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Enter task description"
+                      className="resize-none h-16 text-sm"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Compact 4-column info grid matching task cards */}
+            <div className="grid grid-cols-4 gap-3">
               <FormField
                 control={form.control}
                 name="startDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Start Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date < new Date("1900-01-01")
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-gray-500 mb-2">
+                        <CalendarIcon className="h-3 w-3" />
+                        <FormLabel className="text-xs font-medium m-0">Start Date</FormLabel>
+                      </div>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full h-8 px-2 text-xs justify-start font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "MMM dd")
+                              ) : (
+                                <span>Pick date</span>
+                              )}
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              
               <FormField
                 control={form.control}
                 name="endDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>End Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date < new Date("1900-01-01")
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-gray-500 mb-2">
+                        <Clock className="h-3 w-3" />
+                        <FormLabel className="text-xs font-medium m-0">End Date</FormLabel>
+                      </div>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full h-8 px-2 text-xs justify-start font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "MMM dd")
+                              ) : (
+                                <span>Pick date</span>
+                              )}
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              
               <FormField
                 control={form.control}
                 name="estimatedCost"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Estimated Cost ($)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        {...field}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      />
-                    </FormControl>
+                    <div className="bg-blue-50 rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-blue-600 mb-2">
+                        <DollarSign className="h-3 w-3" />
+                        <FormLabel className="text-xs font-medium m-0">Budget</FormLabel>
+                      </div>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          className="h-8 text-xs font-semibold border-blue-200 focus:border-blue-400"
+                          {...field}
+                        />
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              
               <FormField
                 control={form.control}
                 name="actualCost"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Actual Cost ($)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        {...field}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      />
-                    </FormControl>
+                    <div className="bg-orange-50 rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-orange-600 mb-2">
+                        <TrendingUp className="h-3 w-3" />
+                        <FormLabel className="text-xs font-medium m-0">Actual Cost</FormLabel>
+                      </div>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="0"
+                          className="h-8 text-xs font-semibold border-orange-200 focus:border-orange-400"
+                          {...field}
+                        />
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            {/* Progress and Status Section */}
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="progressPercent"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Progress (%)</FormLabel>
+                    <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min="0"
                         max="100"
                         placeholder="0"
+                        className="h-10"
                         {...field}
                         onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                       />
@@ -316,22 +346,22 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                   </FormItem>
                 )}
               />
+              
               <FormField
                 control={form.control}
                 name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
+                    <FormLabel className="text-sm font-medium">Status</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="h-10">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="scheduled">Scheduled</SelectItem>
                         <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="on-hold">On Hold</SelectItem>
                         <SelectItem value="at-risk">At Risk</SelectItem>
                         <SelectItem value="complete">Complete</SelectItem>
                       </SelectContent>
@@ -341,11 +371,13 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                 )}
               />
             </div>
+
             <div className="flex justify-end space-x-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={mutation.isPending}
               >
                 Cancel
               </Button>
