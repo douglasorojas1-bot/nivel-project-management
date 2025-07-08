@@ -158,6 +158,18 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               const criticalPathStyle = getCriticalPathStyles(task.isCritical);
               const criticalBadge = getCriticalPathBadge(task.isCritical);
               
+              // Debug critical path detection
+              if (task.name === "Interior Finishes") {
+                console.log("🔍 Interior Finishes Critical Path Debug:", {
+                  name: task.name,
+                  isCritical: task.isCritical,
+                  endDate: task.endDate,
+                  status: task.status,
+                  criticalPathStyle,
+                  criticalBadge
+                });
+              }
+              
               return (
                 <div key={task.id} className={`group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 ${criticalPathStyle}`}>
                   <div className="p-3">

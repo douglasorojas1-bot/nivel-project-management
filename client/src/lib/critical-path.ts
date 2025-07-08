@@ -55,7 +55,7 @@ export function getCriticalTasks(tasks: Task[], projectEndDate: Date | string): 
  */
 export function getCriticalPathStyles(isCritical: boolean): string {
   return isCritical 
-    ? "border-l-4 border-l-red-500 bg-red-50/30" 
+    ? "border-l-8 border-red-600 bg-red-100/80 shadow-lg ring-2 ring-red-300" 
     : "";
 }
 
@@ -66,7 +66,7 @@ export function getCriticalPathBadge(isCritical: boolean) {
   return isCritical ? {
     show: true,
     text: "CRITICAL",
-    className: "text-xs font-semibold px-2 py-1 bg-red-100 text-red-700 rounded-md border border-red-200"
+    className: "text-xs font-bold px-3 py-1 bg-red-500 text-white rounded-full border-2 border-red-600 shadow-md"
   } : {
     show: false,
     text: "",
