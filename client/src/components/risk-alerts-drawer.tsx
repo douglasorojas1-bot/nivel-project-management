@@ -39,8 +39,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
   });
 
   const budgetOverruns = tasks.filter(task => {
-    const actual = task.actualCost || 0;
-    const estimated = task.estimatedCost || 0;
+    const actual = parseFloat(task.actualCost || '0');
+    const estimated = parseFloat(task.estimatedCost || '0');
     return actual > estimated && task.status !== 'complete';
   });
 
@@ -138,7 +138,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                       </div>
                     </div>
                     <Badge variant="outline" className="text-xs text-orange-600">
-                      {((((task.actualCost || 0) - (task.estimatedCost || 0)) / (task.estimatedCost || 1)) * 100).toFixed(0)}% over
+                      {((((parseFloat(task.actualCost || '0')) - (parseFloat(task.estimatedCost || '0'))) / (parseFloat(task.estimatedCost || '1'))) * 100).toFixed(0)}% over
                     </Badge>
                   </div>
                 ))}
