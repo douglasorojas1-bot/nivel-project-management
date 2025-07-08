@@ -76,13 +76,19 @@ export function HealthCardExplanationDialog({
           color: totalBudgetUsed <= 100 ? 'green' : totalBudgetUsed <= 115 ? 'yellow' : 'red'
         };
       case 'schedule':
+        const scheduleStatusText = metrics.schedulePerformanceIndex < 0.8 ? 'Critical Delay' : 
+                                  metrics.schedulePerformanceIndex < 1.0 ? 'Behind Schedule' : 
+                                  'On Schedule';
         return {
-          title: "Schedule Variance",
+          title: "Schedule Status",
           icon: <Clock className="h-5 w-5" />,
-          value: formatCurrency(metrics.scheduleVariance),
-          description: metrics.scheduleVariance >= 0 ? "Project is ahead of schedule" : "Project is behind schedule",
-          formula: "SV = EV - PV (Earned Value - Planned Value)",
-          color: metrics.scheduleVariance >= 0 ? 'green' : 'red'
+          value: scheduleStatusText,
+          description: metrics.schedulePerformanceIndex < 0.8 ? "Project is critically behind schedule" : 
+                      metrics.schedulePerformanceIndex < 1.0 ? "Project is behind schedule" : 
+                      "Project is on or ahead of schedule",
+          formula: "Based on SPI (Schedule Performance Index = EV / PV)",
+          color: metrics.schedulePerformanceIndex < 0.8 ? 'red' : 
+                 metrics.schedulePerformanceIndex < 1.0 ? 'yellow' : 'green'
         };
       default:
         return null;
