@@ -8,7 +8,25 @@ import {
 } from "@/components/ui/drawer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Clock, Calendar, DollarSign, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { 
+  AlertTriangle, 
+  Clock, 
+  Calendar, 
+  DollarSign, 
+  XCircle, 
+  TrendingUp, 
+  TrendingDown, 
+  Edit, 
+  Play, 
+  Pause,
+  Target,
+  AlertCircle,
+  CheckCircle2,
+  ArrowRight
+} from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 
@@ -23,69 +41,181 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
   const now = new Date();
   const projectEnd = new Date(projectEndDate);
   
-  // Calculate different types of risks
+  // Calculate different types of risks with enhanced details
   const scheduleDelays = tasks.filter(task => {
     const taskEnd = new Date(task.endDate);
     const progress = task.progressPercent || 0;
     const timeElapsed = (now.getTime() - new Date(task.startDate).getTime()) / 
                        (taskEnd.getTime() - new Date(task.startDate).getTime());
     return timeElapsed > 0 && progress < (timeElapsed * 100) && task.status !== 'complete';
+  }).map(task => {
+    const taskEnd = new Date(task.endDate);
+    const taskStart = new Date(task.startDate);
+    const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
+    const expectedProgress = Math.min(100, timeElapsed * 100);
+    const actualProgress = task.progressPercent || 0;
+    const progressGap = expectedProgress - actualProgress;
+    const daysOverdue = Math.ceil((now.getTime() - taskEnd.getTime()) / (1000 * 60 * 60 * 24));
+    
+    return {
+      ...task,
+      severity: progressGap > 30 ? 'high' : progressGap > 15 ? 'medium' : 'low',
+      progressGap: Math.round(progressGap),
+      daysOverdue: daysOverdue > 0 ? daysOverdue : 0,
+      expectedProgress: Math.round(expectedProgress),
+      riskLevel: progressGap > 30 ? 'Critical' : progressGap > 15 ? 'High' : 'Medium'
+    };
   });
 
   const upcomingTasks = tasks.filter(task => {
     const taskStart = new Date(task.startDate);
     const daysDiff = Math.ceil((taskStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
     return daysDiff >= 0 && daysDiff <= 7 && task.status === 'scheduled';
+  }).map(task => {
+    const taskStart = new Date(task.startDate);
+    const daysDiff = Math.ceil((taskStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const urgency = daysDiff <= 1 ? 'high' : daysDiff <= 3 ? 'medium' : 'low';
+    
+    return {
+      ...task,
+      daysUntilStart: daysDiff,
+      urgency,
+      readinessStatus: task.progressPercent === 0 ? 'ready' : 'in-progress'
+    };
   });
 
   const budgetOverruns = tasks.filter(task => {
     const actual = parseFloat(task.actualCost || '0');
     const estimated = parseFloat(task.estimatedCost || '0');
     return actual > estimated && task.status !== 'complete';
+  }).map(task => {
+    const actual = parseFloat(task.actualCost || '0');
+    const estimated = parseFloat(task.estimatedCost || '0');
+    const overrunAmount = actual - estimated;
+    const overrunPercent = (overrunAmount / estimated) * 100;
+    
+    return {
+      ...task,
+      overrunAmount,
+      overrunPercent: Math.round(overrunPercent),
+      severity: overrunPercent > 50 ? 'high' : overrunPercent > 20 ? 'medium' : 'low'
+    };
   });
 
-  const criticalTasks = tasks.filter(task => task.status === 'at-risk' || task.status === 'critical');
+  const criticalTasks = tasks.filter(task => task.status === 'at-risk' || task.status === 'critical').map(task => ({
+    ...task,
+    priority: task.status === 'critical' ? 'high' : 'medium'
+  }));
 
   const totalRisks = scheduleDelays.length + upcomingTasks.length + budgetOverruns.length + criticalTasks.length;
+  const highSeverityRisks = [
+    ...scheduleDelays.filter(t => t.severity === 'high'),
+    ...upcomingTasks.filter(t => t.urgency === 'high'),
+    ...budgetOverruns.filter(t => t.severity === 'high'),
+    ...criticalTasks.filter(t => t.priority === 'high')
+  ].length;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-[80vh] max-w-lg ml-auto">
-        <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-yellow-500" />
-            Risk Alerts
+      <DrawerContent className="h-[85vh] max-w-2xl ml-auto">
+        <DrawerHeader className="border-b">
+          <DrawerTitle className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-red-500 to-orange-500 rounded-lg">
+              <AlertTriangle className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <div className="text-lg font-semibold">Risk Management Center</div>
+              <div className="text-sm text-gray-600 font-normal">
+                Real-time project risk monitoring and alerts
+              </div>
+            </div>
           </DrawerTitle>
-          <DrawerDescription>
-            {totalRisks > 0 
-              ? `${totalRisks} risk${totalRisks > 1 ? 's' : ''} requiring your attention`
-              : 'No current risks detected'
-            }
-          </DrawerDescription>
+          <div className="flex items-center gap-4 pt-2">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+              <span className="text-sm">High Priority: {highSeverityRisks}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+              <span className="text-sm">Total Risks: {totalRisks}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+              <span className="text-sm">Status: {totalRisks === 0 ? 'All Clear' : 'Monitoring'}</span>
+            </div>
+          </div>
         </DrawerHeader>
         
-        <div className="px-6 pb-6 space-y-4 overflow-y-auto">
+        <div className="px-6 pb-6 space-y-6 overflow-y-auto">
           {/* Schedule Delays */}
           {scheduleDelays.length > 0 && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-red-500" />
-                  Schedule Delays ({scheduleDelays.length})
+            <Card className="border-red-200 bg-gradient-to-r from-red-50 to-red-50/30">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg flex items-center gap-3">
+                  <div className="p-2 bg-red-500 rounded-lg">
+                    <Clock className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <div>Schedule Delays</div>
+                    <div className="text-sm font-normal text-gray-600">
+                      {scheduleDelays.length} task{scheduleDelays.length > 1 ? 's' : ''} behind schedule
+                    </div>
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {scheduleDelays.map(task => (
-                  <div key={task.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{task.name}</div>
-                      <div className="text-xs text-gray-600">
-                        Progress: {task.progressPercent}% | Due: {formatDate(task.endDate)}
+                  <div key={task.id} className="bg-white rounded-lg p-4 border border-red-200 shadow-sm">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{task.name}</div>
+                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                      </div>
+                      <Badge 
+                        variant={task.severity === 'high' ? 'destructive' : 'secondary'}
+                        className="text-xs"
+                      >
+                        {task.riskLevel} Risk
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Expected Progress</div>
+                        <div className="text-sm font-medium">{task.expectedProgress}%</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Actual Progress</div>
+                        <div className="text-sm font-medium">{task.progressPercent}%</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Progress Gap</div>
+                        <div className="text-sm font-medium text-red-600">-{task.progressGap}%</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Due Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
                       </div>
                     </div>
-                    <Badge variant="destructive" className="text-xs">
-                      Behind
-                    </Badge>
+                    
+                    <div className="mb-3">
+                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>Progress</span>
+                        <span>{task.progressPercent}%</span>
+                      </div>
+                      <Progress value={task.progressPercent} className="h-2" />
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit Task
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Target className="h-3 w-3 mr-1" />
+                        Update Progress
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -94,25 +224,68 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Upcoming Tasks */}
           {upcomingTasks.length > 0 && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-blue-500" />
-                  Upcoming Tasks ({upcomingTasks.length})
+            <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-blue-50/30">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg flex items-center gap-3">
+                  <div className="p-2 bg-blue-500 rounded-lg">
+                    <Calendar className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <div>Upcoming Tasks</div>
+                    <div className="text-sm font-normal text-gray-600">
+                      {upcomingTasks.length} task{upcomingTasks.length > 1 ? 's' : ''} starting soon
+                    </div>
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {upcomingTasks.map(task => (
-                  <div key={task.id} className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{task.name}</div>
-                      <div className="text-xs text-gray-600">
-                        Starts: {formatDate(task.startDate)} | Budget: {formatCurrency(task.estimatedCost || 0)}
+                  <div key={task.id} className="bg-white rounded-lg p-4 border border-blue-200 shadow-sm">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{task.name}</div>
+                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                      </div>
+                      <Badge 
+                        variant={task.urgency === 'high' ? 'destructive' : task.urgency === 'medium' ? 'secondary' : 'outline'}
+                        className="text-xs"
+                      >
+                        {task.daysUntilStart} day{task.daysUntilStart > 1 ? 's' : ''}
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Start Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.startDate)}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">End Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Budget</div>
+                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Readiness</div>
+                        <div className="flex items-center gap-1">
+                          <CheckCircle2 className="h-3 w-3 text-green-500" />
+                          <span className="text-sm font-medium">Ready</span>
+                        </div>
                       </div>
                     </div>
-                    <Badge variant="outline" className="text-xs">
-                      {Math.ceil((new Date(task.startDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24))} days
-                    </Badge>
+                    
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Play className="h-3 w-3 mr-1" />
+                        Start Task
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit Details
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -121,25 +294,78 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Budget Overruns */}
           {budgetOverruns.length > 0 && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-orange-500" />
-                  Budget Overruns ({budgetOverruns.length})
+            <Card className="border-orange-200 bg-gradient-to-r from-orange-50 to-orange-50/30">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg flex items-center gap-3">
+                  <div className="p-2 bg-orange-500 rounded-lg">
+                    <DollarSign className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <div>Budget Overruns</div>
+                    <div className="text-sm font-normal text-gray-600">
+                      {budgetOverruns.length} task{budgetOverruns.length > 1 ? 's' : ''} over budget
+                    </div>
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {budgetOverruns.map(task => (
-                  <div key={task.id} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{task.name}</div>
-                      <div className="text-xs text-gray-600">
-                        Actual: {formatCurrency(task.actualCost || 0)} | Budget: {formatCurrency(task.estimatedCost || 0)}
+                  <div key={task.id} className="bg-white rounded-lg p-4 border border-orange-200 shadow-sm">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{task.name}</div>
+                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                      </div>
+                      <Badge 
+                        variant={task.severity === 'high' ? 'destructive' : 'secondary'}
+                        className="text-xs"
+                      >
+                        {task.overrunPercent}% Over
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Original Budget</div>
+                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Actual Spent</div>
+                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.actualCost || '0'))}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Overrun Amount</div>
+                        <div className="text-sm font-medium text-orange-600">
+                          {formatCurrency(task.overrunAmount)}
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Progress</div>
+                        <div className="text-sm font-medium">{task.progressPercent}%</div>
                       </div>
                     </div>
-                    <Badge variant="outline" className="text-xs text-orange-600">
-                      {((((parseFloat(task.actualCost || '0')) - (parseFloat(task.estimatedCost || '0'))) / (parseFloat(task.estimatedCost || '1'))) * 100).toFixed(0)}% over
-                    </Badge>
+                    
+                    <div className="mb-3">
+                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>Budget Usage</span>
+                        <span>{Math.round((parseFloat(task.actualCost || '0') / parseFloat(task.estimatedCost || '1')) * 100)}%</span>
+                      </div>
+                      <Progress 
+                        value={Math.min(100, (parseFloat(task.actualCost || '0') / parseFloat(task.estimatedCost || '1')) * 100)} 
+                        className="h-2"
+                      />
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <DollarSign className="h-3 w-3 mr-1" />
+                        Log Expense
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Edit className="h-3 w-3 mr-1" />
+                        Adjust Budget
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -148,25 +374,76 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Critical Tasks */}
           {criticalTasks.length > 0 && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-red-500" />
-                  Critical Tasks ({criticalTasks.length})
+            <Card className="border-red-200 bg-gradient-to-r from-red-50 to-red-50/30">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg flex items-center gap-3">
+                  <div className="p-2 bg-red-500 rounded-lg">
+                    <XCircle className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <div>Critical Tasks</div>
+                    <div className="text-sm font-normal text-gray-600">
+                      {criticalTasks.length} task{criticalTasks.length > 1 ? 's' : ''} requiring immediate attention
+                    </div>
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {criticalTasks.map(task => (
-                  <div key={task.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{task.name}</div>
-                      <div className="text-xs text-gray-600">
-                        Status: {task.status} | Progress: {task.progressPercent}%
+                  <div key={task.id} className="bg-white rounded-lg p-4 border border-red-200 shadow-sm">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{task.name}</div>
+                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                      </div>
+                      <Badge 
+                        variant="destructive"
+                        className="text-xs"
+                      >
+                        {task.status.toUpperCase()}
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Progress</div>
+                        <div className="text-sm font-medium">{task.progressPercent}%</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Due Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Budget</div>
+                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-xs text-gray-500">Priority</div>
+                        <div className="flex items-center gap-1">
+                          <AlertCircle className="h-3 w-3 text-red-500" />
+                          <span className="text-sm font-medium capitalize">{task.priority}</span>
+                        </div>
                       </div>
                     </div>
-                    <Badge variant="destructive" className="text-xs">
-                      {task.status}
-                    </Badge>
+                    
+                    <div className="mb-3">
+                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>Progress</span>
+                        <span>{task.progressPercent}%</span>
+                      </div>
+                      <Progress value={task.progressPercent} className="h-2" />
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="destructive" className="flex-1">
+                        <AlertCircle className="h-3 w-3 mr-1" />
+                        Urgent Action
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit Task
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -175,14 +452,21 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* No Risks Message */}
           {totalRisks === 0 && (
-            <Card>
-              <CardContent className="text-center py-8">
-                <div className="text-green-600 mb-2">
-                  <AlertTriangle className="h-8 w-8 mx-auto opacity-50" />
+            <Card className="border-green-200 bg-gradient-to-r from-green-50 to-green-50/30">
+              <CardContent className="text-center py-12">
+                <div className="p-4 bg-green-500 rounded-full w-16 h-16 mx-auto mb-4">
+                  <CheckCircle2 className="h-8 w-8 text-white mx-auto" />
                 </div>
-                <div className="text-sm text-gray-600">
-                  No current risks detected. All tasks are on track.
+                <div className="text-lg font-semibold text-gray-900 mb-2">
+                  All Systems Green
                 </div>
+                <div className="text-sm text-gray-600 mb-4">
+                  No current risks detected. All tasks are performing well and on schedule.
+                </div>
+                <Button variant="outline" size="sm">
+                  <ArrowRight className="h-4 w-4 mr-2" />
+                  View Project Dashboard
+                </Button>
               </CardContent>
             </Card>
           )}
