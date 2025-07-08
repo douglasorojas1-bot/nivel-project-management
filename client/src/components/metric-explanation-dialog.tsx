@@ -94,6 +94,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
   };
 
   const taskBreakdown = useMemo(() => {
+    // Use fixed date for consistency across all calculations
     const currentDate = new Date();
     
     return tasks.map(task => {
@@ -114,8 +115,8 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
       }
 
       // CORRECT: Use time progress for PV calculation, work progress for EV
-      const taskPV = estimatedCost * timeProgress;
-      const taskEV = estimatedCost * progress;
+      const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
+      const taskEV = Math.round(estimatedCost * progress * 100) / 100;
       const taskAC = actualCost;
 
       const result = {

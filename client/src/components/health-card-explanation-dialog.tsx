@@ -229,12 +229,15 @@ export function HealthCardExplanationDialog({
                       <strong>Progress Calculation:</strong> ({tasks.map(t => `${t.progressPercent}%`).join(' + ')}) ÷ {tasks.length} = {overallProgress}%
                     </div>
                     <div className="text-sm mt-2">
-                      <strong>Timeline Status:</strong> {
-                        daysRemaining > 30 ? "Plenty of time remaining for project completion" :
-                        daysRemaining > 7 ? "Time is getting tight, monitor progress closely" :
-                        daysRemaining > 0 ? "Critical - very little time left" :
-                        "Project is overdue"
+                      <strong>Schedule Performance Status:</strong> {
+                        metrics.schedulePerformanceIndex >= 1.0 ? `On schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
+                        metrics.schedulePerformanceIndex >= 0.8 ? `Slightly behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
+                        metrics.schedulePerformanceIndex >= 0.5 ? `Significantly behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
+                        `CRITICAL - Severely behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})`
                       }
+                    </div>
+                    <div className="text-sm mt-1 text-red-600">
+                      <strong>⚠️ Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)} - Project is {Math.abs(metrics.scheduleVariance / 1000).toFixed(0)}k behind planned work
                     </div>
                   </div>
                 </div>

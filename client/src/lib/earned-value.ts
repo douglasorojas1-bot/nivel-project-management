@@ -26,10 +26,9 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
 }
 
 // STEP 1: Pure Calculation Functions - Single Source of Truth
-export function calculatePlannedValue(tasks: Task[]): number {
-
-  
-  const currentDate = new Date();
+export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
+  // Use fixed date for consistency across multiple calculations
+  const currentDate = fixedDate || new Date();
   let plannedValue = 0;
   
   tasks.forEach(task => {
@@ -54,7 +53,7 @@ export function calculatePlannedValue(tasks: Task[]): number {
     }
     
     // PV = Sum of (Task's Estimated Cost × Time Progress)
-    const taskPV = estimatedCost * timeProgress;
+    const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
     plannedValue += taskPV;
     
 
@@ -120,10 +119,10 @@ export function calculateWorkProgress(tasks: Task[]): number {
 }
 
 // NEW: Calculate timeline progress (% of baseline schedule elapsed)
-export function calculateTimelineProgress(tasks: Task[]): number {
+export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): number {
   if (tasks.length === 0) return 0;
   
-  const currentDate = new Date();
+  const currentDate = fixedDate || new Date();
   
   // Find project start and end dates
   const projectStart = new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime())));
@@ -142,9 +141,10 @@ export function calculateTimelineProgress(tasks: Task[]): number {
 }
 
 // STEP 2: Complete metrics calculation using pure functions
-export function calculateCompleteEarnedValueMetrics(tasks: Task[]): EarnedValueMetrics {
-  // Use pure calculation functions for consistency
-  const plannedValue = Math.max(calculatePlannedValue(tasks), 0);
+export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectBudget?: number): EarnedValueMetrics {
+  // Use fixed date for consistency across all calculations
+  const fixedDate = new Date();
+  const plannedValue = Math.max(calculatePlannedValue(tasks, fixedDate), 0);
   const earnedValue = Math.max(calculateEarnedValue(tasks), 0);
   const actualCost = Math.max(calculateActualCost(tasks), 0);
 
