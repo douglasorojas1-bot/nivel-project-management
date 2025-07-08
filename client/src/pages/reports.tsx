@@ -65,9 +65,10 @@ export default function Reports() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="md:flex md:items-center md:justify-between mb-8">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-4 mb-2">
+        {/* Project Selection Header */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
               <Link href="/dashboard/1">
                 <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
                   <ChevronLeft className="mr-1 h-4 w-4" />
@@ -75,10 +76,10 @@ export default function Reports() {
                 </Button>
               </Link>
               <div className="h-6 w-px bg-gray-300"></div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-gray-700">Project:</span>
+              <div className="flex items-center gap-3">
+                <span className="text-lg font-semibold text-gray-900">Project Reports:</span>
                 <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                  <SelectTrigger className="w-[250px]">
+                  <SelectTrigger className="w-[300px] h-10 border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 focus:border-blue-500">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
@@ -91,23 +92,27 @@ export default function Reports() {
                 </Select>
               </div>
             </div>
-            <h2 className="text-3xl font-bold leading-7 text-gray-900 sm:text-4xl">
-              Reports
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Comprehensive project reporting and analytics
-            </p>
+            <div className="flex space-x-3">
+              <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
+                <Download className="mr-2 h-4 w-4" />
+                Export PDF
+              </Button>
+              <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
+                <FileText className="mr-2 h-4 w-4" />
+                Export Excel
+              </Button>
+            </div>
           </div>
-          <div className="mt-4 flex md:mt-0 md:ml-4 space-x-3">
-            <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
-              <Download className="mr-2 h-4 w-4" />
-              Export PDF
-            </Button>
-            <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
-              <FileText className="mr-2 h-4 w-4" />
-              Export Excel
-            </Button>
-          </div>
+        </div>
+
+        {/* Reports Title */}
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold leading-7 text-gray-900 sm:text-4xl">
+            Reports
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Comprehensive project reporting and analytics for {project?.name}
+          </p>
         </div>
 
 
