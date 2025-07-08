@@ -98,10 +98,14 @@ export default function Reports() {
               Comprehensive project reporting and analytics
             </p>
           </div>
-          <div className="mt-4 flex md:mt-0 md:ml-4">
+          <div className="mt-4 flex md:mt-0 md:ml-4 space-x-3">
             <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
               <Download className="mr-2 h-4 w-4" />
               Export PDF
+            </Button>
+            <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
+              <FileText className="mr-2 h-4 w-4" />
+              Export Excel
             </Button>
           </div>
         </div>
