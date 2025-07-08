@@ -18,7 +18,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   
   // Initialize dashboard state with prop tasks
   useEffect(() => {
-    console.log('📊 EarnedValueDashboard: Initializing with tasks from props');
+
     setTasks(propTasks);
   }, [propTasks, setTasks]);
   
@@ -27,7 +27,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     const freshWorkProgress = calculateWorkProgress(tasks);
     const freshCompleteMetrics = calculateCompleteEarnedValueMetrics(tasks);
     
-    console.log('🔄 Fresh Calculations - PV:', freshCompleteMetrics.plannedValue, 'Work Progress:', freshWorkProgress);
+
     
     return {
       workProgress: freshWorkProgress,
@@ -52,8 +52,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
   // STEP 4: Update Handler - Main function responsible for updating dashboard
   useEffect(() => {
-    console.log('🔄 updateDashboardMetricsAndUI: Using fresh calculations');
-    console.log('📊 EarnedValueDashboard: Updating animated values with fresh metrics:', freshMetrics);
+
     
     // Set values immediately for display
     setAnimatedValues({

@@ -14,7 +14,7 @@ class DashboardState {
   
   // Set tasks data (single source of truth)
   setTasks(newTasks: Task[]) {
-    console.log('📊 Dashboard State: Tasks updated', newTasks.map(t => ({ name: t.name, progress: t.progressPercent })));
+
     this.tasks = [...newTasks];
     this.notifyListeners();
   }
@@ -26,7 +26,7 @@ class DashboardState {
   
   // Update a specific task
   updateTask(taskId: number, updates: Partial<Task>) {
-    console.log('🔄 Dashboard State: Updating task', taskId, updates);
+
     this.tasks = this.tasks.map(task => 
       task.id === taskId ? { ...task, ...updates } : task
     );
@@ -46,13 +46,13 @@ class DashboardState {
   
   // Notify all components of state changes
   private notifyListeners() {
-    console.log('🔔 Dashboard State: Notifying', this.listeners.size, 'listeners of state change');
+
     this.listeners.forEach(listener => listener());
   }
   
   // Force complete dashboard refresh
   forceRefresh() {
-    console.log('🔄 Dashboard State: Force refresh triggered');
+
     this.notifyListeners();
   }
 }
@@ -68,7 +68,7 @@ export function useDashboardState() {
   
   useEffect(() => {
     const unsubscribe = dashboardState.subscribe(() => {
-      console.log('⚡ Component reacting to dashboard state change');
+  
       forceUpdate({});
     });
     

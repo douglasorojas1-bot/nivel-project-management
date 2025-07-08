@@ -27,7 +27,7 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
 
 // STEP 1: Pure Calculation Functions - Single Source of Truth
 export function calculatePlannedValue(tasks: Task[]): number {
-  console.log('🔢 Calculating Planned Value from tasks (TIME-BASED):', tasks.map(t => ({name: t.name, startDate: t.startDate, endDate: t.endDate, cost: t.estimatedCost})));
+
   
   const currentDate = new Date();
   let plannedValue = 0;
@@ -57,15 +57,15 @@ export function calculatePlannedValue(tasks: Task[]): number {
     const taskPV = estimatedCost * timeProgress;
     plannedValue += taskPV;
     
-    console.log(`📊 Task: ${task.name}, Cost: ${estimatedCost}, Time Progress: ${(timeProgress * 100).toFixed(1)}%, PV: ${taskPV}`);
+
   });
   
-  console.log('🎯 Total Planned Value (TIME-BASED):', plannedValue);
+
   return Math.round(plannedValue * 100) / 100;
 }
 
 export function calculateEarnedValue(tasks: Task[]): number {
-  console.log('🔢 Calculating Earned Value from tasks:', tasks.map(t => ({name: t.name, progress: t.progressPercent, cost: t.estimatedCost})));
+
   
   let earnedValue = 0;
   
@@ -77,15 +77,15 @@ export function calculateEarnedValue(tasks: Task[]): number {
     const taskEV = estimatedCost * progress;
     earnedValue += taskEV;
     
-    console.log(`📊 Task: ${task.name}, Cost: ${estimatedCost}, Progress: ${progress}, EV: ${taskEV}`);
+
   });
   
-  console.log('🎯 Total Earned Value:', earnedValue);
+
   return Math.round(earnedValue * 100) / 100;
 }
 
 export function calculateActualCost(tasks: Task[]): number {
-  console.log('🔢 Calculating Actual Cost from tasks:', tasks.map(t => ({name: t.name, actualCost: t.actualCost})));
+
   
   let actualCost = 0;
   
@@ -93,10 +93,10 @@ export function calculateActualCost(tasks: Task[]): number {
     const taskActualCost = parseFloat(task.actualCost ?? '0');
     actualCost += taskActualCost;
     
-    console.log(`📊 Task: ${task.name}, Actual Cost: ${taskActualCost}`);
+
   });
   
-  console.log('🎯 Total Actual Cost:', actualCost);
+
   return Math.round(actualCost * 100) / 100;
 }
 
@@ -133,14 +133,7 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[]): EarnedValueM
   const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : (earnedValue > 0 ? 1 : 0);
   const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : (earnedValue > 0 ? 1 : 0);
 
-  console.log('📊 CORRECTED EVM CALCULATIONS:');
-  console.log(`   PV (Time-Based): $${plannedValue.toLocaleString()}`);
-  console.log(`   EV (Work-Based): $${earnedValue.toLocaleString()}`);
-  console.log(`   AC (Actual Cost): $${actualCost.toLocaleString()}`);
-  console.log(`   SV = EV - PV: $${scheduleVariance.toLocaleString()}`);
-  console.log(`   CV = EV - AC: $${costVariance.toLocaleString()}`);
-  console.log(`   SPI = EV/PV: ${schedulePerformanceIndex.toFixed(3)}`);
-  console.log(`   CPI = EV/AC: ${costPerformanceIndex.toFixed(3)}`);
+
 
   return {
     plannedValue: Math.round(plannedValue * 100) / 100,

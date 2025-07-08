@@ -72,7 +72,7 @@ export function useProjectData(projectId: number) {
   // Update dashboard state when tasks change
   useEffect(() => {
     if (tasks) {
-      console.log('📊 useProjectData: Updating dashboard state with fresh tasks', tasks.map(t => ({ name: t.name, progress: t.progressPercent })));
+
       dashboardState.setTasks(tasks);
     }
   }, [tasks]);

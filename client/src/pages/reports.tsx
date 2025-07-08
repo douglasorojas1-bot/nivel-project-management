@@ -28,7 +28,7 @@ export default function Reports() {
   } = useProjectData(selectedProject);
 
   const generateReport = (format: 'pdf' | 'excel') => {
-    console.log(`Generating ${format.toUpperCase()} report for project ${selectedProject}`);
+
     // This would integrate with a report generation service
   };
 

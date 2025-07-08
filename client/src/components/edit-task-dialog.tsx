@@ -99,7 +99,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         });
         return response.json();
       } catch (error) {
-        console.error('API request failed:', error);
+
         throw error;
       }
     },
@@ -123,7 +123,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       form.reset();
     },
     onError: (error) => {
-      console.error('Task update error:', error);
+
       toast({
         title: "Error",
         description: "Failed to update task. Please try again.",
