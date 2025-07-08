@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, AlertTriangle } from "lucide-react";
+import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { EditTaskDialog } from "./edit-task-dialog";
-import { identifyCriticalPath, getCriticalPathStyles, getCriticalPathBadge } from "@/lib/critical-path";
+
 
 interface TaskListEfficientProps {
   tasks: Task[];
@@ -44,16 +44,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     });
   }, [tasks, searchTerm, statusFilter]);
 
-  // Critical path analysis  
-  const criticalPathTasks = useMemo(() => {
-    if (!projectEndDate) return filteredTasks;
-    return identifyCriticalPath(filteredTasks, projectEndDate);
-  }, [filteredTasks, projectEndDate]);
-
   // Pagination
-  const totalPages = Math.ceil(criticalPathTasks.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedTasks = criticalPathTasks.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedTasks = filteredTasks.slice(startIndex, startIndex + itemsPerPage);
 
   // Reset to first page when filters change
   const handleSearchChange = (value: string) => {
@@ -89,7 +83,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
-          <span>Tasks ({criticalPathTasks.length})</span>
+          <span>Tasks ({filteredTasks.length})</span>
           <div className="flex items-center gap-2">
             {statusFilter !== "all" && (
               <Button 
@@ -102,7 +96,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               </Button>
             )}
             <div className="text-sm text-gray-500">
-              {criticalPathTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
+              {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
             </div>
           </div>
         </CardTitle>
@@ -155,28 +149,19 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               const budgetCost = parseInt(task.estimatedCost || task.cost || "0");
               const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
               
-              const criticalPathStyle = getCriticalPathStyles(task.isCritical);
-              const criticalBadge = getCriticalPathBadge(task.isCritical);
+
               
               return (
-                <div key={task.id} className={`group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 ${criticalPathStyle}`}>
+                <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1">
                   <div className="p-3">
                     {/* Compact header */}
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="text-base font-semibold text-gray-900 truncate">{task.name}</h3>
-                          {task.isCritical && (
-                            <AlertTriangle className="h-3 w-3 text-red-500 flex-shrink-0" />
-                          )}
                           <Badge className={`text-xs font-medium ${getStatusColor(task.status)}`}>
                             {task.status}
                           </Badge>
-                          {criticalBadge.show && (
-                            <span className={criticalBadge.className}>
-                              {criticalBadge.text}
-                            </span>
-                          )}
                         </div>
                         {task.description && (
                           <p className="text-xs text-gray-600 line-clamp-1">
