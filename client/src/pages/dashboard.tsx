@@ -245,62 +245,36 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {tasks.map((task) => {
-                    const projectStart = new Date(project.startDate);
-                    const projectEnd = new Date(project.endDate);
-                    const taskStart = new Date(task.startDate);
-                    const taskEnd = new Date(task.endDate);
-                    
-                    // Calculate position and width as percentages of total project timeline
-                    const projectDuration = projectEnd.getTime() - projectStart.getTime();
-                    const taskStartOffset = taskStart.getTime() - projectStart.getTime();
-                    const taskDuration = taskEnd.getTime() - taskStart.getTime();
-                    
-                    const startPosition = (taskStartOffset / projectDuration) * 100;
-                    const taskWidth = (taskDuration / projectDuration) * 100;
-                    
-                    return (
-                      <div key={task.id} className="py-2">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-medium text-gray-900">{task.name}</span>
-                          <div className="flex items-center space-x-2">
-                            <span className="text-sm text-gray-600">{task.progressPercent}%</span>
-                            <Badge className={`${
-                              task.status === 'complete' ? 'bg-green-100 text-green-800' :
-                              task.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                              task.status === 'at-risk' ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
-                              {task.status}
-                            </Badge>
-                          </div>
-                        </div>
-                        {/* Timeline container - represents full project timeline */}
-                        <div className="relative w-full bg-gray-100 rounded-full h-3">
-                          {/* Task bar positioned according to actual timeline */}
-                          <div 
-                            className="absolute top-0 bg-gray-200 rounded-full h-3 border border-gray-300"
-                            style={{ 
-                              left: `${startPosition}%`, 
-                              width: `${taskWidth}%`,
-                              minWidth: '2px'
-                            }}
-                          >
-                            {/* Progress fill within the task bar */}
-                            <div 
-                              className={`h-full rounded-full transition-all duration-300 ${
-                                task.status === 'complete' ? 'bg-green-500' :
-                                task.status === 'active' ? 'bg-blue-500' :
-                                task.status === 'at-risk' ? 'bg-yellow-500' :
-                                'bg-gray-400'
-                              }`}
-                              style={{ width: `${task.progressPercent}%` }}
-                            ></div>
-                          </div>
+                  {tasks.map((task) => (
+                    <div key={task.id} className="py-2">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-gray-900">{task.name}</span>
+                        <div className="flex items-center space-x-2">
+                          <span className="text-sm text-gray-600">{task.progressPercent}%</span>
+                          <Badge className={`${
+                            task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                            task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                            task.status === 'at-risk' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {task.status}
+                          </Badge>
                         </div>
                       </div>
-                    );
-                  })}
+                      {/* Simple full-width progress bar */}
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full transition-all duration-300 ${
+                            task.status === 'complete' ? 'bg-green-500' :
+                            task.status === 'active' ? 'bg-blue-500' :
+                            task.status === 'at-risk' ? 'bg-yellow-500' :
+                            'bg-gray-400'
+                          }`}
+                          style={{ width: `${task.progressPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
