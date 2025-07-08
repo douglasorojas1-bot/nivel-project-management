@@ -125,10 +125,10 @@ export default function Dashboard() {
           onAddTask={() => setShowAddTaskDialog(true)}
         />
 
-        {/* Dashboard Grid Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Main Content (2fr) */}
-          <div className="lg:col-span-2 space-y-8">
+        {/* Dashboard Grid Layout - Adjusted for better balance */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          {/* Left Column - Main Content (3fr) */}
+          <div className="lg:col-span-3 space-y-8">
             {/* Health Cards */}
             <HealthCards 
               tasks={tasks} 
