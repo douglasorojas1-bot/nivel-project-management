@@ -106,7 +106,20 @@ export default function Dashboard() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
                 <h1 className="text-2xl font-bold text-blue-600">ProjectRojas</h1>
-                <Navigation currentPage="dashboard" projectId={project?.id || 1} />
+                <nav className="hidden md:ml-8 md:flex md:space-x-8">
+                  <span className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
+                    Dashboard
+                  </span>
+                  <Link href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Projects
+                  </Link>
+                  <Link href="/schedule/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Schedule
+                  </Link>
+                  <Link href="/reports/1" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Reports
+                  </Link>
+                </nav>
               </div>
               <div className="flex items-center space-x-4">
                 <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
