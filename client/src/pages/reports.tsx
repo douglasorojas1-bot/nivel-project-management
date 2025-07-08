@@ -65,28 +65,22 @@ export default function Reports() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Header */}
+        {/* Breadcrumb Navigation */}
+        <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
+          <Link href="/dashboard/1" className="hover:text-gray-900 transition-colors">
+            Dashboard
+          </Link>
+          <span>/</span>
+          <span className="text-gray-900 font-medium">Reports</span>
+        </div>
+
+        {/* Main Header */}
         <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/dashboard/1">
-              <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
-                <ChevronLeft className="mr-1 h-4 w-4" />
-                Back to Dashboard
-              </Button>
-            </Link>
-            <div className="h-6 w-px bg-gray-300"></div>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Comprehensive project reporting and analytics
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-700">Project:</span>
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-bold text-gray-900">Reports for</h1>
               <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                <SelectTrigger className="w-[220px]">
+                <SelectTrigger className="w-auto min-w-[280px] text-3xl font-bold border-0 bg-transparent p-0 h-auto focus:ring-0 hover:bg-gray-50 rounded-md px-2">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>
@@ -98,16 +92,19 @@ export default function Reports() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex space-x-3">
-              <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
-                <Download className="mr-2 h-4 w-4" />
-                Export PDF
-              </Button>
-              <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
-                <FileText className="mr-2 h-4 w-4" />
-                Export Excel
-              </Button>
-            </div>
+            <p className="text-gray-500">
+              Comprehensive project reporting and analytics
+            </p>
+          </div>
+          <div className="flex space-x-3">
+            <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
+              <Download className="mr-2 h-4 w-4" />
+              Export PDF
+            </Button>
+            <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
+              <FileText className="mr-2 h-4 w-4" />
+              Export Excel
+            </Button>
           </div>
         </div>
 
