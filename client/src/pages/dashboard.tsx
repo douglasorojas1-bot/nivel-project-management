@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
 import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
-import { GanttChart } from "@/components/gantt-chart";
+
 import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
@@ -13,6 +13,7 @@ import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { AlertCircle, Plus, Receipt, Calendar, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
@@ -108,8 +109,11 @@ export default function Dashboard() {
                   <a href="#" className="text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-medium">
                     Dashboard
                   </a>
-                  <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                  <a href="/projects" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                     Projects
+                  </a>
+                  <a href={`/schedule/${project?.id || 1}`} className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
+                    Schedule
                   </a>
                   <a href="#" className="text-gray-500 hover:text-gray-700 px-1 pb-4 text-sm font-medium">
                     Reports
@@ -224,8 +228,51 @@ export default function Dashboard() {
             {/* 1. Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
-            {/* 2. Project Timeline */}
-            <GanttChart tasks={tasks} />
+            {/* 2. Task Progress Overview (Clickable to Schedule) */}
+            <Card 
+              className="dashboard-card cursor-pointer hover:shadow-lg transition-all duration-200 hover:-translate-y-1" 
+              onClick={() => window.location.href = `/schedule/${project?.id || 1}`}
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Task Progress Overview</span>
+                  <span className="text-sm text-blue-600 font-medium">Click to view full schedule →</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {tasks.map((task) => (
+                    <div key={task.id} className="flex items-center justify-between py-2">
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-medium text-gray-900">{task.name}</span>
+                          <span className="text-sm text-gray-600">{task.progressPercent}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full transition-all duration-300 ${
+                              task.status === 'complete' ? 'bg-green-500' :
+                              task.status === 'active' ? 'bg-blue-500' :
+                              task.status === 'at-risk' ? 'bg-yellow-500' :
+                              'bg-gray-400'
+                            }`}
+                            style={{ width: `${task.progressPercent}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      <Badge className={`ml-4 ${
+                        task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                        task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                        task.status === 'at-risk' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {task.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
             {/* 3. Tasks (Moved from right column) */}
             <div className="task-list-section">
@@ -378,7 +425,7 @@ export default function Dashboard() {
       </main>
 
       <AddTaskDialog 
-        projectId={project.id}
+        projectId={project?.id || 1}
         open={showAddTaskDialog}
         onOpenChange={setShowAddTaskDialog}
       />
