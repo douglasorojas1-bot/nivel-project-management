@@ -137,43 +137,35 @@ export default function Dashboard() {
           {/* Left Column - Main Content (3fr) */}
           <div className="lg:col-span-3 space-y-8">
             {/* Health Cards */}
-            <Suspense fallback={<HealthCardsSkeleton />}>
-              <HealthCards 
-                tasks={tasks} 
-                projectEndDate={project.endDate}
-              />
-            </Suspense>
+            <HealthCards 
+              tasks={tasks} 
+              projectEndDate={project.endDate}
+            />
 
             {/* Earned Value Analysis */}
-            <Suspense fallback={<EarnedValueSkeleton />}>
-              <EarnedValueDashboard tasks={tasks} />
-            </Suspense>
+            <EarnedValueDashboard tasks={tasks} />
 
             {/* Task Progress Overview */}
             <div className="task-list-section">
-              <Suspense fallback={<TaskListSkeleton />}>
-                <TaskListEfficient 
-                  tasks={tasks} 
-                  onEditTask={() => {}} 
-                  initialFilter={taskFilter}
-                  onFilterChange={setTaskFilter}
-                />
-              </Suspense>
+              <TaskListEfficient 
+                tasks={tasks} 
+                onEditTask={() => {}} 
+                initialFilter={taskFilter}
+                onFilterChange={setTaskFilter}
+              />
             </div>
           </div>
 
           {/* Right Column - Sidebar (1fr) */}
           <div>
-            <Suspense fallback={<ProjectSummarySkeleton />}>
-              <ProjectSidebar 
-                project={project}
-                tasks={tasks}
-                onAddTask={() => setShowAddTaskDialog(true)}
-                onLogExpense={handleLogExpense}
-                onUpdateProgress={handleUpdateProgress}
-                onGenerateReport={handleGenerateReport}
-              />
-            </Suspense>
+            <ProjectSidebar 
+              project={project}
+              tasks={tasks}
+              onAddTask={() => setShowAddTaskDialog(true)}
+              onLogExpense={handleLogExpense}
+              onUpdateProgress={handleUpdateProgress}
+              onGenerateReport={handleGenerateReport}
+            />
           </div>
         </div>
       </main>

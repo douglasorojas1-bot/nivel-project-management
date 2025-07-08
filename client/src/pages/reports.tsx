@@ -152,14 +152,12 @@ export default function Reports() {
         {/* Cash Flow Forecast */}
         {project && tasks ? (
           <div className="mt-8">
-            <Suspense fallback={<CashFlowSkeleton />}>
-              <CashFlowForecast 
-                tasks={tasks}
-                projectStartDate={project.startDate}
-                projectEndDate={project.endDate}
-                projectBudget={parseFloat(project.totalBudget)}
-              />
-            </Suspense>
+            <CashFlowForecast 
+              tasks={tasks}
+              projectStartDate={project.startDate}
+              projectEndDate={project.endDate}
+              projectBudget={parseFloat(project.totalBudget)}
+            />
           </div>
         ) : null}
       </main>
