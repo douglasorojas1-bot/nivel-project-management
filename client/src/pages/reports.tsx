@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
+import { CashFlowSkeleton } from "@/components/ui/component-skeletons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Download, FileText, Calendar, TrendingUp, ChevronLeft } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
@@ -149,14 +150,16 @@ export default function Reports() {
         ) : null}
 
         {/* Cash Flow Forecast */}
-        {project && tasks && !dashboardLoading ? (
+        {project && tasks ? (
           <div className="mt-8">
-            <CashFlowForecast 
-              tasks={tasks}
-              projectStartDate={project.startDate}
-              projectEndDate={project.endDate}
-              projectBudget={parseFloat(project.totalBudget)}
-            />
+            <Suspense fallback={<CashFlowSkeleton />}>
+              <CashFlowForecast 
+                tasks={tasks}
+                projectStartDate={project.startDate}
+                projectEndDate={project.endDate}
+                projectBudget={parseFloat(project.totalBudget)}
+              />
+            </Suspense>
           </div>
         ) : null}
       </main>

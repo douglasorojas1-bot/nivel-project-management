@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
@@ -9,6 +9,13 @@ import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
+import { 
+  TaskListSkeleton, 
+  EarnedValueSkeleton, 
+  HealthCardsSkeleton, 
+  GanttChartSkeleton, 
+  ProjectSummarySkeleton 
+} from "@/components/ui/component-skeletons";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
@@ -130,35 +137,43 @@ export default function Dashboard() {
           {/* Left Column - Main Content (3fr) */}
           <div className="lg:col-span-3 space-y-8">
             {/* Health Cards */}
-            <HealthCards 
-              tasks={tasks} 
-              projectEndDate={project.endDate}
-            />
+            <Suspense fallback={<HealthCardsSkeleton />}>
+              <HealthCards 
+                tasks={tasks} 
+                projectEndDate={project.endDate}
+              />
+            </Suspense>
 
             {/* Earned Value Analysis */}
-            <EarnedValueDashboard tasks={tasks} />
+            <Suspense fallback={<EarnedValueSkeleton />}>
+              <EarnedValueDashboard tasks={tasks} />
+            </Suspense>
 
             {/* Task Progress Overview */}
             <div className="task-list-section">
-              <TaskListEfficient 
-                tasks={tasks} 
-                onEditTask={() => {}} 
-                initialFilter={taskFilter}
-                onFilterChange={setTaskFilter}
-              />
+              <Suspense fallback={<TaskListSkeleton />}>
+                <TaskListEfficient 
+                  tasks={tasks} 
+                  onEditTask={() => {}} 
+                  initialFilter={taskFilter}
+                  onFilterChange={setTaskFilter}
+                />
+              </Suspense>
             </div>
           </div>
 
           {/* Right Column - Sidebar (1fr) */}
           <div>
-            <ProjectSidebar 
-              project={project}
-              tasks={tasks}
-              onAddTask={() => setShowAddTaskDialog(true)}
-              onLogExpense={handleLogExpense}
-              onUpdateProgress={handleUpdateProgress}
-              onGenerateReport={handleGenerateReport}
-            />
+            <Suspense fallback={<ProjectSummarySkeleton />}>
+              <ProjectSidebar 
+                project={project}
+                tasks={tasks}
+                onAddTask={() => setShowAddTaskDialog(true)}
+                onLogExpense={handleLogExpense}
+                onUpdateProgress={handleUpdateProgress}
+                onGenerateReport={handleGenerateReport}
+              />
+            </Suspense>
           </div>
         </div>
       </main>
