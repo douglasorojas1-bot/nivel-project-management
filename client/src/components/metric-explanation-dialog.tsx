@@ -18,8 +18,18 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
   // Use centralized dashboard state for always-fresh data
   const { tasks } = useDashboardState();
   
-  // Calculate fresh metrics for this dialog
-  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks, open]);
+  // Calculate fresh metrics for this dialog - force recalculation when dialog opens
+  const metrics = useMemo(() => {
+    const freshMetrics = calculateCompleteEarnedValueMetrics(tasks);
+    console.log('📊 Step-by-Step Dialog Metrics Update:', {
+      metricType,
+      pv: freshMetrics.plannedValue,
+      ev: freshMetrics.earnedValue,
+      ac: freshMetrics.actualCost,
+      taskCount: tasks.length
+    });
+    return freshMetrics;
+  }, [tasks, open, metricType]);
   
 
 
@@ -97,7 +107,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
     // Use fixed date for consistency across all calculations
     const currentDate = new Date();
     
-    return tasks.map(task => {
+    const breakdown = tasks.map(task => {
       const startDate = new Date(task.startDate);
       const endDate = new Date(task.endDate);
       const estimatedCost = parseFloat(task.estimatedCost ?? '0');
@@ -130,11 +140,21 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
         taskAC
       };
       
-
-
       return result;
     });
-  }, [tasks, metricType]); // Recalculate when tasks or metric type changes
+    
+    // Log for debugging when PV dialog is open
+    if (metricType === 'pv' && open) {
+      console.log('📊 PV Task Breakdown:', breakdown.map(t => ({
+        name: t.name,
+        timeProgress: `${t.timeProgress.toFixed(1)}%`,
+        workProgress: `${t.progress.toFixed(1)}%`,
+        pv: t.taskPV
+      })));
+    }
+    
+    return breakdown;
+  }, [tasks, metricType, open]); // Recalculate when tasks, metric type, or dialog state changes
 
   const details = getMetricDetails();
 
@@ -198,7 +218,7 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                           {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% (time elapsed) = {formatCurrency(task.taskPV)}
                         </div>
                         <div className="text-xs text-gray-500 pl-2">
-                          Time Progress: {task.timeProgress.toFixed(1)}% (used for PV calculation)
+                          Time Progress: {task.timeProgress.toFixed(1)}% (schedule) | Work Progress: {task.progress.toFixed(1)}% (actual)
                         </div>
                       </div>
                     ))}
@@ -220,7 +240,10 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                       <div key={task.id} className="pl-4 border-l-2 border-green-200">
                         <div className="font-medium">{task.name}:</div>
                         <div className="text-gray-700">
-                          {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% = {formatCurrency(task.taskEV)}
+                          {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% (work completed) = {formatCurrency(task.taskEV)}
+                        </div>
+                        <div className="text-xs text-gray-500 pl-2">
+                          Work Progress: {task.progress.toFixed(1)}% (used for EV calculation)
                         </div>
                       </div>
                     ))}
