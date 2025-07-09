@@ -3,6 +3,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Universal Smooth Transitions for Professional Theme Changes */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Disable transitions during page load to prevent flash */
+.preload * {
+  transition: none !important;
+}
+
 @layer utilities {
   .line-clamp-2 {
     overflow: hidden;
@@ -12,6 +22,98 @@
   }
 }
 
+/* Auto-detect System Preference for Light Mode */
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 20 14.3% 4.1%;
+    --muted: 60 4.8% 95.9%;
+    --muted-foreground: 25 5.3% 44.7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 14.3% 4.1%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 14.3% 4.1%;
+    --border: 20 5.9% 90%;
+    --input: 20 5.9% 90%;
+    --primary: 207 90% 54%; /* #1976D2 */
+    --primary-foreground: 211 100% 99%;
+    --secondary: 60 4.8% 95.9%;
+    --secondary-foreground: 24 9.8% 10%;
+    --accent: 60 4.8% 95.9%;
+    --accent-foreground: 24 9.8% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 60 9.1% 97.8%;
+    --ring: 20 14.3% 4.1%;
+    --radius: 0.5rem;
+    
+    /* Custom project colors */
+    --success: 123 47% 50%; /* #4CAF50 */
+    --warning: 36 100% 56%; /* #FF9800 */
+    --error: 4 90% 58%; /* #F44336 */
+    --surface: 0 0% 98%; /* #FAFAFA */
+    
+    /* Enhanced UX colors */
+    --primary-light: 207 90% 61%; /* Lighter primary for hover states */
+    --primary-dark: 207 90% 47%; /* Darker primary for active states */
+    --surface-elevated: 0 0% 100%; /* Pure white for elevated cards */
+    --shadow-soft: 0 0% 0% / 0.05; /* Subtle shadow */
+    --shadow-medium: 0 0% 0% / 0.1; /* Medium shadow */
+    --shadow-strong: 0 0% 0% / 0.15; /* Strong shadow */
+  }
+}
+
+/* Auto-detect System Preference for Dark Mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: 0 0% 10%;       /* #1A1A1A - page background (darkest) */
+    --foreground: 0 0% 88%;       /* #E0E0E0 - primary text (off-white, not pure white) */
+    --muted: 0 0% 15%;            /* #262626 - muted backgrounds */
+    --muted-foreground: 0 0% 69%; /* #B0B0B0 - secondary text (lighter grey) */
+    --popover: 0 0% 14%;          /* #242424 - popover background (card level) */
+    --popover-foreground: 0 0% 88%; /* #E0E0E0 - popover text */
+    --card: 0 0% 14%;             /* #242424 - card background (lighter than page) */
+    --card-foreground: 0 0% 88%;  /* #E0E0E0 - card text */
+    --border: 0 0% 20%;           /* #333333 - borders (distinct from backgrounds) */
+    --input: 0 0% 20%;            /* #333333 - input backgrounds (distinct) */
+    --primary: 207 90% 54%;       /* Keep vibrant blue primary */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 22%;        /* #383838 - secondary (hover/active) */
+    --secondary-foreground: 0 0% 88%; /* #E0E0E0 - secondary text */
+    --accent: 0 0% 26%;           /* #424242 - accent (hover/active) */
+    --accent-foreground: 0 0% 88%; /* #E0E0E0 - accent text */
+    --destructive: 0 84% 60%;     /* Keep red destructive */
+    --destructive-foreground: 0 0% 100%;
+    --ring: 0 0% 40%;             /* #666666 - focus rings */
+    --radius: 0.5rem;
+    
+    /* Custom project colors optimized for dark backgrounds */
+    --success: 123 47% 55%;       /* #4CAF50 - green with good contrast */
+    --warning: 36 100% 60%;       /* #FF9800 - orange with good contrast */
+    --error: 4 90% 65%;           /* #F44336 - red with good contrast */
+    --surface: 0 0% 14%;          /* #242424 - surface matches cards */
+    
+    /* Enhanced depth and elevation system */
+    --primary-light: 207 90% 61%;
+    --primary-dark: 207 90% 47%;
+    --surface-elevated: 0 0% 18%; /* #2E2E2E - elevated surface (lighter) */
+    --surface-hover: 0 0% 22%;    /* #383838 - hover state */
+    --surface-active: 0 0% 26%;   /* #424242 - active state */
+    
+    /* Enhanced shadow system for premium dark mode depth */
+    --shadow-soft: 0 0% 0% / 0.3;    /* Soft shadows for subtle elevation */
+    --shadow-medium: 0 0% 0% / 0.4;  /* Medium shadows for cards */
+    --shadow-strong: 0 0% 0% / 0.5;  /* Strong shadows for elevated elements */
+    --shadow-premium: 0 0% 0% / 0.6; /* Premium shadows for maximum depth */
+    
+    /* Text color hierarchy for optimal readability */
+    --text-primary: 0 0% 88%;     /* #E0E0E0 - main text (off-white) */
+    --text-secondary: 0 0% 75%;   /* #C0C0C0 - secondary text */
+    --text-muted: 0 0% 69%;       /* #B0B0B0 - muted text */
+    --text-placeholder: 0 0% 55%; /* #8C8C8C - placeholder text */
+  }
+}
+
+/* Explicit light mode override when user manually selects */
 :root {
   --background: 0 0% 100%;
   --foreground: 20 14.3% 4.1%;
