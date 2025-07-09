@@ -70,6 +70,20 @@
   --destructive-foreground: 0 0% 98%;
   --ring: 240 4.9% 83.9%;
   --radius: 0.5rem;
+  
+  /* Custom project colors for dark mode */
+  --success: 123 47% 60%; /* Slightly brighter green for dark mode */
+  --warning: 36 100% 66%; /* Slightly brighter orange for dark mode */
+  --error: 4 90% 68%; /* Slightly brighter red for dark mode */
+  --surface: 240 10% 8%; /* Dark surface color */
+  
+  /* Enhanced UX colors for dark mode */
+  --primary-light: 207 90% 61%;
+  --primary-dark: 207 90% 47%;
+  --surface-elevated: 240 10% 15%; /* Elevated surface in dark mode */
+  --shadow-soft: 0 0% 0% / 0.15; /* Stronger shadow in dark mode */
+  --shadow-medium: 0 0% 0% / 0.25; /* Medium shadow in dark mode */
+  --shadow-strong: 0 0% 0% / 0.35; /* Strong shadow in dark mode */
 }
 
 @layer base {
