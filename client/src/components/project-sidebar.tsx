@@ -63,14 +63,16 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
   return (
     <div className="space-y-6">
       {/* Risk Alerts */}
-      <Card>
+      <Card className="card-depth">
         <CardHeader>
-          <CardTitle className="text-lg text-card-foreground">Risk Alerts</CardTitle>
+          <CardTitle className="text-lg text-hierarchy-primary">Risk Alerts</CardTitle>
         </CardHeader>
         <CardContent>
           <Button 
             onClick={() => setIsRiskDrawerOpen(true)}
-            className="w-full justify-start"
+            className={`w-full justify-start ${alerts.length > 0 
+              ? 'bg-red-500 hover:bg-red-600 text-white border-red-500' 
+              : 'btn-secondary-depth'}`}
             variant={alerts.length > 0 ? "destructive" : "outline"}
           >
             <TriangleAlert className="h-4 w-4 mr-2" />
@@ -83,36 +85,36 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
       </Card>
 
       {/* Project Summary */}
-      <Card>
+      <Card className="card-depth">
         <CardHeader>
-          <CardTitle className="text-lg text-card-foreground">Project Summary</CardTitle>
+          <CardTitle className="text-lg text-hierarchy-primary">Project Summary</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Total Budget</span>
-              <span className="font-medium text-card-foreground">{formatCurrency(totalBudget)}</span>
+              <span className="text-sm text-hierarchy-secondary">Total Budget</span>
+              <span className="font-medium text-hierarchy-primary">{formatCurrency(totalBudget)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Spent</span>
-              <span className="font-medium text-card-foreground">{formatCurrency(totalSpent)}</span>
+              <span className="text-sm text-hierarchy-secondary">Spent</span>
+              <span className="font-medium text-hierarchy-primary">{formatCurrency(totalSpent)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Remaining</span>
+              <span className="text-sm text-hierarchy-secondary">Remaining</span>
               <span className="font-medium text-green-600">{formatCurrency(remainingBudget)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Days Left</span>
-              <span className="font-medium text-card-foreground">{daysRemaining} days</span>
+              <span className="text-sm text-hierarchy-secondary">Days Left</span>
+              <span className="font-medium text-hierarchy-primary">{daysRemaining} days</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="card-depth">
         <CardHeader>
-          <CardTitle className="text-lg text-card-foreground">Quick Actions</CardTitle>
+          <CardTitle className="text-lg text-hierarchy-primary">Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
