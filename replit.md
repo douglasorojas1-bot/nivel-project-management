@@ -273,11 +273,11 @@ A comprehensive web application for real estate and construction project managem
   - Consistent user experience across dashboard, task list, and timeline views
 - **FULL-WIDTH LAYOUT IMPLEMENTATION**: Eliminated large white margins to maximize content space utilization
   - Removed `max-w-7xl` width constraints that were creating large side margins
-  - Changed from `mx-auto` (centered with auto margins) to `mx-3.5 sm:mx-5 lg:mx-6` (small fixed margins)
+  - Changed from `mx-auto` (centered with auto margins) to `mx-6 sm:mx-8 lg:mx-9` (balanced fixed margins)
   - Applied to Dashboard, Projects, Schedule, and Reports pages consistently
-  - Content now uses ~95% of screen width instead of fixed 80rem maximum
+  - Content now uses ~90% of screen width instead of fixed 80rem maximum
   - Dramatically increases usable space for dashboard cards, tables, and charts
-  - Fine-tuned page margins to balanced spacing (mx-3.5 sm:mx-5 lg:mx-6) based on user feedback
+  - Fine-tuned page margins to optimal spacing (mx-6 sm:mx-8 lg:mx-9) based on user feedback
 
 ### July 9, 2025 - COMPREHENSIVE EVM AUDIT & CALCULATION FIXES: Professional Standards Implementation
 - **PLANNED VALUE PROGRESS BAR CORRECTED**: Fixed fundamental EVM display error

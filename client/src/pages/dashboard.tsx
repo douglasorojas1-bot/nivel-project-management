@@ -108,7 +108,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header Navigation */}
       <header className="bg-white dark:bg-gray-900 shadow-soft border-b border-gray-200 dark:border-gray-800 backdrop-blur-sm bg-white/95 dark:bg-gray-900/95">
-        <div className="max-w-none mx-3.5 sm:mx-5 lg:mx-6">
+        <div className="max-w-none mx-6 sm:mx-8 lg:mx-9">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
@@ -125,7 +125,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-none mx-3.5 sm:mx-5 lg:mx-6 py-8">
+      <main className="max-w-none mx-6 sm:mx-8 lg:mx-9 py-8">
         {/* Project Header */}
         <ProjectHeader 
           project={project} 
