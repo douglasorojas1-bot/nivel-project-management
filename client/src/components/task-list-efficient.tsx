@@ -88,9 +88,9 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   };
 
   return (
-    <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+    <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center justify-between text-gray-900 dark:text-gray-100">
+        <CardTitle className="flex items-center justify-between text-card-foreground">
           <span>Tasks ({filteredTasks.length})</span>
           <div className="flex items-center gap-2">
             {statusFilter !== "all" && (
@@ -98,12 +98,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                 variant="outline" 
                 size="sm" 
                 onClick={() => handleStatusChange("all")}
-                className="text-xs border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                className="text-xs"
               >
                 Clear Filter
               </Button>
             )}
-            <div className="text-sm text-gray-500 dark:text-gray-400">
+            <div className="text-sm text-muted-foreground">
               {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
             </div>
           </div>
@@ -112,12 +112,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Search and Filter Controls */}
         <div className="flex flex-col sm:flex-row gap-2 pt-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 h-4 w-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="Search tasks..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+              className="pl-10"
             />
           </div>
           <Select value={statusFilter} onValueChange={handleStatusChange}>
@@ -148,7 +148,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Task List */}
         <div className="grid gap-3">
           {paginatedTasks.length === 0 ? (
-            <div className="text-center py-8 text-gray-444 dark:text-gray-400">
+            <div className="text-center py-8 text-muted-foreground">
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
             </div>
           ) : (
@@ -160,19 +160,19 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
               
               return (
-                <div key={task.id} className="group relative overflow-hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm hover:shadow-md dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
+                <div key={task.id} className="group relative overflow-hidden bg-card rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
                   <div className="p-4">
                     {/* Task header */}
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-2 mb-1">
-                          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 leading-tight">{task.name}</h3>
+                          <h3 className="text-base font-semibold text-card-foreground leading-tight">{task.name}</h3>
                           <Badge className={`text-xs font-medium ${getStatusColor(task.status)} flex-shrink-0`}>
                             {task.status}
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-xs text-gray-444 dark:text-gray-400 leading-relaxed">
+                          <p className="text-xs text-muted-foreground leading-relaxed">
                             {task.description}
                           </p>
                         )}
@@ -185,7 +185,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           e.stopPropagation();
                           handleEditTask(task);
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 ml-2"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
                       >
                         <Edit className="h-3 w-3" />
                       </Button>

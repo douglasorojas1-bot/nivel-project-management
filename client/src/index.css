@@ -50,24 +50,25 @@
 }
 
 .dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --primary: 207 90% 54%;
+  /* GitHub-inspired dark mode colors for better visibility */
+  --background: 220 13% 9%;     /* #0D1117 - main background */
+  --foreground: 213 31% 91%;    /* #F0F6FC - primary text */
+  --muted: 215 16% 24%;         /* #30363D - muted backgrounds */
+  --muted-foreground: 215 14% 55%; /* #8B949E - muted text */
+  --popover: 215 28% 17%;       /* #161B22 - popover background */
+  --popover-foreground: 213 31% 91%; /* #F0F6FC - popover text */
+  --card: 215 28% 17%;          /* #161B22 - card background */
+  --card-foreground: 213 31% 91%; /* #F0F6FC - card text */
+  --border: 215 16% 24%;        /* #30363D - borders */
+  --input: 215 16% 24%;         /* #30363D - input backgrounds */
+  --primary: 207 90% 54%;       /* Keep blue primary */
   --primary-foreground: 211 100% 99%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
+  --secondary: 215 16% 24%;     /* #30363D - secondary background */
+  --secondary-foreground: 213 31% 91%; /* #F0F6FC - secondary text */
+  --accent: 215 16% 24%;        /* #30363D - accent background */
+  --accent-foreground: 213 31% 91%; /* #F0F6FC - accent text */
   --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 0 0% 98%;
+  --destructive-foreground: 213 31% 91%;
   --ring: 240 4.9% 83.9%;
   --radius: 0.5rem;
   
@@ -75,12 +76,12 @@
   --success: 123 47% 60%; /* Slightly brighter green for dark mode */
   --warning: 36 100% 66%; /* Slightly brighter orange for dark mode */
   --error: 4 90% 68%; /* Slightly brighter red for dark mode */
-  --surface: 240 10% 8%; /* Dark surface color */
+  --surface: 215 28% 17%; /* #161B22 - surface color matches cards */
   
   /* Enhanced UX colors for dark mode */
   --primary-light: 207 90% 61%;
   --primary-dark: 207 90% 47%;
-  --surface-elevated: 240 10% 15%; /* Elevated surface in dark mode */
+  --surface-elevated: 215 15% 28%; /* #3D444D - elevated surface */
   --shadow-soft: 0 0% 0% / 0.15; /* Stronger shadow in dark mode */
   --shadow-medium: 0 0% 0% / 0.25; /* Medium shadow in dark mode */
   --shadow-strong: 0 0% 0% / 0.35; /* Strong shadow in dark mode */

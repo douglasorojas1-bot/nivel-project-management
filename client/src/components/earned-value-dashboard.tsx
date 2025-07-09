@@ -121,44 +121,44 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
 
   return (
     <TooltipProvider>
-      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+      <Card>
         <CardHeader>
-          <CardTitle className="flex items-center text-gray-900 dark:text-gray-100">
-            <TrendingUp className="mr-2 h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <CardTitle className="flex items-center text-card-foreground">
+            <TrendingUp className="mr-2 h-5 w-5 text-blue-600" />
             Earned Value Analysis
           </CardTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
+          <p className="text-sm text-muted-foreground">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
             {/* Planned Value Card - COPIED EXACTLY FROM EARNED VALUE */}
             <div 
-              className="text-center p-5 border border-gray-200 dark:border-gray-700 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 hover:shadow-lg dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-300 cursor-pointer"
+              className="text-center p-5 border rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 hover:shadow-lg transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedMetric('pv')}
             >
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Planned Value (PV)</span>
-                    <Info className="h-3 w-3 text-gray-400 dark:text-gray-500" />
+                    <span className="text-sm font-medium text-muted-foreground">Planned Value (PV)</span>
+                    <Info className="h-3 w-3 text-muted-foreground" />
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>
                   <p className="max-w-xs">The budget for work scheduled to be completed by a specific date. This is how much work should be done according to the plan.</p>
                 </TooltipContent>
               </Tooltip>
-              <div className="text-2xl font-data text-blue-600 dark:text-blue-400 transition-all duration-300 mt-2">
+              <div className="text-2xl font-data text-blue-600 transition-all duration-300 mt-2">
                 {formatCurrency(animatedValues.plannedValue)}
               </div>
               <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-gray-444 dark:text-gray-400 mb-1">
+                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                   <span>Schedule Elapsed</span>
                   <span>{Math.round(progressIndicators.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
                   <div 
-                    className="bg-blue-500 dark:bg-blue-400 h-2 rounded-full transition-all duration-1500 ease-out"
+                    className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
                     style={{ width: `${Math.min(100, progressIndicators.timelineProgress)}%` }}
                   />
                 </div>

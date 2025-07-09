@@ -82,16 +82,16 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Overall Progress - MOVED TO FAR LEFT for PM priority (Western reading order) */}
-      <Card className="cursor-pointer hover:shadow-lg dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-300 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700" onClick={() => setSelectedCard('progress')}>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <PieChart className="h-6 w-6 text-blue-500 dark:text-blue-400" />
+              <PieChart className="h-6 w-6 text-blue-500" />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-444 dark:text-gray-300 truncate">Overall Progress</span>
+                  <span className="text-sm font-medium text-muted-foreground truncate">Overall Progress</span>
                   <div aria-live="polite" aria-label="Overall Progress trend indicator">
                     <TrendIndicator 
                       trend={metricsWithTrends.trends.overallProgress} 
@@ -100,7 +100,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                     />
                   </div>
                 </dt>
-                <dd className="text-lg font-data text-gray-900 dark:text-gray-100">{overallProgress}%</dd>
+                <dd className="text-lg font-data text-card-foreground">{overallProgress}%</dd>
               </dl>
             </div>
           </div>
@@ -108,7 +108,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
       </Card>
 
       {/* Overall Status - Enhanced with real-time metrics */}
-      <Card className="cursor-pointer hover:shadow-lg dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-300 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700" onClick={() => setSelectedCard('status')}>
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -117,13 +117,13 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-444 dark:text-gray-300 truncate">Project Status</span>
-                  <div className="text-xs text-gray-444 dark:text-gray-400">
+                  <span className="text-sm font-medium text-muted-foreground truncate">Project Status</span>
+                  <div className="text-xs text-muted-foreground">
                     SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)} | CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
                 <dd className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">{statusInfo.text}</span>
+                  <span className="text-lg font-semibold text-card-foreground">{statusInfo.text}</span>
                   <div aria-live="polite" aria-label="Project Status trend indicator">
                     <TrendIndicator 
                       trend={metricsWithTrends.trends.overallProgress} 
