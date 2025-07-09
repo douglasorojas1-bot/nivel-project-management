@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Task } from "@shared/schema";
 import { 
   Drawer, 
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
+import { WhatIfDialog } from "@/components/what-if-dialog";
 
 interface RiskAlertsDrawerProps {
   tasks: Task[];
@@ -38,8 +40,16 @@ interface RiskAlertsDrawerProps {
 }
 
 export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: RiskAlertsDrawerProps) {
+  const [whatIfDialogOpen, setWhatIfDialogOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  
   const now = new Date();
   const projectEnd = new Date(projectEndDate);
+  
+  const handleWhatIfClick = (task: Task) => {
+    setSelectedTask(task);
+    setWhatIfDialogOpen(true);
+  };
   
   // Log risk analysis for verification
   console.log('🚨 Risk Alerts Drawer - Real-time Analysis:', {
@@ -222,6 +232,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                       <Button size="sm" variant="outline" className="flex-1">
                         <Target className="h-3 w-3 mr-1" />
                         Update Progress
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex-1 bg-blue-50 hover:bg-blue-100 border-blue-200"
+                        onClick={() => handleWhatIfClick(task)}
+                      >
+                        <ArrowRight className="h-3 w-3 mr-1" />
+                        What-if
                       </Button>
                     </div>
                   </div>
@@ -480,6 +499,16 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
           )}
         </div>
       </DrawerContent>
+      
+      {/* What-if Analysis Dialog */}
+      {selectedTask && (
+        <WhatIfDialog
+          task={selectedTask}
+          allTasks={tasks}
+          open={whatIfDialogOpen}
+          onOpenChange={setWhatIfDialogOpen}
+        />
+      )}
     </Drawer>
   );
 }
