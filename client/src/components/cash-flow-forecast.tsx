@@ -119,52 +119,52 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card 
-          className="border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+          className="border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
           onClick={() => setExplanationDialog('burnRate')}
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <DollarSign className="h-5 w-5 text-blue-500 mr-2" />
+              <DollarSign className="h-5 w-5 text-primary mr-2" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Monthly Burn Rate</p>
-                <p className="text-xl font-bold text-gray-900">{formatCurrency(monthlyBurnRate)}</p>
-                <p className="text-xs text-gray-500 mt-1">Average monthly spending</p>
+                <p className="text-sm font-medium text-hierarchy-secondary">Monthly Burn Rate</p>
+                <p className="text-xl font-bold text-hierarchy-primary">{formatCurrency(monthlyBurnRate)}</p>
+                <p className="text-xs text-muted-foreground mt-1">Average monthly spending</p>
               </div>
             </div>
           </CardContent>
         </Card>
         
         <Card 
-          className="border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+          className="border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
           onClick={() => setExplanationDialog('utilization')}
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <TrendingUp className="h-5 w-5 text-green-500 mr-2" />
+              <TrendingUp className="h-5 w-5 text-success mr-2" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Budget Utilization</p>
-                <p className="text-xl font-bold text-gray-900">
+                <p className="text-sm font-medium text-hierarchy-secondary">Budget Utilization</p>
+                <p className="text-xl font-bold text-hierarchy-primary">
                   {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
                 </p>
-                <p className="text-xs text-gray-500 mt-1">Percentage of budget used</p>
+                <p className="text-xs text-muted-foreground mt-1">Percentage of budget used</p>
               </div>
             </div>
           </CardContent>
         </Card>
         
         <Card 
-          className="border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+          className="border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
           onClick={() => setExplanationDialog('remaining')}
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <DollarSign className="h-5 w-5 text-orange-500 mr-2" />
+              <DollarSign className="h-5 w-5 text-warning mr-2" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Remaining Budget</p>
-                <p className="text-xl font-bold text-gray-900">
+                <p className="text-sm font-medium text-hierarchy-secondary">Remaining Budget</p>
+                <p className="text-xl font-bold text-hierarchy-primary">
                   {formatCurrency(Math.max(0, totalBudget - currentActual))}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">Available for future tasks</p>
+                <p className="text-xs text-muted-foreground mt-1">Available for future tasks</p>
               </div>
             </div>
           </CardContent>
@@ -178,7 +178,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             <TrendingUp className="mr-2 h-5 w-5" />
             Cash Flow Forecast
           </CardTitle>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Planned vs. actual cumulative spend over time - monitor project burn rate and budget performance
           </p>
         </CardHeader>
@@ -224,17 +224,17 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
           </div>
           
           {/* Analysis */}
-          <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-            <h4 className="font-medium text-gray-900 mb-2">Analysis</h4>
+          <div className="mt-4 p-4 bg-secondary/50 border border-border rounded-lg">
+            <h4 className="font-medium text-hierarchy-primary mb-2">Analysis</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div>
-                <p className="text-gray-600">
+                <p className="text-hierarchy-secondary">
                   <strong>Current Position:</strong> {currentActual > (currentData?.plannedCumulative || 0) ? 'Over' : 'Under'} planned spend by {' '}
                   {formatCurrency(Math.abs(currentActual - (currentData?.plannedCumulative || 0)))}
                 </p>
               </div>
               <div>
-                <p className="text-gray-600">
+                <p className="text-hierarchy-secondary">
                   <strong>Projected Completion:</strong> At current burn rate, estimated completion in {' '}
                   {Math.ceil((totalBudget - currentActual) / monthlyBurnRate)} months
                 </p>
@@ -249,21 +249,21 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center">
-              <DollarSign className="mr-2 h-5 w-5 text-blue-500" />
+              <DollarSign className="mr-2 h-5 w-5 text-primary" />
               Monthly Burn Rate
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-hierarchy-secondary">
               The monthly burn rate shows how much money your project spends on average each month.
             </p>
-            <div className="bg-blue-50 p-3 rounded-md">
-              <p className="text-sm font-medium text-blue-900">Current Rate: {formatCurrency(monthlyBurnRate)}</p>
-              <p className="text-xs text-blue-700 mt-1">
+            <div className="bg-primary/10 border border-primary/20 p-3 rounded-md">
+              <p className="text-sm font-medium text-primary">Current Rate: {formatCurrency(monthlyBurnRate)}</p>
+              <p className="text-xs text-muted-foreground mt-1">
                 {formatCurrency(currentActual)} spent ÷ {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months elapsed
               </p>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Use this metric to forecast future spending and identify if you're spending faster or slower than planned.
             </p>
           </div>
@@ -274,23 +274,23 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center">
-              <TrendingUp className="mr-2 h-5 w-5 text-green-500" />
+              <TrendingUp className="mr-2 h-5 w-5 text-success" />
               Budget Utilization
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-hierarchy-secondary">
               Budget utilization shows what percentage of your total project budget has been spent.
             </p>
-            <div className="bg-green-50 p-3 rounded-md">
-              <p className="text-sm font-medium text-green-900">
+            <div className="bg-success/10 border border-success/20 p-3 rounded-md">
+              <p className="text-sm font-medium text-success">
                 Current: {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
               </p>
-              <p className="text-xs text-green-700 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {formatCurrency(currentActual)} spent of {formatCurrency(totalBudget)} total budget
               </p>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Compare this percentage to your project completion percentage to assess cost efficiency.
             </p>
           </div>
@@ -301,26 +301,26 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center">
-              <DollarSign className="mr-2 h-5 w-5 text-orange-500" />
+              <DollarSign className="mr-2 h-5 w-5 text-warning" />
               Remaining Budget
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-hierarchy-secondary">
               The remaining budget shows how much money is left to complete your project.
             </p>
-            <div className="bg-orange-50 p-3 rounded-md">
-              <p className="text-sm font-medium text-orange-900">
+            <div className="bg-warning/10 border border-warning/20 p-3 rounded-md">
+              <p className="text-sm font-medium text-warning">
                 Remaining: {formatCurrency(Math.max(0, totalBudget - currentActual))}
               </p>
-              <p className="text-xs text-orange-700 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {formatCurrency(totalBudget)} total budget - {formatCurrency(currentActual)} spent
               </p>
-              <p className="text-xs text-orange-600 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Available for {tasks.filter(t => (t.progressPercent || 0) < 100).length} incomplete tasks
               </p>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Monitor this closely to ensure you have sufficient funds to complete all planned work.
             </p>
           </div>
