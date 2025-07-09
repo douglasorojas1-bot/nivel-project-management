@@ -92,11 +92,13 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
               <dl>
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-gray-500 truncate">Overall Progress</span>
-                  <TrendIndicator 
-                    trend={metricsWithTrends.trends.overallProgress} 
-                    size="sm"
-                    formatValue={(value) => `${value.toFixed(1)}%`}
-                  />
+                  <div aria-live="polite" aria-label="Overall Progress trend indicator">
+                    <TrendIndicator 
+                      trend={metricsWithTrends.trends.overallProgress} 
+                      size="sm"
+                      formatValue={(value) => `${value.toFixed(1)}%`}
+                    />
+                  </div>
                 </dt>
                 <dd className="text-lg font-semibold text-gray-900">{overallProgress}%</dd>
               </dl>
@@ -122,11 +124,13 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 </dt>
                 <dd className="flex items-center justify-between">
                   <span className="text-lg font-semibold text-gray-900">{statusInfo.text}</span>
-                  <TrendIndicator 
-                    trend={metricsWithTrends.trends.overallProgress} 
-                    size="sm"
-                    showValue={false}
-                  />
+                  <div aria-live="polite" aria-label="Project Status trend indicator">
+                    <TrendIndicator 
+                      trend={metricsWithTrends.trends.overallProgress} 
+                      size="sm"
+                      showValue={false}
+                    />
+                  </div>
                 </dd>
               </dl>
             </div>
@@ -145,7 +149,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
               <dl>
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-gray-500 truncate">Schedule Variance</span>
-                  <div className="text-xs text-gray-400">
+                  <div className="text-xs text-gray-400" aria-live="polite" aria-label="Schedule Performance Index">
                     SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
@@ -169,7 +173,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
               <dl>
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-gray-500 truncate">Cost Variance</span>
-                  <div className="text-xs text-gray-400">
+                  <div className="text-xs text-gray-400" aria-live="polite" aria-label="Cost Performance Index">
                     CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>

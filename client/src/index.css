@@ -98,6 +98,11 @@
   .text-error {
     color: hsl(var(--error));
   }
+  
+  /* WCAG AA compliant contrast improvement */
+  .text-gray-444 {
+    color: #444444;
+  }
   .bg-success {
     background-color: hsl(var(--success));
   }

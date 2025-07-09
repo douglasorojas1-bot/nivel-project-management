@@ -152,7 +152,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                 {formatCurrency(animatedValues.plannedValue)}
               </div>
               <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                <div className="flex items-center justify-between text-xs text-gray-444 mb-1">
                   <span>Schedule Elapsed</span>
                   <span>{Math.round(progressIndicators.timelineProgress)}%</span>
                 </div>
@@ -185,7 +185,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                 {formatCurrency(animatedValues.earnedValue)}
               </div>
               <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                <div className="flex items-center justify-between text-xs text-gray-444 mb-1">
                   <span>Work Complete</span>
                   <span>{Math.round(progressIndicators.workProgress)}%</span>
                 </div>
@@ -218,7 +218,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                 {formatCurrency(animatedValues.actualCost)}
               </div>
               <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                <div className="flex items-center justify-between text-xs text-gray-444 mb-1">
                   <span>Budget Utilization</span>
                   <span>{Math.round(budgetUtilization)}%</span>
                 </div>
@@ -270,10 +270,12 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <TrendIndicator 
-                  trend={metricsWithTrends.trends.spi} 
-                  size="sm"
-                />
+                <div aria-live="polite" aria-label="Schedule Performance Index trend">
+                  <TrendIndicator 
+                    trend={metricsWithTrends.trends.spi} 
+                    size="sm"
+                  />
+                </div>
               </div>
               <div className="relative w-12 h-12 mt-3">
                 <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
@@ -314,7 +316,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               }`}>
                 {metrics.schedulePerformanceIndex.toFixed(2)}
               </div>
-              <div className="text-xs text-gray-600">
+              <div className="text-xs text-gray-444">
                 {metrics.schedulePerformanceIndex < 0.9 ? 'Behind schedule' : 'On or ahead of schedule'}
               </div>
             </div>
@@ -351,10 +353,12 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <TrendIndicator 
-                  trend={metricsWithTrends.trends.cpi} 
-                  size="sm"
-                />
+                <div aria-live="polite" aria-label="Cost Performance Index trend">
+                  <TrendIndicator 
+                    trend={metricsWithTrends.trends.cpi} 
+                    size="sm"
+                  />
+                </div>
               </div>
               <div className="relative w-12 h-12 mt-3">
                 <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
@@ -395,7 +399,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               }`}>
                 {metrics.costPerformanceIndex.toFixed(2)}
               </div>
-              <div className="text-xs text-gray-600">
+              <div className="text-xs text-gray-444">
                 {metrics.costPerformanceIndex < 0.9 ? 'Over budget' : 'Under or on budget'}
               </div>
             </div>
