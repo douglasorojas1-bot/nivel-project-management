@@ -167,15 +167,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
         <div className="px-6 pb-6 space-y-6 overflow-y-auto">
           {/* Schedule Delays */}
           {scheduleDelays.length > 0 && (
-            <Card className="border-red-200 bg-gradient-to-r from-red-50 to-red-50/30">
+            <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
-                  <div className="p-2 bg-red-500 rounded-lg">
+                  <div className="p-2 bg-destructive rounded-lg">
                     <Clock className="h-4 w-4 text-white" />
                   </div>
                   <div>
                     <div>Schedule Delays</div>
-                    <div className="text-sm font-normal text-gray-600">
+                    <div className="text-sm font-normal text-muted-foreground">
                       {scheduleDelays.length} task{scheduleDelays.length > 1 ? 's' : ''} behind schedule
                     </div>
                   </div>
@@ -183,11 +183,11 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {scheduleDelays.map(task => (
-                  <div key={task.id} className="bg-white rounded-lg p-4 border border-red-200 shadow-sm">
+                  <div key={task.id} className="bg-card rounded-lg p-4 border border-destructive/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <div className="font-semibold text-gray-900">{task.name}</div>
-                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
                       </div>
                       <Badge 
                         variant={task.severity === 'high' ? 'destructive' : 'secondary'}
@@ -199,25 +199,25 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Expected Progress</div>
-                        <div className="text-sm font-medium">{task.expectedProgress}%</div>
+                        <div className="text-xs text-muted-foreground">Expected Progress</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{task.expectedProgress}%</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Actual Progress</div>
-                        <div className="text-sm font-medium">{task.progressPercent}%</div>
+                        <div className="text-xs text-muted-foreground">Actual Progress</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{task.progressPercent}%</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Progress Gap</div>
-                        <div className="text-sm font-medium text-red-600">-{task.progressGap}%</div>
+                        <div className="text-xs text-muted-foreground">Progress Gap</div>
+                        <div className="text-sm font-medium text-destructive">-{task.progressGap}%</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Due Date</div>
-                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                        <div className="text-xs text-muted-foreground">Due Date</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatDate(task.endDate)}</div>
                       </div>
                     </div>
                     
                     <div className="mb-3">
-                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                      <div className="flex justify-between text-xs text-muted-foreground mb-1">
                         <span>Progress</span>
                         <span>{task.progressPercent}%</span>
                       </div>
@@ -236,7 +236,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                       <Button 
                         size="sm" 
                         variant="outline" 
-                        className="flex-1 bg-blue-50 hover:bg-blue-100 border-blue-200"
+                        className="flex-1 bg-primary/10 hover:bg-primary/20 border-primary/20"
                         onClick={() => handleWhatIfClick(task)}
                       >
                         <ArrowRight className="h-3 w-3 mr-1" />
@@ -251,15 +251,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Upcoming Tasks */}
           {upcomingTasks.length > 0 && (
-            <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-blue-50/30">
+            <Card className="border-primary/20 bg-primary/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
-                  <div className="p-2 bg-blue-500 rounded-lg">
+                  <div className="p-2 bg-primary rounded-lg">
                     <Calendar className="h-4 w-4 text-white" />
                   </div>
                   <div>
                     <div>Upcoming Tasks</div>
-                    <div className="text-sm font-normal text-gray-600">
+                    <div className="text-sm font-normal text-muted-foreground">
                       {upcomingTasks.length} task{upcomingTasks.length > 1 ? 's' : ''} starting soon
                     </div>
                   </div>
@@ -267,11 +267,11 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {upcomingTasks.map(task => (
-                  <div key={task.id} className="bg-white rounded-lg p-4 border border-blue-200 shadow-sm">
+                  <div key={task.id} className="bg-card rounded-lg p-4 border border-primary/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <div className="font-semibold text-gray-900">{task.name}</div>
-                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
                       </div>
                       <Badge 
                         variant={task.urgency === 'high' ? 'destructive' : task.urgency === 'medium' ? 'secondary' : 'outline'}
@@ -283,22 +283,22 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Start Date</div>
-                        <div className="text-sm font-medium">{formatDate(task.startDate)}</div>
+                        <div className="text-xs text-muted-foreground">Start Date</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatDate(task.startDate)}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">End Date</div>
-                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                        <div className="text-xs text-muted-foreground">End Date</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatDate(task.endDate)}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Budget</div>
-                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                        <div className="text-xs text-muted-foreground">Budget</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Readiness</div>
+                        <div className="text-xs text-muted-foreground">Readiness</div>
                         <div className="flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3 text-green-500" />
-                          <span className="text-sm font-medium">Ready</span>
+                          <CheckCircle2 className="h-3 w-3 text-success" />
+                          <span className="text-sm font-medium text-hierarchy-primary">Ready</span>
                         </div>
                       </div>
                     </div>
@@ -321,15 +321,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Budget Overruns */}
           {budgetOverruns.length > 0 && (
-            <Card className="border-orange-200 bg-gradient-to-r from-orange-50 to-orange-50/30">
+            <Card className="border-warning/20 bg-warning/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
-                  <div className="p-2 bg-orange-500 rounded-lg">
+                  <div className="p-2 bg-warning rounded-lg">
                     <DollarSign className="h-4 w-4 text-white" />
                   </div>
                   <div>
                     <div>Budget Overruns</div>
-                    <div className="text-sm font-normal text-gray-600">
+                    <div className="text-sm font-normal text-muted-foreground">
                       {budgetOverruns.length} task{budgetOverruns.length > 1 ? 's' : ''} over budget
                     </div>
                   </div>
@@ -337,11 +337,11 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {budgetOverruns.map(task => (
-                  <div key={task.id} className="bg-white rounded-lg p-4 border border-orange-200 shadow-sm">
+                  <div key={task.id} className="bg-card rounded-lg p-4 border border-warning/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <div className="font-semibold text-gray-900">{task.name}</div>
-                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
                       </div>
                       <Badge 
                         variant={task.severity === 'high' ? 'destructive' : 'secondary'}
@@ -353,27 +353,27 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Original Budget</div>
-                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                        <div className="text-xs text-muted-foreground">Original Budget</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Actual Spent</div>
-                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.actualCost || '0'))}</div>
+                        <div className="text-xs text-muted-foreground">Actual Spent</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatCurrency(parseFloat(task.actualCost || '0'))}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Overrun Amount</div>
-                        <div className="text-sm font-medium text-orange-600">
+                        <div className="text-xs text-muted-foreground">Overrun Amount</div>
+                        <div className="text-sm font-medium text-warning">
                           {formatCurrency(task.overrunAmount)}
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Progress</div>
-                        <div className="text-sm font-medium">{task.progressPercent}%</div>
+                        <div className="text-xs text-muted-foreground">Progress</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{task.progressPercent}%</div>
                       </div>
                     </div>
                     
                     <div className="mb-3">
-                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                      <div className="flex justify-between text-xs text-muted-foreground mb-1">
                         <span>Budget Usage</span>
                         <span>{Math.round((parseFloat(task.actualCost || '0') / parseFloat(task.estimatedCost || '1')) * 100)}%</span>
                       </div>
@@ -401,15 +401,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* Critical Tasks */}
           {criticalTasks.length > 0 && (
-            <Card className="border-red-200 bg-gradient-to-r from-red-50 to-red-50/30">
+            <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
-                  <div className="p-2 bg-red-500 rounded-lg">
+                  <div className="p-2 bg-destructive rounded-lg">
                     <XCircle className="h-4 w-4 text-white" />
                   </div>
                   <div>
                     <div>Critical Tasks</div>
-                    <div className="text-sm font-normal text-gray-600">
+                    <div className="text-sm font-normal text-muted-foreground">
                       {criticalTasks.length} task{criticalTasks.length > 1 ? 's' : ''} requiring immediate attention
                     </div>
                   </div>
@@ -417,11 +417,11 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {criticalTasks.map(task => (
-                  <div key={task.id} className="bg-white rounded-lg p-4 border border-red-200 shadow-sm">
+                  <div key={task.id} className="bg-card rounded-lg p-4 border border-destructive/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <div className="font-semibold text-gray-900">{task.name}</div>
-                        <div className="text-sm text-gray-600 mt-1">{task.description}</div>
+                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
                       </div>
                       <Badge 
                         variant="destructive"
@@ -433,28 +433,28 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Progress</div>
-                        <div className="text-sm font-medium">{task.progressPercent}%</div>
+                        <div className="text-xs text-muted-foreground">Progress</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{task.progressPercent}%</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Due Date</div>
-                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                        <div className="text-xs text-muted-foreground">Due Date</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatDate(task.endDate)}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Budget</div>
-                        <div className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
+                        <div className="text-xs text-muted-foreground">Budget</div>
+                        <div className="text-sm font-medium text-hierarchy-primary">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-xs text-gray-500">Priority</div>
+                        <div className="text-xs text-muted-foreground">Priority</div>
                         <div className="flex items-center gap-1">
-                          <AlertCircle className="h-3 w-3 text-red-500" />
-                          <span className="text-sm font-medium capitalize">{task.priority}</span>
+                          <AlertCircle className="h-3 w-3 text-destructive" />
+                          <span className="text-sm font-medium capitalize text-hierarchy-primary">{task.priority}</span>
                         </div>
                       </div>
                     </div>
                     
                     <div className="mb-3">
-                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                      <div className="flex justify-between text-xs text-muted-foreground mb-1">
                         <span>Progress</span>
                         <span>{task.progressPercent}%</span>
                       </div>
@@ -479,15 +479,15 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
           {/* No Risks Message */}
           {totalRisks === 0 && (
-            <Card className="border-green-200 bg-gradient-to-r from-green-50 to-green-50/30">
+            <Card className="border-success/20 bg-success/5">
               <CardContent className="text-center py-12">
-                <div className="p-4 bg-green-500 rounded-full w-16 h-16 mx-auto mb-4">
+                <div className="p-4 bg-success rounded-full w-16 h-16 mx-auto mb-4">
                   <CheckCircle2 className="h-8 w-8 text-white mx-auto" />
                 </div>
-                <div className="text-lg font-semibold text-gray-900 mb-2">
+                <div className="text-lg font-semibold text-hierarchy-primary mb-2">
                   All Systems Green
                 </div>
-                <div className="text-sm text-gray-600 mb-4">
+                <div className="text-sm text-hierarchy-secondary mb-4">
                   No current risks detected. All tasks are performing well and on schedule.
                 </div>
                 <Button variant="outline" size="sm">

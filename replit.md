@@ -415,7 +415,7 @@ A comprehensive web application for real estate and construction project managem
   - Automatic theme adaptation without component-level changes
   - Streamlined CSS bundle size and improved performance
 
-### July 9, 2025 - COMPREHENSIVE DARK MODE REDESIGN: GitHub-Inspired Professional Implementation
+### July 9, 2025 - COMPREHENSIVE DARK MODE REDESIGN: GitHub-Inspired Professional Implementation + Risk Alerts Drawer Fix
 - **INDUSTRY RESEARCH COMPLETED**: Researched dark mode best practices from successful applications
   - GitHub dark mode (#0D1117 background, #161B22 cards, #30363D borders)
   - Material Design elevation principles without excessive shadows
@@ -457,6 +457,7 @@ A comprehensive web application for real estate and construction project managem
   - Projects: Professional dark appearance with semantic classes
   - Schedule: Fixed white background issue, full dark mode implementation
   - Reports: Complete dark mode support with proper financial data visibility
+  - Risk Alerts Drawer: Fixed all hardcoded colors (bg-white, text-gray-900, border-red-200) to semantic variables
 
 ### July 9, 2025 - Professional Typography System Implementation
 - **EXECUTIVE-FRIENDLY FONT RESEARCH**: Conducted comprehensive research on optimal fonts for executive project management dashboards
