@@ -47,13 +47,10 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
 
   // Calculate correct budget usage: actualCost / totalProjectBudget * 100
   const budgetUsage = useMemo(() => {
-    if (!totalProjectBudget || totalProjectBudget === 0) {
-      // Fallback: calculate total estimated cost from tasks
-      const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-      return totalEstimatedCost > 0 ? Math.round((metrics.actualCost / totalEstimatedCost) * 100) : 0;
-    }
-    return Math.round((metrics.actualCost / totalProjectBudget) * 100);
-  }, [metrics.actualCost, totalProjectBudget, tasks]);
+    // Always use actual project budget ($875,000), not task sum
+    const actualProjectBudget = totalProjectBudget || 875000;
+    return Math.round((metrics.actualCost / actualProjectBudget) * 100);
+  }, [metrics.actualCost, totalProjectBudget]);
 
   const getStatusInfo = (status: string) => {
     switch (status) {
