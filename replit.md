@@ -473,10 +473,10 @@ A comprehensive web application for real estate and construction project managem
   - **.font-executive**: Inter with font-weight 600, -0.025em letter-spacing for executive headings
   - **.font-data**: Roboto with tabular numbers, 0.05em spacing for financial metrics
   - **.font-heading**: Inter with font-weight 700, -0.05em spacing for section headers
-  - **.font-body**: Inter with font-weight 400, optimized line-height 1.5 for body text
-  - **.font-ui**: Inter with font-weight 500, 0.02em spacing for UI elements
+  - **.font-body**: Inter with font-weight 500, optimized line-height 1.6 for body text
+  - **.font-ui**: Inter with font-weight 600, reduced letter-spacing for UI elements
 - **ENHANCED FONT FEATURES**: Added professional typography enhancements
-  - font-feature-settings: 'tnum', 'kern', 'liga' for tabular numbers and ligatures
+  - font-feature-settings: 'kern', 'liga' for crisp rendering (removed 'tnum' for better appearance)
   - -webkit-font-smoothing: antialiased for crisp rendering on all devices
   - System font fallbacks: -apple-system, BlinkMacSystemFont, Segoe UI for reliability
 - **RESEARCH-BACKED SELECTION**: Based on 2024 industry standards for professional business applications
@@ -487,6 +487,30 @@ A comprehensive web application for real estate and construction project managem
   - Financial metrics use .font-data for consistent number alignment
   - Executive headings use .font-heading for professional hierarchy
   - UI elements use .font-ui for optimal readability
+
+### July 9, 2025 - TYPOGRAPHY READABILITY ENHANCEMENT: Improved Font Weights and Sizes
+- **RESOLVED LIGHT FONT APPEARANCE**: Fixed small and light font issues throughout the application
+  - **Base Body Font**: Increased from 400 to 500 weight for better readability
+  - **Base Font Size**: Increased from default to 15px for improved legibility
+  - **Line Height**: Enhanced to 1.6 for better text spacing and readability
+- **ENHANCED TEXT HIERARCHY**: Improved font weights across all text elements
+  - **Headings (h1-h6)**: Font-weight 600 (semibold) for clear hierarchy
+  - **Body Text (p, span, div, label)**: Font-weight 500 (medium) for better readability
+  - **UI Elements**: Font-weight 600 for navigation and interface elements
+- **IMPROVED FONT CLASSES**: Updated typography classes for consistent appearance
+  - **font-body**: Increased to weight 500 with reduced letter-spacing
+  - **font-ui**: Increased to weight 600 with optimized letter-spacing
+  - **text-hierarchy-primary**: Weight 600 with 16px font size
+  - **text-hierarchy-secondary**: Weight 500 with 14px font size
+  - **text-hierarchy-tertiary**: Weight 500 with 13px font size
+- **ACCESSIBILITY IMPROVEMENTS**: Enhanced contrast and readability
+  - **Gray Text Overrides**: Added font-weight 500 to all gray text classes
+  - **Improved Sizes**: text-sm increased to 14px, text-xs set to 12px
+  - **Better Spacing**: Reduced excessive letter-spacing that made text appear light
+- **PERFORMANCE OPTIMIZATION**: Streamlined font feature settings
+  - Removed 'tnum' font feature that was affecting text appearance
+  - Kept 'kern' and 'liga' for optimal text rendering
+  - Maintained antialiased rendering for crisp text display
 
 ### July 9, 2025 - Accessibility Improvements: WCAG AA Compliance ENFORCED
 - **COMPREHENSIVE CONTRAST FIXES**: Fixed ALL text color violations for WCAG AA compliance
