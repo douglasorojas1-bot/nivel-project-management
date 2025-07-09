@@ -55,14 +55,14 @@ export function GanttChart({ tasks }: GanttChartProps) {
   };
 
   return (
-    <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+    <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="font-heading text-gray-900 dark:text-gray-100">Project Timeline</CardTitle>
-        <p className="text-sm text-gray-444 dark:text-gray-400 font-body">Visual schedule with progress tracking</p>
+        <CardTitle className="font-heading text-card-foreground">Project Timeline</CardTitle>
+        <p className="text-sm text-muted-foreground font-body">Visual schedule with progress tracking</p>
       </CardHeader>
       <CardContent className="pt-3">
         {/* Timeline Header */}
-        <div className="mb-4 grid grid-cols-12 gap-2 text-xs text-gray-444 dark:text-gray-400 font-medium">
+        <div className="mb-4 grid grid-cols-12 gap-2 text-xs text-muted-foreground font-medium">
           <div className="col-span-3">Task</div>
           {months.map((month, index) => (
             <div key={index} className="col-span-1 text-center">{month}</div>
@@ -73,12 +73,12 @@ export function GanttChart({ tasks }: GanttChartProps) {
         {/* Timeline Rows */}
         <div className="space-y-3">
           {tasks.map((task) => (
-            <div key={task.id} className="grid grid-cols-12 gap-2 items-center group hover:bg-gray-50 dark:hover:bg-gray-700 p-2 rounded-lg transition-colors">
+            <div key={task.id} className="grid grid-cols-12 gap-2 items-center group hover:bg-secondary p-2 rounded-lg transition-colors">
               <div className="col-span-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{task.name}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                    <div className="text-sm font-medium text-card-foreground">{task.name}</div>
+                    <div className="text-xs text-muted-foreground">
                       {formatCurrency(parseFloat(task.estimatedCost))}
                     </div>
                   </div>
@@ -86,14 +86,14 @@ export function GanttChart({ tasks }: GanttChartProps) {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleEditTask(task)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-gray-600"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 hover:bg-accent"
                   >
-                    <Edit className="h-3 w-3 text-gray-600 dark:text-gray-300" />
+                    <Edit className="h-3 w-3 text-muted-foreground" />
                   </Button>
                 </div>
               </div>
               <div className="col-span-8">
-                <div className="relative h-8 bg-gray-100 dark:bg-gray-700 rounded cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors" onClick={() => handleTaskClick(task)}>
+                <div className="relative h-8 bg-muted rounded cursor-pointer hover:bg-accent transition-colors" onClick={() => handleTaskClick(task)}>
                   <div
                     className={`absolute left-0 top-0 h-full rounded ${getProgressColor(task.status, task.progressPercent)}`}
                     style={{ width: `${task.progressPercent}%` }}

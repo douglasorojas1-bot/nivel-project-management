@@ -50,11 +50,11 @@ export default function Schedule() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-100 text-green-800';
-      case 'active': return 'bg-blue-100 text-blue-800';
-      case 'at-risk': return 'bg-yellow-100 text-yellow-800';
-      case 'scheduled': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'complete': return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
+      case 'active': return 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200';
+      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
+      case 'scheduled': return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
+      default: return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
     }
   };
 
@@ -90,16 +90,16 @@ export default function Schedule() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white shadow-soft border-b border-gray-200">
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-soft border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-gray-900">Project Schedule</h1>
+              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
             </div>
           </div>
         </header>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="text-center">Loading...</div>
+          <div className="text-center text-muted-foreground">Loading...</div>
         </main>
       </div>
     );
@@ -109,8 +109,8 @@ export default function Schedule() {
 
   if (!project) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white shadow-soft border-b border-gray-200">
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-soft border-b">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center space-x-4">
@@ -118,13 +118,13 @@ export default function Schedule() {
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back to Dashboard
                 </Button>
-                <h1 className="text-2xl font-bold text-gray-900">Project Schedule</h1>
+                <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
               </div>
             </div>
           </div>
         </header>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="text-center">Loading project...</div>
+          <div className="text-center text-muted-foreground">Loading project...</div>
         </main>
       </div>
     );
@@ -137,9 +137,9 @@ export default function Schedule() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header Navigation */}
-      <header className="bg-white shadow-soft border-b border-gray-200">
+      <header className="bg-card shadow-soft border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
@@ -171,9 +171,9 @@ export default function Schedule() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Project Info */}
         <div className="mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">{project?.name || 'Loading...'}</h2>
+          <h2 className="text-3xl font-bold text-card-foreground mb-2">{project?.name || 'Loading...'}</h2>
           {project && (
-            <div className="flex items-center space-x-6 text-sm text-gray-600">
+            <div className="flex items-center space-x-6 text-sm text-muted-foreground">
               <div className="flex items-center">
                 <Calendar className="mr-2 h-4 w-4" />
                 {formatDate(project.startDate)} - {formatDate(project.endDate)}
@@ -199,11 +199,11 @@ export default function Schedule() {
             <div className="overflow-x-auto">
               <div className="min-w-[800px]">
                 {/* Timeline Header */}
-                <div className="flex border-b border-gray-200 pb-2 mb-4">
+                <div className="flex border-b pb-2 mb-4">
                   <div className="w-64 flex-shrink-0"></div>
                   <div className="flex-1 flex">
                     {timelineMonths.map((month, index) => (
-                      <div key={index} className="flex-1 text-center text-sm font-medium text-gray-600">
+                      <div key={index} className="flex-1 text-center text-sm font-medium text-muted-foreground">
                         {month.label}
                       </div>
                     ))}
@@ -222,9 +222,9 @@ export default function Schedule() {
                           <div className="flex items-center justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
-                                <div className="font-medium text-gray-900 text-sm">{task.name}</div>
+                                <div className="font-medium text-card-foreground text-sm">{task.name}</div>
                               </div>
-                              <div className="text-xs text-gray-500">
+                              <div className="text-xs text-muted-foreground">
                                 {formatDate(task.startDate)} - {formatDate(task.endDate)}
                               </div>
 
@@ -236,7 +236,7 @@ export default function Schedule() {
                         </div>
 
                         {/* Timeline */}
-                        <div className="flex-1 relative h-8 bg-gray-100 rounded cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => handleTaskClick(task)}>
+                        <div className="flex-1 relative h-8 bg-muted rounded cursor-pointer hover:bg-secondary transition-colors" onClick={() => handleTaskClick(task)}>
                           <div
                             className={`absolute top-1 bottom-1 rounded ${
                               task.status === 'complete' ? 'bg-green-500' :
@@ -270,7 +270,7 @@ export default function Schedule() {
               <div className="text-2xl font-bold text-green-600">
                 {tasks.filter(t => t.status === 'complete').length}
               </div>
-              <div className="text-sm text-gray-600">Completed Tasks</div>
+              <div className="text-sm text-muted-foreground">Completed Tasks</div>
             </CardContent>
           </Card>
           
@@ -279,7 +279,7 @@ export default function Schedule() {
               <div className="text-2xl font-bold text-blue-600">
                 {tasks.filter(t => t.status === 'active').length}
               </div>
-              <div className="text-sm text-gray-600">Active Tasks</div>
+              <div className="text-sm text-muted-foreground">Active Tasks</div>
             </CardContent>
           </Card>
           
@@ -288,16 +288,16 @@ export default function Schedule() {
               <div className="text-2xl font-bold text-yellow-600">
                 {tasks.filter(t => t.status === 'at-risk').length}
               </div>
-              <div className="text-sm text-gray-600">At-Risk Tasks</div>
+              <div className="text-sm text-muted-foreground">At-Risk Tasks</div>
             </CardContent>
           </Card>
           
           <Card>
             <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-600">
+              <div className="text-2xl font-bold text-muted-foreground">
                 {tasks.filter(t => t.status === 'scheduled').length}
               </div>
-              <div className="text-sm text-gray-600">Scheduled Tasks</div>
+              <div className="text-sm text-muted-foreground">Scheduled Tasks</div>
             </CardContent>
           </Card>
         </div>
