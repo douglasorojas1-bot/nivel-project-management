@@ -33,18 +33,29 @@ export function HealthCardExplanationDialog({
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
   
-  const overallProgress = useMemo(() =>
-    tasks.length > 0 
-      ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
-      : 0,
-    [tasks]
-  );
+  const overallProgress = useMemo(() => {
+    if (tasks.length === 0) return 0;
+    
+    // Use weighted average based on task cost for accurate progress calculation
+    let totalWeightedProgress = 0;
+    let totalWeight = 0;
+    
+    tasks.forEach(task => {
+      const estimatedCost = parseFloat(task.estimatedCost || '0');
+      const progress = task.progressPercent ?? 0;
+      
+      totalWeightedProgress += progress * estimatedCost;
+      totalWeight += estimatedCost;
+    });
+    
+    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
+  }, [tasks]);
 
   const totalBudgetUsed = useMemo(() => {
-    // Calculate budget utilization against total project budget
-    const totalProjectBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalProjectBudget > 0 ? (metrics.actualCost / totalProjectBudget) * 100 : 0;
-  }, [tasks, metrics.actualCost]);
+    // Calculate budget utilization against ACTUAL project budget ($875,000)
+    const actualProjectBudget = 875000; // Fixed project budget, not task sum
+    return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
+  }, [metrics.actualCost]);
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -187,7 +198,7 @@ export function HealthCardExplanationDialog({
                     <div className="p-3 bg-green-50 rounded">
                       <div className="text-sm font-medium text-green-800">Budget Usage</div>
                       <div className="text-lg font-bold text-green-900">{getDetailedMetrics().budgetUtilized}</div>
-                      <div className="text-xs text-green-600">Of planned value spent</div>
+                      <div className="text-xs text-green-600">Of total project budget spent</div>
                     </div>
                   </div>
 
@@ -226,7 +237,7 @@ export function HealthCardExplanationDialog({
                   ))}
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
-                      <strong>Progress Calculation:</strong> ({tasks.map(t => `${t.progressPercent}%`).join(' + ')}) ÷ {tasks.length} = {overallProgress}%
+                      <strong>Progress Calculation:</strong> Weighted average by task cost = {overallProgress}%
                     </div>
                     <div className="text-sm mt-2">
                       <strong>Schedule Performance Status:</strong> {

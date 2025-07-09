@@ -22,15 +22,27 @@ export function useProjectData(projectId: number) {
   const earnedValueMetrics = tasks.length > 0 ? calculateEarnedValue(tasks) : null;
   const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
 
-  // Calculate overall project progress
-  const overallProgress = tasks.length > 0 
-    ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
-    : 0;
+  // Calculate overall project progress (weighted by task cost)
+  const overallProgress = tasks.length > 0 ? (() => {
+    let totalWeightedProgress = 0;
+    let totalWeight = 0;
+    
+    tasks.forEach(task => {
+      const estimatedCost = parseFloat(task.estimatedCost || '0');
+      const progress = task.progressPercent ?? 0;
+      
+      totalWeightedProgress += progress * estimatedCost;
+      totalWeight += estimatedCost;
+    });
+    
+    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
+  })() : 0;
 
-  // Calculate total budget utilization
-  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+  // Calculate budget utilization using ACTUAL project budget
+  const taskSumBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
   const totalActualCost = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-  const budgetUtilization = totalBudget > 0 ? (totalActualCost / totalBudget) * 100 : 0;
+  const actualProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
+  const budgetUtilization = actualProjectBudget > 0 ? (totalActualCost / actualProjectBudget) * 100 : 0;
 
   // Calculate project timeline progress
   const timelineProgress = project ? (() => {
@@ -59,7 +71,8 @@ export function useProjectData(projectId: number) {
     overallProgress,
     budgetUtilization,
     timelineProgress,
-    totalBudget,
+    totalBudget: taskSumBudget,
+    actualProjectBudget,
     totalActualCost,
     
     // Helper functions

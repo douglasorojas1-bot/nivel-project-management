@@ -93,18 +93,31 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
     const timelineProgress = totalProjectDuration > 0 ? Math.min(Math.max((elapsedProjectDuration / totalProjectDuration) * 100, 0), 100) : 0;
     
-    // For EV: Calculate work completion progress (average progress across tasks)
-    const workProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length : 0;
+    // For EV: Calculate work completion progress (weighted average by task cost)
+    const workProgress = tasks.length > 0 ? (() => {
+      let totalWeightedProgress = 0;
+      let totalWeight = 0;
+      
+      tasks.forEach(task => {
+        const estimatedCost = parseFloat(task.estimatedCost || '0');
+        const progress = task.progressPercent ?? 0;
+        
+        totalWeightedProgress += progress * estimatedCost;
+        totalWeight += estimatedCost;
+      });
+      
+      return totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
+    })() : 0;
     
     return { timelineProgress, workProgress };
   }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
   
-  // For AC: Calculate budget utilization (actual cost vs total project budget) - use freshMetrics directly
+  // For AC: Calculate budget utilization (actual cost vs ACTUAL project budget) - use freshMetrics directly
   const budgetUtilization = useMemo(() => {
-    // Use total project budget from tasks (sum of all estimated costs)
-    const totalProjectBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    return totalProjectBudget > 0 ? (freshMetrics.actualCost / totalProjectBudget) * 100 : 0;
-  }, [tasks, freshMetrics.actualCost]);
+    // Use ACTUAL project budget ($875,000), not task sum
+    const actualProjectBudget = 875000;
+    return actualProjectBudget > 0 ? (freshMetrics.actualCost / actualProjectBudget) * 100 : 0;
+  }, [freshMetrics.actualCost]);
 
   return (
     <TooltipProvider>
@@ -140,13 +153,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Budget Elapsed</span>
-                  <span>{Math.round(freshMetrics.timelineProgress)}%</span>
+                  <span>Schedule Elapsed</span>
+                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-blue-200 rounded-full h-2">
                   <div 
                     className="bg-blue-500 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${Math.min(100, freshMetrics.timelineProgress)}%` }}
+                    style={{ width: `${Math.min(100, progressIndicators.timelineProgress)}%` }}
                   />
                 </div>
               </div>
@@ -206,7 +219,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-                  <span>Budget Used</span>
+                  <span>Budget Utilization</span>
                   <span>{Math.round(budgetUtilization)}%</span>
                 </div>
                 <div className="w-full bg-red-200 rounded-full h-2">

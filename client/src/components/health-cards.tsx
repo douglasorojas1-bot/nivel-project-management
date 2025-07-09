@@ -27,12 +27,23 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
   
-  const overallProgress = useMemo(() => 
-    tasks.length > 0 
-      ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / tasks.length)
-      : 0,
-    [tasks]
-  );
+  const overallProgress = useMemo(() => {
+    if (tasks.length === 0) return 0;
+    
+    // Use weighted average based on task cost for more accurate progress
+    let totalWeightedProgress = 0;
+    let totalWeight = 0;
+    
+    tasks.forEach(task => {
+      const estimatedCost = parseFloat(task.estimatedCost || '0');
+      const progress = task.progressPercent ?? 0;
+      
+      totalWeightedProgress += progress * estimatedCost;
+      totalWeight += estimatedCost;
+    });
+    
+    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
+  }, [tasks]);
 
   // Calculate correct budget usage: actualCost / totalProjectBudget * 100
   const budgetUsage = useMemo(() => {
