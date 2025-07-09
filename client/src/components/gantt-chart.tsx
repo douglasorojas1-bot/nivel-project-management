@@ -58,11 +58,11 @@ export function GanttChart({ tasks }: GanttChartProps) {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle>Project Timeline</CardTitle>
-        <p className="text-sm text-gray-500">Visual schedule with progress tracking</p>
+        <p className="text-sm text-gray-444">Visual schedule with progress tracking</p>
       </CardHeader>
       <CardContent className="pt-3">
         {/* Timeline Header */}
-        <div className="mb-4 grid grid-cols-12 gap-2 text-xs text-gray-500 font-medium">
+        <div className="mb-4 grid grid-cols-12 gap-2 text-xs text-gray-444 font-medium">
           <div className="col-span-3">Task</div>
           {months.map((month, index) => (
             <div key={index} className="col-span-1 text-center">{month}</div>

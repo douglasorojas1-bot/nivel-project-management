@@ -148,7 +148,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Task List */}
         <div className="grid gap-3">
           {paginatedTasks.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-444">
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
             </div>
           ) : (
@@ -172,7 +172,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-xs text-gray-600 leading-relaxed">
+                          <p className="text-xs text-gray-444 leading-relaxed">
                             {task.description}
                           </p>
                         )}
@@ -194,7 +194,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     {/* Task info grid */}
                     <div className="grid grid-cols-4 gap-3 mb-3 text-xs">
                       <div className="bg-gray-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-500 mb-1">
+                        <div className="flex items-center gap-1 text-gray-444 mb-1">
                           <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
                         </div>
@@ -203,7 +203,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                         </div>
                       </div>
                       <div className="bg-gray-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-500 mb-1">
+                        <div className="flex items-center gap-1 text-gray-444 mb-1">
                           <Clock className="h-3 w-3" />
                           <span className="font-medium">End</span>
                         </div>
@@ -234,8 +234,8 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     {/* Progress section */}
                     <div className="bg-gray-50 rounded p-2.5">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-gray-700">Progress: {task.progressPercent}%</span>
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs font-medium text-gray-444">Progress: {task.progressPercent}%</span>
+                        <span className="text-xs text-gray-444">
                           Budget: {budgetUsedPercent}% used
                         </span>
                       </div>

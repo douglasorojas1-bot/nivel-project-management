@@ -103,6 +103,19 @@
   .text-gray-444 {
     color: #444444;
   }
+  
+  /* Override all problematic gray text colors for WCAG AA compliance */
+  .text-gray-400 {
+    color: #444444 !important;
+  }
+  
+  .text-gray-500 {
+    color: #444444 !important;
+  }
+  
+  .text-gray-600 {
+    color: #444444 !important;
+  }
   .bg-success {
     background-color: hsl(var(--success));
   }
