@@ -9,9 +9,9 @@ interface NavigationProps {
 export function Navigation({ currentPage, projectId = 1 }: NavigationProps) {
   const getNavItemClass = (page: string) => {
     if (page === currentPage) {
-      return "text-blue-600 border-b-2 border-blue-600 px-1 pb-4 text-sm font-ui";
+      return "text-primary border-b-2 border-primary px-1 pb-4 text-sm font-ui nav-link-dark active";
     }
-    return "text-muted-foreground hover:text-foreground px-1 pb-4 text-sm font-ui";
+    return "text-muted-foreground hover:text-foreground px-1 pb-4 text-sm font-ui nav-link-dark transition-all duration-200";
   };
 
   return (

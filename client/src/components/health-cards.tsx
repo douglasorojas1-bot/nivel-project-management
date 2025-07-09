@@ -82,11 +82,11 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Overall Progress - MOVED TO FAR LEFT for PM priority (Western reading order) */}
-      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('progress')}>
+      <Card className="cursor-pointer card-hover shadow-medium border-border transition-all duration-300" onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <PieChart className="h-6 w-6 text-blue-500" />
+              <PieChart className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
@@ -108,7 +108,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
       </Card>
 
       {/* Overall Status - Enhanced with real-time metrics */}
-      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('status')}>
+      <Card className="cursor-pointer card-hover shadow-medium border-border transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">

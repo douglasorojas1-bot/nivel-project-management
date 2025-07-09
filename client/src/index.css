@@ -50,41 +50,51 @@
 }
 
 .dark {
-  /* GitHub-inspired dark mode colors for better visibility */
-  --background: 220 13% 9%;     /* #0D1117 - main background */
-  --foreground: 213 31% 91%;    /* #F0F6FC - primary text */
-  --muted: 215 16% 24%;         /* #30363D - muted backgrounds */
-  --muted-foreground: 215 14% 55%; /* #8B949E - muted text */
-  --popover: 215 28% 17%;       /* #161B22 - popover background */
-  --popover-foreground: 213 31% 91%; /* #F0F6FC - popover text */
-  --card: 215 28% 17%;          /* #161B22 - card background */
-  --card-foreground: 213 31% 91%; /* #F0F6FC - card text */
-  --border: 215 16% 24%;        /* #30363D - borders */
-  --input: 215 16% 24%;         /* #30363D - input backgrounds */
-  --primary: 207 90% 54%;       /* Keep blue primary */
-  --primary-foreground: 211 100% 99%;
-  --secondary: 215 16% 24%;     /* #30363D - secondary background */
-  --secondary-foreground: 213 31% 91%; /* #F0F6FC - secondary text */
-  --accent: 215 16% 24%;        /* #30363D - accent background */
-  --accent-foreground: 213 31% 91%; /* #F0F6FC - accent text */
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 213 31% 91%;
-  --ring: 240 4.9% 83.9%;
+  /* Professional Dark Mode Color Hierarchy - NOT Pure Black */
+  --background: 0 0% 10%;       /* #1A1A1A - page background (darkest) */
+  --foreground: 0 0% 88%;       /* #E0E0E0 - primary text (off-white, not pure white) */
+  --muted: 0 0% 15%;            /* #262626 - muted backgrounds */
+  --muted-foreground: 0 0% 69%; /* #B0B0B0 - secondary text (lighter grey) */
+  --popover: 0 0% 14%;          /* #242424 - popover background (card level) */
+  --popover-foreground: 0 0% 88%; /* #E0E0E0 - popover text */
+  --card: 0 0% 14%;             /* #242424 - card background (lighter than page) */
+  --card-foreground: 0 0% 88%;  /* #E0E0E0 - card text */
+  --border: 0 0% 20%;           /* #333333 - borders (distinct from backgrounds) */
+  --input: 0 0% 20%;            /* #333333 - input backgrounds (distinct) */
+  --primary: 207 90% 54%;       /* Keep vibrant blue primary */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 22%;        /* #383838 - secondary (hover/active) */
+  --secondary-foreground: 0 0% 88%; /* #E0E0E0 - secondary text */
+  --accent: 0 0% 26%;           /* #424242 - accent (hover/active) */
+  --accent-foreground: 0 0% 88%; /* #E0E0E0 - accent text */
+  --destructive: 0 84% 60%;     /* Keep red destructive */
+  --destructive-foreground: 0 0% 100%;
+  --ring: 0 0% 40%;             /* #666666 - focus rings */
   --radius: 0.5rem;
   
-  /* Custom project colors for dark mode */
-  --success: 123 47% 60%; /* Slightly brighter green for dark mode */
-  --warning: 36 100% 66%; /* Slightly brighter orange for dark mode */
-  --error: 4 90% 68%; /* Slightly brighter red for dark mode */
-  --surface: 215 28% 17%; /* #161B22 - surface color matches cards */
+  /* Custom project colors optimized for dark backgrounds */
+  --success: 123 47% 55%;       /* #4CAF50 - green with good contrast */
+  --warning: 36 100% 60%;       /* #FF9800 - orange with good contrast */
+  --error: 4 90% 65%;           /* #F44336 - red with good contrast */
+  --surface: 0 0% 14%;          /* #242424 - surface matches cards */
   
-  /* Enhanced UX colors for dark mode */
+  /* Enhanced depth and elevation system */
   --primary-light: 207 90% 61%;
   --primary-dark: 207 90% 47%;
-  --surface-elevated: 215 15% 28%; /* #3D444D - elevated surface */
-  --shadow-soft: 0 0% 0% / 0.15; /* Stronger shadow in dark mode */
-  --shadow-medium: 0 0% 0% / 0.25; /* Medium shadow in dark mode */
-  --shadow-strong: 0 0% 0% / 0.35; /* Strong shadow in dark mode */
+  --surface-elevated: 0 0% 18%; /* #2E2E2E - elevated surface (lighter) */
+  --surface-hover: 0 0% 22%;    /* #383838 - hover state */
+  --surface-active: 0 0% 26%;   /* #424242 - active state */
+  
+  /* Professional shadow system for dark mode */
+  --shadow-soft: 0 0% 0% / 0.4;    /* Stronger shadows for dark backgrounds */
+  --shadow-medium: 0 0% 0% / 0.6;  /* Medium shadows */
+  --shadow-strong: 0 0% 0% / 0.8;  /* Strong shadows for elevation */
+  
+  /* Text color hierarchy for optimal readability */
+  --text-primary: 0 0% 88%;     /* #E0E0E0 - main text (off-white) */
+  --text-secondary: 0 0% 75%;   /* #C0C0C0 - secondary text */
+  --text-muted: 0 0% 69%;       /* #B0B0B0 - muted text */
+  --text-placeholder: 0 0% 55%; /* #8C8C8C - placeholder text */
 }
 
 @layer base {
@@ -98,13 +108,18 @@
     font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     margin: 0;
     padding: 0;
-    /* Professional gradient background for better visual appeal */
+    /* Professional gradient background - light mode */
     background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
     min-height: 100vh;
     /* Enhanced typography for professional dashboards */
     font-feature-settings: 'tnum', 'kern', 'liga';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  
+  /* Dark mode body background */
+  .dark body {
+    background: hsl(var(--background));
   }
 }
 
@@ -190,12 +205,80 @@
     line-height: 1.4;
   }
   
+  /* Professional shadow system with proper dark mode support */
   .shadow-soft {
     box-shadow: 0 1px 3px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
   }
   
   .shadow-medium {
     box-shadow: 0 4px 6px -1px hsla(var(--shadow-medium)), 0 2px 4px -1px hsla(var(--shadow-medium));
+  }
+  
+  .shadow-strong {
+    box-shadow: 0 8px 16px -4px hsla(var(--shadow-strong)), 0 4px 8px -2px hsla(var(--shadow-strong));
+  }
+  
+  /* Enhanced card elevation for dark mode */
+  .card-elevated {
+    background-color: hsl(var(--surface-elevated));
+    box-shadow: 0 2px 8px -2px hsla(var(--shadow-medium)), 0 4px 16px -4px hsla(var(--shadow-strong));
+    border: 1px solid hsl(var(--border));
+  }
+  
+  /* Enhanced hover states for dark mode */
+  .card-hover:hover {
+    background-color: hsl(var(--surface-hover));
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -2px hsla(var(--shadow-medium)), 0 8px 24px -4px hsla(var(--shadow-strong));
+    transition: all 0.2s ease-in-out;
+  }
+  
+  /* Form element enhancements for dark mode */
+  .form-input-dark {
+    background-color: hsl(var(--input));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--text-primary));
+  }
+  
+  .form-input-dark:focus {
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 2px hsla(var(--primary), 0.2);
+  }
+  
+  .form-input-dark::placeholder {
+    color: hsl(var(--text-placeholder));
+  }
+  
+  /* Enhanced button styles for dark mode */
+  .btn-secondary-dark {
+    background-color: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--text-primary));
+  }
+  
+  .btn-secondary-dark:hover {
+    background-color: hsl(var(--surface-hover));
+    border-color: hsl(var(--accent));
+  }
+  
+  /* Progress bar enhancements for dark mode */
+  .progress-track-dark {
+    background-color: hsl(var(--muted));
+  }
+  
+  /* Navigation link enhancements for dark mode */
+  .nav-link-dark {
+    color: hsl(var(--text-secondary));
+  }
+  
+  .nav-link-dark:hover {
+    color: hsl(var(--text-primary));
+    background-color: hsl(var(--surface-hover));
+  }
+  
+  .nav-link-dark.active {
+    color: hsl(var(--primary));
+    background-color: hsl(var(--surface-active));
   }
   
   .shadow-strong {

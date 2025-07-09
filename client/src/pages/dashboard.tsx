@@ -105,20 +105,20 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header Navigation */}
-      <header className="bg-white dark:bg-gray-900 shadow-soft border-b border-gray-200 dark:border-gray-800 backdrop-blur-sm bg-white/95 dark:bg-gray-900/95">
+    <div className="min-h-screen bg-background">
+      {/* Header Navigation - Enhanced with proper dark mode */}
+      <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400 cursor-pointer">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
-              <div className="h-8 w-8 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center">
-                <span className="text-white text-sm font-medium">JD</span>
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
             </div>
           </div>

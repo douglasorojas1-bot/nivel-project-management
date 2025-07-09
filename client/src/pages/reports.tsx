@@ -49,23 +49,23 @@ export default function Reports() {
   }
 
   if (!project) {
-    return <div className="text-gray-500">No project found</div>;
+    return <div className="text-muted-foreground">No project found</div>;
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="bg-white shadow-soft border-b border-gray-200 backdrop-blur-sm bg-white/95">
+    <div className="min-h-screen bg-background">
+      <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
               <Navigation currentPage="reports" projectId={selectedProject} />
             </div>
             <div className="flex items-center space-x-4">
-              <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center">
-                <span className="text-white text-sm font-medium">JD</span>
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
             </div>
           </div>
@@ -76,28 +76,28 @@ export default function Reports() {
         {/* Top Bar with Project Selector */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <Link href="/dashboard/1" className="hover:text-gray-900 transition-colors">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Link href="/dashboard/1" className="hover:text-foreground transition-colors">
                 Dashboard
               </Link>
               <span>/</span>
-              <span className="text-gray-900 font-medium">Reports</span>
+              <span className="text-foreground font-medium">Reports</span>
             </div>
-            <div className="h-4 w-px bg-gray-300"></div>
+            <div className="h-4 w-px bg-border"></div>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Project:</span>
+              <span className="text-sm text-muted-foreground">Project:</span>
               <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                <SelectTrigger className="w-[280px] h-9 bg-white border border-gray-300 hover:border-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                <SelectTrigger className="w-[280px] h-9 form-input-dark">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>
-                  <div className="px-2 py-1.5 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-100">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
                     Active Projects
                   </div>
                   {projects?.map((proj: any) => (
                     <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-green-500" />
+                        <CheckCircle2 className="w-4 h-4 text-primary" />
                         <span>{proj.name}</span>
                       </div>
                     </SelectItem>
@@ -107,11 +107,11 @@ export default function Reports() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" className="bg-[#2094f3] text-[#ffffff]" onClick={() => generateReport('pdf')}>
+            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('pdf')}>
               <Download className="mr-2 h-4 w-4" />
               Export PDF
             </Button>
-            <Button variant="outline" className="bg-[#e3fcec]" onClick={() => generateReport('excel')}>
+            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('excel')}>
               <FileText className="mr-2 h-4 w-4" />
               Export Excel
             </Button>
@@ -120,8 +120,8 @@ export default function Reports() {
 
         {/* Page Title */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Project Reports</h1>
-          <p className="text-gray-600">
+          <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
+          <p className="text-muted-foreground">
             Comprehensive reporting and analytics for {project?.name || 'selected project'}
           </p>
         </div>
@@ -130,26 +130,26 @@ export default function Reports() {
 
         {/* Project Overview */}
         {project ? (
-          <Card className="mb-8">
+          <Card className="mb-8 shadow-medium border-border">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-card-foreground">
                 <FileText className="h-5 w-5" />
                 Project Overview
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="font-medium">Project:</span> {project.name}
+                <div className="text-muted-foreground">
+                  <span className="font-medium text-card-foreground">Project:</span> {project.name}
                 </div>
-                <div>
-                  <span className="font-medium">Duration:</span> {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                <div className="text-muted-foreground">
+                  <span className="font-medium text-card-foreground">Duration:</span> {formatDate(project.startDate)} - {formatDate(project.endDate)}
                 </div>
-                <div>
-                  <span className="font-medium">Location:</span> {project.location}
+                <div className="text-muted-foreground">
+                  <span className="font-medium text-card-foreground">Location:</span> {project.location}
                 </div>
-                <div>
-                  <span className="font-medium">Total Budget:</span> {formatCurrency(parseFloat(project.totalBudget || '0'))}
+                <div className="text-muted-foreground">
+                  <span className="font-medium text-card-foreground">Total Budget:</span> {formatCurrency(parseFloat(project.totalBudget || '0'))}
                 </div>
               </div>
             </CardContent>

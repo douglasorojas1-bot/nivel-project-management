@@ -71,16 +71,16 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
-      case 'active': return 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200';
-      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
-      case 'scheduled': return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
-      default: return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
+      case 'complete': return 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200';
+      case 'active': return 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200';
+      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200';
+      case 'scheduled': return 'bg-secondary text-secondary-foreground';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
   return (
-    <Card>
+    <Card className="shadow-medium border-border">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between text-card-foreground">
           <span>Tasks ({filteredTasks.length})</span>
@@ -90,7 +90,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                 variant="outline" 
                 size="sm" 
                 onClick={() => handleStatusChange("all")}
-                className="text-xs"
+                className="text-xs btn-secondary-dark"
               >
                 Clear Filter
               </Button>
@@ -109,7 +109,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               placeholder="Search tasks..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10"
+              className="pl-10 form-input-dark"
             />
           </div>
           <Select value={statusFilter} onValueChange={handleStatusChange}>

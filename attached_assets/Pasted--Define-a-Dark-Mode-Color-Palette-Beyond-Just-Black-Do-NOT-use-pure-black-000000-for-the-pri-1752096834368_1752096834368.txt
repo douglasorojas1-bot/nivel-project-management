@@ -1,0 +1,73 @@
+ Define a Dark Mode Color Palette (Beyond Just Black):
+
+"Do NOT use pure black (#000000) for the primary page background. Instead, use a very dark grey, slightly off-black (e.g., #121212, #1a1a1a, or similar). This reduces harsh contrast with white text and provides a base for depth."
+
+"Define a hierarchy of dark shades for backgrounds:"
+
+Page Background: The darkest shade (e.g., #1a1a1a).
+
+Card Backgrounds: A slightly lighter shade than the page background (e.g., #242424, #2C2C2C). This makes cards pop out from the page.
+
+Hover/Active Backgrounds: Even lighter dark shades (e.g., #383838, #424242) for hover states on cards or interactive elements.
+
+Input/Dropdown Backgrounds: A distinct dark shade, possibly the same as card backgrounds or slightly different (e.g., #333333).
+
+"Optimize Text Colors for Dark Mode:"
+
+Primary Text (Headings, Main Values): Use an off-white or very light grey (e.g., #E0E0E0, #F0F0F0), NOT pure white (#FFFFFF). Pure white on dark can cause eye strain.
+
+Secondary Text (Labels, Descriptions): Use a slightly darker light grey (e.g., #B0B0B0, #C0C0C0).
+
+Placeholder Text (Inputs): A distinct light grey that's clearly visible but not too bright.
+
+"Review Accent Colors:"
+
+"Ensure the existing accent colors (blue, green, red, orange/yellow for progress bars, status indicators, values) still have good contrast and vibrancy on the new dark backgrounds. They generally look okay in the prototype, but verify they don't appear 'muddy' or overly fluorescent."
+
+2. Enhance Depth and Separation (Card Elevation):
+
+"Card Shadows: Implement subtle but noticeable box-shadow effects for all cards. On dark backgrounds, shadows should be lighter and more diffused than on light backgrounds. Example: box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.4); or a lighter shadow like box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.2), 0px 8px 16px rgba(0, 0, 0, 0.4); using darker, subtle colors. This creates the illusion that cards are floating above the background."
+
+"Card Borders: Consider adding a very thin (e.g., 1px) and very light grey or slightly desaturated accent color border to cards, especially on hover, to further define their boundaries."
+
+Spacing: "Ensure generous and consistent margin and padding around and within cards to provide visual breathing room and prevent elements from feeling cramped."
+
+3. Optimize Form Elements (Inputs, Dropdowns, Buttons):
+
+"Search Bar (e.g., in Tasks (5) card):"
+
+"Set its background to a distinct dark shade (e.g., #333333 or #3C3C3C), slightly different from the card background, to make it visually pop."
+
+"Apply a subtle border (e.g., 1px solid #555555) to define its shape clearly."
+
+"Ensure placeholder text is a readable light grey."
+
+"Dropdowns (e.g., 'All Status'):"
+
+"Apply similar background and border styling as the search bar."
+
+"Ensure dropdown arrows and text are clearly visible in light grey."
+
+"Buttons (e.g., 'Add Task', 'Export PDF', 'New Project', 'View Dashboard', 'Edit Project', 'Quick Actions'):"
+
+"Ensure their backgrounds are clearly distinguishable from the surrounding dark elements."
+
+"For primary/accent buttons (like 'Add Task' blue), maintain their vibrancy."
+
+"For secondary/outline buttons (like 'Log Expense'), ensure their borders and text are a clear light grey on the dark background."
+
+"Implement clear hover and active states using slightly lighter dark shades or subtle border/text color changes."
+
+4. Review All Other UI Elements:
+
+Icons: "Ensure all icons (e.g., search icon, info icon, status icons) are clearly visible and have sufficient contrast. They may need to be light grey or white."
+
+Progress Bar Backgrounds: "The 'track' of the progress bars (the unfilled part) should be a dark grey that contrasts well with the filled colored part, but doesn't blend into the card background."
+
+Scrollbars: "If custom scrollbars are used, ensure they are also styled appropriately for dark mode (darker track, lighter thumb)."
+
+Links/Navigation: "Ensure navigation links (Dashboard, Projects, Schedule, Reports) and text links are clearly visible and their hover/active states are distinct."
+
+5. Ensure Consistency Across All Pages:
+
+"Apply these dark mode principles consistently to all pages of the application (Dashboard, Projects, Reports, etc.) to ensure a cohesive user experience."

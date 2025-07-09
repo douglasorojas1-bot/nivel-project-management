@@ -50,11 +50,11 @@ export default function Schedule() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
-      case 'active': return 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200';
-      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
-      case 'scheduled': return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
-      default: return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
+      case 'complete': return 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200';
+      case 'active': return 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200';
+      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200';
+      case 'scheduled': return 'bg-secondary text-secondary-foreground';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -91,7 +91,7 @@ export default function Schedule() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="bg-card shadow-soft border-b">
+        <header className="bg-card shadow-medium border-b border-border">
           <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
             <div className="flex justify-between items-center h-16">
               <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
