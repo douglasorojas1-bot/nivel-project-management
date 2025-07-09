@@ -71,9 +71,9 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           <Button 
             onClick={() => setIsRiskDrawerOpen(true)}
             className={`w-full justify-start ${alerts.length > 0 
-              ? 'bg-red-500 hover:bg-red-600 text-white border-red-500' 
-              : 'btn-secondary-depth'}`}
-            variant={alerts.length > 0 ? "destructive" : "outline"}
+              ? 'bg-red-500 hover:bg-red-600 text-white border-red-500 shadow-lg' 
+              : ''}`}
+            variant={alerts.length > 0 ? undefined : "outline"}
           >
             <TriangleAlert className="h-4 w-4 mr-2" />
             {alerts.length > 0 
