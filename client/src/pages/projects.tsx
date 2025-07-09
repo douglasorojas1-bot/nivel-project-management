@@ -36,7 +36,7 @@ export default function Projects() {
     <div className="min-h-screen">
       {/* Header Navigation */}
       <header className="bg-white shadow-soft border-b border-gray-200 backdrop-blur-sm bg-white/95">
-        <div className="max-w-none mx-2.5 sm:mx-4 lg:mx-5">
+        <div className="max-w-none mx-3.5 sm:mx-5 lg:mx-6">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
@@ -53,7 +53,7 @@ export default function Projects() {
         </div>
       </header>
 
-      <main className="max-w-none mx-2.5 sm:mx-4 lg:mx-5 py-8">
+      <main className="max-w-none mx-3.5 sm:mx-5 lg:mx-6 py-8">
         <div className="md:flex md:items-center md:justify-between mb-8">
           <div className="flex-1 min-w-0">
             <h2 className="text-3xl font-bold leading-7 text-gray-900 sm:text-4xl">
