@@ -226,8 +226,11 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                       <div className="font-bold text-blue-600">
                         Total PV = {formatCurrency(taskBreakdown.reduce((sum, task) => sum + task.taskPV, 0))}
                       </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        ✅ PV calculation uses time elapsed (schedule-based), not work progress
+                      <div className="text-xs text-gray-500 mt-1 space-y-1">
+                        <div>✅ PV calculation uses time elapsed (schedule-based), not work progress</div>
+                        <div>📅 PV represents what <strong>should have been completed</strong> by now according to the original schedule</div>
+                        <div>💼 EV represents what <strong>was actually completed</strong> by now (uses work progress %)</div>
+                        <div>🎯 This is the correct EVM standard - time elapsed vs work completed creates the schedule variance</div>
                       </div>
                     </div>
                   </div>
