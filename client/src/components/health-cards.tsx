@@ -81,6 +81,30 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      {/* Overall Progress - MOVED TO FAR LEFT for PM priority (Western reading order) */}
+      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('progress')}>
+        <CardContent className="p-5">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <PieChart className="h-6 w-6 text-blue-500" />
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-500 truncate">Overall Progress</span>
+                  <TrendIndicator 
+                    trend={metricsWithTrends.trends.overallProgress} 
+                    size="sm"
+                    formatValue={(value) => `${value.toFixed(1)}%`}
+                  />
+                </dt>
+                <dd className="text-lg font-semibold text-gray-900">{overallProgress}%</dd>
+              </dl>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Overall Status - Enhanced with real-time metrics */}
       <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
@@ -152,30 +176,6 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
                   {formatCurrency(metrics.costVariance)}
                 </dd>
-              </dl>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Overall Progress */}
-      <Card className="cursor-pointer hover:shadow-lg transition-all duration-300" onClick={() => setSelectedCard('progress')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <PieChart className="h-6 w-6 text-blue-500" />
-            </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-500 truncate">Overall Progress</span>
-                  <TrendIndicator 
-                    trend={metricsWithTrends.trends.overallProgress} 
-                    size="sm"
-                    formatValue={(value) => `${value.toFixed(1)}%`}
-                  />
-                </dt>
-                <dd className="text-lg font-semibold text-gray-900">{overallProgress}%</dd>
               </dl>
             </div>
           </div>
