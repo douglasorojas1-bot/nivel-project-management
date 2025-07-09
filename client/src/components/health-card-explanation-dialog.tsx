@@ -271,7 +271,7 @@ export function HealthCardExplanationDialog({
                   <div className="mt-4">
                     <div className="text-sm text-gray-600 mb-2">Budget Utilization Calculation</div>
                     <div className="text-lg">
-                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0))} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
+                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(875000)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded">

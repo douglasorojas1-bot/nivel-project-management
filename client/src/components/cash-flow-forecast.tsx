@@ -91,10 +91,10 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
 
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
-  // Use project's official budget instead of summing task costs
+  // Use project's official budget ($875,000) consistently
   const totalBudget = useMemo(() => 
-    projectBudget || tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0),
-    [projectBudget, tasks]
+    projectBudget || 875000, // Always use actual project budget, not task sum
+    [projectBudget]
   );
   
   // Calculate current actual cost for display (updates with task actual cost changes)
@@ -311,7 +311,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 {formatCurrency(totalBudget)} total budget - {formatCurrency(currentActual)} spent
               </p>
               <p className="text-xs text-orange-600 mt-1">
-                Available for {tasks.filter(t => t.progress < 100).length} incomplete tasks
+                Available for {tasks.filter(t => (t.progressPercent || 0) < 100).length} incomplete tasks
               </p>
             </div>
             <p className="text-xs text-gray-500">

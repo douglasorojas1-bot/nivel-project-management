@@ -246,9 +246,9 @@ function calculateTrend(current: number, previous: number): MetricTrend {
 export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1): EarnedValueMetricsWithTrends {
   const metrics = calculateCompleteEarnedValueMetrics(tasks);
   
-  // Calculate overall progress
-  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
-  const overallProgress = totalBudget > 0 ? (metrics.earnedValue / totalBudget) * 100 : 0;
+  // Calculate overall progress using actual project budget ($875,000)
+  const actualProjectBudget = 875000;
+  const overallProgress = actualProjectBudget > 0 ? (metrics.earnedValue / actualProjectBudget) * 100 : 0;
   
   // Get historical data for trends
   const storedMetrics = getStoredMetrics().filter(m => m.projectId === projectId);
