@@ -41,6 +41,14 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
   const now = new Date();
   const projectEnd = new Date(projectEndDate);
   
+  // Log risk analysis for verification
+  console.log('🚨 Risk Alerts Drawer - Real-time Analysis:', {
+    totalTasks: tasks.length,
+    atRiskTasks: tasks.filter(t => t.status === 'at-risk').length,
+    scheduledTasks: tasks.filter(t => t.status === 'scheduled').length,
+    totalActualCost: tasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0)
+  });
+  
   // Calculate different types of risks with enhanced details
   const scheduleDelays = tasks.filter(task => {
     const taskEnd = new Date(task.endDate);

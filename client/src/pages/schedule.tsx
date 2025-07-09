@@ -34,6 +34,14 @@ export default function Schedule() {
 
   const project = projectData?.project;
   const tasks = projectData?.tasks || [];
+  
+  // Log schedule page data for verification
+  console.log('📅 Schedule Page - Data Sync:', {
+    projectId: selectedProjectId,
+    projectName: project?.name,
+    tasksCount: tasks.length,
+    projectBudget: parseFloat(project?.totalBudget || '0')
+  });
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);

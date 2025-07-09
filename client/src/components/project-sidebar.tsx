@@ -24,6 +24,14 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
   const daysRemaining = getDaysRemaining(project.endDate);
+  
+  // Log sidebar calculations for verification
+  console.log('📋 Project Sidebar - Budget Sync:', {
+    projectBudget: totalBudget,
+    totalSpent: totalSpent,
+    remainingBudget: remainingBudget,
+    budgetUtilization: ((totalSpent / totalBudget) * 100).toFixed(1) + '%'
+  });
 
 
 

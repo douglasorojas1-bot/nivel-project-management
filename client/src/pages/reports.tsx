@@ -28,6 +28,13 @@ export default function Reports() {
     isLoading: dashboardLoading,
     earnedValueMetrics
   } = useProjectData(selectedProject);
+  
+  // Log reports page data synchronization
+  console.log('📊 Reports Page - Data Sync Check:', {
+    projectBudget: parseFloat(project?.totalBudget || '0'),
+    tasksCount: tasks.length,
+    earnedValueMetrics: earnedValueMetrics
+  });
 
   const generateReport = (format: 'pdf' | 'excel') => {
     // This would integrate with a report generation service
