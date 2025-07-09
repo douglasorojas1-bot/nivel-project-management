@@ -148,7 +148,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
                   <p className="max-w-xs">The budget for work scheduled to be completed by a specific date. This is how much work should be done according to the plan.</p>
                 </TooltipContent>
               </Tooltip>
-              <div className="text-2xl font-bold text-blue-600 transition-all duration-300 mt-2">
+              <div className="text-2xl font-data text-blue-600 transition-all duration-300 mt-2">
                 {formatCurrency(animatedValues.plannedValue)}
               </div>
               <div className="mt-3">

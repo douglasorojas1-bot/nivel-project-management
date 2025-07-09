@@ -100,7 +100,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                     />
                   </div>
                 </dt>
-                <dd className="text-lg font-semibold text-gray-900">{overallProgress}%</dd>
+                <dd className="text-lg font-data text-gray-900">{overallProgress}%</dd>
               </dl>
             </div>
           </div>

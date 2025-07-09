@@ -57,8 +57,8 @@ export function GanttChart({ tasks }: GanttChartProps) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle>Project Timeline</CardTitle>
-        <p className="text-sm text-gray-444">Visual schedule with progress tracking</p>
+        <CardTitle className="font-heading">Project Timeline</CardTitle>
+        <p className="text-sm text-gray-444 font-body">Visual schedule with progress tracking</p>
       </CardHeader>
       <CardContent className="pt-3">
         {/* Timeline Header */}
