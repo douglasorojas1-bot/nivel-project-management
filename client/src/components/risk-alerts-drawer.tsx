@@ -135,7 +135,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-[85vh] max-w-2xl ml-auto">
+      <DrawerContent className="h-[85vh] max-w-3xl ml-auto">
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-r from-red-500 to-orange-500 rounded-lg">
