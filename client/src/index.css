@@ -210,7 +210,6 @@
     @apply font-sans antialiased text-foreground;
     font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 500; /* Increased from default 400 for better readability */
-    font-size: 15px; /* Slightly larger base font size */
     line-height: 1.6; /* Better line spacing */
     margin: 0;
     padding: 0;
@@ -239,11 +238,19 @@
   
   /* Ensure proper font sizes for different text elements */
   .text-sm {
-    font-size: 14px; /* Slightly larger than default 13px */
+    font-size: 0.875rem; /* 14px - slightly larger than default */
   }
   
   .text-xs {
-    font-size: 12px; /* Ensure readability */
+    font-size: 0.75rem; /* 12px - ensure readability */
+  }
+  
+  .text-base {
+    font-size: 1rem; /* 16px - standard base size */
+  }
+  
+  .text-lg {
+    font-size: 1.125rem; /* 18px - large text */
   }
 }
 
@@ -282,17 +289,17 @@
   /* Enhanced text hierarchy with better weights */
   .text-hierarchy-primary {
     font-weight: 600; /* Semibold for primary text */
-    font-size: 16px; /* Slightly larger size */
+    font-size: 1rem; /* Standard size 16px */
   }
   
   .text-hierarchy-secondary {
     font-weight: 500; /* Medium weight for secondary text */
-    font-size: 14px; /* Standard size */
+    font-size: 0.875rem; /* 14px */
   }
   
   .text-hierarchy-tertiary {
     font-weight: 500; /* Medium weight instead of 400 for tertiary text */
-    font-size: 13px; /* Smaller but still readable */
+    font-size: 0.8125rem; /* 13px - smaller but still readable */
   }
   .bg-success {
     background-color: hsl(var(--success));
