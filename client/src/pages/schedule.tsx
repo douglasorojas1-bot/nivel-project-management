@@ -92,13 +92,13 @@ export default function Schedule() {
     return (
       <div className="min-h-screen bg-background">
         <header className="bg-card shadow-soft border-b">
-          <div className="max-w-none mx-6 sm:mx-8 lg:mx-9">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
             <div className="flex justify-between items-center h-16">
               <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
             </div>
           </div>
         </header>
-        <main className="max-w-none mx-6 sm:mx-8 lg:mx-9 py-8">
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
           <div className="text-center text-muted-foreground">Loading...</div>
         </main>
       </div>
@@ -111,7 +111,7 @@ export default function Schedule() {
     return (
       <div className="min-h-screen bg-background">
         <header className="bg-card shadow-soft border-b">
-          <div className="max-w-none mx-6 sm:mx-8 lg:mx-9">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center space-x-4">
                 <Button variant="outline" size="sm" onClick={() => window.location.href = `/`}>
@@ -123,7 +123,7 @@ export default function Schedule() {
             </div>
           </div>
         </header>
-        <main className="max-w-none mx-6 sm:mx-8 lg:mx-9 py-8">
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
           <div className="text-center text-muted-foreground">Loading project...</div>
         </main>
       </div>
@@ -140,7 +140,7 @@ export default function Schedule() {
     <div className="min-h-screen bg-background">
       {/* Header Navigation */}
       <header className="bg-card shadow-soft border-b">
-        <div className="max-w-none mx-6 sm:mx-8 lg:mx-9">
+        <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
@@ -168,7 +168,7 @@ export default function Schedule() {
         </div>
       </header>
 
-      <main className="max-w-none mx-6 sm:mx-8 lg:mx-9 py-8">
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         {/* Project Info */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-card-foreground mb-2">{project?.name || 'Loading...'}</h2>
