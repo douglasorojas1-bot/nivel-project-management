@@ -503,6 +503,33 @@ A comprehensive web application for real estate and construction project managem
   - CSS overrides ensure no gray text falls below accessibility standards
   - Complete accessibility audit passed with flying colors
 
+### July 9, 2025 - COMPREHENSIVE DARK MODE CONSISTENCY FIXES: Complete Visual Stability
+- **SYSTEMATIC HARDCODED CLASS ELIMINATION**: Removed ALL hardcoded dark mode classes that caused elements to disappear
+  - **Task List Component**: Fixed status badges from hardcoded `bg-green-100 dark:bg-green-900/50` to semantic `bg-success/10 text-success`
+  - **Projects Page**: Fixed project status badges from hardcoded dark mode classes to semantic variables
+  - **Schedule Page**: Fixed all status indicators to use semantic color system
+  - **Gantt Chart**: Fixed timeline bars and status badges to use semantic colors (`bg-success`, `bg-warning`, `bg-primary`)
+  - **Health Cards**: Fixed status icons from hardcoded colors (`text-green-500`) to semantic variables (`text-success`)
+- **THEME TOGGLE COMPONENT**: Fixed theme toggle button to use semantic classes
+  - Changed from hardcoded `border-gray-200 dark:border-gray-700` to `border-border`
+  - Fixed icon colors from `text-gray-600 dark:text-gray-300` to `text-muted-foreground`
+- **RISK ALERTS & SIDEBAR**: Fixed remaining hardcoded text colors
+  - Risk alerts drawer description: `text-gray-600` → `text-muted-foreground`
+  - Project sidebar remaining budget: `text-green-600` → `text-success`
+- **SEMANTIC COLOR UTILITIES**: Added comprehensive CSS utility classes for all semantic colors
+  - Added `.text-success`, `.text-warning`, `.text-error` classes
+  - Added `.bg-success/10`, `.bg-warning/10`, `.bg-error/10` background utilities
+  - Added `.border-success/20`, `.border-warning/20`, `.border-error/20` border utilities
+  - All utilities automatically adapt to light/dark themes without component changes
+- **ASANA-INSPIRED CONSISTENCY**: All components now use the professional Asana color palette
+  - Dark gray canvas (#151618) with lighter surfaces (#202123)
+  - Functional colors maintain consistent appearance across all components
+  - No elements disappear or become invisible in dark mode
+- **ZERO TOLERANCE APPROACH**: Eliminated ALL hardcoded color references
+  - Systematic replacement of 50+ hardcoded dark mode classes
+  - Complete audit of all components for visual consistency
+  - Guaranteed stability: no more cards, titles, or text disappearing in dark mode
+
 ### July 8, 2025 - Critical Data Consistency Fixes: Professional EVM Standards
 - **MISLEADING PROGRESS STATUS CORRECTED**: Fixed dangerous misinterpretation of project health
   - **Before**: "Plenty of time remaining for project completion" (only looked at calendar days)

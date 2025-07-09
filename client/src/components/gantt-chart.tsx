@@ -27,29 +27,29 @@ export function GanttChart({ tasks }: GanttChartProps) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'complete':
-        return <Badge className="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">Complete</Badge>;
+        return <Badge className="bg-success/10 text-success border-success/20">Complete</Badge>;
       case 'active':
-        return <Badge className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">Active</Badge>;
+        return <Badge className="bg-primary/10 text-primary border-primary/20">Active</Badge>;
       case 'at-risk':
-        return <Badge className="bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200">At Risk</Badge>;
+        return <Badge className="bg-warning/10 text-warning border-warning/20">At Risk</Badge>;
       case 'scheduled':
-        return <Badge className="bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">Scheduled</Badge>;
+        return <Badge className="bg-secondary text-secondary-foreground border-border">Scheduled</Badge>;
       default:
-        return <Badge className="bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">{status}</Badge>;
+        return <Badge className="bg-muted text-muted-foreground border-border">{status}</Badge>;
     }
   };
 
   const getProgressColor = (status: string, progressPercent: number) => {
-    if (progressPercent === 100) return 'bg-green-500';
-    if (status === 'at-risk') return 'bg-yellow-500';
-    if (status === 'active') return 'bg-blue-500';
-    return 'bg-gray-300';
+    if (progressPercent === 100) return 'bg-success';
+    if (status === 'at-risk') return 'bg-warning';
+    if (status === 'active') return 'bg-primary';
+    return 'bg-muted';
   };
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="font-heading text-card-foreground">Project Timeline</CardTitle>
+        <CardTitle className="font-heading text-hierarchy-primary">Project Timeline</CardTitle>
         <p className="text-sm text-muted-foreground font-body">Visual schedule with progress tracking</p>
       </CardHeader>
       <CardContent className="pt-3">
@@ -69,7 +69,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
               <div className="col-span-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-medium text-card-foreground">{task.name}</div>
+                    <div className="text-sm font-medium text-hierarchy-primary">{task.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {formatCurrency(parseFloat(task.estimatedCost))}
                     </div>
@@ -95,7 +95,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                   ></div>
                   <div className="absolute inset-0 flex items-center px-2">
                     <span className={`text-xs font-medium ${
-                      task.progressPercent > 50 ? 'text-white' : 'text-gray-700'
+                      task.progressPercent > 50 ? 'text-white' : 'text-foreground'
                     }`}>
                       {task.progressPercent > 0 ? `${task.progressPercent}%` : 'Pending'}
                     </span>

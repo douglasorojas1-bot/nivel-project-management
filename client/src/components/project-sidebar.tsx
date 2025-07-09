@@ -106,7 +106,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-hierarchy-secondary">Remaining</span>
-              <span className="font-medium text-green-600">{formatCurrency(remainingBudget)}</span>
+              <span className="font-medium text-success">{formatCurrency(remainingBudget)}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-hierarchy-secondary">Days Left</span>

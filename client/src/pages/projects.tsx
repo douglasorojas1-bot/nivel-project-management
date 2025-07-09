@@ -27,9 +27,9 @@ export default function Projects() {
     const start = new Date(project.startDate);
     const end = new Date(project.endDate);
     
-    if (now < start) return { status: 'upcoming', color: 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' };
-    if (now > end) return { status: 'completed', color: 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200' };
-    return { status: 'active', color: 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200' };
+    if (now < start) return { status: 'upcoming', color: 'bg-primary/10 text-primary border-primary/20' };
+    if (now > end) return { status: 'completed', color: 'bg-success/10 text-success border-success/20' };
+    return { status: 'active', color: 'bg-warning/10 text-warning border-warning/20' };
   };
 
   return (

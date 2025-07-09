@@ -56,22 +56,22 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
     switch (status) {
       case 'on-track':
         return { 
-          icon: <CheckCircle2 className="w-4 h-4 text-green-500" />, 
+          icon: <CheckCircle2 className="w-4 h-4 text-success" />, 
           text: 'On Track' 
         };
       case 'at-risk':
         return { 
-          icon: <AlertTriangle className="w-4 h-4 text-yellow-500" />, 
+          icon: <AlertTriangle className="w-4 h-4 text-warning" />, 
           text: 'At Risk' 
         };
       case 'critical':
         return { 
-          icon: <XCircle className="w-4 h-4 text-red-500" />, 
+          icon: <XCircle className="w-4 h-4 text-error" />, 
           text: 'Critical' 
         };
       default:
         return { 
-          icon: <Clock className="w-4 h-4 text-gray-500" />, 
+          icon: <Clock className="w-4 h-4 text-muted-foreground" />, 
           text: 'Unknown' 
         };
     }

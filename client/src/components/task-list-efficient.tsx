@@ -71,11 +71,11 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200';
-      case 'active': return 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200';
-      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200';
-      case 'scheduled': return 'bg-secondary text-secondary-foreground';
-      default: return 'bg-muted text-muted-foreground';
+      case 'complete': return 'bg-success/10 text-success border-success/20';
+      case 'active': return 'bg-primary/10 text-primary border-primary/20';
+      case 'at-risk': return 'bg-warning/10 text-warning border-warning/20';
+      case 'scheduled': return 'bg-secondary text-secondary-foreground border-border';
+      default: return 'bg-muted text-muted-foreground border-border';
     }
   };
 

@@ -143,7 +143,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
             </div>
             <div>
               <div className="text-lg font-semibold">Risk Management Center</div>
-              <div className="text-sm text-gray-600 font-normal">
+              <div className="text-sm text-muted-foreground font-normal">
                 Real-time project risk monitoring and alerts
               </div>
             </div>
