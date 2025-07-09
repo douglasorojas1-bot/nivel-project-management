@@ -99,8 +99,14 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   
   // Calculate current actual cost for display (updates with task actual cost changes)
   const currentActual = useMemo(() => {
-    return currentData?.actualCumulative || tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-  }, [currentData, tasks]);
+    const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+    console.log('💰 Cash Flow - Real-time Actual Cost Update:', {
+      actualCost: actualSum,
+      taskCount: tasks.length,
+      budgetUtilization: ((actualSum / totalBudget) * 100).toFixed(1) + '%'
+    });
+    return currentData?.actualCumulative || actualSum;
+  }, [currentData, tasks, totalBudget]);
   
   // Calculate burn rate (monthly average) - updates with task changes from dashboard
   const monthlyBurnRate = useMemo(() => {

@@ -29,7 +29,17 @@ export function HealthCardExplanationDialog({
   const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
   
   // Memoized calculations that update when tasks change
-  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
+  const metrics = useMemo(() => {
+    const freshMetrics = calculateCompleteEarnedValueMetrics(tasks);
+    console.log('🏥 Health Card Dialog - Real-time Metrics Update:', {
+      cardType,
+      spi: freshMetrics.schedulePerformanceIndex,
+      cpi: freshMetrics.costPerformanceIndex,
+      sv: freshMetrics.scheduleVariance,
+      cv: freshMetrics.costVariance
+    });
+    return freshMetrics;
+  }, [tasks, open, cardType]);
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
   
