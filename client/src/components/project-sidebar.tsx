@@ -68,19 +68,24 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           <CardTitle className="text-lg text-hierarchy-primary">Risk Alerts</CardTitle>
         </CardHeader>
         <CardContent>
-          <Button 
-            onClick={() => setIsRiskDrawerOpen(true)}
-            className={`w-full justify-start ${alerts.length > 0 
-              ? 'bg-red-500 hover:bg-red-600 text-white border-red-500 shadow-lg' 
-              : ''}`}
-            variant={alerts.length > 0 ? undefined : "outline"}
-          >
-            <TriangleAlert className="h-4 w-4 mr-2" />
-            {alerts.length > 0 
-              ? `${alerts.length} risk${alerts.length > 1 ? 's' : ''} detected`
-              : 'No risks detected'
-            }
-          </Button>
+          {alerts.length > 0 ? (
+            <div 
+              onClick={() => setIsRiskDrawerOpen(true)}
+              className="w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md cursor-pointer transition-colors duration-200 flex items-center justify-start shadow-lg border border-red-500"
+            >
+              <TriangleAlert className="h-4 w-4 mr-2" />
+              {`${alerts.length} risk${alerts.length > 1 ? 's' : ''} detected`}
+            </div>
+          ) : (
+            <Button 
+              onClick={() => setIsRiskDrawerOpen(true)}
+              className="w-full justify-start"
+              variant="outline"
+            >
+              <TriangleAlert className="h-4 w-4 mr-2" />
+              No risks detected
+            </Button>
+          )}
         </CardContent>
       </Card>
 
