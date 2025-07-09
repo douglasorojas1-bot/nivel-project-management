@@ -82,7 +82,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Overall Progress - MOVED TO FAR LEFT for PM priority (Western reading order) */}
-      <Card className="cursor-pointer card-hover shadow-medium border-border transition-all duration-300" onClick={() => setSelectedCard('progress')}>
+      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -91,7 +91,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground truncate">Overall Progress</span>
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Overall Progress</span>
                   <div aria-live="polite" aria-label="Overall Progress trend indicator">
                     <TrendIndicator 
                       trend={metricsWithTrends.trends.overallProgress} 
@@ -108,7 +108,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
       </Card>
 
       {/* Overall Status - Enhanced with real-time metrics */}
-      <Card className="cursor-pointer card-hover shadow-medium border-border transition-all duration-300" onClick={() => setSelectedCard('status')}>
+      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -117,13 +117,13 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground truncate">Project Status</span>
-                  <div className="text-xs text-muted-foreground">
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Project Status</span>
+                  <div className="text-xs text-hierarchy-tertiary">
                     SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)} | CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
                 <dd className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-card-foreground">{statusInfo.text}</span>
+                  <span className="text-lg font-semibold text-hierarchy-primary">{statusInfo.text}</span>
                   <div aria-live="polite" aria-label="Project Status trend indicator">
                     <TrendIndicator 
                       trend={metricsWithTrends.trends.overallProgress} 
@@ -139,21 +139,21 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
       </Card>
 
       {/* Schedule Variance */}
-      <Card className="cursor-pointer hover:shadow-lg dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-300 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700" onClick={() => setSelectedCard('schedule')}>
+      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'}`} />
+              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-444 dark:text-gray-300 truncate">Schedule Variance</span>
-                  <div className="text-xs text-gray-400 dark:text-gray-500" aria-live="polite" aria-label="Schedule Performance Index">
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Schedule Variance</span>
+                  <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Schedule Performance Index">
                     SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
-                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'}`}>
+                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
                   {formatCurrency(metrics.scheduleVariance)}
                 </dd>
               </dl>
@@ -163,21 +163,21 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
       </Card>
 
       {/* Budget Usage */}
-      <Card className="cursor-pointer hover:shadow-lg dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-300 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700" onClick={() => setSelectedCard('budget')}>
+      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <DollarSign className={`h-6 w-6 ${metrics.costVariance < 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'}`} />
+              <DollarSign className={`h-6 w-6 ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-444 dark:text-gray-300 truncate">Cost Variance</span>
-                  <div className="text-xs text-gray-400 dark:text-gray-500" aria-live="polite" aria-label="Cost Performance Index">
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Cost Variance</span>
+                  <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Cost Performance Index">
                     CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
                   </div>
                 </dt>
-                <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'}`}>
+                <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
                   {formatCurrency(metrics.costVariance)}
                 </dd>
               </dl>

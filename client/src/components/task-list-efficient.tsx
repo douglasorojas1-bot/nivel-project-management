@@ -80,9 +80,9 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   };
 
   return (
-    <Card className="shadow-medium border-border">
+    <Card className="card-depth scrollbar-dark">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center justify-between text-card-foreground">
+        <CardTitle className="flex items-center justify-between text-hierarchy-primary">
           <span>Tasks ({filteredTasks.length})</span>
           <div className="flex items-center gap-2">
             {statusFilter !== "all" && (
@@ -90,12 +90,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                 variant="outline" 
                 size="sm" 
                 onClick={() => handleStatusChange("all")}
-                className="text-xs btn-secondary-dark"
+                className="text-xs btn-secondary-depth"
               >
                 Clear Filter
               </Button>
             )}
-            <div className="text-sm text-muted-foreground">
+            <div className="text-sm text-hierarchy-tertiary">
               {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
             </div>
           </div>
@@ -109,7 +109,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               placeholder="Search tasks..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 form-input-dark"
+              className="pl-10 input-depth"
             />
           </div>
           <Select value={statusFilter} onValueChange={handleStatusChange}>

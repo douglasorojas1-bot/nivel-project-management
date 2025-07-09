@@ -78,10 +78,10 @@ export default function Projects() {
             {projects?.map((project: Project) => {
               const statusInfo = getProjectStatus(project);
               return (
-                <Card key={project.id} className="card-hover shadow-medium border-border transition-all duration-300">
+                <Card key={project.id} className="card-depth shadow-medium border-border transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-start justify-between">
-                      <CardTitle className="text-lg text-card-foreground">{project.name}</CardTitle>
+                      <CardTitle className="text-lg text-hierarchy-primary">{project.name}</CardTitle>
                       <Badge className={statusInfo.color}>
                         {statusInfo.status}
                       </Badge>
@@ -90,12 +90,12 @@ export default function Projects() {
                   <CardContent>
                     <div className="space-y-3">
                       {project.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2">
+                        <p className="text-sm text-hierarchy-secondary line-clamp-2">
                           {project.description}
                         </p>
                       )}
                       
-                      <div className="flex items-center text-sm text-muted-foreground">
+                      <div className="flex items-center text-sm text-hierarchy-secondary">
                         <MapPin className="mr-2 h-4 w-4" />
                         {project.location || 'Location not specified'}
                       </div>

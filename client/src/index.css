@@ -85,10 +85,11 @@
   --surface-hover: 0 0% 22%;    /* #383838 - hover state */
   --surface-active: 0 0% 26%;   /* #424242 - active state */
   
-  /* Professional shadow system for dark mode */
-  --shadow-soft: 0 0% 0% / 0.4;    /* Stronger shadows for dark backgrounds */
-  --shadow-medium: 0 0% 0% / 0.6;  /* Medium shadows */
-  --shadow-strong: 0 0% 0% / 0.8;  /* Strong shadows for elevation */
+  /* Enhanced shadow system for premium dark mode depth */
+  --shadow-soft: 0 0% 0% / 0.3;    /* Soft shadows for subtle elevation */
+  --shadow-medium: 0 0% 0% / 0.4;  /* Medium shadows for cards */
+  --shadow-strong: 0 0% 0% / 0.5;  /* Strong shadows for elevated elements */
+  --shadow-premium: 0 0% 0% / 0.6; /* Premium shadows for maximum depth */
   
   /* Text color hierarchy for optimal readability */
   --text-primary: 0 0% 88%;     /* #E0E0E0 - main text (off-white) */
@@ -282,7 +283,11 @@
   }
   
   .shadow-strong {
-    box-shadow: 0 10px 15px -3px hsla(var(--shadow-strong)), 0 4px 6px -2px hsla(var(--shadow-strong));
+    box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
+  }
+
+  .shadow-premium {
+    box-shadow: 0 8px 16px 0 hsla(var(--shadow-premium)), 0 16px 32px 0 hsla(var(--shadow-strong));
   }
   
   /* Enhanced hover states */
@@ -327,6 +332,131 @@
   .focus-ring {
     outline: 2px solid hsl(var(--primary));
     outline-offset: 2px;
+  }
+
+  /* Premium Dark Mode Enhancements */
+  
+  /* Enhanced button depth and interactivity */
+  .btn-primary-depth {
+    background-color: hsl(var(--primary));
+    border: 1px solid hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
+    transform: translateY(0);
+    transition: all 0.2s ease-in-out;
+  }
+
+  .btn-primary-depth:hover {
+    background-color: hsl(var(--primary) / 0.9);
+    box-shadow: 0 4px 8px 0 hsla(var(--shadow-medium)), 0 2px 4px 0 hsla(var(--shadow-medium));
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary-depth {
+    background-color: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--secondary-foreground));
+    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
+    transform: translateY(0);
+    transition: all 0.2s ease-in-out;
+  }
+
+  .btn-secondary-depth:hover {
+    background-color: hsl(var(--surface-hover));
+    border-color: hsl(var(--border));
+    box-shadow: 0 4px 8px 0 hsla(var(--shadow-medium)), 0 2px 4px 0 hsla(var(--shadow-medium));
+    transform: translateY(-1px);
+  }
+
+  /* Enhanced input depth and interactivity */
+  .input-depth {
+    background-color: hsl(var(--input));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+    box-shadow: inset 0 1px 2px 0 hsla(var(--shadow-soft));
+    transition: all 0.2s ease-in-out;
+  }
+
+  .input-depth:focus {
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 2px hsla(var(--primary) / 0.2), inset 0 1px 2px 0 hsla(var(--shadow-soft));
+  }
+
+  .input-depth::placeholder {
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Enhanced card depth system */
+  .card-depth {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 4px 10px 0 hsla(var(--shadow-medium)), 0 8px 20px 0 hsla(var(--shadow-soft));
+    transition: all 0.2s ease-in-out;
+  }
+
+  .card-depth:hover {
+    box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
+    transform: translateY(-1px);
+  }
+
+  /* Enhanced list item depth */
+  .list-item-depth {
+    background-color: hsl(var(--surface-elevated));
+    border-bottom: 1px solid hsl(var(--border) / 0.1);
+    transition: all 0.2s ease-in-out;
+  }
+
+  .list-item-depth:hover {
+    background-color: hsl(var(--surface-hover));
+    border-color: hsl(var(--border) / 0.2);
+  }
+
+  /* Enhanced progress bar depth */
+  .progress-track-depth {
+    background-color: hsl(var(--muted));
+    border-radius: 4px;
+    box-shadow: inset 0 1px 2px 0 hsla(var(--shadow-soft));
+  }
+
+  /* Premium scrollbar styling for dark mode */
+  .scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted)) hsl(var(--background));
+  }
+
+  .scrollbar-dark::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted));
+    border-radius: 4px;
+    border: 2px solid hsl(var(--background));
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+
+  /* Enhanced text hierarchy for better readability */
+  .text-hierarchy-primary {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+
+  .text-hierarchy-secondary {
+    color: hsl(var(--muted-foreground));
+    font-weight: 500;
+  }
+
+  .text-hierarchy-tertiary {
+    color: hsl(var(--muted-foreground) / 0.7);
+    font-weight: 400;
   }
 }
 
