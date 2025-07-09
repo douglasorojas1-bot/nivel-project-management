@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { getMonthAbbreviation } from "@/lib/date-utils";
-import { EditTaskDialog } from "./edit-task-dialog";
 import { TaskDetailDrawer } from "./task-detail-drawer";
 import { Edit } from "lucide-react";
 
@@ -14,18 +13,11 @@ interface GanttChartProps {
 }
 
 export function GanttChart({ tasks }: GanttChartProps) {
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
 
   // Generate month headers for the timeline
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
-
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
-    setIsEditDialogOpen(true);
-  };
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
@@ -85,7 +77,10 @@ export function GanttChart({ tasks }: GanttChartProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleEditTask(task)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTaskClick(task);
+                    }}
                     className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 hover:bg-accent"
                   >
                     <Edit className="h-3 w-3 text-muted-foreground" />
@@ -115,16 +110,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
         </div>
       </CardContent>
       
-      {/* Edit Task Dialog */}
-      {editingTask && (
-        <EditTaskDialog
-          task={editingTask}
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-        />
-      )}
-
-      {/* Task Detail Drawer */}
+      {/* Unified Task Detail Drawer */}
       <TaskDetailDrawer
         task={selectedTask}
         open={isTaskDetailOpen}

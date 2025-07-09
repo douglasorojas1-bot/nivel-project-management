@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
-import { EditTaskDialog } from "./edit-task-dialog";
 import { TaskDetailDrawer } from "./task-detail-drawer";
 
 
@@ -20,8 +19,6 @@ interface TaskListEfficientProps {
 }
 
 export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange, projectEndDate }: TaskListEfficientProps) {
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
@@ -30,16 +27,11 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const itemsPerPage = viewDensity === 'compact' ? 20 : 15;
 
-  // Handle task editing
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
-    setIsEditDialogOpen(true);
-    onEditTask?.(task);
-  };
-
+  // Handle task click - opens unified task detail drawer
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
     setIsTaskDetailOpen(true);
+    onEditTask?.(task);
   };
 
   // Filter tasks based on search and status
@@ -183,7 +175,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleEditTask(task);
+                          handleTaskClick(task);
                         }}
                         className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
                       >
@@ -307,16 +299,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         )}
       </CardContent>
       
-      {/* Edit Task Dialog */}
-      {editingTask && (
-        <EditTaskDialog
-          task={editingTask}
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-        />
-      )}
-
-      {/* Task Detail Drawer */}
+      {/* Unified Task Detail Drawer */}
       <TaskDetailDrawer
         task={selectedTask}
         open={isTaskDetailOpen}

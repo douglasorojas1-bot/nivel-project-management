@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Task } from "@shared/schema";
+import { useState, useEffect } from "react";
+import { Task, insertTaskSchema } from "@shared/schema";
 import { 
   Drawer, 
   DrawerContent, 
@@ -13,7 +13,29 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { 
   Calendar, 
   Clock, 
@@ -24,13 +46,22 @@ import {
   MessageSquare,
   TrendingUp,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  CalendarIcon,
+  X,
+  ArrowLeft
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { dashboardState } from "@/lib/dashboard-state";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -38,19 +69,51 @@ interface TaskDetailDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const editTaskSchema = insertTaskSchema.extend({
+  startDate: z.date(),
+  endDate: z.date(),
+});
+
 export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerProps) {
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
+  const [isEditingTask, setIsEditingTask] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Update local progress when task changes
-  useState(() => {
+  const form = useForm<z.infer<typeof editTaskSchema>>({
+    resolver: zodResolver(editTaskSchema),
+    defaultValues: {
+      projectId: task?.projectId || 0,
+      name: task?.name || "",
+      description: task?.description || "",
+      startDate: task ? new Date(task.startDate) : new Date(),
+      endDate: task ? new Date(task.endDate) : new Date(),
+      estimatedCost: task?.estimatedCost || "",
+      actualCost: task?.actualCost || "",
+      progressPercent: task?.progressPercent || 0,
+      status: task?.status || "scheduled",
+    },
+  });
+
+  // Update local progress and form when task changes
+  useEffect(() => {
     if (task) {
       setLocalProgress(task.progressPercent || 0);
+      form.reset({
+        projectId: task.projectId,
+        name: task.name,
+        description: task.description || "",
+        startDate: new Date(task.startDate),
+        endDate: new Date(task.endDate),
+        estimatedCost: task.estimatedCost,
+        actualCost: task.actualCost,
+        progressPercent: task.progressPercent,
+        status: task.status,
+      });
     }
-  }, [task]);
+  }, [task, form]);
 
   const progressMutation = useMutation({
     mutationFn: async (data: { taskId: number; progressPercent: number; comment?: string }) => {
@@ -79,6 +142,46 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     }
   });
 
+  const editTaskMutation = useMutation({
+    mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
+      try {
+        const response = await apiRequest("PATCH", `/api/tasks/${task?.id}`, {
+          ...taskData,
+          startDate: taskData.startDate.toISOString(),
+          endDate: taskData.endDate.toISOString(),
+        });
+        return response.json();
+      } catch (error) {
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      // Force refresh of dashboard state for real-time updates
+      dashboardState.forceRefresh();
+      
+      // Invalidate all project-related queries for complete synchronization
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      
+      // Force immediate refetch of dashboard data
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
+      
+      toast({
+        title: "Task Updated",
+        description: "Task has been successfully updated.",
+      });
+      setIsEditingTask(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update task. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleProgressUpdate = () => {
     if (task) {
       progressMutation.mutate({
@@ -91,6 +194,31 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
 
   const handleProgressSliderChange = (value: number[]) => {
     setLocalProgress(value[0]);
+  };
+
+  const handleEditTask = () => {
+    setIsEditingTask(true);
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditingTask(false);
+    if (task) {
+      form.reset({
+        projectId: task.projectId,
+        name: task.name,
+        description: task.description || "",
+        startDate: new Date(task.startDate),
+        endDate: new Date(task.endDate),
+        estimatedCost: task.estimatedCost,
+        actualCost: task.actualCost,
+        progressPercent: task.progressPercent,
+        status: task.status,
+      });
+    }
+  };
+
+  const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
+    editTaskMutation.mutate(data);
   };
 
   if (!task) return null;
@@ -124,217 +252,493 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="h-[90vh] max-w-2xl ml-auto">
         <DrawerHeader className="border-b">
-          <DrawerTitle className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${getStatusColor(task.status)}`}>
-              {getStatusIcon(task.status)}
-            </div>
-            <div>
-              <div className="text-lg font-semibold">{task.name}</div>
-              <div className="text-sm text-gray-600 font-normal">
-                Task Details & Progress Management
+          <DrawerTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`p-2 rounded-lg ${getStatusColor(task.status)}`}>
+                {getStatusIcon(task.status)}
+              </div>
+              <div>
+                <div className="text-lg font-semibold">{task.name}</div>
+                <div className="text-sm text-muted-foreground font-normal">
+                  {isEditingTask ? "Edit Task Details" : "Task Details & Progress Management"}
+                </div>
               </div>
             </div>
+            
+            {isEditingTask && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleCancelEdit}
+                className="gap-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Details
+              </Button>
+            )}
           </DrawerTitle>
-          <div className="flex items-center gap-4 pt-2">
-            <Badge variant={task.status === 'complete' ? 'default' : 'secondary'} className="capitalize">
-              {task.status}
-            </Badge>
-            <div className="flex items-center gap-1 text-sm text-gray-600">
-              <Target className="h-3 w-3" />
-              <span>{task.progressPercent}% Complete</span>
+          
+          {!isEditingTask && (
+            <div className="flex items-center gap-4 pt-2">
+              <Badge variant={task.status === 'complete' ? 'default' : 'secondary'} className="capitalize">
+                {task.status}
+              </Badge>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                <Target className="h-3 w-3" />
+                <span>{task.progressPercent}% Complete</span>
+              </div>
             </div>
-          </div>
+          )}
         </DrawerHeader>
         
         <div className="px-6 pb-6 space-y-6 overflow-y-auto">
-          {/* Task Overview */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Task Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <div className="text-sm text-gray-600 mb-1">Description</div>
-                  <div className="text-sm">{task.description}</div>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Start Date</div>
-                    <div className="text-sm font-medium">{formatDate(task.startDate)}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">End Date</div>
-                    <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Progress Management */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" />
-                Progress Management
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-sm text-gray-600 mb-2">
-                    <span>Current Progress</span>
-                    <span>{localProgress}%</span>
-                  </div>
-                  <Progress value={localProgress} className="h-3" />
-                </div>
-
-                {isEditingProgress ? (
-                  <div className="space-y-4">
-                    <div>
-                      <div className="text-sm text-gray-600 mb-2">Adjust Progress</div>
-                      <Slider
-                        value={[localProgress]}
-                        onValueChange={handleProgressSliderChange}
-                        max={100}
-                        step={5}
-                        className="w-full"
-                      />
-                      <div className="text-xs text-gray-500 mt-1">
-                        Drag to adjust: {localProgress}%
-                      </div>
-                    </div>
+          {isEditingTask ? (
+            // Edit Mode
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmitEdit)} className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Edit className="h-4 w-4" />
+                      Edit Task Details
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-base font-semibold">Task Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter task name" className="text-base" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     
-                    <div>
-                      <div className="text-sm text-gray-600 mb-2">Progress Comment (Optional)</div>
-                      <Textarea
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="Add a comment about this progress update..."
-                        className="min-h-[80px]"
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">Description</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Enter task description"
+                              className="resize-none h-16 text-sm"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Compact 4-column info grid */}
+                    <div className="grid grid-cols-4 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="startDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="bg-secondary rounded-lg p-3">
+                              <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                                <CalendarIcon className="h-3 w-3" />
+                                <FormLabel className="text-xs font-medium m-0">Start Date</FormLabel>
+                              </div>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                        "w-full h-8 px-2 text-xs justify-start font-normal",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {field.value ? (
+                                        format(field.value, "MMM dd")
+                                      ) : (
+                                        <span>Pick date</span>
+                                      )}
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <CalendarComponent
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    disabled={(date) => date < new Date("1900-01-01")}
+                                    initialFocus
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="endDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="bg-secondary rounded-lg p-3">
+                              <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                                <Clock className="h-3 w-3" />
+                                <FormLabel className="text-xs font-medium m-0">End Date</FormLabel>
+                              </div>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                        "w-full h-8 px-2 text-xs justify-start font-normal",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {field.value ? (
+                                        format(field.value, "MMM dd")
+                                      ) : (
+                                        <span>Pick date</span>
+                                      )}
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <CalendarComponent
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    disabled={(date) => date < new Date("1900-01-01")}
+                                    initialFocus
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="estimatedCost"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-2">
+                                <DollarSign className="h-3 w-3" />
+                                <FormLabel className="text-xs font-medium m-0">Budget</FormLabel>
+                              </div>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="0"
+                                  className="h-8 text-xs font-semibold border-blue-200 dark:border-blue-700 focus:border-blue-400 dark:focus:border-blue-500"
+                                  {...field}
+                                />
+                              </FormControl>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="actualCost"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3">
+                              <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400 mb-2">
+                                <TrendingUp className="h-3 w-3" />
+                                <FormLabel className="text-xs font-medium m-0">Actual Cost</FormLabel>
+                              </div>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="0"
+                                  className="h-8 text-xs font-semibold border-orange-200 dark:border-orange-700 focus:border-orange-400 dark:focus:border-orange-500"
+                                  {...field}
+                                />
+                              </FormControl>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
                     </div>
-                    
-                    <div className="flex gap-2">
-                      <Button 
-                        onClick={handleProgressUpdate}
-                        disabled={progressMutation.isPending}
-                        className="flex-1"
-                      >
-                        <Save className="h-4 w-4 mr-2" />
-                        {progressMutation.isPending ? "Saving..." : "Save Progress"}
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        onClick={() => {
-                          setIsEditingProgress(false);
-                          setLocalProgress(task.progressPercent || 0);
-                          setComment("");
-                        }}
-                        className="flex-1"
+
+                    {/* Progress and Status Section */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="progressPercent"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                placeholder="0"
+                                className="h-10"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="status"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Status</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="h-10">
+                                  <SelectValue placeholder="Select status" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="scheduled">Scheduled</SelectItem>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="at-risk">At Risk</SelectItem>
+                                <SelectItem value="complete">Complete</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleCancelEdit}
+                        disabled={editTaskMutation.isPending}
                       >
                         Cancel
                       </Button>
+                      <Button type="submit" disabled={editTaskMutation.isPending}>
+                        {editTaskMutation.isPending ? "Updating..." : "Update Task"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </form>
+            </Form>
+          ) : (
+            // View Mode
+            <>
+              {/* Task Overview */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Task Overview
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-sm text-muted-foreground mb-1">Description</div>
+                      <div className="text-sm">{task.description}</div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">Start Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.startDate)}</div>
+                      </div>
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">End Date</div>
+                        <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <Button 
-                    onClick={() => setIsEditingProgress(true)}
-                    variant="outline" 
-                    className="w-full"
-                  >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Update Progress
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            </>
+          )}
+          
+          {!isEditingTask && (
+            <>
 
-          {/* Budget & Costs */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                Budget & Costs
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Allocated Budget</div>
-                    <div className="text-lg font-semibold">{formatCurrency(budgetAllocated)}</div>
+              {/* Progress Management */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" />
+                    Progress Management
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                        <span>Current Progress</span>
+                        <span>{localProgress}%</span>
+                      </div>
+                      <Progress value={localProgress} className="h-3" />
+                    </div>
+
+                    {isEditingProgress ? (
+                      <div className="space-y-4">
+                        <div>
+                          <div className="text-sm text-muted-foreground mb-2">Adjust Progress</div>
+                          <Slider
+                            value={[localProgress]}
+                            onValueChange={handleProgressSliderChange}
+                            max={100}
+                            step={5}
+                            className="w-full"
+                          />
+                          <div className="text-xs text-muted-foreground mt-1">
+                            Drag to adjust: {localProgress}%
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <div className="text-sm text-muted-foreground mb-2">Progress Comment (Optional)</div>
+                          <Textarea
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="Add a comment about this progress update..."
+                            className="min-h-[80px]"
+                          />
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button 
+                            onClick={handleProgressUpdate}
+                            disabled={progressMutation.isPending}
+                            className="flex-1"
+                          >
+                            <Save className="h-4 w-4 mr-2" />
+                            {progressMutation.isPending ? "Saving..." : "Save Progress"}
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            onClick={() => {
+                              setIsEditingProgress(false);
+                              setLocalProgress(task.progressPercent || 0);
+                              setComment("");
+                            }}
+                            className="flex-1"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button 
+                        onClick={() => setIsEditingProgress(true)}
+                        variant="outline" 
+                        className="w-full"
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Update Progress
+                      </Button>
+                    )}
                   </div>
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Spent to Date</div>
-                    <div className="text-lg font-semibold">{formatCurrency(budgetUsed)}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Remaining Budget</div>
-                    <div className={`text-lg font-semibold ${budgetRemaining < 0 ? 'text-red-600' : 'text-green-600'}`}>
-                      {formatCurrency(budgetRemaining)}
+                </CardContent>
+              </Card>
+
+              {/* Budget & Costs */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <DollarSign className="h-4 w-4" />
+                    Budget & Costs
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">Allocated Budget</div>
+                        <div className="text-lg font-semibold">{formatCurrency(budgetAllocated)}</div>
+                      </div>
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">Spent to Date</div>
+                        <div className="text-lg font-semibold">{formatCurrency(budgetUsed)}</div>
+                      </div>
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">Remaining Budget</div>
+                        <div className={`text-lg font-semibold ${budgetRemaining < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                          {formatCurrency(budgetRemaining)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-sm text-muted-foreground mb-1">Budget Utilization</div>
+                        <div className="text-lg font-semibold">{budgetUtilization.toFixed(1)}%</div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                        <span>Budget Usage</span>
+                        <span>{budgetUtilization.toFixed(1)}%</span>
+                      </div>
+                      <Progress 
+                        value={Math.min(100, budgetUtilization)} 
+                        className="h-2"
+                      />
+                      {budgetUtilization > 100 && (
+                        <div className="text-xs text-red-600 mt-1">
+                          Over budget by {formatCurrency(budgetUsed - budgetAllocated)}
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Budget Utilization</div>
-                    <div className="text-lg font-semibold">{budgetUtilization.toFixed(1)}%</div>
-                  </div>
-                </div>
+                </CardContent>
+              </Card>
 
-                <div>
-                  <div className="flex justify-between text-sm text-gray-600 mb-2">
-                    <span>Budget Usage</span>
-                    <span>{budgetUtilization.toFixed(1)}%</span>
+              {/* Quick Actions */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Quick Actions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="justify-start" onClick={handleEditTask}>
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit Task
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <DollarSign className="h-4 w-4 mr-2" />
+                      Log Expense
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <MessageSquare className="h-4 w-4 mr-2" />
+                      Add Comment
+                    </Button>
+                    <Button variant="outline" className="justify-start">
+                      <Calendar className="h-4 w-4 mr-2" />
+                      Reschedule
+                    </Button>
                   </div>
-                  <Progress 
-                    value={Math.min(100, budgetUtilization)} 
-                    className="h-2"
-                  />
-                  {budgetUtilization > 100 && (
-                    <div className="text-xs text-red-600 mt-1">
-                      Over budget by {formatCurrency(budgetUsed - budgetAllocated)}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <MessageSquare className="h-4 w-4" />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" className="justify-start">
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit Task
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Log Expense
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Add Comment
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Reschedule
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       </DrawerContent>
     </Drawer>
