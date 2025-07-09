@@ -79,18 +79,18 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-100 text-green-800';
-      case 'active': return 'bg-blue-100 text-blue-800';
-      case 'at-risk': return 'bg-yellow-100 text-yellow-800';
-      case 'scheduled': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'complete': return 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200';
+      case 'active': return 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200';
+      case 'at-risk': return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200';
+      case 'scheduled': return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
+      default: return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
     }
   };
 
   return (
-    <Card>
+    <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center justify-between">
+        <CardTitle className="flex items-center justify-between text-gray-900 dark:text-gray-100">
           <span>Tasks ({filteredTasks.length})</span>
           <div className="flex items-center gap-2">
             {statusFilter !== "all" && (
@@ -98,12 +98,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                 variant="outline" 
                 size="sm" 
                 onClick={() => handleStatusChange("all")}
-                className="text-xs"
+                className="text-xs border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 Clear Filter
               </Button>
             )}
-            <div className="text-sm text-gray-500">
+            <div className="text-sm text-gray-500 dark:text-gray-400">
               {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
             </div>
           </div>
@@ -112,12 +112,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Search and Filter Controls */}
         <div className="flex flex-col sm:flex-row gap-2 pt-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 h-4 w-4" />
             <Input
               placeholder="Search tasks..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
             />
           </div>
           <Select value={statusFilter} onValueChange={handleStatusChange}>
@@ -148,7 +148,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Task List */}
         <div className="grid gap-3">
           {paginatedTasks.length === 0 ? (
-            <div className="text-center py-8 text-gray-444">
+            <div className="text-center py-8 text-gray-444 dark:text-gray-400">
               {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
             </div>
           ) : (
@@ -160,19 +160,19 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
               
               return (
-                <div key={task.id} className="group relative overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
+                <div key={task.id} className="group relative overflow-hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm hover:shadow-md dark:hover:shadow-lg dark:shadow-gray-800 transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
                   <div className="p-4">
                     {/* Task header */}
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-2 mb-1">
-                          <h3 className="text-base font-semibold text-gray-900 leading-tight">{task.name}</h3>
+                          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 leading-tight">{task.name}</h3>
                           <Badge className={`text-xs font-medium ${getStatusColor(task.status)} flex-shrink-0`}>
                             {task.status}
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-xs text-gray-444 leading-relaxed">
+                          <p className="text-xs text-gray-444 dark:text-gray-400 leading-relaxed">
                             {task.description}
                           </p>
                         )}
@@ -185,7 +185,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           e.stopPropagation();
                           handleEditTask(task);
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 ml-2"
                       >
                         <Edit className="h-3 w-3" />
                       </Button>
@@ -193,53 +193,53 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     
                     {/* Task info grid */}
                     <div className="grid grid-cols-4 gap-3 mb-3 text-xs">
-                      <div className="bg-gray-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-444 mb-1">
+                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
+                        <div className="flex items-center gap-1 text-gray-444 dark:text-gray-400 mb-1">
                           <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
                         </div>
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-gray-900 dark:text-gray-100">
                           {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-gray-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-444 mb-1">
+                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
+                        <div className="flex items-center gap-1 text-gray-444 dark:text-gray-400 mb-1">
                           <Clock className="h-3 w-3" />
                           <span className="font-medium">End</span>
                         </div>
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-gray-900 dark:text-gray-100">
                           {new Date(task.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-blue-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-blue-600 mb-1">
+                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded p-2.5">
+                        <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400 mb-1">
                           <DollarSign className="h-3 w-3" />
                           <span className="font-medium">Budget</span>
                         </div>
-                        <div className="font-semibold text-blue-900">
+                        <div className="font-semibold text-blue-900 dark:text-blue-200">
                           ${(budgetCost / 1000).toFixed(0)}k
                         </div>
                       </div>
-                      <div className="bg-orange-50 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-orange-600 mb-1">
+                      <div className="bg-orange-50 dark:bg-orange-900/20 rounded p-2.5">
+                        <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400 mb-1">
                           <TrendingUp className="h-3 w-3" />
                           <span className="font-medium">Spent</span>
                         </div>
-                        <div className="font-semibold text-orange-900">
+                        <div className="font-semibold text-orange-900 dark:text-orange-200">
                           ${(actualCost / 1000).toFixed(0)}k
                         </div>
                       </div>
                     </div>
                     
                     {/* Progress section */}
-                    <div className="bg-gray-50 rounded p-2.5">
+                    <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-gray-444">Progress: {task.progressPercent}%</span>
-                        <span className="text-xs text-gray-444">
+                        <span className="text-xs font-medium text-gray-444 dark:text-gray-400">Progress: {task.progressPercent}%</span>
+                        <span className="text-xs text-gray-444 dark:text-gray-400">
                           Budget: {budgetUsedPercent}% used
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full transition-all duration-300 ${
                             task.status === 'complete' ? 'bg-green-500' :

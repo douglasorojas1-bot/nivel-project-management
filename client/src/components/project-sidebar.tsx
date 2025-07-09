@@ -63,9 +63,9 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
   return (
     <div className="space-y-6">
       {/* Risk Alerts */}
-      <Card>
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardHeader>
-          <CardTitle className="text-lg">Risk Alerts</CardTitle>
+          <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Risk Alerts</CardTitle>
         </CardHeader>
         <CardContent>
           <Button 
@@ -83,36 +83,36 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
       </Card>
 
       {/* Project Summary */}
-      <Card>
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardHeader>
-          <CardTitle className="text-lg">Project Summary</CardTitle>
+          <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Project Summary</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-600">Total Budget</span>
-              <span className="font-medium">{formatCurrency(totalBudget)}</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">Total Budget</span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">{formatCurrency(totalBudget)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-600">Spent</span>
-              <span className="font-medium">{formatCurrency(totalSpent)}</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">Spent</span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">{formatCurrency(totalSpent)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-600">Remaining</span>
-              <span className="font-medium">{formatCurrency(remainingBudget)}</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">Remaining</span>
+              <span className="font-medium text-green-600 dark:text-green-400">{formatCurrency(remainingBudget)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-600">Days Left</span>
-              <span className="font-medium">{daysRemaining} days</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">Days Left</span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">{daysRemaining} days</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardHeader>
-          <CardTitle className="text-lg">Quick Actions</CardTitle>
+          <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -120,15 +120,15 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
               <Plus className="mr-2 h-4 w-4" />
               Add New Task
             </Button>
-            <Button onClick={onLogExpense} variant="outline" className="w-full">
+            <Button onClick={onLogExpense} variant="outline" className="w-full border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
               <Receipt className="mr-2 h-4 w-4" />
               Log Expense
             </Button>
-            <Button onClick={onUpdateProgress} variant="outline" className="w-full">
+            <Button onClick={onUpdateProgress} variant="outline" className="w-full border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
               <Calendar className="mr-2 h-4 w-4" />
               Update Progress
             </Button>
-            <Button onClick={onGenerateReport} variant="outline" className="w-full">
+            <Button onClick={onGenerateReport} variant="outline" className="w-full border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
               <FileText className="mr-2 h-4 w-4" />
               Generate Report
             </Button>
