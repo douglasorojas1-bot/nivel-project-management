@@ -27,6 +27,15 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
   
+  // DEBUG: Log health cards metrics to find where SV might be showing as 0
+  console.log('🏥 Health Cards Metrics Debug:', {
+    scheduleVariance: metrics.scheduleVariance,
+    costVariance: metrics.costVariance,
+    spi: metrics.schedulePerformanceIndex,
+    cpi: metrics.costPerformanceIndex,
+    taskCount: tasks.length
+  });
+  
   const overallProgress = useMemo(() => {
     if (tasks.length === 0) return 0;
     
