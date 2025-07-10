@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation } from "@/lib/date-utils";
 import { TaskDetailDrawer } from "./task-detail-drawer";
-import { Edit, XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { GanttChartDetailed } from "./gantt-chart-detailed";
+import { Edit, XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Layers } from "lucide-react";
 
 interface GanttChartProps {
   tasks: Task[];
@@ -15,6 +16,7 @@ interface GanttChartProps {
 export function GanttChart({ tasks }: GanttChartProps) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
+  const [detailedViewOpen, setDetailedViewOpen] = useState(false);
 
   // Generate month headers for the timeline
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
@@ -233,11 +235,20 @@ export function GanttChart({ tasks }: GanttChartProps) {
     <Card className="overflow-hidden">
       <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="flex-1">
             <CardTitle className="font-heading text-2xl text-hierarchy-primary">Project Timeline</CardTitle>
             <p className="text-sm text-muted-foreground font-body mt-1">Dynamic risk assessment based on actual performance vs plan</p>
           </div>
-          <div className="flex items-center gap-4 text-sm">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setDetailedViewOpen(true)}
+            className="gap-2"
+          >
+            <Layers className="h-4 w-4" />
+            Engineering View
+          </Button>
+          <div className="flex items-center gap-4 text-sm ml-4">
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-green-500 rounded"></div>
               <span className="text-foreground font-medium">Low Risk</span>
@@ -397,6 +408,13 @@ export function GanttChart({ tasks }: GanttChartProps) {
         task={selectedTask}
         open={isTaskDetailOpen}
         onOpenChange={setIsTaskDetailOpen}
+      />
+      
+      {/* Detailed Engineering View */}
+      <GanttChartDetailed
+        tasks={tasks}
+        open={detailedViewOpen}
+        onOpenChange={setDetailedViewOpen}
       />
     </Card>
   );
