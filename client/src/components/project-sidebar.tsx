@@ -15,9 +15,10 @@ interface ProjectSidebarProps {
   onLogExpense: () => void;
   onUpdateProgress: () => void;
   onGenerateReport: () => void;
+  onFilterByTrade?: (trade: string) => void;
 }
 
-export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport }: ProjectSidebarProps) {
+export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport, onFilterByTrade }: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
   
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
@@ -149,6 +150,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         projectEndDate={project.endDate}
         open={isRiskDrawerOpen}
         onOpenChange={setIsRiskDrawerOpen}
+        onFilterByTrade={onFilterByTrade}
       />
     </div>
   );

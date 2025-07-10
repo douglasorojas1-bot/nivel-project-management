@@ -37,9 +37,10 @@ interface RiskAlertsDrawerProps {
   projectEndDate: Date | string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onFilterByTrade?: (trade: string) => void;
 }
 
-export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: RiskAlertsDrawerProps) {
+export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, onFilterByTrade }: RiskAlertsDrawerProps) {
   const [whatIfDialogOpen, setWhatIfDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
@@ -49,6 +50,24 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
   const handleWhatIfClick = (task: Task) => {
     setSelectedTask(task);
     setWhatIfDialogOpen(true);
+  };
+
+  // TRADE CLASSIFICATION: Identify construction trades from task names
+  const getTaskTrade = (taskName: string): string => {
+    const name = taskName.toLowerCase();
+    if (name.includes('permit') || name.includes('planning') || name.includes('design')) return 'Planning';
+    if (name.includes('demolition') || name.includes('demo') || name.includes('removal')) return 'Demolition';
+    if (name.includes('structural') || name.includes('foundation') || name.includes('framing')) return 'Structural';
+    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing') || name.includes('hvac') || name.includes('mechanical')) return 'MEP';
+    if (name.includes('interior') || name.includes('finish') || name.includes('flooring') || name.includes('painting')) return 'Finishes';
+    if (name.includes('roofing') || name.includes('siding') || name.includes('exterior')) return 'Exterior';
+    if (name.includes('drywall') || name.includes('insulation') || name.includes('interior walls')) return 'Drywall';
+    return 'General';
+  };
+
+  const handleTradeClick = (trade: string) => {
+    onFilterByTrade?.(trade);
+    onOpenChange(false); // Close the drawer
   };
   
 
@@ -247,30 +266,44 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {scheduleDelays.map(task => (
-                  <div key={task.id} className={`rounded-lg p-4 border shadow-sm ${getSeverityBorder(task.severity)}`}>
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className={`p-2 rounded-lg ${getSeverityBg(task.severity)}`}>
-                          {getSeverityIcon(task.severity, 'schedule')}
+                {scheduleDelays.map(task => {
+                  const taskTrade = getTaskTrade(task.name);
+                  return (
+                    <div 
+                      key={task.id} 
+                      className={`rounded-lg p-4 border shadow-sm cursor-pointer transition-all hover:shadow-md hover:scale-[1.01] ${getSeverityBorder(task.severity)}`}
+                      onClick={() => handleTradeClick(taskTrade)}
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className={`p-2 rounded-lg ${getSeverityBg(task.severity)}`}>
+                            {getSeverityIcon(task.severity, 'schedule')}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                            <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                            <div className="flex items-center gap-2 mt-2">
+                              <Badge variant="outline" className="text-xs bg-background/50">
+                                {taskTrade} Trade
+                              </Badge>
+                              <div className="text-xs text-muted-foreground">
+                                Click to filter tasks →
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <div className="font-semibold text-hierarchy-primary">{task.name}</div>
-                          <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                        <div className="flex items-center gap-2">
+                          <Badge 
+                            variant={task.severity === 'high' ? 'destructive' : 'secondary'}
+                            className="text-xs font-medium"
+                          >
+                            {task.riskLevel}
+                          </Badge>
+                          <div className="text-xs text-muted-foreground">
+                            -{task.progressGap}%
+                          </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge 
-                          variant={task.severity === 'high' ? 'destructive' : 'secondary'}
-                          className="text-xs font-medium"
-                        >
-                          {task.riskLevel}
-                        </Badge>
-                        <div className="text-xs text-muted-foreground">
-                          -{task.progressGap}%
-                        </div>
-                      </div>
-                    </div>
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
                       <div className="space-y-1">
@@ -319,7 +352,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </CardContent>
             </Card>
           )}
@@ -341,19 +375,33 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {upcomingTasks.map(task => (
-                  <div key={task.id} className={`rounded-lg p-4 border shadow-sm ${getSeverityBorder(task.urgency)}`}>
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className={`p-2 rounded-lg ${getSeverityBg(task.urgency)}`}>
-                          {getSeverityIcon(task.urgency, 'upcoming')}
+                {upcomingTasks.map(task => {
+                  const taskTrade = getTaskTrade(task.name);
+                  return (
+                    <div 
+                      key={task.id} 
+                      className={`rounded-lg p-4 border shadow-sm cursor-pointer transition-all hover:shadow-md hover:scale-[1.01] ${getSeverityBorder(task.urgency)}`}
+                      onClick={() => handleTradeClick(taskTrade)}
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className={`p-2 rounded-lg ${getSeverityBg(task.urgency)}`}>
+                            {getSeverityIcon(task.urgency, 'upcoming')}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                            <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                            <div className="flex items-center gap-2 mt-2">
+                              <Badge variant="outline" className="text-xs bg-background/50">
+                                {taskTrade} Trade
+                              </Badge>
+                              <div className="text-xs text-muted-foreground">
+                                Click to filter tasks →
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <div className="font-semibold text-hierarchy-primary">{task.name}</div>
-                          <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
                         <Badge 
                           variant={task.urgency === 'high' ? 'destructive' : task.urgency === 'medium' ? 'secondary' : 'outline'}
                           className="text-xs font-medium"
@@ -399,7 +447,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </CardContent>
             </Card>
           )}

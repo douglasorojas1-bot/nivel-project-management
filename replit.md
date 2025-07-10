@@ -374,6 +374,35 @@ A comprehensive web application for real estate and construction project managem
   - Immediate visual feedback with trend indicators
   - Clear explanation of what adjustments mean for project health
 
+### July 10, 2025 - COMPLETE TRADE FILTERING SYSTEM: Bidirectional Executive Risk-to-Task Navigation
+- **CLICKABLE RISK ALERTS WITH TRADE FILTERING**: Risk alerts now clickable with automatic trade-based task filtering
+  - Risk alerts in sidebar now identify trade of problematic tasks (Permits, Demolition, Structural, MEP, Interior Finishes)
+  - Click on risk alert automatically filters task list to show only tasks from that specific trade
+  - Smooth scroll animation brings user directly to filtered task list for immediate action
+  - Toast notifications confirm filtering actions and provide clear feedback to user
+- **BIDIRECTIONAL TRADE FILTERING**: TaskListEfficient component enhanced with trade filtering capabilities
+  - Added getTaskTrade() function to classify tasks by trade categories using name pattern matching
+  - Trade filter parameter added to task filtering logic (tradeFilter state variable)
+  - Clear filter button shows when trade filter is active with trade badge indicator
+  - Filter state persists across component interactions until manually cleared
+- **ENHANCED EXECUTIVE WORKFLOW**: Eliminates "hunting" for problematic tasks on long programmes
+  - Risk Management Center identifies trade-specific issues (e.g., "MEP Installation behind schedule")
+  - Single click on risk alert filters to show only MEP tasks for focused problem-solving
+  - Executives can quickly identify and address trade-specific bottlenecks
+  - Reduces cognitive load by showing only relevant tasks when investigating specific trade issues
+- **PROFESSIONAL TRADE CLASSIFICATION**: Intelligent pattern matching for construction trades
+  - Permits: permits, planning, approval keywords
+  - Demolition: demolition, demo, remove keywords
+  - Structural: structural, foundation, framing keywords
+  - MEP: mep, electrical, plumbing, hvac, mechanical keywords
+  - Interior Finishes: interior, finish, flooring, paint, drywall keywords
+  - General: fallback category for unmatched tasks
+- **COMPLETE INTEGRATION**: Trade filtering integrated across all dashboard components
+  - Dashboard passes trade filter state to TaskListEfficient component
+  - Project sidebar passes trade filter function to RiskAlertsDrawer
+  - Risk alerts drawer uses trade classification to enable clickable filtering
+  - All components maintain consistent trade classification and filtering logic
+
 ### July 10, 2025 - COMPLETE EXECUTIVE RISK SEVERITY SYSTEM: Consistent Visual Indicators Across All Task Interactions
 - **COMPREHENSIVE RISK INDICATOR SYSTEM**: Implemented unified executive risk severity indicators across all task interaction points
   - **TaskDetailDrawer**: Added dual-icon header showing both task status and risk severity with gradient backgrounds

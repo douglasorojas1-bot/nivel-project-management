@@ -26,6 +26,7 @@ export default function Dashboard() {
   const [showExpenseDialog, setShowExpenseDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [taskFilter, setTaskFilter] = useState<string>("all");
+  const [tradeFilter, setTradeFilter] = useState<string | null>(null);
   const projectId = 1;
 
   // Use centralized data hook for complete synchronization
@@ -92,6 +93,20 @@ export default function Dashboard() {
     });
   };
 
+  // Handle trade filter clicks - filter tasks by trade and scroll to task list
+  const handleTradeFilterClick = (trade: string) => {
+    setTradeFilter(trade);
+    // Scroll to task list section
+    const taskListElement = document.querySelector('.task-list-section');
+    if (taskListElement) {
+      taskListElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    toast({
+      title: "Tasks Filtered",
+      description: `Showing ${trade} trade tasks only.`,
+    });
+  };
+
   if (isLoading) {
     return <SkeletonLoader />;
   }
@@ -153,6 +168,8 @@ export default function Dashboard() {
                 onEditTask={() => {}} 
                 initialFilter={taskFilter}
                 onFilterChange={setTaskFilter}
+                tradeFilter={tradeFilter}
+                onTradeFilterChange={setTradeFilter}
               />
             </div>
           </div>
@@ -166,6 +183,7 @@ export default function Dashboard() {
               onLogExpense={handleLogExpense}
               onUpdateProgress={handleUpdateProgress}
               onGenerateReport={handleGenerateReport}
+              onFilterByTrade={handleTradeFilterClick}
             />
           </div>
         </div>

@@ -16,9 +16,11 @@ interface TaskListEfficientProps {
   initialFilter?: string;
   onFilterChange?: (filter: string) => void;
   projectEndDate?: Date | string;
+  tradeFilter?: string;
+  onTradeFilterChange?: (trade: string | null) => void;
 }
 
-export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange, projectEndDate }: TaskListEfficientProps) {
+export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange, projectEndDate, tradeFilter, onTradeFilterChange }: TaskListEfficientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,15 +36,27 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     onEditTask?.(task);
   };
 
-  // Filter tasks based on search and status
+  // Trade classification function
+  const getTaskTrade = (taskName: string): string => {
+    const name = taskName.toLowerCase();
+    if (name.includes('permit') || name.includes('planning') || name.includes('approval')) return 'Permits';
+    if (name.includes('demolition') || name.includes('demo') || name.includes('remove')) return 'Demolition';
+    if (name.includes('structural') || name.includes('foundation') || name.includes('framing')) return 'Structural';
+    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing') || name.includes('hvac') || name.includes('mechanical')) return 'MEP';
+    if (name.includes('interior') || name.includes('finish') || name.includes('flooring') || name.includes('paint') || name.includes('drywall')) return 'Interior Finishes';
+    return 'General';
+  };
+
+  // Filter tasks based on search, status, and trade
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            task.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === "all" || task.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      const matchesTrade = !tradeFilter || getTaskTrade(task.name) === tradeFilter;
+      return matchesSearch && matchesStatus && matchesTrade;
     });
-  }, [tasks, searchTerm, statusFilter]);
+  }, [tasks, searchTerm, statusFilter, tradeFilter]);
 
   // Pagination
   const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
@@ -85,15 +99,23 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         <CardTitle className="flex items-center justify-between text-hierarchy-primary">
           <span>Tasks ({filteredTasks.length})</span>
           <div className="flex items-center gap-2">
-            {statusFilter !== "all" && (
+            {(statusFilter !== "all" || tradeFilter) && (
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => handleStatusChange("all")}
+                onClick={() => {
+                  handleStatusChange("all");
+                  onTradeFilterChange?.(null);
+                }}
                 className="text-xs btn-secondary-depth"
               >
-                Clear Filter
+                Clear Filters
               </Button>
+            )}
+            {tradeFilter && (
+              <Badge variant="outline" className="text-xs">
+                {tradeFilter} Trade
+              </Badge>
             )}
             <div className="text-sm text-hierarchy-tertiary">
               {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
