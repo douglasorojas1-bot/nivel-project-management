@@ -20,10 +20,13 @@ export const tasks = pgTable("tasks", {
   description: text("description"),
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date").notNull(),
+  baselineStartDate: timestamp("baseline_start_date"),
+  baselineEndDate: timestamp("baseline_end_date"),
   estimatedCost: decimal("estimated_cost", { precision: 12, scale: 2 }).notNull(),
   actualCost: decimal("actual_cost", { precision: 12, scale: 2 }).default("0"),
   progressPercent: integer("progress_percent").default(0),
   status: text("status").notNull().default("scheduled"), // scheduled, active, complete, at-risk
+  dependencies: text("dependencies"), // comma-separated task IDs
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
