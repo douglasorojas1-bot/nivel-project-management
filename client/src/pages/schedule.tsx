@@ -11,15 +11,14 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
-import { TaskDetailDrawer } from "@/components/task-detail-drawer";
+import { GanttChart } from "@/components/gantt-chart";
 
 
 export default function Schedule() {
   const params = useParams();
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
+
 
   // Fetch all projects for the dropdown
   const { data: projects = [] } = useQuery({
@@ -43,10 +42,7 @@ export default function Schedule() {
     projectBudget: parseFloat(project?.totalBudget || '0')
   });
 
-  const handleTaskClick = (task: Task) => {
-    setSelectedTask(task);
-    setIsTaskDetailOpen(true);
-  };
+
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -58,35 +54,7 @@ export default function Schedule() {
     }
   };
 
-  const calculateTaskPosition = (task: Task, projectStart: Date, projectEnd: Date) => {
-    const projectDuration = projectEnd.getTime() - projectStart.getTime();
-    const taskStart = new Date(task.startDate);
-    const taskEnd = new Date(task.endDate);
-    
-    const startOffset = taskStart.getTime() - projectStart.getTime();
-    const taskDuration = taskEnd.getTime() - taskStart.getTime();
-    
-    const leftPercent = (startOffset / projectDuration) * 100;
-    const widthPercent = (taskDuration / projectDuration) * 100;
-    
-    return { left: Math.max(0, leftPercent), width: Math.max(1, widthPercent) };
-  };
 
-  const generateTimelineMonths = (startDate: Date, endDate: Date) => {
-    const months = [];
-    const current = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
-    
-    while (current <= end) {
-      months.push({
-        label: current.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-        date: new Date(current)
-      });
-      current.setMonth(current.getMonth() + 1);
-    }
-    
-    return months;
-  };
 
   if (isLoading) {
     return (
@@ -130,9 +98,7 @@ export default function Schedule() {
     );
   }
 
-  const projectStart = new Date(project.startDate);
-  const projectEnd = new Date(project.endDate);
-  const timelineMonths = generateTimelineMonths(projectStart, projectEnd);
+
   
 
 
@@ -190,78 +156,8 @@ export default function Schedule() {
           )}
         </div>
 
-        {/* Gantt Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Project Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <div className="min-w-[800px]">
-                {/* Timeline Header */}
-                <div className="flex border-b pb-2 mb-4">
-                  <div className="w-64 flex-shrink-0"></div>
-                  <div className="flex-1 flex">
-                    {timelineMonths.map((month, index) => (
-                      <div key={index} className="flex-1 text-center text-sm font-medium text-muted-foreground">
-                        {month.label}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Task Rows */}
-                <div className="space-y-3">
-                  {tasks.map((task) => {
-                    const position = calculateTaskPosition(task, projectStart, projectEnd);
-                    
-                    return (
-                      <div key={task.id} className="flex items-center">
-                        {/* Task Info */}
-                        <div className="w-64 flex-shrink-0 pr-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <div className="font-medium text-card-foreground text-sm">{task.name}</div>
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {formatDate(task.startDate)} - {formatDate(task.endDate)}
-                              </div>
-
-                            </div>
-                            <Badge className={getStatusColor(task.status)}>
-                              {task.status}
-                            </Badge>
-                          </div>
-                        </div>
-
-                        {/* Timeline */}
-                        <div className="flex-1 relative h-8 bg-muted rounded cursor-pointer hover:bg-secondary transition-colors" onClick={() => handleTaskClick(task)}>
-                          <div
-                            className={`absolute top-1 bottom-1 rounded ${
-                              task.status === 'complete' ? 'bg-green-500' :
-                              task.status === 'active' ? 'bg-blue-500' :
-                              task.status === 'at-risk' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{
-                              left: `${position.left}%`,
-                              width: `${position.width}%`,
-                            }}
-                          >
-                            <div className="flex items-center justify-center h-full text-white text-xs font-medium">
-                              {task.progressPercent}%
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Executive Gantt Chart with Critical Path & Baseline Analysis */}
+        <GanttChart tasks={tasks} />
 
         {/* Task Summary */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -302,12 +198,7 @@ export default function Schedule() {
           </Card>
         </div>
 
-        {/* Task Detail Drawer */}
-        <TaskDetailDrawer
-          task={selectedTask}
-          open={isTaskDetailOpen}
-          onOpenChange={setIsTaskDetailOpen}
-        />
+
       </main>
     </div>
   );
