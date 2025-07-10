@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
 import { TaskDetailDrawer } from "./task-detail-drawer";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { 
   XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Calendar, DollarSign, 
   TrendingUp, TrendingDown, Activity, Users, Flag, ArrowRight, X
@@ -138,21 +138,21 @@ export function GanttChartDetailed({ tasks, open, onOpenChange }: GanttChartDeta
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="max-w-[95vw] w-full overflow-hidden">
-          <SheetHeader className="mb-6">
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-[95vw] w-[95vw] max-h-[95vh] h-[95vh] overflow-hidden p-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b">
             <div className="flex items-center justify-between">
               <div>
-                <SheetTitle className="text-2xl font-heading">Engineering Schedule Analysis</SheetTitle>
-                <SheetDescription>Deep dive into project timeline, dependencies, and critical path</SheetDescription>
+                <DialogTitle className="text-2xl font-heading">Engineering Schedule Analysis</DialogTitle>
+                <DialogDescription>Deep dive into project timeline, dependencies, and critical path</DialogDescription>
               </div>
               <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
-          </SheetHeader>
+          </DialogHeader>
           
-          <div className="h-[calc(100vh-150px)] overflow-y-auto">
+          <div className="h-[calc(95vh-100px)] overflow-y-auto px-6 py-4">
             <Card className="mb-4">
               <CardHeader className="pb-4 bg-gradient-to-r from-purple-50/50 to-blue-50/50 dark:from-purple-950/20 dark:to-blue-950/20">
                 <div className="grid grid-cols-4 gap-4">
@@ -341,8 +341,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange }: GanttChartDeta
               </CardContent>
             </Card>
           </div>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {selectedTask && (
         <TaskDetailDrawer
