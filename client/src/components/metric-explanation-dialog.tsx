@@ -4,8 +4,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateCompleteEarnedValueMetrics, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
-import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown } from "lucide-react";
+import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
 
 interface MetricExplanationDialogProps {
@@ -17,6 +19,9 @@ interface MetricExplanationDialogProps {
 export function MetricExplanationDialog({ metricType, open, onOpenChange }: MetricExplanationDialogProps) {
   // Use centralized dashboard state for always-fresh data
   const { tasks } = useDashboardState();
+  
+  // State for collapsible step-by-step calculations
+  const [showDetails, setShowDetails] = useState(false);
   
   // Calculate fresh metrics for this dialog - force recalculation when dialog opens
   const metrics = useMemo(() => {
@@ -162,51 +167,50 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-3">
             {details.icon}
-            {details.title}
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <span>{details.title}:</span>
+                <span className={`text-2xl font-bold text-${details.color}-600`}>
+                  {details.value}
+                </span>
+                <span className="text-sm font-mono bg-muted px-2 py-1 rounded">
+                  {details.formula}
+                </span>
+              </div>
+            </div>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div className="text-sm text-gray-600">Current Value</div>
-                  <div className={`text-3xl font-bold text-${details.color}-600`}>
-                    {details.value}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-sm text-gray-600">Formula</div>
-                  <div className="text-lg font-mono bg-gray-100 p-2 rounded">
-                    {details.formula}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="text-sm text-gray-600">Explanation</div>
-                <div className="text-base">{details.description}</div>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="space-y-4">
+          {/* Executive Summary */}
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <p className="text-sm text-muted-foreground">{details.description}</p>
+          </div>
 
-          {/* Mathematical Calculation Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Calculator className="h-5 w-5" />
-                Step-by-Step Calculation
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          {/* Collapsible Step-by-Step Calculations */}
+          <Collapsible open={showDetails} onOpenChange={setShowDetails}>
+            <CollapsibleTrigger asChild>
+              <Button variant="outline" className="w-full justify-between">
+                <span className="flex items-center gap-2">
+                  <Calculator className="h-4 w-4" />
+                  View Detailed Calculations
+                </span>
+                {showDetails ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <Card className="mt-4">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Calculator className="h-5 w-5" />
+                    Step-by-Step Calculation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
               <div className="bg-gray-50 p-4 rounded-lg font-mono text-sm">
                 {metricType === 'pv' && (
                   <div className="space-y-2">
@@ -355,86 +359,88 @@ export function MetricExplanationDialog({ metricType, open, onOpenChange }: Metr
                   </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+              
+              {/* Task Breakdown */}
+              <Card className="mt-4">
+                <CardHeader>
+                  <CardTitle className="text-lg">Task-by-Task Breakdown</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {taskBreakdown.map((task, index) => (
+                      <div key={task.id} className="border border-gray-200 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="font-medium">{task.name}</div>
+                          <Badge variant={task.status === 'complete' ? 'default' : task.status === 'active' ? 'secondary' : 'outline'}>
+                            {task.status}
+                          </Badge>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                          <div>
+                            <div className="text-gray-600">Estimated Cost</div>
+                            <div className="font-medium">{formatCurrency(task.estimatedCost)}</div>
+                          </div>
+                          <div>
+                            <div className="text-gray-600">Actual Cost</div>
+                            <div className="font-medium">{formatCurrency(task.actualCost)}</div>
+                          </div>
+                          <div>
+                            <div className="text-gray-600">Work Progress</div>
+                            <div className="font-medium">{task.progress.toFixed(1)}%</div>
+                          </div>
+                        </div>
 
-          {/* Task Breakdown */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Task-by-Task Breakdown</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {taskBreakdown.map((task, index) => (
-                  <div key={task.id} className="border border-gray-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="font-medium">{task.name}</div>
-                      <Badge variant={task.status === 'complete' ? 'default' : task.status === 'active' ? 'secondary' : 'outline'}>
-                        {task.status}
-                      </Badge>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                      <div>
-                        <div className="text-gray-600">Estimated Cost</div>
-                        <div className="font-medium">{formatCurrency(task.estimatedCost)}</div>
-                      </div>
-                      <div>
-                        <div className="text-gray-600">Actual Cost</div>
-                        <div className="font-medium">{formatCurrency(task.actualCost)}</div>
-                      </div>
-                      <div>
-                        <div className="text-gray-600">Work Progress</div>
-                        <div className="font-medium">{task.progress.toFixed(1)}%</div>
-                      </div>
-                    </div>
+                        {metricType === 'pv' && (
+                          <div className="mt-3">
+                            <div className="text-sm text-gray-600">Time Progress: {task.timeProgress.toFixed(1)}%</div>
+                            <Progress value={task.timeProgress} className="mt-1" />
+                            <div className="text-sm text-blue-600 mt-1">
+                              PV Contribution: {formatCurrency(task.taskPV)}
+                            </div>
+                          </div>
+                        )}
 
-                    {metricType === 'pv' && (
-                      <div className="mt-3">
-                        <div className="text-sm text-gray-600">Time Progress: {task.timeProgress.toFixed(1)}%</div>
-                        <Progress value={task.timeProgress} className="mt-1" />
-                        <div className="text-sm text-blue-600 mt-1">
-                          PV Contribution: {formatCurrency(task.taskPV)}
-                        </div>
-                      </div>
-                    )}
+                        {metricType === 'ev' && (
+                          <div className="mt-3">
+                            <div className="text-sm text-gray-600">Work Progress: {task.progress.toFixed(1)}%</div>
+                            <Progress value={task.progress} className="mt-1" />
+                            <div className="text-sm text-green-600 mt-1">
+                              EV Contribution: {formatCurrency(task.taskEV)}
+                            </div>
+                          </div>
+                        )}
 
-                    {metricType === 'ev' && (
-                      <div className="mt-3">
-                        <div className="text-sm text-gray-600">Work Progress: {task.progress.toFixed(1)}%</div>
-                        <Progress value={task.progress} className="mt-1" />
-                        <div className="text-sm text-green-600 mt-1">
-                          EV Contribution: {formatCurrency(task.taskEV)}
-                        </div>
-                      </div>
-                    )}
+                        {metricType === 'ac' && (
+                          <div className="mt-3">
+                            <div className="text-sm text-red-600">
+                              AC Contribution: {formatCurrency(task.taskAC)}
+                            </div>
+                          </div>
+                        )}
 
-                    {metricType === 'ac' && (
-                      <div className="mt-3">
-                        <div className="text-sm text-red-600">
-                          AC Contribution: {formatCurrency(task.taskAC)}
-                        </div>
+                        {(metricType === 'sv' || metricType === 'cv' || metricType === 'spi' || metricType === 'cpi') && (
+                          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                            <div>
+                              <span className="text-blue-600">PV: {formatCurrency(task.taskPV)}</span>
+                            </div>
+                            <div>
+                              <span className="text-green-600">EV: {formatCurrency(task.taskEV)}</span>
+                            </div>
+                            <div>
+                              <span className="text-red-600">AC: {formatCurrency(task.taskAC)}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
-
-                    {(metricType === 'sv' || metricType === 'cv' || metricType === 'spi' || metricType === 'cpi') && (
-                      <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                        <div>
-                          <span className="text-blue-600">PV: {formatCurrency(task.taskPV)}</span>
-                        </div>
-                        <div>
-                          <span className="text-green-600">EV: {formatCurrency(task.taskEV)}</span>
-                        </div>
-                        <div>
-                          <span className="text-red-600">AC: {formatCurrency(task.taskAC)}</span>
-                        </div>
-                      </div>
-                    )}
+                    ))}
                   </div>
-                ))}
-              </div>
+                </CardContent>
+              </Card>
             </CardContent>
           </Card>
+        </CollapsibleContent>
+      </Collapsible>
 
           {/* Interpretation Guide */}
           <Card>
