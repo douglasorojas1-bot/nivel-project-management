@@ -230,200 +230,153 @@ export function GanttChart({ tasks }: GanttChartProps) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="font-heading text-hierarchy-primary">Executive Project Timeline</CardTitle>
-            <p className="text-sm text-muted-foreground font-body">Professional schedule with baseline comparison, critical path, and dependency analysis</p>
+            <CardTitle className="font-heading text-2xl text-hierarchy-primary">Project Timeline</CardTitle>
+            <p className="text-sm text-muted-foreground font-body mt-1">Track progress and identify critical tasks at a glance</p>
           </div>
-          <div className="flex items-center gap-4 text-xs">
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-2 bg-gray-300 opacity-40 rounded"></div>
-              <span className="text-muted-foreground">Baseline</span>
+          <div className="flex items-center gap-6 text-sm">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-green-500 rounded"></div>
+              <span className="text-foreground font-medium">On Track</span>
             </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-2 bg-primary rounded"></div>
-              <span className="text-muted-foreground">Current</span>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-yellow-500 rounded"></div>
+              <span className="text-foreground font-medium">Needs Attention</span>
             </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-2 bg-red-500 rounded ring-1 ring-red-500"></div>
-              <span className="text-muted-foreground">Critical Path</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-1 border-t-2 border-gray-400 border-dashed"></div>
-              <span className="text-muted-foreground">Dependencies</span>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-red-500 rounded"></div>
+              <span className="text-foreground font-medium">Critical</span>
             </div>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="pt-3">
-        {/* Timeline Header */}
-        <div className="mb-4 grid grid-cols-12 gap-2 text-xs text-muted-foreground font-medium">
-          <div className="col-span-3">Task</div>
-          {months.map((month, index) => (
-            <div key={index} className="col-span-1 text-center">{month}</div>
-          ))}
-          <div className="col-span-1 text-right">Status</div>
+      <CardContent className="p-0">
+        {/* Clean Timeline Header */}
+        <div className="bg-muted/30 border-b border-border px-6 py-3">
+          <div className="grid grid-cols-12 gap-2">
+            <div className="col-span-3 text-sm font-semibold text-foreground">Task Name</div>
+            <div className="col-span-8 relative">
+              <div className="flex justify-between text-xs text-muted-foreground font-medium">
+                {months.map((month, index) => (
+                  <div key={index} className="flex-1 text-center">{month}</div>
+                ))}
+              </div>
+            </div>
+            <div className="col-span-1 text-sm font-semibold text-foreground text-center">Progress</div>
+          </div>
         </div>
 
         {/* Timeline Rows */}
-        <div className="space-y-3">
+        <div className="max-h-[600px] overflow-y-auto">
           {tasks.map((task) => {
             const riskAnalysis = getRiskAnalysis(task);
+            const taskPos = getTaskPosition(task);
+            const baselinePos = getBaselinePosition(task);
+            const isCriticalPath = criticalPath.includes(task.id);
+            
             return (
-              <div key={task.id} className="grid grid-cols-12 gap-2 items-center group hover:bg-secondary p-2 rounded-lg transition-colors">
+              <div key={task.id} className="grid grid-cols-12 gap-2 items-center px-6 py-4 hover:bg-muted/20 transition-colors border-b border-border/50">
                 <div className="col-span-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className={`p-1 rounded ${getSeverityColor(riskAnalysis.riskLevel)}`}>
-                        {getSeverityIcon(riskAnalysis.riskLevel, riskAnalysis.riskType)}
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-hierarchy-primary">{task.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {formatCurrency(parseFloat(task.estimatedCost))}
-                        </div>
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg ${
+                      task.status === 'complete' ? 'bg-green-100 dark:bg-green-900/30' :
+                      task.status === 'at-risk' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+                      task.status === 'active' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                      'bg-gray-100 dark:bg-gray-900/30'
+                    }`}>
+                      {task.status === 'complete' ? <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" /> :
+                       task.status === 'at-risk' ? <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" /> :
+                       task.status === 'active' ? <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" /> :
+                       <Clock className="h-4 w-4 text-gray-600 dark:text-gray-400" />}
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-foreground">{task.name}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {formatDate(task.startDate)} → {formatDate(task.endDate)}
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTaskClick(task);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 hover:bg-accent"
-                    >
-                      <Edit className="h-3 w-3 text-muted-foreground" />
-                    </Button>
                   </div>
                 </div>
                 <div className="col-span-8">
-                  <div className="relative h-8 bg-muted rounded cursor-pointer hover:bg-accent transition-colors" onClick={() => handleTaskClick(task)}>
-                    {/* EXECUTIVE BASELINE OVERLAY: Faint gray bar showing original plan */}
-                    {(() => {
-                      const baselinePos = getBaselinePosition(task);
-                      if (baselinePos) {
-                        return (
-                          <div
-                            className="absolute top-0 h-full bg-gray-300 opacity-40 rounded"
-                            style={{
-                              left: `${baselinePos.left}%`,
-                              width: `${baselinePos.width}%`
-                            }}
-                            title={`Baseline: ${task.baselineStartDate && new Date(task.baselineStartDate).toLocaleDateString()} - ${task.baselineEndDate && new Date(task.baselineEndDate).toLocaleDateString()}`}
-                          />
-                        );
-                      }
-                      return null;
-                    })()}
+                  <div className="relative h-12 bg-muted/50 rounded-lg overflow-hidden cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => handleTaskClick(task)}>
+                    {/* Baseline shadow (if schedule slipped) */}
+                    {baselinePos && (
+                      <div
+                        className="absolute top-2 bottom-2 bg-gray-300/30 rounded"
+                        style={{
+                          left: `${baselinePos.left}%`,
+                          width: `${baselinePos.width}%`
+                        }}
+                      />
+                    )}
                     
-                    {/* EXECUTIVE TASK BAR: Current schedule with critical path indication */}
-                    {(() => {
-                      const taskPos = getTaskPosition(task);
-                      const isCriticalPath = criticalPath.includes(task.id);
-                      const float = taskFloat.get(task.id) || 0;
+                    {/* Main task bar */}
+                    <div
+                      className={`absolute top-2 bottom-2 rounded-md shadow-sm ${
+                        task.status === 'complete' ? 'bg-green-500' :
+                        task.status === 'at-risk' ? 'bg-yellow-500' :
+                        task.status === 'active' ? 'bg-blue-500' :
+                        'bg-gray-400'
+                      } ${isCriticalPath ? 'ring-2 ring-red-500 ring-offset-1' : ''}`}
+                      style={{
+                        left: `${taskPos.left}%`,
+                        width: `${taskPos.width}%`
+                      }}
+                    >
+                      {/* Progress fill */}
+                      <div
+                        className="absolute left-0 top-0 bottom-0 bg-black/20 rounded-md"
+                        style={{ width: `${task.progressPercent}%` }}
+                      />
                       
-                      return (
-                        <div
-                          className={`absolute top-0 h-full rounded ${getProgressColor(task.status, task.progressPercent)} 
-                            ${isCriticalPath ? 'ring-2 ring-red-500 ring-opacity-70' : ''}`}
-                          style={{
-                            left: `${taskPos.left}%`,
-                            width: `${taskPos.width}%`
-                          }}
-                          title={`Current: ${new Date(task.startDate).toLocaleDateString()} - ${new Date(task.endDate).toLocaleDateString()}${isCriticalPath ? ' (CRITICAL PATH)' : ''} | Float: ${float.toFixed(1)} days`}
-                        >
-                          {/* Progress fill within task bar */}
-                          <div
-                            className="absolute left-0 top-0 h-full bg-black bg-opacity-20 rounded"
-                            style={{ width: `${task.progressPercent}%` }}
-                          />
-                          
-                          {/* Critical Path Badge */}
-                          {isCriticalPath && (
-                            <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs px-1 py-0.5 rounded-full font-bold">
-                              CP
-                            </div>
-                          )}
+                      {/* Progress text */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-xs font-semibold text-white drop-shadow-sm">
+                          {task.progressPercent}%
+                        </span>
+                      </div>
+                      
+                      {/* Critical path indicator */}
+                      {isCriticalPath && (
+                        <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold shadow-md">
+                          Critical
                         </div>
-                      );
-                    })()}
-                    
-                    {/* Progress Label */}
-                    <div className="absolute inset-0 flex items-center px-2 pointer-events-none">
-                      <span className={`text-xs font-medium ${
-                        task.progressPercent > 50 ? 'text-white' : 'text-foreground'
-                      }`}>
-                        {task.progressPercent > 0 ? `${task.progressPercent}%` : 'Pending'}
-                      </span>
+                      )}
                     </div>
                   </div>
-                  
-                  {/* EXECUTIVE DEPENDENCY LINES: Visual connections between tasks */}
-                  {task.dependencies && task.dependencies.split(',').filter(Boolean).map(depId => {
-                    const depTask = tasks.find(t => t.id === parseInt(depId));
-                    if (!depTask) return null;
-                    
-                    const depIndex = tasks.findIndex(t => t.id === parseInt(depId));
-                    const currentIndex = tasks.findIndex(t => t.id === task.id);
-                    
-                    if (depIndex === -1 || currentIndex === -1) return null;
-                    
-                    const lineHeight = (currentIndex - depIndex) * 60; // Approximate row height
-                    
-                    return (
-                      <div
-                        key={depId}
-                        className="absolute left-0 top-0 pointer-events-none"
-                        style={{
-                          height: `${Math.abs(lineHeight)}px`,
-                          top: lineHeight > 0 ? `-${lineHeight}px` : '0px'
-                        }}
-                      >
-                        <svg
-                          className="w-full h-full"
-                          style={{ overflow: 'visible' }}
-                        >
-                          <defs>
-                            <marker
-                              id={`arrowhead-${task.id}-${depId}`}
-                              markerWidth="10"
-                              markerHeight="7"
-                              refX="10"
-                              refY="3.5"
-                              orient="auto"
-                            >
-                              <polygon
-                                points="0 0, 10 3.5, 0 7"
-                                fill="rgb(156, 163, 175)"
-                              />
-                            </marker>
-                          </defs>
-                          <line
-                            x1="2%"
-                            y1={lineHeight > 0 ? "100%" : "0%"}
-                            x2="2%"
-                            y2={lineHeight > 0 ? "0%" : "100%"}
-                            stroke="rgb(156, 163, 175)"
-                            strokeWidth="2"
-                            strokeDasharray="5,5"
-                            markerEnd={`url(#arrowhead-${task.id}-${depId})`}
-                          />
-                        </svg>
-                      </div>
-                    );
-                  })}
                 </div>
-                <div className="col-span-1 text-right">
-                  {getStatusBadge(task.status)}
+                <div className="col-span-1 flex items-center justify-center">
+                  <div className={`text-2xl font-bold ${
+                    task.progressPercent === 100 ? 'text-green-600' :
+                    task.progressPercent >= 50 ? 'text-blue-600' :
+                    task.progressPercent > 0 ? 'text-yellow-600' :
+                    'text-gray-400'
+                  }`}>
+                    {task.progressPercent}%
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
       </CardContent>
+      
+      {/* Professional Footer */}
+      <div className="bg-muted/30 border-t border-border px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-muted-foreground">
+            <span className="font-medium">{tasks.length}</span> total tasks • 
+            <span className="font-medium text-green-600 ml-2">{tasks.filter(t => t.status === 'complete').length}</span> complete • 
+            <span className="font-medium text-yellow-600 ml-2">{tasks.filter(t => t.status === 'at-risk').length}</span> at risk
+          </div>
+          <div className="text-sm text-muted-foreground">
+            Click any task for detailed information
+          </div>
+        </div>
+      </div>
       
       {/* Unified Task Detail Drawer */}
       <TaskDetailDrawer
