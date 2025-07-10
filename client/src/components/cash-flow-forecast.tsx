@@ -69,10 +69,11 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
           }
         }
         
-        // Actual cost calculation (only count if we have actual progress and we're past the current date or task has started)
-        if (taskStart <= currentDate && pointDate <= currentDate) {
-          const progress = (task.progressPercent ?? 0) / 100;
-          actualCumulative += estimatedCost * progress;
+        // Actual cost calculation - use actual cost field directly for accurate cash flow
+        if (taskStart <= pointDate && pointDate <= currentDate) {
+          // If task has started and we're past start date, include actual costs
+          const taskActualCost = parseFloat(task.actualCost ?? '0');
+          actualCumulative += taskActualCost;
         }
       });
       
@@ -97,20 +98,22 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     [projectBudget]
   );
 
-  // Calculate optimal Y-axis domain for better divergence visibility
+  // Calculate optimal Y-axis domain for executive visibility
   const yAxisDomain = useMemo(() => {
     const allValues = cashFlowData.flatMap(d => [d.plannedCumulative, d.actualCumulative]);
     const maxValue = Math.max(...allValues);
     const minValue = Math.min(...allValues);
-    const range = maxValue - minValue;
     
-    // Add 15% padding and ensure we show meaningful divergence
-    const padding = Math.max(range * 0.15, 10000); // Minimum 10k padding
+    // For executive dashboards, ensure meaningful scale that shows project context
+    const projectBudgetNum = typeof totalBudget === 'string' ? parseFloat(totalBudget) : totalBudget;
+    const chartMax = Math.max(maxValue, projectBudgetNum * 0.4); // Show at least 40% of budget
+    const padding = Math.max(chartMax * 0.1, 25000); // 10% padding or 25k minimum
+    
     return [
-      Math.max(0, Math.floor((minValue - padding) / 10000) * 10000),
-      Math.ceil((maxValue + padding) / 10000) * 10000
+      0, // Always start from zero for budget context
+      Math.ceil((chartMax + padding) / 25000) * 25000 // Round to 25k increments
     ];
-  }, [cashFlowData]);
+  }, [cashFlowData, totalBudget]);
 
   // Find today's position in the chart data
   const todayMarker = useMemo(() => {
@@ -118,6 +121,23 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
   }, []);
+  
+  // Calculate current project progress for better Y-axis scaling
+  const projectMetrics = useMemo(() => {
+    const taskSum = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+    const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+    const plannedToDate = cashFlowData.find(d => d.month === todayMarker)?.plannedCumulative || 0;
+    const actualToDate = cashFlowData.find(d => d.month === todayMarker)?.actualCumulative || actualSum;
+    
+    return {
+      totalTaskCost: taskSum,
+      totalActualCost: actualSum,
+      plannedToDate,
+      actualToDate,
+      variance: actualToDate - plannedToDate,
+      variancePercent: plannedToDate > 0 ? ((actualToDate - plannedToDate) / plannedToDate) * 100 : 0
+    };
+  }, [tasks, cashFlowData, todayMarker]);
   
   // Calculate current actual cost for display (updates with task actual cost changes)
   const currentActual = useMemo(() => {
@@ -201,87 +221,189 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             Cash Flow Forecast
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Planned vs. actual cumulative spend over time - enhanced Y-axis scaling shows burn-rate divergence earlier for finance teams
+            Executive cash flow analysis - Real-time budget tracking with enhanced variance detection for strategic decision making
           </p>
         </CardHeader>
         <CardContent>
-          <div className="h-80">
+          <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={cashFlowData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" />
+              <LineChart 
+                data={cashFlowData} 
+                margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
+              >
+                {/* Executive-grade grid */}
+                <CartesianGrid 
+                  strokeDasharray="2 2" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  strokeOpacity={0.2}
+                />
+                
+                {/* Professional X-axis */}
                 <XAxis 
                   dataKey="month" 
-                  tick={{ fontSize: 12 }}
+                  tick={{ 
+                    fontSize: 11, 
+                    fill: "hsl(var(--muted-foreground))",
+                    fontWeight: 500 
+                  }}
                   interval="preserveStartEnd"
+                  axisLine={{ 
+                    stroke: "hsl(var(--border))", 
+                    strokeWidth: 1 
+                  }}
+                  tickLine={{ 
+                    stroke: "hsl(var(--border))", 
+                    strokeWidth: 1 
+                  }}
                 />
+                
+                {/* Executive Y-axis */}
                 <YAxis 
                   domain={yAxisDomain}
-                  tick={{ fontSize: 12 }}
+                  tick={{ 
+                    fontSize: 11, 
+                    fill: "hsl(var(--muted-foreground))",
+                    fontWeight: 500 
+                  }}
                   tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                  axisLine={{ 
+                    stroke: "hsl(var(--border))", 
+                    strokeWidth: 1 
+                  }}
+                  tickLine={{ 
+                    stroke: "hsl(var(--border))", 
+                    strokeWidth: 1 
+                  }}
                 />
+                
+                {/* Executive tooltip */}
                 <Tooltip 
                   formatter={(value: number, name: string) => [
                     formatCurrency(value), 
                     name === 'plannedCumulative' ? 'Planned Spend' : 'Actual Spend'
                   ]}
-                  labelFormatter={(label) => `Month: ${label}`}
+                  labelFormatter={(label) => `Period: ${label}`}
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--popover))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                    fontSize: "12px",
+                    fontWeight: "500"
+                  }}
                 />
-                <Legend />
                 
-                {/* Today reference line */}
+                {/* Executive legend */}
+                <Legend 
+                  wrapperStyle={{
+                    fontSize: "12px",
+                    fontWeight: "500",
+                    paddingTop: "10px"
+                  }}
+                />
+                
+                {/* Executive "Today" reference line */}
                 <ReferenceLine 
                   x={todayMarker} 
-                  stroke="#6b7280" 
-                  strokeWidth={2}
-                  strokeDasharray="4 4"
+                  stroke="#f59e0b" 
+                  strokeWidth={3}
+                  strokeDasharray="8 4"
                   label={{ 
                     value: "Today", 
                     position: "top",
+                    offset: 5,
                     style: { 
-                      fill: "#6b7280", 
+                      fill: "#f59e0b", 
                       fontSize: "12px", 
-                      fontWeight: "600"
+                      fontWeight: "700",
+                      textAnchor: "middle",
+                      dominantBaseline: "middle",
+                      background: "white",
+                      padding: "4px 8px",
+                      borderRadius: "4px"
                     }
                   }}
                 />
                 
+                {/* Planned spend line - Executive blue gradient */}
                 <Line 
                   type="monotone" 
                   dataKey="plannedCumulative" 
-                  stroke="#3b82f6" 
-                  strokeWidth={3}
+                  stroke="#2563eb" 
+                  strokeWidth={4}
                   name="Planned Spend"
-                  strokeDasharray="5 5"
-                  dot={{ fill: "#3b82f6", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#3b82f6", strokeWidth: 2 }}
+                  strokeDasharray="8 4"
+                  dot={{ 
+                    fill: "#2563eb", 
+                    strokeWidth: 2, 
+                    r: 5,
+                    fillOpacity: 0.8 
+                  }}
+                  activeDot={{ 
+                    r: 8, 
+                    fill: "#2563eb", 
+                    strokeWidth: 3,
+                    stroke: "#ffffff"
+                  }}
                 />
+                
+                {/* Actual spend line - Executive red gradient */}
                 <Line 
                   type="monotone" 
                   dataKey="actualCumulative" 
-                  stroke="#ef4444" 
-                  strokeWidth={3}
+                  stroke="#dc2626" 
+                  strokeWidth={4}
                   name="Actual Spend"
-                  dot={{ fill: "#ef4444", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#ef4444", strokeWidth: 2 }}
+                  dot={{ 
+                    fill: "#dc2626", 
+                    strokeWidth: 2, 
+                    r: 5,
+                    fillOpacity: 0.8 
+                  }}
+                  activeDot={{ 
+                    r: 8, 
+                    fill: "#dc2626", 
+                    strokeWidth: 3,
+                    stroke: "#ffffff"
+                  }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
           
-          {/* Analysis */}
-          <div className="mt-4 p-4 bg-secondary/50 border border-border rounded-lg">
-            <h4 className="font-medium text-hierarchy-primary mb-2">Analysis</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          {/* Executive Analysis */}
+          <div className="mt-6 p-5 bg-gradient-to-r from-blue-50/50 to-purple-50/50 border border-border rounded-lg">
+            <h4 className="font-semibold text-hierarchy-primary mb-3 flex items-center">
+              <TrendingUp className="w-4 h-4 mr-2 text-primary" />
+              Executive Cash Flow Analysis
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
               <div>
                 <p className="text-hierarchy-secondary">
-                  <strong>Current Position:</strong> {currentActual > (currentData?.plannedCumulative || 0) ? 'Over' : 'Under'} planned spend by {' '}
-                  {formatCurrency(Math.abs(currentActual - (currentData?.plannedCumulative || 0)))}
+                  <strong className="text-hierarchy-primary">Current Position:</strong>
+                  <br />
+                  {projectMetrics.variance > 0 ? 
+                    <span className="text-red-600 font-medium">Over planned spend</span> : 
+                    <span className="text-green-600 font-medium">Under planned spend</span>
+                  } by {formatCurrency(Math.abs(projectMetrics.variance))}
                 </p>
               </div>
               <div>
                 <p className="text-hierarchy-secondary">
-                  <strong>Projected Completion:</strong> At current burn rate, estimated completion in {' '}
-                  {Math.ceil((totalBudget - currentActual) / monthlyBurnRate)} months
+                  <strong className="text-hierarchy-primary">Budget Utilization:</strong>
+                  <br />
+                  <span className="font-medium">
+                    {((projectMetrics.totalActualCost / totalBudget) * 100).toFixed(1)}%
+                  </span> of {formatCurrency(totalBudget)} total budget
+                </p>
+              </div>
+              <div>
+                <p className="text-hierarchy-secondary">
+                  <strong className="text-hierarchy-primary">Burn Rate Trend:</strong>
+                  <br />
+                  <span className="font-medium">
+                    {formatCurrency(monthlyBurnRate)}/month
+                  </span> average spending rate
                 </p>
               </div>
             </div>
