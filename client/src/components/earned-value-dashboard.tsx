@@ -91,7 +91,28 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     const projectEndDate = tasks.length > 0 ? new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime()))) : new Date();
     const totalProjectDuration = projectEndDate.getTime() - projectStartDate.getTime();
     const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
-    const timelineProgress = totalProjectDuration > 0 ? Math.min(Math.max((elapsedProjectDuration / totalProjectDuration) * 100, 0), 100) : 0;
+    
+    // FIXED: Use more precise timeline progress calculation with proper boundaries
+    let timelineProgress = 0;
+    if (totalProjectDuration > 0) {
+      if (currentDate < projectStartDate) {
+        timelineProgress = 0;
+      } else if (currentDate > projectEndDate) {
+        timelineProgress = 100;
+      } else {
+        timelineProgress = (elapsedProjectDuration / totalProjectDuration) * 100;
+      }
+    }
+    
+    // Debug timeline progress calculation
+    console.log('🔄 PV Timeline Progress Debug:', {
+      projectStart: projectStartDate.toDateString(),
+      projectEnd: projectEndDate.toDateString(),
+      today: currentDate.toDateString(),
+      totalDurationDays: Math.round(totalProjectDuration / (1000 * 60 * 60 * 24)),
+      elapsedDurationDays: Math.round(elapsedProjectDuration / (1000 * 60 * 60 * 24)),
+      timelineProgress: timelineProgress.toFixed(2) + '%'
+    });
     
     // For EV: Calculate work completion progress (weighted average by task cost)
     const workProgress = tasks.length > 0 ? (() => {
