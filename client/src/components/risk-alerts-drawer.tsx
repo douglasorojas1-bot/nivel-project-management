@@ -51,13 +51,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
     setWhatIfDialogOpen(true);
   };
   
-  // Log risk analysis for verification
-  console.log('🚨 Risk Alerts Drawer - Real-time Analysis:', {
-    totalTasks: tasks.length,
-    atRiskTasks: tasks.filter(t => t.status === 'at-risk').length,
-    scheduledTasks: tasks.filter(t => t.status === 'scheduled').length,
-    totalActualCost: tasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0)
-  });
+
   
   // Calculate different types of risks with enhanced details
   const scheduleDelays = tasks.filter(task => {
@@ -125,13 +119,73 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
     priority: task.status === 'critical' ? 'high' : 'medium'
   }));
 
+  // EXECUTIVE RISK ANALYTICS: Comprehensive severity assessment
   const totalRisks = scheduleDelays.length + upcomingTasks.length + budgetOverruns.length + criticalTasks.length;
-  const highSeverityRisks = [
-    ...scheduleDelays.filter(t => t.severity === 'high'),
-    ...upcomingTasks.filter(t => t.urgency === 'high'),
-    ...budgetOverruns.filter(t => t.severity === 'high'),
-    ...criticalTasks.filter(t => t.priority === 'high')
-  ].length;
+  
+  const riskCounts = {
+    critical: [
+      ...scheduleDelays.filter(t => t.severity === 'high'),
+      ...upcomingTasks.filter(t => t.urgency === 'high'),
+      ...budgetOverruns.filter(t => t.severity === 'high'),
+      ...criticalTasks.filter(t => t.priority === 'high')
+    ].length,
+    high: [
+      ...scheduleDelays.filter(t => t.severity === 'medium'),
+      ...upcomingTasks.filter(t => t.urgency === 'medium'),
+      ...budgetOverruns.filter(t => t.severity === 'medium'),
+      ...criticalTasks.filter(t => t.priority === 'medium')
+    ].length,
+    medium: [
+      ...scheduleDelays.filter(t => t.severity === 'low'),
+      ...upcomingTasks.filter(t => t.urgency === 'low'),
+      ...budgetOverruns.filter(t => t.severity === 'low')
+    ].length
+  };
+
+  // EXECUTIVE SEVERITY ICONS: Professional risk indicators
+  const getSeverityIcon = (severity: string, type: 'schedule' | 'upcoming' | 'budget' | 'critical') => {
+    if (severity === 'high' || severity === 'critical') {
+      return type === 'schedule' ? 
+        <XCircle className="h-4 w-4 text-white" /> :
+        type === 'upcoming' ? 
+        <Target className="h-4 w-4 text-white" /> :
+        <AlertTriangle className="h-4 w-4 text-white" />;
+    } else if (severity === 'medium') {
+      return type === 'schedule' ? 
+        <AlertTriangle className="h-4 w-4 text-white" /> :
+        type === 'upcoming' ? 
+        <Calendar className="h-4 w-4 text-white" /> :
+        <AlertCircle className="h-4 w-4 text-white" />;
+    } else {
+      return type === 'upcoming' ? 
+        <Clock className="h-4 w-4 text-white" /> :
+        <CheckCircle2 className="h-4 w-4 text-white" />;
+    }
+  };
+
+  const getSeverityBg = (severity: string) => {
+    switch (severity) {
+      case 'high':
+      case 'critical':
+        return 'bg-gradient-to-r from-red-500 to-red-600';
+      case 'medium':
+        return 'bg-gradient-to-r from-yellow-500 to-orange-500';
+      default:
+        return 'bg-gradient-to-r from-blue-500 to-blue-600';
+    }
+  };
+
+  const getSeverityBorder = (severity: string) => {
+    switch (severity) {
+      case 'high':
+      case 'critical':
+        return 'border-red-200 bg-red-50/50';
+      case 'medium':
+        return 'border-yellow-200 bg-yellow-50/50';
+      default:
+        return 'border-blue-200 bg-blue-50/50';
+    }
+  };
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -148,18 +202,29 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </div>
             </div>
           </DrawerTitle>
-          <div className="flex items-center gap-4 pt-2">
+          {/* EXECUTIVE RISK DASHBOARD: Real-time severity indicators */}
+          <div className="flex items-center gap-6 pt-3">
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-              <span className="text-sm">High Priority: {highSeverityRisks}</span>
+              <div className="p-1 bg-gradient-to-r from-red-500 to-red-600 rounded-full">
+                <XCircle className="h-3 w-3 text-white" />
+              </div>
+              <span className="text-sm font-medium">Critical: {riskCounts.critical}</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-              <span className="text-sm">Total Risks: {totalRisks}</span>
+              <div className="p-1 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full">
+                <AlertTriangle className="h-3 w-3 text-white" />
+              </div>
+              <span className="text-sm font-medium">High: {riskCounts.high}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="p-1 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full">
+                <CheckCircle2 className="h-3 w-3 text-white" />
+              </div>
+              <span className="text-sm font-medium">Medium: {riskCounts.medium}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-              <span className="text-sm">Status: {totalRisks === 0 ? 'All Clear' : 'Monitoring'}</span>
+              <span className="text-sm font-medium">Status: {totalRisks === 0 ? 'All Systems Green' : 'Active Monitoring'}</span>
             </div>
           </div>
         </DrawerHeader>
@@ -183,18 +248,28 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {scheduleDelays.map(task => (
-                  <div key={task.id} className="bg-card rounded-lg p-4 border border-destructive/20 shadow-sm">
+                  <div key={task.id} className={`rounded-lg p-4 border shadow-sm ${getSeverityBorder(task.severity)}`}>
                     <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
-                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className={`p-2 rounded-lg ${getSeverityBg(task.severity)}`}>
+                          {getSeverityIcon(task.severity, 'schedule')}
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                          <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                        </div>
                       </div>
-                      <Badge 
-                        variant={task.severity === 'high' ? 'destructive' : 'secondary'}
-                        className="text-xs"
-                      >
-                        {task.riskLevel} Risk
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={task.severity === 'high' ? 'destructive' : 'secondary'}
+                          className="text-xs font-medium"
+                        >
+                          {task.riskLevel}
+                        </Badge>
+                        <div className="text-xs text-muted-foreground">
+                          -{task.progressGap}%
+                        </div>
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
@@ -267,18 +342,28 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange }: 
               </CardHeader>
               <CardContent className="space-y-4">
                 {upcomingTasks.map(task => (
-                  <div key={task.id} className="bg-card rounded-lg p-4 border border-primary/20 shadow-sm">
+                  <div key={task.id} className={`rounded-lg p-4 border shadow-sm ${getSeverityBorder(task.urgency)}`}>
                     <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
-                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className={`p-2 rounded-lg ${getSeverityBg(task.urgency)}`}>
+                          {getSeverityIcon(task.urgency, 'upcoming')}
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-semibold text-hierarchy-primary">{task.name}</div>
+                          <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
+                        </div>
                       </div>
-                      <Badge 
-                        variant={task.urgency === 'high' ? 'destructive' : task.urgency === 'medium' ? 'secondary' : 'outline'}
-                        className="text-xs"
-                      >
-                        {task.daysUntilStart} day{task.daysUntilStart > 1 ? 's' : ''}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={task.urgency === 'high' ? 'destructive' : task.urgency === 'medium' ? 'secondary' : 'outline'}
+                          className="text-xs font-medium"
+                        >
+                          {task.urgency === 'high' ? 'URGENT' : task.urgency === 'medium' ? 'SOON' : 'SCHEDULED'}
+                        </Badge>
+                        <div className="text-xs text-muted-foreground">
+                          {task.daysUntilStart}d
+                        </div>
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4 mb-3">
