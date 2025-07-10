@@ -235,20 +235,24 @@ export function GanttChart({ tasks }: GanttChartProps) {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="font-heading text-2xl text-hierarchy-primary">Project Timeline</CardTitle>
-            <p className="text-sm text-muted-foreground font-body mt-1">Track progress and identify critical tasks at a glance</p>
+            <p className="text-sm text-muted-foreground font-body mt-1">Dynamic risk assessment based on actual performance vs plan</p>
           </div>
-          <div className="flex items-center gap-6 text-sm">
+          <div className="flex items-center gap-4 text-sm">
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-green-500 rounded"></div>
-              <span className="text-foreground font-medium">On Track</span>
+              <span className="text-foreground font-medium">Low Risk</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-yellow-500 rounded"></div>
-              <span className="text-foreground font-medium">Needs Attention</span>
+              <span className="text-foreground font-medium">Medium Risk</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-red-500 rounded"></div>
-              <span className="text-foreground font-medium">Critical</span>
+              <span className="text-foreground font-medium">High Risk</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-gray-400/20 rounded border border-gray-400/30"></div>
+              <span className="text-foreground font-medium">Original Plan</span>
             </div>
           </div>
         </div>
@@ -281,31 +285,40 @@ export function GanttChart({ tasks }: GanttChartProps) {
               <div key={task.id} className="grid grid-cols-12 gap-2 items-center px-6 py-4 hover:bg-muted/20 transition-colors border-b border-border/50">
                 <div className="col-span-3">
                   <div className="flex items-center gap-3">
+                    {/* Dynamic icon based on actual task performance */}
                     <div className={`p-2 rounded-lg ${
-                      task.status === 'complete' ? 'bg-green-100 dark:bg-green-900/30' :
-                      task.status === 'at-risk' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
-                      task.status === 'active' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                      riskAnalysis.riskLevel === 'high' ? 'bg-red-100 dark:bg-red-900/30' :
+                      riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+                      riskAnalysis.riskLevel === 'low' ? 'bg-green-100 dark:bg-green-900/30' :
                       'bg-gray-100 dark:bg-gray-900/30'
                     }`}>
-                      {task.status === 'complete' ? <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" /> :
-                       task.status === 'at-risk' ? <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" /> :
-                       task.status === 'active' ? <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" /> :
-                       <Clock className="h-4 w-4 text-gray-600 dark:text-gray-400" />}
+                      {/* Dynamic icon based on risk analysis */}
+                      {riskAnalysis.riskLevel === 'high' ? 
+                        <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" /> :
+                       riskAnalysis.riskLevel === 'medium' ? 
+                        <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" /> :
+                       task.status === 'complete' ? 
+                        <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" /> :
+                       <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />}
                     </div>
                     <div>
                       <div className="text-sm font-medium text-foreground">{task.name}</div>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {formatDate(task.startDate)} → {formatDate(task.endDate)}
+                        {/* Show schedule variance if behind */}
+                        {baselinePos && taskPos.left > baselinePos.left && (
+                          <span className="text-red-600 ml-2">({Math.round((taskPos.left - baselinePos.left) * 2.27)} days late)</span>
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="col-span-8">
                   <div className="relative h-12 bg-muted/50 rounded-lg overflow-hidden cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => handleTaskClick(task)}>
-                    {/* Baseline shadow (if schedule slipped) */}
-                    {baselinePos && (
+                    {/* Baseline shadow (if schedule slipped) - shows original planned schedule */}
+                    {baselinePos && Math.abs(taskPos.left - baselinePos.left) > 1 && (
                       <div
-                        className="absolute top-2 bottom-2 bg-gray-300/30 rounded"
+                        className="absolute top-2 bottom-2 bg-gray-400/20 rounded border border-gray-400/30"
                         style={{
                           left: `${baselinePos.left}%`,
                           width: `${baselinePos.width}%`
@@ -313,11 +326,12 @@ export function GanttChart({ tasks }: GanttChartProps) {
                       />
                     )}
                     
-                    {/* Main task bar */}
+                    {/* Main task bar - dynamically colored based on performance */}
                     <div
                       className={`absolute top-2 bottom-2 rounded-md shadow-sm ${
+                        riskAnalysis.riskLevel === 'high' ? 'bg-red-500' :
+                        riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-500' :
                         task.status === 'complete' ? 'bg-green-500' :
-                        task.status === 'at-risk' ? 'bg-yellow-500' :
                         task.status === 'active' ? 'bg-blue-500' :
                         'bg-gray-400'
                       } ${isCriticalPath ? 'ring-2 ring-red-500 ring-offset-1' : ''}`}
