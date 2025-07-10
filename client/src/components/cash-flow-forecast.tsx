@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
 import { formatCurrency } from "@/lib/earned-value";
 import { TrendingUp, DollarSign } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
@@ -96,6 +96,28 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     projectBudget || 875000, // Always use actual project budget, not task sum
     [projectBudget]
   );
+
+  // Calculate optimal Y-axis domain for better divergence visibility
+  const yAxisDomain = useMemo(() => {
+    const allValues = cashFlowData.flatMap(d => [d.plannedCumulative, d.actualCumulative]);
+    const maxValue = Math.max(...allValues);
+    const minValue = Math.min(...allValues);
+    const range = maxValue - minValue;
+    
+    // Add 15% padding and ensure we show meaningful divergence
+    const padding = Math.max(range * 0.15, 10000); // Minimum 10k padding
+    return [
+      Math.max(0, Math.floor((minValue - padding) / 10000) * 10000),
+      Math.ceil((maxValue + padding) / 10000) * 10000
+    ];
+  }, [cashFlowData]);
+
+  // Find today's position in the chart data
+  const todayMarker = useMemo(() => {
+    const today = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
+  }, []);
   
   // Calculate current actual cost for display (updates with task actual cost changes)
   const currentActual = useMemo(() => {
@@ -179,7 +201,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             Cash Flow Forecast
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Planned vs. actual cumulative spend over time - monitor project burn rate and budget performance
+            Planned vs. actual cumulative spend over time - enhanced Y-axis scaling shows burn-rate divergence earlier for finance teams
           </p>
         </CardHeader>
         <CardContent>
@@ -193,6 +215,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   interval="preserveStartEnd"
                 />
                 <YAxis 
+                  domain={yAxisDomain}
                   tick={{ fontSize: 12 }}
                   tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
                 />
@@ -204,6 +227,24 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   labelFormatter={(label) => `Month: ${label}`}
                 />
                 <Legend />
+                
+                {/* Today reference line */}
+                <ReferenceLine 
+                  x={todayMarker} 
+                  stroke="#6b7280" 
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  label={{ 
+                    value: "Today", 
+                    position: "top",
+                    style: { 
+                      fill: "#6b7280", 
+                      fontSize: "12px", 
+                      fontWeight: "600"
+                    }
+                  }}
+                />
+                
                 <Line 
                   type="monotone" 
                   dataKey="plannedCumulative" 
@@ -211,6 +252,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   strokeWidth={3}
                   name="Planned Spend"
                   strokeDasharray="5 5"
+                  dot={{ fill: "#3b82f6", strokeWidth: 2, r: 4 }}
+                  activeDot={{ r: 6, stroke: "#3b82f6", strokeWidth: 2 }}
                 />
                 <Line 
                   type="monotone" 
@@ -218,6 +261,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   stroke="#ef4444" 
                   strokeWidth={3}
                   name="Actual Spend"
+                  dot={{ fill: "#ef4444", strokeWidth: 2, r: 4 }}
+                  activeDot={{ r: 6, stroke: "#ef4444", strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>
