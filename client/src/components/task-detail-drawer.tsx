@@ -49,7 +49,9 @@ import {
   CheckCircle2,
   CalendarIcon,
   X,
-  ArrowLeft
+  ArrowLeft,
+  XCircle,
+  AlertTriangle
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -228,6 +230,100 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const budgetRemaining = budgetAllocated - budgetUsed;
   const budgetUtilization = budgetAllocated > 0 ? (budgetUsed / budgetAllocated) * 100 : 0;
 
+  // EXECUTIVE RISK SEVERITY ANALYSIS: Real-time probability × impact assessment
+  const getRiskAnalysis = (task: Task) => {
+    const now = new Date();
+    const taskEnd = new Date(task.endDate);
+    const taskStart = new Date(task.startDate);
+    const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
+    const expectedProgress = Math.min(100, timeElapsed * 100);
+    const actualProgress = task.progressPercent || 0;
+    const progressGap = expectedProgress - actualProgress;
+    
+    // Budget risk analysis
+    const budgetOverrun = budgetUsed > budgetAllocated;
+    const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
+    
+    // Schedule risk analysis
+    const isScheduleDelayed = timeElapsed > 0 && progressGap > 0 && task.status !== 'complete';
+    
+    // Determine overall severity (probability × impact)
+    let riskLevel = 'low';
+    let riskType = 'schedule';
+    let riskDescription = 'On Track';
+    
+    if (budgetOverrun && budgetOverrunPercent > 50) {
+      riskLevel = 'high';
+      riskType = 'budget';
+      riskDescription = `Critical Budget Overrun (+${Math.round(budgetOverrunPercent)}%)`;
+    } else if (progressGap > 30) {
+      riskLevel = 'high';
+      riskType = 'schedule';
+      riskDescription = `Critical Schedule Delay (-${Math.round(progressGap)}%)`;
+    } else if (budgetOverrun && budgetOverrunPercent > 20) {
+      riskLevel = 'medium';
+      riskType = 'budget';
+      riskDescription = `Budget Overrun (+${Math.round(budgetOverrunPercent)}%)`;
+    } else if (progressGap > 15) {
+      riskLevel = 'medium';
+      riskType = 'schedule';
+      riskDescription = `Schedule Delay (-${Math.round(progressGap)}%)`;
+    } else if (progressGap > 5) {
+      riskLevel = 'low';
+      riskType = 'schedule';
+      riskDescription = `Minor Schedule Variance`;
+    }
+    
+    return {
+      riskLevel,
+      riskType,
+      riskDescription,
+      progressGap: Math.round(progressGap),
+      budgetOverrunPercent: Math.round(budgetOverrunPercent),
+      isScheduleDelayed,
+      budgetOverrun
+    };
+  };
+
+  const riskAnalysis = getRiskAnalysis(task);
+
+  // EXECUTIVE SEVERITY ICONS: Professional risk indicators
+  const getSeverityIcon = (riskLevel: string, riskType: string) => {
+    if (riskLevel === 'high') {
+      return riskType === 'schedule' ? 
+        <XCircle className="h-4 w-4 text-white" /> :
+        <AlertTriangle className="h-4 w-4 text-white" />;
+    } else if (riskLevel === 'medium') {
+      return riskType === 'schedule' ? 
+        <AlertTriangle className="h-4 w-4 text-white" /> :
+        <AlertCircle className="h-4 w-4 text-white" />;
+    } else {
+      return <CheckCircle2 className="h-4 w-4 text-white" />;
+    }
+  };
+
+  const getSeverityColor = (riskLevel: string) => {
+    switch (riskLevel) {
+      case 'high':
+        return 'bg-gradient-to-r from-red-500 to-red-600';
+      case 'medium':
+        return 'bg-gradient-to-r from-yellow-500 to-orange-500';
+      default:
+        return 'bg-gradient-to-r from-green-500 to-green-600';
+    }
+  };
+
+  const getSeverityBorder = (riskLevel: string) => {
+    switch (riskLevel) {
+      case 'high':
+        return 'border-red-200 bg-red-50/50';
+      case 'medium':
+        return 'border-yellow-200 bg-yellow-50/50';
+      default:
+        return 'border-green-200 bg-green-50/50';
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'complete': return 'bg-green-500';
@@ -254,8 +350,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${getStatusColor(task.status)}`}>
-                {getStatusIcon(task.status)}
+              <div className="flex items-center gap-2">
+                <div className={`p-2 rounded-lg ${getStatusColor(task.status)}`}>
+                  {getStatusIcon(task.status)}
+                </div>
+                <div className={`p-2 rounded-lg ${getSeverityColor(riskAnalysis.riskLevel)}`}>
+                  {getSeverityIcon(riskAnalysis.riskLevel, riskAnalysis.riskType)}
+                </div>
               </div>
               <div>
                 <div className="text-lg font-semibold">{task.name}</div>
@@ -282,6 +383,12 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
             <div className="flex items-center gap-4 pt-2">
               <Badge variant={task.status === 'complete' ? 'default' : 'secondary'} className="capitalize">
                 {task.status}
+              </Badge>
+              <Badge 
+                variant={riskAnalysis.riskLevel === 'high' ? 'destructive' : riskAnalysis.riskLevel === 'medium' ? 'secondary' : 'outline'}
+                className="text-xs font-medium"
+              >
+                {riskAnalysis.riskDescription}
               </Badge>
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Target className="h-3 w-3" />
