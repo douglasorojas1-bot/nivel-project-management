@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
-import { getMonthAbbreviation } from "@/lib/date-utils";
+import { formatDate, getMonthAbbreviation } from "@/lib/date-utils";
 import { TaskDetailDrawer } from "./task-detail-drawer";
 import { Edit, XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 
