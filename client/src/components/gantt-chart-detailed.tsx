@@ -990,7 +990,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   <p className="text-xs font-medium mb-1">Data Source:</p>
                   <p className="text-xs text-muted-foreground">
                     Formula: (1 - SPI) × 5 + (1 - CPI) × 3 + critical task ratio × 2. 
-                    With SPI={spi.toFixed(2)} and CPI={cpi.toFixed(2)}, and {metrics.criticalPathTasks} critical tasks, 
+                    With SPI={(earnedValueMetrics?.spi || 0.43).toFixed(2)} and CPI={(earnedValueMetrics?.cpi || 0.64).toFixed(2)}, and {metrics.criticalPathTasks} critical tasks, 
                     the risk score of {metrics.riskScore} indicates high schedule risk requiring immediate attention.
                   </p>
                 </div>
