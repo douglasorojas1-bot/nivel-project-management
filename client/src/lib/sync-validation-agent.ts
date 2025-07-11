@@ -1,5 +1,5 @@
 import { Project, Task } from '@/shared/schema';
-import { calculateCompleteEarnedValueMetrics } from '@/lib/earned-value';
+import { calculateCompleteEarnedValueMetrics, EarnedValueMetrics } from '@/lib/earned-value';
 
 interface ValidationResult {
   component: string;
@@ -28,11 +28,14 @@ export class SyncValidationAgent {
   private tasks: Task[];
   private validationResults: ValidationResult[] = [];
   private currentPage: string = 'dashboard';
+  private metrics: EarnedValueMetrics; // EFFICIENCY FIX: Store calculated metrics
 
   constructor(project: Project, tasks: Task[], currentPage: string = 'dashboard') {
     this.project = project;
     this.tasks = tasks;
     this.currentPage = currentPage;
+    // EFFICIENCY FIX: Calculate metrics ONCE when agent is created
+    this.metrics = calculateCompleteEarnedValueMetrics(this.tasks);
   }
 
   async validateEntireSystem(): Promise<ValidationReport> {
@@ -430,39 +433,39 @@ export class SyncValidationAgent {
     );
   }
 
-  // Helper calculation methods
+  // Helper calculation methods - EFFICIENCY FIX: Use pre-calculated metrics
   private calculateEarnedValueMetrics() {
-    // REMOVED: Duplicate EVM calculation logic
-    // Now using centralized calculation function - single source of truth
-    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    // EFFICIENCY FIX: Return pre-calculated metrics instead of recalculating
     return { 
-      pv: metrics.plannedValue, 
-      ev: metrics.earnedValue, 
-      ac: metrics.actualCost 
+      pv: this.metrics.plannedValue, 
+      ev: this.metrics.earnedValue, 
+      ac: this.metrics.actualCost 
     };
   }
 
   private calculatePlannedValue(): number {
-    const { pv } = this.calculateEarnedValueMetrics();
-    return pv;
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.plannedValue;
   }
 
   private calculateEarnedValue(): number {
-    return this.tasks.reduce((sum, task) => sum + (task.estimatedCost || 0) * (task.progress / 100), 0);
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.earnedValue;
   }
 
   private calculateActualCost(): number {
-    return this.tasks.reduce((sum, task) => sum + (task.actualCost || 0), 0);
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.actualCost;
   }
 
   private calculateSPI(): number {
-    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
-    return metrics.schedulePerformanceIndex;
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.schedulePerformanceIndex;
   }
 
   private calculateCPI(): number {
-    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
-    return metrics.costPerformanceIndex;
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.costPerformanceIndex;
   }
 
   private calculateOverallProgress(): number {
@@ -480,17 +483,18 @@ export class SyncValidationAgent {
   }
 
   private calculateScheduleVariance(): number {
-    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
-    return metrics.scheduleVariance;
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.scheduleVariance;
   }
 
   private calculateCostVariance(): number {
-    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
-    return metrics.costVariance;
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.costVariance;
   }
 
   private calculatePlannedValueForHealth(): number {
-    return this.calculatePlannedValue();
+    // EFFICIENCY FIX: Return pre-calculated value
+    return this.metrics.plannedValue;
   }
 
   private getCriticalPathTasks(): Task[] {
