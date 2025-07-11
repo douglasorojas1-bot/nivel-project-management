@@ -151,16 +151,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   };
 
   // Calculate real metrics based on actual task data
-  const calculateScheduleMetrics = () => {
+  const calculateScheduleMetrics = useMemo(() => {
     // Total float calculation
     const totalFloat = tasks.reduce((acc, task) => acc + calculateFloat(task), 0);
     
     // Critical path calculation - tasks with zero float
     const criticalPathTasks = tasks.filter(task => calculateFloat(task) === 0);
-    const criticalPathLength = criticalPathTasks.reduce((acc, task) => {
-      const duration = (new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24);
-      return acc + duration;
-    }, 0);
+    
+    // Calculate critical path length correctly - from earliest start to latest end
+    let criticalPathLength = 0;
+    if (criticalPathTasks.length > 0) {
+      const criticalPathStarts = criticalPathTasks.map(task => new Date(task.startDate).getTime());
+      const criticalPathEnds = criticalPathTasks.map(task => new Date(task.endDate).getTime());
+      const earliestStart = Math.min(...criticalPathStarts);
+      const latestEnd = Math.max(...criticalPathEnds);
+      criticalPathLength = (latestEnd - earliestStart) / (1000 * 60 * 60 * 24);
+    }
     
     // Resource efficiency - based on overlapping active tasks
     const activeTasks = tasks.filter(t => t.status === 'active');
@@ -193,9 +199,9 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       averageFloat: Math.round(averageFloat),
       scheduleEfficiency
     };
-  };
+  }, [tasks, projectDuration, earnedValueMetrics]);
 
-  const metrics = calculateScheduleMetrics();
+  const metrics = calculateScheduleMetrics;
   const tasksAtRisk = tasks.filter(t => t.status === 'at-risk');
 
   return (
@@ -898,10 +904,20 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                       ))}
                     </div>
                     <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Total Critical Path Length:</p>
+                      <p className="font-medium text-primary">Critical Path Length Calculation:</p>
                       <p className="text-muted-foreground">
-                        Sum of critical task durations = {tasks.filter(t => calculateFloat(t) === 0).reduce((sum, task) => 
-                          sum + Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24)), 0)} days
+                        Critical path length = Latest critical task end - Earliest critical task start
+                      </p>
+                      <p className="text-muted-foreground">
+                        Earliest start: {tasks.filter(t => calculateFloat(t) === 0).length > 0 ? 
+                          formatDate(new Date(Math.min(...tasks.filter(t => calculateFloat(t) === 0).map(t => new Date(t.startDate).getTime())))) : 'N/A'}
+                      </p>
+                      <p className="text-muted-foreground">
+                        Latest end: {tasks.filter(t => calculateFloat(t) === 0).length > 0 ? 
+                          formatDate(new Date(Math.max(...tasks.filter(t => calculateFloat(t) === 0).map(t => new Date(t.endDate).getTime())))) : 'N/A'}
+                      </p>
+                      <p className="text-muted-foreground">
+                        = {metrics.criticalPathLength} days (actual critical path duration)
                       </p>
                     </div>
                   </div>
