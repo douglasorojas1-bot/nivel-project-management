@@ -5,19 +5,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Calendar, Clock, DollarSign } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, DollarSign, Bot, Loader2, BarChart3, Zap } from "lucide-react";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
 export default function Schedule() {
   const params = useParams();
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const [showAIDialog, setShowAIDialog] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string>("");
+  const [aiLoading, setAiLoading] = useState(false);
 
 
   // Fetch all projects for the dropdown
@@ -56,6 +60,71 @@ export default function Schedule() {
       case 'at-risk': return 'bg-warning/10 text-warning border-warning/20';
       case 'scheduled': return 'bg-secondary text-secondary-foreground border-border';
       default: return 'bg-muted text-muted-foreground border-border';
+    }
+  };
+
+  // AI Analysis Functions
+  const runAIValidation = async () => {
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    try {
+      const response = await fetch('/api/ai/validate-dashboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: selectedProjectId,
+          currentPage: 'schedule'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('AI validation failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('AI validation error:', error);
+      setAiAnalysis("AI validation failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const runCompleteApplicationAnalysis = async () => {
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    console.log('🔍 Complete Application Analysis - Starting from Schedule page...');
+    
+    try {
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: selectedProjectId,
+          currentPage: 'schedule'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Complete application analysis failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('Complete application analysis error:', error);
+      setAiAnalysis("Complete application analysis failed. Please try again.");
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -122,6 +191,18 @@ export default function Schedule() {
             
             {/* Project Selector */}
             <div className="flex items-center space-x-4">
+              <Button
+                onClick={runCompleteApplicationAnalysis}
+                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                disabled={aiLoading}
+              >
+                {aiLoading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Bot className="h-4 w-4 mr-2" />
+                )}
+                AI Analysis
+              </Button>
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
                 <SelectTrigger className="w-64">
                   <SelectValue placeholder="Select project" />
@@ -205,6 +286,53 @@ export default function Schedule() {
 
 
       </main>
+
+      {/* AI Analysis Dialog */}
+      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Bot className="h-5 w-5 mr-2 text-purple-600" />
+              AI Schedule Analysis
+            </DialogTitle>
+            <div className="flex gap-3 mt-3">
+              <Button
+                onClick={runAIValidation}
+                disabled={aiLoading}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Schedule Analysis
+              </Button>
+              <Button
+                onClick={runCompleteApplicationAnalysis}
+                disabled={aiLoading}
+                size="sm"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Zap className="w-4 h-4" />
+                Complete App Analysis
+              </Button>
+            </div>
+          </DialogHeader>
+          <div className="p-6">
+            {aiLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+                <span className="ml-3 text-lg">Claude AI is analyzing your schedule...</span>
+              </div>
+            ) : (
+              <div className="prose prose-sm max-w-none">
+                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg">
+                  {aiAnalysis || "Click an analysis button to start comprehensive schedule validation"}
+                </pre>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

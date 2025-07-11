@@ -14,7 +14,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { 
   XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Calendar, DollarSign, 
   TrendingUp, TrendingDown, Activity, Users, Flag, ArrowRight, X, GitBranch,
-  ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown
+  ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown,
+  Bot, Loader2
 } from "lucide-react";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
@@ -33,10 +34,78 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
   const [scheduleMetricDialog, setScheduleMetricDialog] = useState<string | null>(null);
+  const [showAIDialog, setShowAIDialog] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string>("");
+  const [aiLoading, setAiLoading] = useState(false);
 
 
   // Get real project data for SPI/CPI
   const { earnedValueMetrics } = useProjectData(projectId);
+
+  // AI Analysis Functions
+  const runAIValidation = async () => {
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    try {
+      const response = await fetch('/api/ai/validate-dashboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: projectId,
+          currentPage: 'engineering'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('AI validation failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('AI validation error:', error);
+      setAiAnalysis("AI validation failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const runCompleteApplicationAnalysis = async () => {
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    console.log('🔍 Complete Application Analysis - Starting from Engineering view...');
+    
+    try {
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: projectId,
+          currentPage: 'engineering'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Complete application analysis failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('Complete application analysis error:', error);
+      setAiAnalysis("Complete application analysis failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   // Calculate project timeline from tasks
   const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
@@ -258,9 +327,23 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                 <DialogTitle className="text-2xl font-heading">Engineering Schedule Analysis</DialogTitle>
                 <DialogDescription>Deep dive into project timeline, dependencies, and critical path</DialogDescription>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={runCompleteApplicationAnalysis}
+                  className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                  disabled={aiLoading}
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Bot className="h-4 w-4 mr-2" />
+                  )}
+                  AI Analysis
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </DialogHeader>
           
@@ -1082,6 +1165,53 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
           onOpenChange={setTaskDetailOpen}
         />
       )}
+
+      {/* AI Analysis Dialog */}
+      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Bot className="h-5 w-5 mr-2 text-purple-600" />
+              AI Engineering Analysis
+            </DialogTitle>
+            <div className="flex gap-3 mt-3">
+              <Button
+                onClick={runAIValidation}
+                disabled={aiLoading}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Engineering Analysis
+              </Button>
+              <Button
+                onClick={runCompleteApplicationAnalysis}
+                disabled={aiLoading}
+                size="sm"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Zap className="w-4 h-4" />
+                Complete App Analysis
+              </Button>
+            </div>
+          </DialogHeader>
+          <div className="p-6">
+            {aiLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+                <span className="ml-3 text-lg">Claude AI is analyzing your engineering data...</span>
+              </div>
+            ) : (
+              <div className="prose prose-sm max-w-none">
+                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg">
+                  {aiAnalysis || "Click an analysis button to start comprehensive engineering validation"}
+                </pre>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
