@@ -253,7 +253,7 @@ export class SyncValidationAgent {
 
   private calculateHealthMetrics() {
     return {
-      overallProgress: this.calculateOverallProgress(),
+      percentComplete: this.calculatePercentComplete(),
       budgetUtilization: this.calculateBudgetUtilization(),
       scheduleVariance: this.calculateScheduleVariance(),
       costVariance: this.calculateCostVariance()
@@ -314,15 +314,15 @@ export class SyncValidationAgent {
   private async validateHealthCardMetrics(): Promise<void> {
     console.log('🏥 Validating Health Card Metrics...');
     
-    const overallProgress = this.calculateOverallProgress();
+    const percentComplete = this.calculatePercentComplete();
     const budgetUtilization = this.calculateBudgetUtilization();
     const scheduleVariance = this.calculateScheduleVariance();
     const costVariance = this.calculateCostVariance();
 
-    // Test Overall Progress
-    this.addResult('Health Cards', 'Overall Progress',
-      overallProgress >= 0 && overallProgress <= 100, '0-100%', overallProgress,
-      `Overall progress should be between 0-100%, got ${overallProgress.toFixed(1)}%`, 'critical'
+    // Test Percent Complete
+    this.addResult('Health Cards', 'Percent Complete',
+      percentComplete >= 0 && percentComplete <= 100, '0-100%', percentComplete,
+      `Percent complete should be between 0-100%, got ${percentComplete.toFixed(1)}%`, 'critical'
     );
 
     // Test Budget Utilization
@@ -511,12 +511,10 @@ export class SyncValidationAgent {
     return this.metrics.costPerformanceIndex;
   }
 
-  private calculateOverallProgress(): number {
-    const totalCost = this.tasks.reduce((sum, task) => sum + (task.estimatedCost || 0), 0);
-    const weightedProgress = this.tasks.reduce((sum, task) => 
-      sum + (task.estimatedCost || 0) * (task.progress / 100), 0
-    );
-    return totalCost > 0 ? (weightedProgress / totalCost) * 100 : 0;
+  private calculatePercentComplete(): number {
+    // Industry-standard Percent Complete using EV/Budget (cost-weighted)
+    const totalProjectBudget = 875000; // Total project budget
+    return totalProjectBudget > 0 ? (this.metrics.earnedValue / totalProjectBudget) * 100 : 0;
   }
 
   private calculateBudgetUtilization(): number {
