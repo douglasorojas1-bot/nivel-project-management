@@ -1,5 +1,13 @@
 # Vis-Network Canvas Debugging Guide
 
+## IMPORTANT: Testing Steps
+
+1. Navigate to Schedule page
+2. Click "View detailed schedule" button  
+3. In the dialog, click "View Engineering Analysis" button
+4. Click on the "Network Diagram" tab (should be the second tab)
+5. Check browser console for the debug logs
+
 ## Step-by-Step Debugging Plan
 
 ### 1. Console Logging Verification

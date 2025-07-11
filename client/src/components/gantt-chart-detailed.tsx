@@ -148,10 +148,21 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       hasContainer: !!networkContainerRef.current,
       tasksLength: tasks.length,
       selectedTab,
-      isNetworkTab: selectedTab === 'network'
+      isNetworkTab: selectedTab === 'network',
+      isDialogOpen: open
     });
 
-    if (networkContainerRef.current && tasks.length > 0 && selectedTab === 'network') {
+    // Add a small delay to ensure DOM is ready
+    const initializeNetwork = () => {
+      if (!networkContainerRef.current || tasks.length === 0 || selectedTab !== 'network' || !open) {
+        console.log('⏳ Waiting for conditions:', {
+          container: !!networkContainerRef.current,
+          tasks: tasks.length,
+          tab: selectedTab,
+          open: open
+        });
+        return;
+      }
       // Log container dimensions
       const containerRect = networkContainerRef.current.getBoundingClientRect();
       console.log('📐 Container dimensions:', {
@@ -251,9 +262,13 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
           }
         });
       }, 100);
-    }
+    };
+
+    // Use setTimeout to ensure DOM is ready
+    const timeoutId = setTimeout(initializeNetwork, 100);
     
     return () => {
+      clearTimeout(timeoutId);
       console.log('🧹 Cleanup function called:', {
         hasNetwork: !!networkRef.current,
         currentTab: selectedTab
@@ -268,7 +283,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         networkRef.current = null;
       }
     };
-  }, [tasks, selectedTab]);
+  }, [tasks, selectedTab, open]);
 
 
 
@@ -529,7 +544,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                     {/* Dynamic Network Container */}
                     <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
                       {/* Vis-network container */}
-                      <div ref={networkContainerRef} className="w-full h-full" />
+                      <div 
+                        ref={networkContainerRef} 
+                        className="w-full h-full"
+                        style={{ minHeight: '600px', position: 'relative' }}
+                      />
                     </div>
 
                     {/* Network Summary */}
