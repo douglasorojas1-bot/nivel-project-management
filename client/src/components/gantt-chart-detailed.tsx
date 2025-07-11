@@ -290,10 +290,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const metrics = calculateScheduleMetrics;
   const tasksAtRisk = tasks.filter(t => t.status === 'at-risk');
 
+  // Debug log to verify dialog state
+  console.log('🔧 Engineering Dialog State:', {
+    open,
+    selectedTab,
+    metricsCalculated: !!metrics,
+    tasksCount: tasks.length,
+    criticalPathLength: metrics.criticalPathLength
+  });
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-[95vw] w-[95vw] max-h-[95vh] h-[95vh] overflow-hidden p-0">
+        <DialogContent className="max-w-[95vw] w-[95vw] max-h-[95vh] h-[95vh] flex flex-col overflow-hidden p-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b">
             <div className="flex items-center justify-between">
               <div>
@@ -306,7 +315,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
             </div>
           </DialogHeader>
           
-          <div className="h-[calc(95vh-100px)] overflow-y-auto px-6 py-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(95vh - 100px)' }}>
             {/* Engineering Metrics Dashboard */}
             <div className="grid grid-cols-6 gap-4 mb-6">
               <Card 
@@ -402,11 +411,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
             {/* Engineering Analysis Tabs */}
             <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4">
-                <TabsTrigger value="network">Network Diagram</TabsTrigger>
-                <TabsTrigger value="resources">Resource Loading</TabsTrigger>
-                <TabsTrigger value="timeline">Advanced Timeline</TabsTrigger>
-                <TabsTrigger value="analysis">Schedule Analysis</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-4 mb-4 bg-muted">
+                <TabsTrigger value="network" className="data-[state=active]:bg-background">Network Diagram</TabsTrigger>
+                <TabsTrigger value="resources" className="data-[state=active]:bg-background">Resource Loading</TabsTrigger>
+                <TabsTrigger value="timeline" className="data-[state=active]:bg-background">Advanced Timeline</TabsTrigger>
+                <TabsTrigger value="analysis" className="data-[state=active]:bg-background">Schedule Analysis</TabsTrigger>
               </TabsList>
               
               {/* Network Diagram Tab */}
