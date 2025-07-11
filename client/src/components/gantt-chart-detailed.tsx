@@ -441,55 +441,149 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                 <Card>
                   <CardHeader>
                     <CardTitle>Resource Loading Chart</CardTitle>
-                    <p className="text-sm text-muted-foreground">Daily resource allocation and optimization analysis</p>
+                    <p className="text-sm text-muted-foreground">Real-time resource demand analysis showing team allocation and conflicts</p>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-6">
-                      {/* Resource histogram */}
-                      <div className="h-48 bg-muted/20 rounded-lg p-4">
+                      {/* Resource demand over time */}
+                      <div className="h-64 bg-muted/20 rounded-lg p-4">
                         <div className="flex items-end justify-around h-full">
-                          {Array.from({ length: 8 }, (_, i) => {
-                            const height = Math.random() * 100;
-                            const isOverallocated = height > 80;
+                          {months.map((month, monthIndex) => {
+                            // Calculate resource demand for this month
+                            const monthStart = new Date(projectStart);
+                            monthStart.setMonth(monthStart.getMonth() + monthIndex);
+                            const monthEnd = new Date(monthStart);
+                            monthEnd.setMonth(monthEnd.getMonth() + 1);
+                            
+                            // Find tasks active in this month
+                            const activeTasksInMonth = tasks.filter(task => {
+                              const taskStart = new Date(task.startDate);
+                              const taskEnd = new Date(task.endDate);
+                              return taskStart < monthEnd && taskEnd > monthStart;
+                            });
+                            
+                            // Calculate resource demand based on concurrent tasks
+                            const resourceDemand = activeTasksInMonth.length * 20; // 20% per active task
+                            const cappedDemand = Math.min(resourceDemand, 120); // Cap at 120%
+                            const heightPercent = Math.max(cappedDemand / 120 * 100, 5); // Min 5% for visibility
+                            const isOverallocated = resourceDemand > 100;
+                            
                             return (
-                              <div key={i} className="flex flex-col items-center gap-2">
+                              <div key={monthIndex} className="flex flex-col items-center gap-2 group">
                                 <div 
-                                  className={`w-12 rounded-t transition-all ${
+                                  className={`w-12 rounded-t transition-all relative ${
                                     isOverallocated ? 'bg-red-500' : 'bg-blue-500'
                                   }`}
-                                  style={{ height: `${height}%` }}
-                                />
-                                <span className="text-xs text-muted-foreground">{months[i]}</span>
+                                  style={{ height: `${heightPercent}%` }}
+                                >
+                                  <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-popover text-popover-foreground px-2 py-1 rounded text-xs shadow-lg whitespace-nowrap">
+                                    {Math.round(resourceDemand)}% demand
+                                    <br/>
+                                    {activeTasksInMonth.length} active tasks
+                                  </div>
+                                </div>
+                                <span className="text-xs text-muted-foreground">{month}</span>
                               </div>
                             );
                           })}
                         </div>
+                        <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <div className="w-3 h-3 bg-blue-500 rounded"></div>
+                            <span>Normal capacity</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <div className="w-3 h-3 bg-red-500 rounded"></div>
+                            <span>Over-allocated</span>
+                          </div>
+                        </div>
                       </div>
                       
-                      {/* Resource allocation table */}
+                      {/* Resource allocation by trade */}
                       <div className="space-y-3">
                         <h4 className="font-semibold text-sm">Resource Allocation by Trade</h4>
                         <div className="space-y-2">
-                          {['Permits Team', 'Demolition Crew', 'Structural Team', 'MEP Contractors', 'Finishing Team'].map((trade, idx) => {
-                            const allocation = [100, 85, 120, 95, 75][idx];
-                            const isOverallocated = allocation > 100;
-                            return (
-                              <div key={trade} className="flex items-center gap-4">
-                                <span className="text-sm font-medium w-32">{trade}</span>
-                                <div className="flex-1">
-                                  <Progress 
-                                    value={Math.min(100, allocation)} 
-                                    className={`h-6 ${isOverallocated ? '[&>div]:bg-red-500' : ''}`}
-                                  />
+                          {(() => {
+                            const getTaskTrade = (taskName: string) => {
+                              const name = taskName.toLowerCase();
+                              if (name.includes('permit') || name.includes('planning')) return 'Permits Team';
+                              if (name.includes('demolition') || name.includes('demo')) return 'Demolition Crew';
+                              if (name.includes('structural') || name.includes('foundation')) return 'Structural Team';
+                              if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing')) return 'MEP Contractors';
+                              if (name.includes('interior') || name.includes('finish') || name.includes('flooring')) return 'Finishing Team';
+                              return 'General Contractors';
+                            };
+                            
+                            const tradeGroups = tasks.reduce((acc, task) => {
+                              const trade = getTaskTrade(task.name);
+                              if (!acc[trade]) acc[trade] = [];
+                              acc[trade].push(task);
+                              return acc;
+                            }, {} as Record<string, typeof tasks>);
+                            
+                            return Object.entries(tradeGroups).map(([trade, tradeTasks]) => {
+                              // Calculate resource allocation based on task overlaps and progress
+                              const activeTasks = tradeTasks.filter(t => t.status === 'active' || t.status === 'at-risk');
+                              const workload = activeTasks.reduce((sum, task) => {
+                                const taskComplexity = task.estimatedCost / 50000; // Complexity based on cost
+                                const progressDemand = (100 - (task.progress || 0)) / 100; // More demand for incomplete tasks
+                                return sum + (taskComplexity * progressDemand);
+                              }, 0);
+                              
+                              const allocation = Math.min(Math.round(workload * 100), 150); // Cap at 150%
+                              const isOverallocated = allocation > 100;
+                              
+                              return (
+                                <div key={trade} className="flex items-center gap-4">
+                                  <span className="text-sm font-medium w-32">{trade}</span>
+                                  <div className="flex-1">
+                                    <Progress 
+                                      value={Math.min(100, allocation)} 
+                                      className={`h-6 ${isOverallocated ? '[&>div]:bg-red-500' : ''}`}
+                                    />
+                                  </div>
+                                  <span className={`text-sm font-bold w-12 text-right ${
+                                    isOverallocated ? 'text-red-600' : 'text-foreground'
+                                  }`}>
+                                    {allocation}%
+                                  </span>
+                                  <div className="text-xs text-muted-foreground w-16 text-right">
+                                    {activeTasks.length} active
+                                  </div>
                                 </div>
-                                <span className={`text-sm font-bold w-12 text-right ${
-                                  isOverallocated ? 'text-red-600' : 'text-foreground'
-                                }`}>
-                                  {allocation}%
-                                </span>
-                              </div>
-                            );
-                          })}
+                              );
+                            });
+                          })()}
+                        </div>
+                      </div>
+                      
+                      {/* Resource conflict analysis */}
+                      <div className="space-y-3">
+                        <h4 className="font-semibold text-sm">Resource Conflict Analysis</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-muted/30 rounded-lg p-3">
+                            <div className="text-sm font-medium text-foreground">Concurrent Tasks</div>
+                            <div className="text-2xl font-bold text-orange-600">{tasks.filter(t => t.status === 'active').length}</div>
+                            <div className="text-xs text-muted-foreground">Tasks running simultaneously</div>
+                          </div>
+                          <div className="bg-muted/30 rounded-lg p-3">
+                            <div className="text-sm font-medium text-foreground">Resource Bottlenecks</div>
+                            <div className="text-2xl font-bold text-red-600">
+                              {(() => {
+                                const overlappingTasks = tasks.filter(task => {
+                                  const taskStart = new Date(task.startDate);
+                                  const taskEnd = new Date(task.endDate);
+                                  return tasks.some(otherTask => 
+                                    otherTask.id !== task.id && 
+                                    new Date(otherTask.startDate) < taskEnd && 
+                                    new Date(otherTask.endDate) > taskStart
+                                  );
+                                });
+                                return overlappingTasks.length;
+                              })()}
+                            </div>
+                            <div className="text-xs text-muted-foreground">Tasks competing for resources</div>
+                          </div>
                         </div>
                       </div>
                     </div>
