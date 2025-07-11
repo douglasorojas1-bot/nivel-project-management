@@ -413,134 +413,151 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </div>
                       </div>
 
-                      {/* Task Nodes */}
-                      <div className="relative p-6" style={{ width: 'max-content', minWidth: '100%' }}>
+                      {/* Task Nodes with Sugiyama-Style Hierarchical Layout */}
+                      <div className="relative p-8" style={{ width: '1000px', height: '700px', minWidth: '100%' }}>
+                        {/* SVG Canvas for Dependency Arrows */}
+                        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+                          <defs>
+                            <marker
+                              id="arrowhead"
+                              markerWidth="10"
+                              markerHeight="8"
+                              refX="9"
+                              refY="4"
+                              orient="auto"
+                              markerUnits="strokeWidth"
+                            >
+                              <polygon
+                                points="0,0 10,4 0,8"
+                                fill="#6B7280"
+                                className="dark:fill-gray-400"
+                              />
+                            </marker>
+                          </defs>
+                          
+                          {/* Draw dependency arrows */}
+                          {tasks.map((task) => {
+                            const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
+                            
+                            return deps.map((depId) => {
+                              const depTask = tasks.find(t => t.id === depId);
+                              if (!depTask) return null;
+                              
+                              // Get positions for arrow drawing
+                              let fromX = 0, fromY = 0, toX = 0, toY = 0;
+                              
+                              // Calculate positions based on hierarchical layers
+                              // Layer 0: Permits (centered)
+                              if (depTask.id === 1) {
+                                fromX = 500;
+                                fromY = 80;
+                              }
+                              // Layer 1: Demolition (left branch)
+                              else if (depTask.id === 2) {
+                                fromX = 250;
+                                fromY = 250;
+                              }
+                              // Layer 2: Structural and MEP (parallel)
+                              else if (depTask.id === 3) {
+                                fromX = 250;
+                                fromY = 420;
+                              }
+                              else if (depTask.id === 4) {
+                                fromX = 750;
+                                fromY = 420;
+                              }
+                              
+                              // Calculate 'to' positions
+                              if (task.id === 2) {
+                                toX = 250;
+                                toY = 170;
+                              } else if (task.id === 3) {
+                                toX = 250;
+                                toY = 340;
+                              } else if (task.id === 4) {
+                                toX = 750;
+                                toY = 340;
+                              } else if (task.id === 5) {
+                                toX = 500;
+                                toY = 510;
+                              }
+                              
+                              // Create smooth curved path
+                              const midX = (fromX + toX) / 2;
+                              const midY = (fromY + toY) / 2;
+                              const controlX = midX;
+                              const controlY = fromY < toY ? fromY + 40 : fromY - 40;
+                              
+                              return (
+                                <g key={`${depTask.id}-${task.id}`}>
+                                  <path
+                                    d={`M ${fromX} ${fromY} Q ${controlX} ${controlY} ${toX} ${toY}`}
+                                    stroke="#6B7280"
+                                    strokeWidth="2"
+                                    fill="none"
+                                    markerEnd="url(#arrowhead)"
+                                    className="dark:stroke-gray-400"
+                                  />
+                                </g>
+                              );
+                            });
+                          })}
+                        </svg>
+                        
+                        {/* Task Nodes */}
                         {tasks.map((task, index) => {
                           const float = calculateFloat(task);
                           const isCritical = float === 0;
                           const isNearCritical = float > 0 && float < 5;
                           const riskAnalysis = getRiskAnalysis(task);
                           
-                          // Calculate position based on dependencies - hierarchical layout
-                          const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
-                          let xPosition = 50;
-                          let yPosition = 50;
+                          // Calculate position using hierarchical layers
+                          let xPosition = 0;
+                          let yPosition = 0;
                           
-                          // Position based on task sequence and dependencies
+                          // Layer 0: Starting task (Permits)
                           if (task.id === 1) {
-                            // Permits - start position
-                            xPosition = 400;
-                            yPosition = 50;
-                          } else if (task.id === 2) {
-                            // Demolition - after permits
-                            xPosition = 150;
-                            yPosition = 200;
-                          } else if (task.id === 3) {
-                            // Structural - after demolition
-                            xPosition = 150;
-                            yPosition = 350;
-                          } else if (task.id === 4) {
-                            // MEP - parallel with structural
-                            xPosition = 650;
-                            yPosition = 350;
-                          } else if (task.id === 5) {
-                            // Interior - after structural and MEP
-                            xPosition = 400;
-                            yPosition = 500;
+                            xPosition = 380;
+                            yPosition = 20;
+                          }
+                          // Layer 1: Tasks that depend only on Permits
+                          else if (task.id === 2) {
+                            xPosition = 130;
+                            yPosition = 170;
+                          }
+                          // Layer 2: Parallel tasks
+                          else if (task.id === 3) {
+                            xPosition = 130;
+                            yPosition = 340;
+                          }
+                          else if (task.id === 4) {
+                            xPosition = 630;
+                            yPosition = 340;
+                          }
+                          // Layer 3: Final task that depends on multiple predecessors
+                          else if (task.id === 5) {
+                            xPosition = 380;
+                            yPosition = 510;
                           }
                           
                           return (
-                            <div key={task.id} className="absolute group" style={{ zIndex: 2 }}>
-                              <div 
-                                className="relative"
-                                style={{
-                                  left: `${xPosition}px`,
-                                  top: `${yPosition}px`,
-                                  width: '240px'
-                                }}
+                            <div 
+                              key={task.id} 
+                              className="absolute"
+                              style={{
+                                left: `${xPosition}px`,
+                                top: `${yPosition}px`,
+                                zIndex: 2
+                              }}
+                            >
+                              <Card className={`
+                                transition-all duration-300 hover:shadow-lg hover:scale-105 cursor-pointer
+                                ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2' : 
+                                  isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2' : 
+                                  'border-green-500 bg-green-50 dark:bg-green-950/20 border-2'}
+                              `}
+                                onClick={() => handleTaskClick(task)}
                               >
-                                {/* Dependency Arrows */}
-                                {deps.map((depId) => {
-                                  const depTask = tasks.find(t => t.id === depId);
-                                  if (!depTask) return null;
-                                  
-                                  let depX = 50;
-                                  let depY = 50;
-                                  
-                                  // Get predecessor position
-                                  if (depTask.id === 1) {
-                                    depX = 400;
-                                    depY = 50;
-                                  } else if (depTask.id === 2) {
-                                    depX = 150;
-                                    depY = 200;
-                                  } else if (depTask.id === 3) {
-                                    depX = 150;
-                                    depY = 350;
-                                  } else if (depTask.id === 4) {
-                                    depX = 650;
-                                    depY = 350;
-                                  }
-                                  
-                                  // Calculate arrow path
-                                  const startX = depX + 120; // Center of predecessor
-                                  const startY = depY + 150; // Bottom of predecessor
-                                  const endX = xPosition + 120; // Center of current task
-                                  const endY = yPosition; // Top of current task
-                                  
-                                  // Simple straight arrow with slight curve
-                                  const midY = (startY + endY) / 2;
-                                  
-                                  return (
-                                    <svg
-                                      key={depId}
-                                      className="absolute pointer-events-none"
-                                      style={{
-                                        left: `${Math.min(startX, endX) - xPosition - 20}px`,
-                                        top: `${startY - yPosition}px`,
-                                        width: `${Math.abs(endX - startX) + 40}px`,
-                                        height: `${Math.abs(endY - startY) + 20}px`,
-                                        zIndex: -1
-                                      }}
-                                    >
-                                      <defs>
-                                        <marker
-                                          id={`arrowhead-${task.id}-${depId}`}
-                                          markerWidth="10"
-                                          markerHeight="8"
-                                          refX="10"
-                                          refY="4"
-                                          orient="auto"
-                                        >
-                                          <polygon
-                                            points="0,0 10,4 0,8"
-                                            fill="#3B82F6"
-                                          />
-                                        </marker>
-                                      </defs>
-                                      <path
-                                        d={`M ${startX - Math.min(startX, endX) + 20} 10 
-                                            L ${startX - Math.min(startX, endX) + 20} ${midY - startY + 10}
-                                            L ${endX - Math.min(startX, endX) + 20} ${midY - startY + 10}
-                                            L ${endX - Math.min(startX, endX) + 20} ${endY - startY + 10}`}
-                                        stroke="#3B82F6"
-                                        strokeWidth="2"
-                                        fill="none"
-                                        strokeDasharray="4,2"
-                                        markerEnd={`url(#arrowhead-${task.id}-${depId})`}
-                                      />
-                                    </svg>
-                                  );
-                                })}
-                                {/* Task Node */}
-                                <Card className={`
-                                  transition-all duration-300 hover:shadow-lg hover:scale-105 cursor-pointer
-                                  ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2' : 
-                                    isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2' : 
-                                    'border-green-500 bg-green-50 dark:bg-green-950/20 border-2'}
-                                `}
-                                  onClick={() => handleTaskClick(task)}
-                                >
                                   <CardContent className="p-4">
                                     {/* Task Header */}
                                     <div className="flex items-center justify-between mb-3">
@@ -619,7 +636,6 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     </div>
                                   </CardContent>
                                 </Card>
-                              </div>
                             </div>
                           );
                         })}
