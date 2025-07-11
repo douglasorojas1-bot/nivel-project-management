@@ -532,6 +532,34 @@ A comprehensive web application for real estate and construction project managem
 - **MAINTENANCE BENEFITS**: Single point of change for all EVM calculations eliminates sync issues
 - **INDUSTRY COMPLIANCE**: Maintained PMI/AACE standard fallback values (SPI/CPI = 1.0) throughout centralization
 
+### July 11, 2025 - CLEAN AI ARCHITECTURE REFACTOR: Single Client, Centralized Prompts & Services
+- **ARCHITECTURAL EXCELLENCE**: Implemented clean architecture principles for AI system following user-recommended refactor
+- **SINGLE AI CLIENT**: Created `server/lib/anthropic-client.ts` as the one and only place Anthropic client is initialized
+  - Eliminated duplicate client creation across multiple files
+  - Centralized model configuration with Claude Sonnet 4 as default
+  - Single point of API key validation and error handling
+- **CONSOLIDATED PROMPT LIBRARY**: Built `server/lib/ai-prompts.ts` with all prompt-building logic centralized
+  - `createDashboardValidationPrompt()`: Comprehensive project analysis prompts
+  - `createVisualConsistencyPrompt()`: UX/UI analysis and visual consistency checking
+  - `createGeneralQuestionPrompt()`: General project Q&A with contextual data
+  - Eliminated duplicate prompt strings across anthropic.ts and ai-validation.ts files
+- **CENTRALIZED AI SERVICES**: Created `server/lib/ai-services.ts` with clean service functions
+  - `analyzeProjectWithQuestion()`: Handles general project questions with full context
+  - `validateDashboard()`: Comprehensive dashboard validation and analysis
+  - `analyzeVisualConsistency()`: Visual and UX consistency analysis
+  - Single point of error handling and response formatting
+- **SIMPLIFIED API ROUTES**: Routes now use clean service imports instead of inline AI logic
+  - `/api/ai/analyze` route uses `analyzeProjectWithQuestion()` service
+  - `/api/ai/validate-dashboard` route uses `validateDashboard()` service
+  - Eliminated 100+ lines of duplicate AI calling code from routes.ts
+- **FILE CLEANUP**: Removed obsolete files maintaining system functionality
+  - Deleted `server/anthropic.ts` and `server/ai-validation.ts` (functionality moved to centralized services)
+  - All AI functionality now flows through clean, maintainable architecture
+- **ARCHITECTURE BENEFITS**: Clean separation of concerns, easier testing, and single points of change
+  - Client creation, prompt building, and service logic completely separated
+  - Enhanced error handling and API key validation centralized
+  - Maximum code reusability and maintainability achieved
+
 ### July 11, 2025 - SYNC VALIDATION AGENT EFFICIENCY FIX: Calculate Once, Use Many
 - **EFFICIENCY OPTIMIZATION**: Fixed inefficient calculations in SyncValidationAgent class
 - **PROBLEM IDENTIFIED**: Agent was calling `calculateCompleteEarnedValueMetrics()` multiple times for different metrics

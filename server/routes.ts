@@ -2,8 +2,6 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
-import { analyzeProjectData } from "./anthropic";
-import { analyzeProjectData as analyzeValidation, analyzeVisualConsistency } from "./ai-validation";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Projects
@@ -178,8 +176,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing project data or question" });
       }
 
-      // REMOVED: Duplicate EVM calculation logic
-      // Now using centralized server-side calculation
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(500).json({ message: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.' });
+      }
+
+      // Calculate metrics using centralized server-side calculation
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
       const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
 
@@ -188,7 +189,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         earnedValueMetrics,
       };
 
-      const analysis = await analyzeProjectData(analysisData, question);
+      // Use centralized AI service
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      const analysis = await analyzeProjectWithQuestion(analysisData, question);
       
       res.json({ analysis });
     } catch (error: any) {
@@ -208,14 +211,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required project or task data" });
       }
 
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(500).json({ message: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.' });
+      }
+
       console.log('🤖 Claude AI Validation Request:', {
         project: project.name,
         tasks: tasks.length,
         currentPage: currentPage || 'dashboard'
       });
 
-      // REMOVED: Duplicate EVM calculation logic
-      // Now using centralized server-side calculation
+      // Calculate metrics using centralized server-side calculation
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
       const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
 
@@ -258,8 +264,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cpi: earnedValueMetrics.costPerformanceIndex.toFixed(3),
         budgetUtilization: budgetUtilization.toFixed(1) + '%'
       });
-      
-      const analysis = await analyzeProjectData(enrichedData);
+
+      // Use centralized AI service
+      const { validateDashboard } = await import('./lib/ai-services');
+      const analysis = await validateDashboard(enrichedData);
       
       res.json({ analysis });
     } catch (error: any) {

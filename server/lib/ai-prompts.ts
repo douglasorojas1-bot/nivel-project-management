@@ -1,33 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk';
+// This file builds all prompts used in the application.
 
-/*
-The newest Anthropic model is "claude-sonnet-4-20250514", not "claude-3-7-sonnet-20250219", "claude-3-5-sonnet-20241022" nor "claude-3-sonnet-20240229". 
-If the user doesn't specify a model, always prefer using "claude-sonnet-4-20250514" as it is the latest model.
-*/
-const DEFAULT_MODEL_STR = "claude-sonnet-4-20250514";
-
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
-
-export interface ProjectAnalysisData {
-  project: any;
-  tasks: any[];
-  currentPage: string;
-  earnedValueMetrics: any;
-  healthMetrics: any;
-  scheduleMetrics: any;
-  validationResults: any[];
-  timestamp: string;
-}
-
-export async function analyzeProjectData(
-  enrichedData: any
-): Promise<string> {
-  console.log('🔍 Debug: AI Analysis Data Structure:', JSON.stringify(enrichedData, null, 2));
-  
-  // Build dynamic prompt with actual project data
-  const analysisPrompt = `
+export function createDashboardValidationPrompt(enrichedData: any): string {
+  return `
 You are a senior project management consultant analyzing a construction project dashboard for data integrity and visual consistency. Please provide a comprehensive analysis based on the provided data.
 
 PROJECT OVERVIEW:
@@ -75,27 +49,10 @@ Please analyze this data and provide insights on:
 
 Focus on providing actionable insights that would be valuable to project executives and technical teams. Be specific about any concerns and provide concrete recommendations.
 `;
-
-  try {
-    const response = await anthropic.messages.create({
-      model: DEFAULT_MODEL_STR,
-      max_tokens: 2000,
-      messages: [
-        { role: 'user', content: analysisPrompt }
-      ]
-    });
-
-    return response.content[0].text;
-  } catch (error) {
-    console.error('Claude AI Analysis Error:', error);
-    return `AI Analysis Error: ${error.message}. Please check your API configuration and try again.`;
-  }
 }
 
-export async function analyzeVisualConsistency(
-  projectData: ProjectAnalysisData
-): Promise<string> {
-  const visualAnalysisPrompt = `
+export function createVisualConsistencyPrompt(projectData: any): string {
+  return `
 As a UX/UI expert and data visualization specialist, analyze this project dashboard for visual consistency and data presentation quality.
 
 CURRENT CONTEXT:
@@ -132,19 +89,41 @@ Please provide analysis on:
 
 Provide specific recommendations for improving the visual consistency and data presentation quality.
 `;
+}
 
-  try {
-    const response = await anthropic.messages.create({
-      model: DEFAULT_MODEL_STR,
-      max_tokens: 1500,
-      messages: [
-        { role: 'user', content: visualAnalysisPrompt }
-      ]
-    });
+export function createGeneralQuestionPrompt(projectData: any, userQuestion: string): string {
+  const systemPrompt = `You are a construction project management AI assistant. You help analyze project data, budgets, schedules, and earned value metrics to provide insights and recommendations.
 
-    return response.content[0].text;
-  } catch (error) {
-    console.error('Claude Visual Analysis Error:', error);
-    return `Visual Analysis Error: ${error.message}. Please check your API configuration and try again.`;
-  }
+You will receive project data and answer questions about:
+- Project health and performance
+- Budget analysis and cost overruns
+- Schedule performance and delays
+- Earned value metrics (PV, EV, AC, SPI, CPI)
+- Risk assessment and recommendations
+- Task status and progress
+
+Provide actionable insights and recommendations specific to construction and real estate projects. Be concise but thorough in your analysis.`;
+
+  const projectSummary = `
+Project: ${projectData.project.name}
+Location: ${projectData.project.location}
+Budget: $${projectData.project.totalBudget}
+Timeline: ${projectData.project.startDate} to ${projectData.project.endDate}
+
+Tasks:
+${projectData.tasks.map(task => 
+  `- ${task.name}: ${task.progressPercent}% complete, $${task.actualCost}/$${task.estimatedCost}, Status: ${task.status}`
+).join('\n')}
+
+Earned Value Metrics:
+- Planned Value (PV): $${projectData.earnedValueMetrics.plannedValue}
+- Earned Value (EV): $${projectData.earnedValueMetrics.earnedValue}
+- Actual Cost (AC): $${projectData.earnedValueMetrics.actualCost}
+- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics.schedulePerformanceIndex}
+- Cost Performance Index (CPI): ${projectData.earnedValueMetrics.costPerformanceIndex}
+- Schedule Variance: $${projectData.earnedValueMetrics.scheduleVariance}
+- Cost Variance: $${projectData.earnedValueMetrics.costVariance}
+`;
+
+  return `${systemPrompt}\n\n${projectSummary}\n\nQuestion: ${userQuestion}`;
 }
