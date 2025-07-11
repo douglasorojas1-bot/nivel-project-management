@@ -149,7 +149,9 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       tasksLength: tasks.length,
       selectedTab,
       isNetworkTab: selectedTab === 'network',
-      isDialogOpen: open
+      isDialogOpen: open,
+      showEngineering: showEngineeringDetails,
+      timestamp: new Date().toISOString()
     });
 
     // Add a small delay to ensure DOM is ready
@@ -303,7 +305,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         networkRef.current = null;
       }
     };
-  }, [tasks, selectedTab, open]);
+  }, [tasks, selectedTab, open, showEngineeringDetails]);
 
 
 
