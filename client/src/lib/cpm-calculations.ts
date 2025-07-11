@@ -19,7 +19,10 @@ export function getTaskDuration(task: Task): number {
 
 // Main CPM calculation function
 export function calculateCPM(tasks: Task[]): CPMTask[] {
-  // Convert tasks to CPMTasks with initial values
+  if (!tasks || tasks.length === 0) {
+    return [];
+  }
+
   const cpmTasks: CPMTask[] = tasks.map(task => ({
     ...task,
     es: 0,
@@ -28,83 +31,62 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
     lf: Infinity,
     float: 0,
     duration: getTaskDuration(task),
-    isCritical: false
+    isCritical: false,
   }));
 
-  // Create a map for quick access
   const taskMap = new Map<number, CPMTask>(cpmTasks.map(t => [t.id, t]));
 
-  // --- FORWARD PASS ---
-  // Calculate Early Start (ES) and Early Finish (EF)
+  // --- FORWARD PASS (Correctly calculates ES and EF) ---
   cpmTasks.forEach(task => {
-    // Get dependencies
-    const dependencies = task.dependencies ? 
-      task.dependencies.split(',').map(d => parseInt(d.trim())).filter(id => !isNaN(id)) : 
-      [];
-    
-    // Find predecessor tasks
+    const dependencies = (task.dependencies || "")
+      .split(',')
+      .map(d => parseInt(d.trim()))
+      .filter(id => !isNaN(id));
+      
     const predecessors = dependencies
       .map(id => taskMap.get(id))
-      .filter(p => p !== undefined) as CPMTask[];
-    
-    // ES = max(EF of all predecessors)
-    if (predecessors.length === 0) {
-      task.es = 0; // Start tasks have ES = 0
-    } else {
+      .filter((p): p is CPMTask => p !== undefined);
+
+    if (predecessors.length > 0) {
       task.es = Math.max(...predecessors.map(p => p.ef));
     }
-    
-    // EF = ES + Duration
     task.ef = task.es + task.duration;
   });
 
-  // --- BACKWARD PASS ---
-  // Calculate Late Start (LS) and Late Finish (LF)
-  
-  // Find project end time (max EF)
-  const projectFinishTime = Math.max(...cpmTasks.map(t => t.ef));
-  
-  // Initialize LF for tasks with no successors
-  cpmTasks.forEach(task => {
-    // Find tasks that depend on this task
-    const successors = cpmTasks.filter(t => {
-      const deps = t.dependencies ? 
-        t.dependencies.split(',').map(d => parseInt(d.trim())).filter(id => !isNaN(id)) : 
-        [];
-      return deps.includes(task.id);
-    });
-    
-    if (successors.length === 0) {
-      task.lf = projectFinishTime; // End tasks have LF = project finish time
-    }
-  });
+  // --- BACKWARD PASS (Corrected Logic) ---
+  const projectFinishTime = Math.max(0, ...cpmTasks.map(t => t.ef));
 
-  // Iterate in reverse order for backward pass
-  [...cpmTasks].reverse().forEach(task => {
-    // Find successors
-    const successors = cpmTasks.filter(t => {
-      const deps = t.dependencies ? 
-        t.dependencies.split(',').map(d => parseInt(d.trim())).filter(id => !isNaN(id)) : 
-        [];
-      return deps.includes(task.id);
-    });
+  // Set initial LF for all tasks to the project finish time
+  cpmTasks.forEach(task => (task.lf = projectFinishTime));
+
+  // Iterate backwards through the tasks array
+  for (let i = cpmTasks.length - 1; i >= 0; i--) {
+    const task = cpmTasks[i];
     
-    if (successors.length > 0) {
-      // LF = min(LS of all successors)
-      task.lf = Math.min(...successors.map(s => s.ls));
-    }
-    
-    // LS = LF - Duration
+    // Recalculate Late Start based on Late Finish
     task.ls = task.lf - task.duration;
-  });
+
+    // Find predecessors and update their Late Finish
+    const dependencies = (task.dependencies || "")
+      .split(',')
+      .map(d => parseInt(d.trim()))
+      .filter(id => !isNaN(id));
+
+    dependencies.forEach(depId => {
+      const predecessor = taskMap.get(depId);
+      if (predecessor) {
+        // A predecessor's LF is the minimum of its current LF 
+        // and the current task's LS.
+        predecessor.lf = Math.min(predecessor.lf, task.ls);
+      }
+    });
+  }
 
   // --- CALCULATE FLOAT AND CRITICAL PATH ---
   cpmTasks.forEach(task => {
-    // Total Float = LS - ES (or LF - EF)
     task.float = task.ls - task.es;
-    
-    // Critical tasks have zero float
-    task.isCritical = Math.abs(task.float) < 0.001; // Use small epsilon for floating point comparison
+    // Use a small epsilon for floating-point comparison
+    task.isCritical = Math.abs(task.float) < 0.01;
   });
 
   return cpmTasks;
