@@ -113,40 +113,46 @@ export function formatForVisNetwork(cpmTasks: CPMTask[]) {
       statusColor = '#6b7280'; // gray
     }
 
-    // Create HTML label with proper formatting
-    const label = `<div style="text-align: center; padding: 10px;">
-      <div style="font-size: 11px; color: ${statusColor}; margin-bottom: 8px;">● Task ${task.id}</div>
-      <div style="font-weight: bold; font-size: 13px; margin-bottom: 12px;">${task.name}</div>
-      <div style="font-size: 11px; color: #6b7280; margin-bottom: 8px;">Progress: ${task.progressPercent}%</div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 10px;">
-        <div>
-          <div style="color: #6b7280;">ES</div>
-          <div style="font-weight: bold;">${task.es}</div>
-        </div>
-        <div>
-          <div style="color: #6b7280;">Duration</div>
-          <div style="font-weight: bold;">${task.duration}</div>
-        </div>
-        <div>
-          <div style="color: #6b7280;">EF</div>
-          <div style="font-weight: bold;">${task.ef}</div>
-        </div>
-        <div>
-          <div style="color: #6b7280;">Float</div>
-          <div style="font-weight: bold;">${task.float}</div>
-        </div>
+    // Create HTML label matching the screenshot exactly
+    const label = `<div style="padding: 8px; text-align: center;">
+      <div style="text-align: left; margin-bottom: 4px;">
+        <span style="font-size: 11px; color: ${statusColor};">● Task ${task.id}</span>
       </div>
-      <div style="margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 10px;">
-        <div>
-          <div style="color: #6b7280;">LS</div>
-          <div style="font-weight: bold;">${task.ls}</div>
-        </div>
-        <div>
-          <div style="color: #6b7280;">LF</div>
-          <div style="font-weight: bold;">${task.lf}</div>
-        </div>
-      </div>
-      <div style="margin-top: 10px; font-size: 10px; color: ${statusColor}; font-weight: bold;">${statusLabel}</div>
+      <div style="font-weight: bold; font-size: 12px; text-align: center; margin-bottom: 2px;">${task.name}</div>
+      <div style="font-size: 10px; color: #6b7280; text-align: center; margin-bottom: 8px;">Progress: ${task.progressPercent}%</div>
+      
+      <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+        <tr>
+          <td style="text-align: center; padding: 3px; width: 33.33%;">
+            <div style="color: #888; font-size: 9px;">ES</div>
+            <div style="font-weight: bold;">${task.es}</div>
+          </td>
+          <td style="text-align: center; padding: 3px; width: 33.33%; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb;">
+            <div style="color: #888; font-size: 9px;">Duration</div>
+            <div style="font-weight: bold;">${task.duration}d</div>
+          </td>
+          <td style="text-align: center; padding: 3px; width: 33.33%;">
+            <div style="color: #888; font-size: 9px;">EF</div>
+            <div style="font-weight: bold;">${task.ef}</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="text-align: center; padding: 3px; border-top: 1px solid #e5e7eb;">
+            <div style="color: #888; font-size: 9px;">LS</div>
+            <div style="font-weight: bold;">${task.ls}</div>
+          </td>
+          <td style="text-align: center; padding: 3px; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb;">
+            <div style="color: #888; font-size: 9px;">Float</div>
+            <div style="font-weight: bold;">${task.float}</div>
+          </td>
+          <td style="text-align: center; padding: 3px; border-top: 1px solid #e5e7eb;">
+            <div style="color: #888; font-size: 9px;">LF</div>
+            <div style="font-weight: bold;">${task.lf}</div>
+          </td>
+        </tr>
+      </table>
+      
+      <div style="margin-top: 6px; font-size: 10px; color: ${statusColor}; font-style: italic;">${statusLabel}</div>
     </div>`;
 
     return {
@@ -170,9 +176,9 @@ export function formatForVisNetwork(cpmTasks: CPMTask[]) {
         size: 12,
         face: 'Inter, system-ui, sans-serif'
       },
-      widthConstraint: { minimum: 200, maximum: 240 },
-      heightConstraint: { minimum: 160 },
-      margin: 15,
+      widthConstraint: { minimum: 140, maximum: 160 },
+      heightConstraint: { minimum: 120 },
+      margin: 10,
       shadow: {
         enabled: true,
         size: 10,
