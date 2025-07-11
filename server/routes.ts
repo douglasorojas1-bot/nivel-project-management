@@ -270,10 +270,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const percentComplete = projectBudget > 0 ? (earnedValueMetrics.earnedValue / projectBudget) * 100 : 0;
       const budgetUtilization = projectBudget > 0 ? (earnedValueMetrics.actualCost / projectBudget) * 100 : 0;
 
+      // CRITICAL DATA PREPARATION: Clean and validate all data before sending to AI
+      const cleanProject = {
+        ...project,
+        totalBudget: project.totalBudget || "0",
+        budget: project.totalBudget || "0", // Ensure both properties exist
+        name: project.name || "Untitled Project",
+        startDate: project.startDate,
+        endDate: project.endDate,
+        location: project.location || "Unknown Location",
+        description: project.description || "No description",
+      };
+
+      const cleanTasks = tasks.map(task => ({
+        ...task,
+        // CRITICAL: Ensure progress properties are correctly defined
+        progressPercent: task.progressPercent || task.progress || 0,
+        progress: task.progressPercent || task.progress || 0,
+        estimatedCost: task.estimatedCost || "0",
+        actualCost: task.actualCost || "0",
+        name: task.name || "Untitled Task",
+        description: task.description || "No description",
+        status: task.status || "scheduled",
+        dependencies: task.dependencies || "",
+      }));
+
       // Create enriched data object with calculated metrics
       const enrichedData = {
-        project,
-        tasks,
+        project: cleanProject,
+        tasks: cleanTasks,
         currentPage: currentPage || 'dashboard',
         earnedValueMetrics: {
           pv: earnedValueMetrics.plannedValue,
@@ -299,8 +324,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       console.log('🔍 Debug: Sending to Claude AI:', {
-        projectName: project.name,
-        taskCount: tasks.length,
+        projectName: cleanProject.name,
+        projectBudget: cleanProject.totalBudget,
+        taskCount: cleanTasks.length,
+        sampleTaskProgress: cleanTasks.slice(0, 3).map(t => ({ name: t.name, progress: t.progressPercent })),
         spi: earnedValueMetrics.schedulePerformanceIndex.toFixed(3),
         cpi: earnedValueMetrics.costPerformanceIndex.toFixed(3),
         budgetUtilization: budgetUtilization.toFixed(1) + '%'
@@ -355,8 +382,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const percentComplete = projectBudget > 0 ? (earnedValueMetrics.earnedValue / projectBudget) * 100 : 0;
       const budgetUtilization = projectBudget > 0 ? (earnedValueMetrics.actualCost / projectBudget) * 100 : 0;
 
+      // CRITICAL DATA PREPARATION: Clean and validate all data before sending to AI
+      const cleanProject = {
+        ...project,
+        totalBudget: project.totalBudget || "0",
+        budget: project.totalBudget || "0", // Ensure both properties exist
+        name: project.name || "Untitled Project",
+        startDate: project.startDate,
+        endDate: project.endDate,
+        location: project.location || "Unknown Location",
+        description: project.description || "No description",
+      };
+
+      const cleanTasks = tasks.map(task => ({
+        ...task,
+        // CRITICAL: Ensure progress properties are correctly defined
+        progressPercent: task.progressPercent || task.progress || 0,
+        progress: task.progressPercent || task.progress || 0,
+        estimatedCost: task.estimatedCost || "0",
+        actualCost: task.actualCost || "0",
+        name: task.name || "Untitled Task",
+        description: task.description || "No description",
+        status: task.status || "scheduled",
+        dependencies: task.dependencies || "",
+      }));
+
+      console.log('🔍 Debug: Comprehensive Analysis Data:', {
+        projectName: cleanProject.name,
+        projectBudget: cleanProject.totalBudget,
+        taskCount: cleanTasks.length,
+        sampleTaskProgress: cleanTasks.slice(0, 3).map(t => ({ name: t.name, progress: t.progressPercent })),
+        analysisScope: 'complete-application'
+      });
+
+      // Recalculate metrics with clean data (overwrite previous calculation)
+      earnedValueMetrics = calculateEarnedValueMetrics(cleanTasks);
+
       // Individual task analysis
-      const taskAnalysis = tasks.map(task => ({
+      const taskAnalysis = cleanTasks.map(task => ({
         id: task.id,
         name: task.name,
         progressPercent: task.progressPercent || 0,
@@ -375,8 +438,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const comprehensiveData = {
         // Tab-specific data
         dashboardData: {
-          project,
-          tasks,
+          project: cleanProject,
+          tasks: cleanTasks,
           earnedValueMetrics,
           healthMetrics: {
             percentComplete,
