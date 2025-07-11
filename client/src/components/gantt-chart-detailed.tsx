@@ -16,8 +16,8 @@ import {
   TrendingUp, TrendingDown, Activity, Users, Flag, ArrowRight, X, GitBranch,
   ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown
 } from "lucide-react";
-import { Network, DataSet } from "vis-network/standalone";
-import { calculateCPM, formatForVisNetwork, networkOptions } from "@/lib/cpm-calculations";
+import { calculateCPM } from "@/lib/cpm-calculations";
+import { NetworkDiagramCustom } from "./network-diagram-custom";
 
 interface GanttChartDetailedProps {
   tasks: Task[];
@@ -32,8 +32,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
   const [scheduleMetricDialog, setScheduleMetricDialog] = useState<string | null>(null);
-  const networkContainerRef = useRef<HTMLDivElement>(null);
-  const networkRef = useRef<Network | null>(null);
+
 
   // Get real project data for SPI/CPI
   const { earnedValueMetrics } = useProjectData(projectId);
@@ -143,169 +142,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   };
 
   // Initialize and update the network diagram
-  useEffect(() => {
-    console.log('🔍 Network Diagram useEffect triggered:', {
-      hasContainer: !!networkContainerRef.current,
-      tasksLength: tasks.length,
-      selectedTab,
-      isNetworkTab: selectedTab === 'network',
-      isDialogOpen: open,
-      showEngineering: showEngineeringDetails,
-      timestamp: new Date().toISOString()
-    });
 
-    // Add a small delay to ensure DOM is ready
-    const initializeNetwork = () => {
-      if (!networkContainerRef.current || tasks.length === 0 || selectedTab !== 'network' || !open) {
-        console.log('⏳ Waiting for conditions:', {
-          container: !!networkContainerRef.current,
-          tasks: tasks.length,
-          tab: selectedTab,
-          open: open
-        });
-        return;
-      }
-      
-      // Check if container is actually visible
-      const isVisible = networkContainerRef.current.offsetParent !== null;
-      const hasSize = networkContainerRef.current.offsetWidth > 0 && networkContainerRef.current.offsetHeight > 0;
-      
-      if (!isVisible || !hasSize) {
-        console.log('⚠️ Container not visible or has no size:', {
-          isVisible,
-          hasSize,
-          offsetWidth: networkContainerRef.current.offsetWidth,
-          offsetHeight: networkContainerRef.current.offsetHeight
-        });
-        // Try again later
-        setTimeout(initializeNetwork, 200);
-        return;
-      }
-      // Log container dimensions
-      const containerRect = networkContainerRef.current.getBoundingClientRect();
-      console.log('📐 Container dimensions:', {
-        width: containerRect.width,
-        height: containerRect.height,
-        top: containerRect.top,
-        left: containerRect.left,
-        offsetWidth: networkContainerRef.current.offsetWidth,
-        offsetHeight: networkContainerRef.current.offsetHeight,
-        computedStyle: window.getComputedStyle(networkContainerRef.current).display
-      });
-
-      // Calculate CPM values
-      const cpmTasks = calculateCPM(tasks);
-      console.log('🧮 CPM calculation result:', {
-        tasksCount: cpmTasks.length,
-        hasCriticalTasks: cpmTasks.some(t => t.isCritical),
-        sampleTask: cpmTasks[0]
-      });
-      
-      // Format data for vis-network
-      const { nodes, edges } = formatForVisNetwork(cpmTasks);
-      console.log('📊 Vis-network data:', {
-        nodesCount: nodes.length,
-        edgesCount: edges.length,
-        firstNode: nodes[0],
-        firstEdge: edges[0]
-      });
-      
-      // Create DataSets
-      const nodesDataSet = new DataSet(nodes);
-      const edgesDataSet = new DataSet(edges);
-      
-      // Create network
-      const data = { nodes: nodesDataSet, edges: edgesDataSet };
-      
-      if (networkRef.current) {
-        // Update existing network
-        console.log('🔄 Updating existing network instance');
-        networkRef.current.setData(data);
-      } else {
-        // Create new network
-        console.log('🆕 Creating new network instance');
-        try {
-          networkRef.current = new Network(networkContainerRef.current, data, networkOptions);
-          console.log('✅ Network created successfully:', {
-            networkInstance: !!networkRef.current,
-            hasCanvas: !!networkContainerRef.current.querySelector('canvas'),
-            canvasCount: networkContainerRef.current.querySelectorAll('canvas').length
-          });
-          
-          // Log the network instance details
-          console.log('🔍 Network instance details:', networkRef.current);
-          
-          // Check for canvas element after a brief delay
-          setTimeout(() => {
-            const canvas = networkContainerRef.current?.querySelector('canvas');
-            if (canvas) {
-              const canvasStyle = window.getComputedStyle(canvas);
-              console.log('🎨 Canvas element found:', {
-                width: canvas.width,
-                height: canvas.height,
-                display: canvasStyle.display,
-                visibility: canvasStyle.visibility,
-                opacity: canvasStyle.opacity,
-                position: canvasStyle.position,
-                zIndex: canvasStyle.zIndex
-              });
-            } else {
-              console.error('❌ No canvas element found in container');
-            }
-          }, 50);
-        } catch (error) {
-          console.error('❌ Error creating network:', error);
-        }
-        
-        // Add click handler
-        networkRef.current?.on('click', (params) => {
-          console.log('👆 Network clicked:', params);
-          if (params.nodes.length > 0) {
-            const taskId = params.nodes[0];
-            const task = tasks.find(t => t.id === taskId);
-            if (task) {
-              handleTaskClick(task);
-            }
-          }
-        });
-      }
-      
-      // Fit network to viewport
-      setTimeout(() => {
-        console.log('📏 Fitting network to viewport');
-        networkRef.current?.fit({
-          animation: {
-            duration: 500,
-            easingFunction: 'easeInOutQuad'
-          }
-        });
-      }, 100);
-    };
-
-    // Use setTimeout to ensure DOM is ready
-    const timeoutId = setTimeout(initializeNetwork, 100);
-    
-    // Also try with a longer delay as a fallback
-    const fallbackTimeoutId = setTimeout(initializeNetwork, 500);
-    
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(fallbackTimeoutId);
-      console.log('🧹 Cleanup function called:', {
-        hasNetwork: !!networkRef.current,
-        currentTab: selectedTab
-      });
-      if (networkRef.current) {
-        try {
-          networkRef.current.destroy();
-          console.log('✅ Network destroyed successfully');
-        } catch (error) {
-          console.error('❌ Error destroying network:', error);
-        }
-        networkRef.current = null;
-      }
-    };
-  }, [tasks, selectedTab, open, showEngineeringDetails]);
 
 
 
@@ -565,21 +402,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
                     {/* Dynamic Network Container */}
                     <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
-                      {/* Loading indicator */}
-                      {selectedTab === 'network' && !networkRef.current && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-background/50 z-10">
-                          <div className="text-center">
-                            <GitBranch className="h-8 w-8 mx-auto mb-2 animate-pulse text-muted-foreground" />
-                            <p className="text-sm text-muted-foreground">Loading network diagram...</p>
-                          </div>
-                        </div>
-                      )}
-                      {/* Vis-network container */}
-                      <div 
-                        ref={networkContainerRef} 
-                        className="w-full h-full"
-                        style={{ minHeight: '600px', position: 'relative' }}
-                      />
+                      <NetworkDiagramCustom tasks={tasks} onTaskClick={handleTaskClick} />
                     </div>
 
                     {/* Network Summary */}
