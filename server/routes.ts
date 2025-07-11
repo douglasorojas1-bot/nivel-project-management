@@ -3,6 +3,46 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
 
+// Helper functions for schedule metrics
+function calculateTotalFloat(tasks: any[]): number {
+  if (!tasks || tasks.length === 0) return 0;
+  
+  let totalFloat = 0;
+  const currentDate = new Date();
+  
+  tasks.forEach(task => {
+    const startDate = new Date(task.startDate);
+    const endDate = new Date(task.endDate);
+    const progress = task.progressPercent || 0;
+    
+    // Calculate float based on schedule flexibility
+    if (progress < 100) {
+      const totalDuration = endDate.getTime() - startDate.getTime();
+      const remainingDuration = totalDuration * (1 - progress / 100);
+      const scheduledEndTime = endDate.getTime();
+      const currentTime = currentDate.getTime();
+      
+      // Simple float calculation: time remaining vs scheduled
+      const float = Math.max(0, Math.floor((scheduledEndTime - currentTime) / (1000 * 60 * 60 * 24)));
+      totalFloat += float;
+    }
+  });
+  
+  return totalFloat;
+}
+
+function calculateResourceEfficiency(tasks: any[]): number {
+  if (!tasks || tasks.length === 0) return 0;
+  
+  const activeTasks = tasks.filter(task => {
+    const progress = task.progressPercent || 0;
+    return progress > 0 && progress < 100;
+  }).length;
+  
+  const totalTasks = tasks.length;
+  return totalTasks > 0 ? Math.round((activeTasks / totalTasks) * 100) : 0;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Projects
   app.get("/api/projects", async (req, res) => {
@@ -225,9 +265,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
       const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
 
-      const totalProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + task.progress, 0) / tasks.length : 0;
+      const totalProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / tasks.length : 0;
       const overallProgress = totalProgress;
-      const budgetUtilization = project.budget ? (earnedValueMetrics.actualCost / project.budget) * 100 : 0;
+      const projectBudget = parseFloat(project.totalBudget || "0");
+      const budgetUtilization = projectBudget > 0 ? (earnedValueMetrics.actualCost / projectBudget) * 100 : 0;
 
       // Create enriched data object with calculated metrics
       const enrichedData = {
@@ -250,9 +291,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           costVariance: earnedValueMetrics.costVariance
         },
         scheduleMetrics: {
-          criticalPathTasks: tasks.filter(t => t.progress < 100).length,
-          totalFloat: 0,
-          resourceEfficiency: 87
+          criticalPathTasks: tasks.filter(t => (t.progressPercent || 0) < 100).length,
+          totalFloat: calculateTotalFloat(tasks),
+          resourceEfficiency: calculateResourceEfficiency(tasks)
         },
         validationResults: []
       };
