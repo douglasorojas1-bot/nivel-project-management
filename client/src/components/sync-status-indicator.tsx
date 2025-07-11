@@ -43,15 +43,17 @@ export function SyncStatusIndicator() {
         </>
       )}
       
-      {/* Test button */}
-      <Button 
-        size="sm" 
-        variant="outline" 
-        onClick={handleTestSync}
-        className="ml-2 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40"
-      >
-        <Bug className="h-4 w-4" />
-      </Button>
+      {/* Test button - only in development */}
+      {import.meta.env.DEV && (
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={handleTestSync}
+          className="ml-2 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40"
+        >
+          <Bug className="h-4 w-4" />
+        </Button>
+      )}
     </div>
   );
 }
