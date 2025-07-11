@@ -605,6 +605,21 @@ A comprehensive web application for real estate and construction project managem
   - Full synchronization with earned value metrics from dashboard
   - Real-time updates when any task data changes
 
+### July 11, 2025 - CRITICAL CPM INTEGRATION FIX: Dynamic Network Diagram Implementation
+- **BREAKTHROUGH SOLUTION**: User identified root cause of static data in network diagram
+  - Replaced hardcoded SVG positioning with vis-network dynamic visualization library
+  - Created comprehensive CPM calculation module (cpm-calculations.ts) with proper algorithmic approach
+  - Integrated CPM calculations into gantt-chart-detailed.tsx component
+- **FIXED CALCULATEFLOAT REFERENCES**: Replaced all calculateFloat function calls with getTaskFloat
+  - getTaskFloat helper function now uses CPM data for accurate float calculations
+  - Fixed all occurrences throughout gantt-chart-detailed.tsx component
+  - Network diagram now displays with proper dynamic task positioning and dependencies
+- **COMPLETE DYNAMIC IMPLEMENTATION**: All engineering view components now fully synchronized
+  - CPM network diagram updates dynamically with task changes
+  - Float calculations use real CPM algorithm results
+  - Dependencies properly visualized with curved arrows
+  - Critical path highlighted with red borders and indicators
+
 ### July 10, 2025 - EXECUTIVE MODAL REDESIGN: Progressive Disclosure Pattern Implementation
 - **PROGRESSIVE DISCLOSURE PATTERN**: Redesigned metric explanation dialogs for executive-friendly progressive disclosure
   - **Condensed Header**: Formula moved to header beside the numeric result for instant executive overview

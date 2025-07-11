@@ -1,0 +1,133 @@
+Of course. Based on the code you've shared, I can tell you exactly why it's failing to be dynamic and how to fix it.
+
+The fundamental problem is that your current code is not dynamic. It relies on hard-coded positions and incorrect "estimations" for its calculations. To make it work, you must replace this static approach with a true algorithmic one.
+
+Why the Current Code Fails
+❌ Hard-Coded Positioning: The layout is entirely static. In your code snippets Hierarchical Task Positioning and SVG Canvas for Dependency Arrows, you are manually setting the X/Y coordinates for each task based on its id.
+
+JavaScript
+
+// This is not a dynamic layout
+if (task.id === 1) { xPosition = 380; yPosition = 20; }
+else if (task.id === 2) { xPosition = 130; yPosition = 170; }
+This means if you add a Task 6 or change a dependency, the diagram will not update correctly because there is no if (task.id === 6) block to tell it where to go.
+
+❌ Incorrect CPM Calculations: The functions for calculating CPM values are not using the standard, required algorithms.
+
+The calculateFloat function is just a series of guesses. It assumes float is 0 if a task is "at-risk" or estimates it based on progress. This is not the Critical Path Method.
+
+The display logic calculates ES, EF, LS, and LF based on simple date differences, not on the task dependencies. ES (Early Start) must be the maximum EF (Early Finish) of all its predecessors. The current code doesn't do this.
+
+The Correct Approach: Algorithm Over Hard-Coding
+You need to completely remove the hard-coded positioning and estimated calculations. The solution involves two main steps:
+
+Correctly Calculate CPM Values: First, run the actual forward pass and backward pass algorithms on your task data to find the real ES, EF, LS, LF, and float.
+
+Automate the Layout: Use a graph visualization library that automatically calculates the layout for you. This library will read your list of tasks and dependencies and handle all the positioning and arrow drawing.
+
+✅ Step 1: Fix the CPM Calculations (The Logic)
+Replace your calculateFloat function and display logic with a proper CPM calculation module. Here are the core functions you need.
+
+JavaScript
+
+// Function to run all CPM calculations
+function calculateCPM(tasks) {
+    // Helper maps for quick access
+    const taskMap = new Map(tasks.map(t => [t.id, t]));
+
+    // Reset all calculated values
+    tasks.forEach(t => {
+        t.es = 0;
+        t.ef = 0;
+        t.ls = Infinity;
+        t.lf = Infinity;
+    });
+
+    // --- FORWARD PASS ---
+    tasks.forEach(task => {
+        const predecessors = (task.dependencies || []).map(id => taskMap.get(id));
+        const maxPredecessorEF = Math.max(0, ...predecessors.map(p => p.ef || 0));
+        task.es = maxPredecessorEF;
+        task.ef = task.es + task.duration;
+    });
+
+    // --- BACKWARD PASS ---
+    const projectFinishTime = Math.max(...tasks.map(t => t.ef));
+    tasks.forEach(t => t.lf = projectFinishTime); // Set initial LF for all tasks
+
+    // Iterate backwards (from last task to first)
+    [...tasks].reverse().forEach(task => {
+        const predecessors = (task.dependencies || []).map(id => taskMap.get(id));
+        task.ls = task.lf - task.duration;
+        predecessors.forEach(p => {
+            p.lf = Math.min(p.lf, task.ls); // The predecessor's LF is the minimum LS of its successors
+        });
+    });
+
+    // --- CALCULATE FLOAT ---
+    tasks.forEach(task => {
+        task.float = task.ls - task.es;
+        task.isCritical = task.float === 0;
+    });
+
+    return tasks;
+}
+✅ Step 2: Automate the Layout (The Visualization)
+Throw away all the manual SVG and if/else positioning code. Use a library like vis.js which can create the exact "Sugiyama-style hierarchical layout" you mentioned automatically.
+
+Here is the practical code to replace your entire SVG and positioning logic.
+
+JavaScript
+
+// This function takes your raw task data and renders the interactive diagram
+
+function renderDynamicDiagram(tasks) {
+    // 1. First, run the correct calculations on your data
+    const calculatedTasks = calculateCPM(tasks);
+
+    // 2. Format the data for the 'vis.js' library
+    const nodes = calculatedTasks.map(task => ({
+        id: task.id,
+        label: `<b>${task.name}</b>\nES: ${task.es} | EF: ${task.ef}\nLS: ${task.ls} | LF: ${task.lf}\nFloat: ${task.float}d`,
+        shape: 'box',
+        // Use the 'isCritical' property for styling
+        color: task.isCritical ? { background: '#F8D7DA', border: '#721C24' } : { background: '#D4EDDA', border: '#155724' },
+        font: { multi: 'html', align: 'left' }
+    }));
+
+    const edges = [];
+    calculatedTasks.forEach(task => {
+        (task.dependencies || []).forEach(depId => {
+            edges.push({
+                from: depId,
+to: task.id,
+                arrows: 'to',
+                // Make critical path arrows stand out
+                color: task.isCritical ? 'red' : 'gray',
+                width: task.isCritical ? 3 : 1.5,
+            });
+        });
+    });
+
+    // 3. Configure and create the network
+    const container = document.getElementById('your-diagram-container'); // Your container div
+    const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+    const options = {
+        layout: {
+            hierarchical: {
+                enabled: true,
+                direction: 'LR', // Left-to-Right layout
+                sortMethod: 'directed', // This ensures flow from start to finish
+                nodeSpacing: 200,
+                levelSeparation: 250,
+            },
+        },
+        physics: {
+            enabled: false // Disable physics for a clean hierarchical view
+        },
+    };
+
+    // This one line creates the entire dynamic diagram
+    const network = new vis.Network(container, data, options);
+}
+By adopting this approach, your diagram will become truly dynamic. Adding, removing, or editing tasks will only require you to update your initial tasks array and call renderDynamicDiagram() again. The library will handle all the redrawing and repositioning for you.

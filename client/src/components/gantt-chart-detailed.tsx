@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,8 @@ import {
   TrendingUp, TrendingDown, Activity, Users, Flag, ArrowRight, X, GitBranch,
   ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown
 } from "lucide-react";
+import { Network, DataSet } from "vis-network/standalone";
+import { calculateCPM, formatForVisNetwork, networkOptions } from "@/lib/cpm-calculations";
 
 interface GanttChartDetailedProps {
   tasks: Task[];
@@ -30,6 +32,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
   const [scheduleMetricDialog, setScheduleMetricDialog] = useState<string | null>(null);
+  const networkContainerRef = useRef<HTMLDivElement>(null);
+  const networkRef = useRef<Network | null>(null);
 
   // Get real project data for SPI/CPI
   const { earnedValueMetrics } = useProjectData(projectId);
@@ -138,59 +142,90 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     setTaskDetailOpen(true);
   };
 
-  // Calculate float for each task using proper CPM methodology
-  const calculateFloat = (task: Task) => {
-    // For this implementation, we'll identify critical path tasks based on:
-    // 1. Tasks that are currently active or at-risk (indicating they're on the critical path)
-    // 2. Tasks with tight scheduling (little buffer time)
-    // 3. Tasks with dependencies that create bottlenecks
-    
-    const taskStart = new Date(task.startDate);
-    const taskEnd = new Date(task.endDate);
-    const taskDuration = (taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24);
-    
-    // Tasks that are at-risk or have tight scheduling are likely on critical path
-    if (task.status === 'at-risk' || task.status === 'active') {
-      return 0; // Critical path tasks have zero float
-    }
-    
-    // Tasks with dependencies that create scheduling constraints
-    if (task.dependencies && task.dependencies.length > 0) {
-      // Find the predecessor task end date
-      const deps = task.dependencies.split(',').map(d => d.trim());
-      const predecessorTasks = tasks.filter(t => deps.includes(t.id.toString()));
-      if (predecessorTasks.length > 0) {
-        const latestPredecessorEnd = Math.max(...predecessorTasks.map(t => new Date(t.endDate).getTime()));
-        const scheduledFloat = (taskStart.getTime() - latestPredecessorEnd) / (1000 * 60 * 60 * 24);
-        return Math.max(0, scheduledFloat);
+  // Initialize and update the network diagram
+  useEffect(() => {
+    if (networkContainerRef.current && tasks.length > 0 && selectedTab === 'network') {
+      // Calculate CPM values
+      const cpmTasks = calculateCPM(tasks);
+      
+      // Format data for vis-network
+      const { nodes, edges } = formatForVisNetwork(cpmTasks);
+      
+      // Create DataSets
+      const nodesDataSet = new DataSet(nodes);
+      const edgesDataSet = new DataSet(edges);
+      
+      // Create network
+      const data = { nodes: nodesDataSet, edges: edgesDataSet };
+      
+      if (networkRef.current) {
+        // Update existing network
+        networkRef.current.setData(data);
+      } else {
+        // Create new network
+        networkRef.current = new Network(networkContainerRef.current, data, networkOptions);
+        
+        // Add click handler
+        networkRef.current.on('click', (params) => {
+          if (params.nodes.length > 0) {
+            const taskId = params.nodes[0];
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+              handleTaskClick(task);
+            }
+          }
+        });
       }
+      
+      // Fit network to viewport
+      setTimeout(() => {
+        networkRef.current?.fit({
+          animation: {
+            duration: 500,
+            easingFunction: 'easeInOutQuad'
+          }
+        });
+      }, 100);
     }
     
-    // For tasks without clear dependencies, estimate float based on project timeline
-    const projectProgress = (taskStart.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime());
-    const estimatedFloat = projectProgress > 0.8 ? 0 : Math.round(taskDuration * 0.2); // Later tasks have less float
-    
-    return estimatedFloat;
-  };
+    return () => {
+      if (networkRef.current && selectedTab !== 'network') {
+        networkRef.current.destroy();
+        networkRef.current = null;
+      }
+    };
+  }, [tasks, selectedTab]);
 
+
+
+  // Helper function to get float for a task
+  const getTaskFloat = (task: Task): number => {
+    const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+    return cpmTask ? cpmTask.float : 0;
+  };
+  
+  // Calculate CPM values once for the component
+  const cpmTasksGlobal = useMemo(() => calculateCPM(tasks), [tasks]);
+  
   // Calculate real metrics based on actual task data - FULLY DYNAMIC
   const calculateScheduleMetrics = useMemo(() => {
     console.log('🔄 Recalculating Schedule Metrics with', tasks.length, 'tasks');
     
-    // Total float calculation - dynamic from task data
-    const totalFloat = tasks.reduce((acc, task) => acc + calculateFloat(task), 0);
+    // Use already calculated CPM values
+    const cpmTasks = cpmTasksGlobal;
+    
+    // Total float calculation - dynamic from CPM task data
+    const totalFloat = cpmTasks.reduce((acc, task) => acc + task.float, 0);
     
     // Critical path calculation - tasks with zero float
-    const criticalPathTasks = tasks.filter(task => calculateFloat(task) === 0);
+    const criticalPathTasks = cpmTasks.filter(task => task.isCritical);
     
     // Calculate critical path length correctly - from earliest start to latest end
     let criticalPathLength = 0;
     if (criticalPathTasks.length > 0) {
-      const criticalPathStarts = criticalPathTasks.map(task => new Date(task.startDate).getTime());
-      const criticalPathEnds = criticalPathTasks.map(task => new Date(task.endDate).getTime());
-      const earliestStart = Math.min(...criticalPathStarts);
-      const latestEnd = Math.max(...criticalPathEnds);
-      criticalPathLength = (latestEnd - earliestStart) / (1000 * 60 * 60 * 24);
+      const projectStart = Math.min(...cpmTasks.map(t => t.es));
+      const projectEnd = Math.max(...cpmTasks.map(t => t.ef));
+      criticalPathLength = projectEnd - projectStart;
     }
     
     // Resource efficiency - dynamic based on current task statuses
@@ -228,6 +263,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       riskScore
     });
     
+    // Additional metrics for network summary
+    const nearCriticalTasks = cpmTasks.filter(task => task.float > 0 && task.float < 5).length;
+    const normalFloatTasks = cpmTasks.filter(task => task.float >= 5).length;
+    
     return {
       criticalPathLength: Math.round(criticalPathLength),
       totalFloat: Math.round(totalFloat),
@@ -237,6 +276,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       totalTasks: tasks.length,
       riskScore,
       criticalPathTasks: criticalPathTasks.length,
+      nearCriticalTasks,
+      normalFloatTasks,
       concurrentTasks: inProgressTasks.length,
       averageFloat: Math.round(averageFloat),
       scheduleEfficiency,
@@ -402,263 +443,29 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                       </div>
                     </div>
 
-                    {/* Scrollable Network Container */}
-                    <div className="relative overflow-auto border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
-                      {/* Network Background Grid */}
-                      <div className="absolute inset-0 opacity-10 pointer-events-none">
-                        <div className="grid grid-cols-12 grid-rows-8 h-full w-full">
-                          {Array.from({ length: 96 }, (_, i) => (
-                            <div key={i} className="border border-slate-300 dark:border-slate-600"></div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Task Nodes with Sugiyama-Style Hierarchical Layout */}
-                      <div className="relative p-8" style={{ width: '1000px', height: '700px', minWidth: '100%' }}>
-                        {/* SVG Canvas for Dependency Arrows */}
-                        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
-                          <defs>
-                            <marker
-                              id="arrowhead"
-                              markerWidth="10"
-                              markerHeight="8"
-                              refX="9"
-                              refY="4"
-                              orient="auto"
-                              markerUnits="strokeWidth"
-                            >
-                              <polygon
-                                points="0,0 10,4 0,8"
-                                fill="#6B7280"
-                                className="dark:fill-gray-400"
-                              />
-                            </marker>
-                          </defs>
-                          
-                          {/* Draw dependency arrows */}
-                          {tasks.map((task) => {
-                            const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
-                            
-                            return deps.map((depId) => {
-                              const depTask = tasks.find(t => t.id === depId);
-                              if (!depTask) return null;
-                              
-                              // Get positions for arrow drawing
-                              let fromX = 0, fromY = 0, toX = 0, toY = 0;
-                              
-                              // Calculate positions based on hierarchical layers
-                              // Layer 0: Permits (centered)
-                              if (depTask.id === 1) {
-                                fromX = 500;
-                                fromY = 80;
-                              }
-                              // Layer 1: Demolition (left branch)
-                              else if (depTask.id === 2) {
-                                fromX = 250;
-                                fromY = 250;
-                              }
-                              // Layer 2: Structural and MEP (parallel)
-                              else if (depTask.id === 3) {
-                                fromX = 250;
-                                fromY = 420;
-                              }
-                              else if (depTask.id === 4) {
-                                fromX = 750;
-                                fromY = 420;
-                              }
-                              
-                              // Calculate 'to' positions
-                              if (task.id === 2) {
-                                toX = 250;
-                                toY = 170;
-                              } else if (task.id === 3) {
-                                toX = 250;
-                                toY = 340;
-                              } else if (task.id === 4) {
-                                toX = 750;
-                                toY = 340;
-                              } else if (task.id === 5) {
-                                toX = 500;
-                                toY = 510;
-                              }
-                              
-                              // Create smooth curved path
-                              const midX = (fromX + toX) / 2;
-                              const midY = (fromY + toY) / 2;
-                              const controlX = midX;
-                              const controlY = fromY < toY ? fromY + 40 : fromY - 40;
-                              
-                              return (
-                                <g key={`${depTask.id}-${task.id}`}>
-                                  <path
-                                    d={`M ${fromX} ${fromY} Q ${controlX} ${controlY} ${toX} ${toY}`}
-                                    stroke="#6B7280"
-                                    strokeWidth="2"
-                                    fill="none"
-                                    markerEnd="url(#arrowhead)"
-                                    className="dark:stroke-gray-400"
-                                  />
-                                </g>
-                              );
-                            });
-                          })}
-                        </svg>
-                        
-                        {/* Task Nodes */}
-                        {tasks.map((task, index) => {
-                          const float = calculateFloat(task);
-                          const isCritical = float === 0;
-                          const isNearCritical = float > 0 && float < 5;
-                          const riskAnalysis = getRiskAnalysis(task);
-                          
-                          // Calculate position using hierarchical layers
-                          let xPosition = 0;
-                          let yPosition = 0;
-                          
-                          // Layer 0: Starting task (Permits)
-                          if (task.id === 1) {
-                            xPosition = 380;
-                            yPosition = 20;
-                          }
-                          // Layer 1: Tasks that depend only on Permits
-                          else if (task.id === 2) {
-                            xPosition = 130;
-                            yPosition = 170;
-                          }
-                          // Layer 2: Parallel tasks
-                          else if (task.id === 3) {
-                            xPosition = 130;
-                            yPosition = 340;
-                          }
-                          else if (task.id === 4) {
-                            xPosition = 630;
-                            yPosition = 340;
-                          }
-                          // Layer 3: Final task that depends on multiple predecessors
-                          else if (task.id === 5) {
-                            xPosition = 380;
-                            yPosition = 510;
-                          }
-                          
-                          return (
-                            <div 
-                              key={task.id} 
-                              className="absolute"
-                              style={{
-                                left: `${xPosition}px`,
-                                top: `${yPosition}px`,
-                                zIndex: 2
-                              }}
-                            >
-                              <Card className={`
-                                transition-all duration-300 hover:shadow-lg hover:scale-105 cursor-pointer
-                                ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2' : 
-                                  isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2' : 
-                                  'border-green-500 bg-green-50 dark:bg-green-950/20 border-2'}
-                              `}
-                                onClick={() => handleTaskClick(task)}
-                              >
-                                  <CardContent className="p-4">
-                                    {/* Task Header */}
-                                    <div className="flex items-center justify-between mb-3">
-                                      <div className="flex items-center gap-2">
-                                        <div className={`w-3 h-3 rounded-full ${
-                                          isCritical ? 'bg-red-500' : 
-                                          isNearCritical ? 'bg-yellow-500' : 
-                                          'bg-green-500'
-                                        }`}></div>
-                                        <span className="text-xs font-medium text-muted-foreground">Task {task.id}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        {getRiskAnalysis(task).riskLevel === 'high' && (
-                                          <AlertTriangle className="h-4 w-4 text-red-500" />
-                                        )}
-                                        {getRiskAnalysis(task).riskLevel === 'medium' && (
-                                          <AlertCircle className="h-4 w-4 text-yellow-500" />
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* CPM Values Grid */}
-                                    <div className="grid grid-cols-3 gap-2 text-xs mb-3 bg-white/50 dark:bg-black/20 rounded p-2">
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">ES</p>
-                                        <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
-                                      </div>
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">Duration</p>
-                                        <p className="font-bold">{Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))}d</p>
-                                      </div>
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">EF</p>
-                                        <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
-                                      </div>
-                                    </div>
-
-                                    {/* Task Name */}
-                                    <div className="text-center mb-3">
-                                      <h4 className="font-semibold text-sm">{task.name}</h4>
-                                      <p className="text-xs text-muted-foreground">Progress: {task.progressPercent}%</p>
-                                    </div>
-
-                                    {/* Lower CPM Values */}
-                                    <div className="grid grid-cols-3 gap-2 text-xs bg-white/50 dark:bg-black/20 rounded p-2">
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">LS</p>
-                                        <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
-                                      </div>
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">Float</p>
-                                        <p className={`font-bold ${
-                                          float === 0 ? 'text-red-600' : 
-                                          float < 5 ? 'text-yellow-600' : 
-                                          'text-green-600'
-                                        }`}>
-                                          {float === 999 ? '∞' : `${float}d`}
-                                        </p>
-                                      </div>
-                                      <div className="text-center">
-                                        <p className="text-muted-foreground font-medium">LF</p>
-                                        <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
-                                      </div>
-                                    </div>
-
-                                    {/* Status Indicator */}
-                                    <div className="mt-3 flex items-center justify-center">
-                                      <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                        task.status === 'complete' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
-                                        task.status === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
-                                        task.status === 'at-risk' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
-                                        'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
-                                      }`}>
-                                        {task.status}
-                                      </div>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                            </div>
-                          );
-                        })}
-                      </div>
+                    {/* Dynamic Network Container */}
+                    <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
+                      {/* Vis-network container */}
+                      <div ref={networkContainerRef} className="w-full h-full" />
                     </div>
 
                     {/* Network Summary */}
                     <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
                       <Card className="p-4">
                         <div className="text-center">
-                          <p className="text-2xl font-bold text-red-600">{tasks.filter(t => calculateFloat(t) === 0).length}</p>
+                          <p className="text-2xl font-bold text-red-600">{metrics.criticalPathTasks}</p>
                           <p className="text-sm text-muted-foreground">Critical Tasks</p>
                         </div>
                       </Card>
                       <Card className="p-4">
                         <div className="text-center">
-                          <p className="text-2xl font-bold text-yellow-600">{tasks.filter(t => calculateFloat(t) > 0 && calculateFloat(t) < 5).length}</p>
+                          <p className="text-2xl font-bold text-yellow-600">{metrics.nearCriticalTasks || 0}</p>
                           <p className="text-sm text-muted-foreground">Near Critical</p>
                         </div>
                       </Card>
                       <Card className="p-4">
                         <div className="text-center">
-                          <p className="text-2xl font-bold text-green-600">{tasks.filter(t => calculateFloat(t) >= 5).length}</p>
+                          <p className="text-2xl font-bold text-green-600">{metrics.normalFloatTasks || 0}</p>
                           <p className="text-sm text-muted-foreground">Normal Float</p>
                         </div>
                       </Card>
@@ -764,7 +571,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                     const taskPos = getTaskPosition(task);
                     const baselinePos = getBaselinePosition(task);
                     const isCriticalPath = criticalPath.includes(task.id);
-                    const float = calculateFloat(task);
+                    const float = getTaskFloat(task);
                     
                     return (
                       <div key={task.id} className="grid grid-cols-12 gap-2 items-center px-6 py-3 hover:bg-muted/20 transition-colors border-b border-border/50">
@@ -914,7 +721,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               </p>
                               <p className="text-xs font-medium text-primary">
                                 Data Source: Critical path analysis identified {criticalPath.length} tasks 
-                                where calculateFloat(task) = 0
+                                where float = 0
                               </p>
                             </div>
                           </div>
@@ -957,8 +764,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                 </div>
                               </h4>
                               <div className="space-y-2">
-                                {tasks.filter(t => calculateFloat(t) > 0).slice(0, 3).map(task => {
-                                  const float = calculateFloat(task);
+                                {tasks.filter(t => getTaskFloat(t) > 0).slice(0, 3).map(task => {
+                                  const float = getTaskFloat(task);
                                   const compressionDays = Math.min(Math.round(float * 0.4), 10);
                                   return (
                                     <div key={task.id} className="p-3 border rounded-lg bg-card cursor-help group hover:shadow-lg transition-shadow">
@@ -1033,7 +840,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                         delayed without affecting project end date. Higher is better.
                                       </p>
                                       <p className="text-xs font-medium text-primary">
-                                        Data Source: calculateFloat() function analyzes each task's early/late start dates. 
+                                        Data Source: CPM calculation analyzes each task's early/late start dates. 
                                         Total float ({metrics.totalFloat} days) ÷ {metrics.totalTasks} tasks = {Math.round(metrics.averageFloat)} days average.
                                       </p>
                                     </div>
@@ -1167,7 +974,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   <div className="space-y-2">
                     <div className="text-xs">
                       <p className="font-medium text-primary">Critical Path Tasks (Zero Float):</p>
-                      {tasks.filter(t => calculateFloat(t) === 0).map(task => (
+                      {tasks.filter(t => getTaskFloat(t) === 0).map(task => (
                         <div key={task.id} className="ml-2 text-muted-foreground">
                           • {task.name}: {Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
                         </div>
@@ -1179,12 +986,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         Critical path length = Latest critical task end - Earliest critical task start
                       </p>
                       <p className="text-muted-foreground">
-                        Earliest start: {tasks.filter(t => calculateFloat(t) === 0).length > 0 ? 
-                          formatDate(new Date(Math.min(...tasks.filter(t => calculateFloat(t) === 0).map(t => new Date(t.startDate).getTime())))) : 'N/A'}
+                        Earliest start: {tasks.filter(t => getTaskFloat(t) === 0).length > 0 ? 
+                          formatDate(new Date(Math.min(...tasks.filter(t => getTaskFloat(t) === 0).map(t => new Date(t.startDate).getTime())))) : 'N/A'}
                       </p>
                       <p className="text-muted-foreground">
-                        Latest end: {tasks.filter(t => calculateFloat(t) === 0).length > 0 ? 
-                          formatDate(new Date(Math.max(...tasks.filter(t => calculateFloat(t) === 0).map(t => new Date(t.endDate).getTime())))) : 'N/A'}
+                        Latest end: {tasks.filter(t => getTaskFloat(t) === 0).length > 0 ? 
+                          formatDate(new Date(Math.max(...tasks.filter(t => getTaskFloat(t) === 0).map(t => new Date(t.endDate).getTime())))) : 'N/A'}
                       </p>
                       <p className="text-muted-foreground">
                         = {metrics.criticalPathLength} days (actual critical path duration)
@@ -1212,14 +1019,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                       <p className="font-medium text-primary">Individual Task Float:</p>
                       {tasks.map(task => (
                         <div key={task.id} className="ml-2 text-muted-foreground">
-                          • {task.name}: {calculateFloat(task)} days float
+                          • {task.name}: {getTaskFloat(task)} days float
                         </div>
                       ))}
                     </div>
                     <div className="text-xs border-t pt-2">
                       <p className="font-medium text-primary">Total Float Calculation:</p>
                       <p className="text-muted-foreground">
-                        Sum = {tasks.map(task => calculateFloat(task)).join(' + ')} = {metrics.totalFloat} days
+                        Sum = {tasks.map(task => getTaskFloat(task)).join(' + ')} = {metrics.totalFloat} days
                       </p>
                       <p className="text-muted-foreground mt-1">
                         Average float per task = {metrics.totalFloat} ÷ {tasks.length} = {Math.round(metrics.totalFloat / tasks.length)} days
@@ -1282,22 +1089,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   <div className="space-y-2">
                     <div className="text-xs">
                       <p className="font-medium text-primary">Tasks with Compression Potential (Float &gt; 0):</p>
-                      {tasks.filter(t => calculateFloat(t) > 0).map(task => (
+                      {tasks.filter(t => getTaskFloat(t) > 0).map(task => (
                         <div key={task.id} className="ml-2 text-muted-foreground">
-                          • {task.name}: {calculateFloat(task)} days float (can be compressed by {Math.round(calculateFloat(task) * 0.4)} days)
+                          • {task.name}: {getTaskFloat(task)} days float (can be compressed by {Math.round(getTaskFloat(task) * 0.4)} days)
                         </div>
                       ))}
                     </div>
                     <div className="text-xs border-t pt-2">
                       <p className="font-medium text-primary">Compression Calculation:</p>
                       <p className="text-muted-foreground">
-                        Average float = {Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} days
+                        Average float = {Math.round(tasks.reduce((acc, t) => acc + getTaskFloat(t), 0) / tasks.length)} days
                       </p>
                       <p className="text-muted-foreground">
                         Compression potential = (Average float ÷ Project duration) × 100
                       </p>
                       <p className="text-muted-foreground">
-                        = ({Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} ÷ {projectDuration}) × 100 = {metrics.compressionPotential}%
+                        = ({Math.round(tasks.reduce((acc, t) => acc + getTaskFloat(t), 0) / tasks.length)} ÷ {projectDuration}) × 100 = {metrics.compressionPotential}%
                       </p>
                       <p className="text-muted-foreground mt-1">
                         Potential days saved = {Math.round(metrics.compressionPotential / 100 * projectDuration)} days
