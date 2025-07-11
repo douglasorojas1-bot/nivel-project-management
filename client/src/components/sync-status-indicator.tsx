@@ -29,6 +29,7 @@ export function SyncStatusIndicator() {
   };
 
   const handleValidationClick = () => {
+    console.log('🤖 AI Validation Button Clicked');
     setValidationDialogOpen(true);
   };
 
