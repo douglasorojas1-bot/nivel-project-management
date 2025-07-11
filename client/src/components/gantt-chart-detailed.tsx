@@ -791,7 +791,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               Advanced Schedule Metrics
                             </h4>
                             <div className="grid grid-cols-3 gap-4">
-                              <div className="p-3 border rounded-lg bg-card text-center cursor-help group hover:shadow-lg transition-shadow">
+                              <div 
+                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
+                                onClick={() => setScheduleMetricDialog('resource-efficiency')}
+                              >
                                 <p className="text-sm text-muted-foreground">Resource Utilization</p>
                                 <p className="text-xl font-bold">{metrics.resourceEfficiency}%</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
@@ -807,7 +810,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                   </p>
                                 </div>
                               </div>
-                              <div className="p-3 border rounded-lg bg-card text-center cursor-help group hover:shadow-lg transition-shadow">
+                              <div 
+                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
+                                onClick={() => setScheduleMetricDialog('risk-score')}
+                              >
                                 <p className="text-sm text-muted-foreground">Schedule Risk Score</p>
                                 <p className="text-xl font-bold text-yellow-600">{metrics.riskScore >= 7 ? 'High' : metrics.riskScore >= 4 ? 'Medium' : 'Low'}</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
@@ -823,7 +829,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                   </p>
                                 </div>
                               </div>
-                              <div className="p-3 border rounded-lg bg-card text-center cursor-help group hover:shadow-lg transition-shadow">
+                              <div 
+                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
+                                onClick={() => setScheduleMetricDialog('schedule-compression')}
+                              >
                                 <p className="text-sm text-muted-foreground">Compression Potential</p>
                                 <p className="text-xl font-bold text-green-600">{Math.round(metrics.compressionPotential / 100 * projectDuration)} days</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
