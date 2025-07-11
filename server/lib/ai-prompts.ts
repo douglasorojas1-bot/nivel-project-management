@@ -127,3 +127,114 @@ Earned Value Metrics:
 
   return `${systemPrompt}\n\n${projectSummary}\n\nQuestion: ${userQuestion}`;
 }
+
+export function createCompleteApplicationPrompt(comprehensiveData: any): string {
+  return `
+You are a senior project management consultant and software quality assurance expert analyzing a comprehensive construction project management application. Please provide a detailed analysis covering ALL aspects of the application.
+
+# PROJECT OVERVIEW
+- Project: ${comprehensiveData.dashboardData?.project?.name || 'Unknown'}
+- Budget: $${comprehensiveData.dashboardData?.project?.totalBudget?.toLocaleString() || 'N/A'}
+- Timeline: ${comprehensiveData.dashboardData?.project?.startDate} to ${comprehensiveData.dashboardData?.project?.endDate}
+- Current Page: ${comprehensiveData.currentPage}
+- Analysis Timestamp: ${comprehensiveData.timestamp}
+
+# DASHBOARD TAB ANALYSIS
+## Financial Health Metrics:
+- PV (Planned Value): $${comprehensiveData.dashboardData?.earnedValueMetrics?.plannedValue?.toFixed(2) || '0.00'}
+- EV (Earned Value): $${comprehensiveData.dashboardData?.earnedValueMetrics?.earnedValue?.toFixed(2) || '0.00'}
+- AC (Actual Cost): $${comprehensiveData.dashboardData?.earnedValueMetrics?.actualCost?.toFixed(2) || '0.00'}
+- SPI (Schedule Performance): ${comprehensiveData.dashboardData?.earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+- CPI (Cost Performance): ${comprehensiveData.dashboardData?.earnedValueMetrics?.costPerformanceIndex?.toFixed(3) || '1.000'}
+
+## Health Card Analysis:
+- Percent Complete: ${comprehensiveData.dashboardData?.healthMetrics?.percentComplete?.toFixed(1) || '0.0'}%
+- Budget Utilization: ${comprehensiveData.dashboardData?.healthMetrics?.budgetUtilization?.toFixed(1) || '0.0'}%
+- Schedule Variance: $${comprehensiveData.dashboardData?.healthMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
+- Cost Variance: $${comprehensiveData.dashboardData?.healthMetrics?.costVariance?.toFixed(2) || '0.00'}
+
+# PROJECTS TAB ANALYSIS
+- Total Projects: ${comprehensiveData.projectsData?.projectCount || 0}
+- Current Project: ${comprehensiveData.projectsData?.currentProject?.name || 'Unknown'}
+- Multi-Project Support: ${comprehensiveData.projectsData?.projectCount > 1 ? 'Available' : 'Single Project'}
+
+# SCHEDULE TAB ANALYSIS
+## Critical Path Analysis:
+- Critical Path Tasks: ${comprehensiveData.scheduleData?.criticalPath?.length || 0}
+- Total Float: ${comprehensiveData.scheduleData?.totalFloat || 0} days
+- Resource Efficiency: ${comprehensiveData.scheduleData?.resourceEfficiency?.toFixed(1) || '0.0'}%
+
+## Individual Task Analysis:
+${comprehensiveData.taskDetails?.map(task => 
+  `- ${task.name}: ${task.progressPercent}% complete, Risk: ${task.riskLevel}, SV: ${task.scheduleVariance?.toFixed(1) || '0.0'}%, CV: $${task.costVariance?.toFixed(2) || '0.00'}`
+).join('\n') || 'No individual task analysis available'}
+
+# REPORTS TAB ANALYSIS
+## Cash Flow Analysis:
+- Total Months: ${comprehensiveData.reportsData?.cashFlowData?.totalMonths || 0}
+- Planned Spending: $${comprehensiveData.reportsData?.cashFlowData?.plannedSpending?.toLocaleString() || '0'}
+- Actual Spending: $${comprehensiveData.reportsData?.cashFlowData?.actualSpending?.toLocaleString() || '0'}
+- Projected Total: $${comprehensiveData.reportsData?.cashFlowData?.projectedTotal?.toLocaleString() || '0'}
+
+## Monthly Metrics:
+- Months Elapsed: ${comprehensiveData.reportsData?.monthlyMetrics?.monthsElapsed || 0}
+- Average Monthly Spend: $${comprehensiveData.reportsData?.monthlyMetrics?.averageMonthlySpend?.toLocaleString() || '0'}
+- Tasks Completed This Month: ${comprehensiveData.reportsData?.monthlyMetrics?.tasksCompletedThisMonth || 0}
+- Tasks Active This Month: ${comprehensiveData.reportsData?.monthlyMetrics?.tasksActiveThisMonth || 0}
+
+# CROSS-TAB SYNCHRONIZATION ANALYSIS
+## Data Consistency Checks:
+- Task Count Consistency: ${comprehensiveData.consistencyChecks?.taskCountConsistency ? 'PASS' : 'FAIL'}
+- Budget Consistency: ${comprehensiveData.consistencyChecks?.budgetConsistency ? 'PASS' : 'FAIL'}
+- Date Consistency: ${comprehensiveData.consistencyChecks?.dateConsistency ? 'PASS' : 'FAIL'}
+- Progress Consistency: ${comprehensiveData.consistencyChecks?.progressConsistency ? 'PASS' : 'FAIL'}
+
+# COMPONENT INTERACTION ANALYSIS
+## Interactive Elements Testing:
+- Health Cards Clickable: ${comprehensiveData.componentTests?.healthCardsClickable ? 'PASS' : 'FAIL'}
+- Gantt Chart Interactive: ${comprehensiveData.componentTests?.ganttChartInteractive ? 'PASS' : 'FAIL'}
+- Dialogs Responsive: ${comprehensiveData.componentTests?.dialogsResponsive ? 'PASS' : 'FAIL'}
+- Navigation Working: ${comprehensiveData.componentTests?.navigationWorking ? 'PASS' : 'FAIL'}
+
+# COMPREHENSIVE ANALYSIS REQUIRED:
+
+Please provide a detailed analysis covering:
+
+## 1. **Multi-Tab Functionality Assessment**
+- Analyze data consistency across Dashboard, Projects, Schedule, and Reports tabs
+- Identify any discrepancies in task counts, budget figures, or timeline data
+- Evaluate navigation and cross-tab synchronization
+
+## 2. **Individual Task Deep-Dive Analysis**
+- Assess each task's risk level, schedule variance, and cost variance
+- Identify high-risk tasks requiring immediate attention
+- Evaluate task dependencies and critical path accuracy
+
+## 3. **Card-by-Card Functionality Review**
+- Validate each dashboard card's data accuracy and interactive behavior
+- Check health card calculations and trend indicators
+- Assess earned value metric presentations
+
+## 4. **Cross-Component Synchronization Validation**
+- Verify data consistency between different views (cards, charts, tables)
+- Check real-time updates across all components
+- Validate calculation accuracy across different interfaces
+
+## 5. **Component Interaction Assessment**
+- Test button functionality, dialog responsiveness, and drawer interactions
+- Evaluate user experience across different interaction patterns
+- Identify any broken or non-functional elements
+
+## 6. **Executive Decision-Making Support**
+- Assess the application's effectiveness for executive decision-making
+- Evaluate risk communication and actionable insights
+- Provide recommendations for improved project management
+
+## 7. **Technical Quality Assessment**
+- Evaluate data integrity and calculation accuracy
+- Assess professional presentation and visual consistency
+- Identify areas for improvement or optimization
+
+Focus on providing actionable insights that would be valuable to both project executives and technical teams. Be specific about any concerns and provide concrete recommendations for improvement.
+`;
+}

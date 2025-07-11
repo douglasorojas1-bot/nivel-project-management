@@ -52,6 +52,31 @@ export async function validateDashboard(enrichedData: any): Promise<string> {
   }
 }
 
+export async function validateCompleteApplication(comprehensiveData: any): Promise<string> {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error('ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.');
+  }
+
+  const prompt = createCompleteApplicationPrompt(comprehensiveData);
+
+  try {
+    const response = await anthropic.messages.create({
+      model: DEFAULT_MODEL_STR,
+      max_tokens: 4000, // Increased for comprehensive analysis
+      messages: [{ role: 'user', content: prompt }]
+    });
+
+    const content = response.content[0];
+    if ('text' in content) {
+      return content.text;
+    }
+    throw new Error('Unexpected response format from AI service');
+  } catch (error) {
+    console.error('Claude AI Complete Analysis Error:', error);
+    throw new Error(`AI Complete Analysis Error: ${error.message}. Please check your API configuration and try again.`);
+  }
+}
+
 export async function analyzeVisualConsistency(projectData: any): Promise<string> {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new Error('ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.');

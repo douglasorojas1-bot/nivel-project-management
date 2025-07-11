@@ -23,7 +23,7 @@ import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-dat
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2 } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap } from "lucide-react";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -130,6 +130,41 @@ export default function Dashboard() {
     } catch (error) {
       console.error('AI validation error:', error);
       setAiAnalysis("AI validation failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  const runCompleteApplicationAnalysis = async () => {
+    if (!project || !tasks) return;
+    
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    console.log('🔍 Complete Application Analysis - Starting comprehensive analysis...');
+    
+    try {
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: projectId,
+          currentPage: 'dashboard'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Complete application analysis failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('Complete application analysis error:', error);
+      setAiAnalysis("Complete application analysis failed. Please try again.");
     } finally {
       setAiLoading(false);
     }
@@ -322,6 +357,27 @@ export default function Dashboard() {
               <Bot className="h-5 w-5 mr-2 text-purple-600" />
               AI Project Analysis
             </DialogTitle>
+            <div className="flex gap-3 mt-3">
+              <Button
+                onClick={runAIValidation}
+                disabled={aiLoading}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Dashboard Analysis
+              </Button>
+              <Button
+                onClick={runCompleteApplicationAnalysis}
+                disabled={aiLoading}
+                size="sm"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Zap className="w-4 h-4" />
+                Complete App Analysis
+              </Button>
+            </div>
           </DialogHeader>
           <div className="p-6">
             {aiLoading ? (
@@ -332,7 +388,7 @@ export default function Dashboard() {
             ) : (
               <div className="prose prose-sm max-w-none">
                 <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg">
-                  {aiAnalysis || "No analysis available"}
+                  {aiAnalysis || "Click an analysis button to start comprehensive project validation"}
                 </pre>
               </div>
             )}
