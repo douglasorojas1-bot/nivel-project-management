@@ -9,6 +9,7 @@ import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
+import { SyncStatusIndicator } from "@/components/sync-status-indicator";
 import { 
   TaskListSkeleton, 
   EarnedValueSkeleton, 
@@ -213,6 +214,9 @@ export default function Dashboard() {
         open={showExpenseDialog}
         onOpenChange={setShowExpenseDialog}
       />
+
+      {/* Sync Status Indicator */}
+      <SyncStatusIndicator />
     </div>
   );
 }
