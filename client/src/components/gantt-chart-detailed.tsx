@@ -523,9 +523,6 @@ export function GanttChartDetailed({ tasks, open, onOpenChange }: GanttChartDeta
                 </div>
               </CardContent>
             </Card>
-
-                  </CardContent>
-                </Card>
               </TabsContent>
               
               {/* Schedule Analysis Tab */}
