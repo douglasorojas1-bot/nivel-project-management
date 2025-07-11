@@ -415,92 +415,113 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
                       {/* Task Nodes */}
                       <div className="relative p-6" style={{ width: 'max-content', minWidth: '100%' }}>
+                        {/* SVG Layer for Dependencies */}
+                        <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+                          <defs>
+                            <marker
+                              id="arrowhead-main"
+                              markerWidth="12"
+                              markerHeight="8"
+                              refX="12"
+                              refY="4"
+                              orient="auto"
+                              markerUnits="strokeWidth"
+                            >
+                              <polygon
+                                points="0,0 12,4 0,8"
+                                fill="#3B82F6"
+                                stroke="#3B82F6"
+                                strokeWidth="1"
+                              />
+                            </marker>
+                          </defs>
+                          
+                          {/* Render all dependency arrows */}
+                          {tasks.map((task) => {
+                            const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
+                            const taskIndex = tasks.findIndex(t => t.id === task.id);
+                            
+                            // Calculate task position
+                            const taskLevel = Math.floor(taskIndex / 3); // 3 tasks per row
+                            const taskCol = taskIndex % 3;
+                            const taskX = 50 + (taskCol * 350); // More horizontal spacing
+                            const taskY = 50 + (taskLevel * 200); // More vertical spacing
+                            
+                            return deps.map((depId) => {
+                              const depTask = tasks.find(t => t.id === depId);
+                              if (!depTask) return null;
+                              
+                              const depIndex = tasks.findIndex(t => t.id === depId);
+                              const depLevel = Math.floor(depIndex / 3);
+                              const depCol = depIndex % 3;
+                              const depX = 50 + (depCol * 350);
+                              const depY = 50 + (depLevel * 200);
+                              
+                              // Calculate arrow path
+                              const startX = depX + 240; // End of predecessor task
+                              const startY = depY + 100; // Middle of predecessor task
+                              const endX = taskX; // Start of current task
+                              const endY = taskY + 100; // Middle of current task
+                              
+                              // Create curved path
+                              const midX = (startX + endX) / 2;
+                              const midY = (startY + endY) / 2;
+                              const controlX = midX;
+                              const controlY = startY < endY ? midY - 30 : midY + 30;
+                              
+                              return (
+                                <g key={`${task.id}-${depId}`}>
+                                  <path
+                                    d={`M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}`}
+                                    stroke="#3B82F6"
+                                    strokeWidth="3"
+                                    fill="none"
+                                    markerEnd="url(#arrowhead-main)"
+                                    className="opacity-80"
+                                  />
+                                  {/* Dependency label */}
+                                  <text
+                                    x={midX}
+                                    y={controlY - 10}
+                                    textAnchor="middle"
+                                    className="text-xs fill-blue-600 font-medium"
+                                  >
+                                    FS
+                                  </text>
+                                </g>
+                              );
+                            });
+                          })}
+                        </svg>
+                        
                         {tasks.map((task, index) => {
                           const float = calculateFloat(task);
                           const isCritical = float === 0;
                           const isNearCritical = float > 0 && float < 5;
                           const riskAnalysis = getRiskAnalysis(task);
                           
-                          // Calculate position based on dependencies and sequence
-                          const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
-                          const level = deps.length || 0;
-                          const xPosition = 50 + (index * 280); // Horizontal spacing
-                          const yPosition = 50 + (level * 120); // Vertical levels based on dependencies
+                          // Calculate position based on grid layout - better for complex networks
+                          const level = Math.floor(index / 3); // 3 tasks per row
+                          const col = index % 3;
+                          const xPosition = 50 + (col * 350); // More horizontal spacing
+                          const yPosition = 50 + (level * 200); // More vertical spacing
                           
                           return (
-                            <div key={task.id} className="absolute group">
+                            <div key={task.id} className="absolute group" style={{ zIndex: 2 }}>
                               <div 
                                 className="relative"
                                 style={{
                                   left: `${xPosition}px`,
                                   top: `${yPosition}px`,
-                                  width: '240px'
+                                  width: '280px'
                                 }}
                               >
-                                {/* Dependency Arrows */}
-                                {deps.map((depId) => {
-                                  const depTask = tasks.find(t => t.id === depId);
-                                  if (!depTask) return null;
-                                  
-                                  const depIndex = tasks.findIndex(t => t.id === depId);
-                                  const depDeps = depTask.dependencies ? depTask.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
-                                  const depLevel = depDeps.length || 0;
-                                  const depX = 50 + (depIndex * 280);
-                                  const depY = 50 + (depLevel * 120);
-                                  
-                                  // Calculate arrow path
-                                  const startX = depX + 240;
-                                  const startY = depY + 60;
-                                  const endX = xPosition;
-                                  const endY = yPosition + 60;
-                                  const midX = (startX + endX) / 2;
-                                  
-                                  return (
-                                    <svg
-                                      key={depId}
-                                      className="absolute pointer-events-none"
-                                      style={{
-                                        left: `${startX - xPosition}px`,
-                                        top: `${startY - yPosition}px`,
-                                        width: `${Math.abs(endX - startX) + 20}px`,
-                                        height: `${Math.abs(endY - startY) + 20}px`,
-                                        zIndex: 1
-                                      }}
-                                    >
-                                      <defs>
-                                        <marker
-                                          id={`arrowhead-${task.id}-${depId}`}
-                                          markerWidth="8"
-                                          markerHeight="6"
-                                          refX="8"
-                                          refY="3"
-                                          orient="auto"
-                                        >
-                                          <polygon
-                                            points="0 0, 8 3, 0 6"
-                                            fill="#3B82F6"
-                                            className="opacity-70"
-                                          />
-                                        </marker>
-                                      </defs>
-                                      <path
-                                        d={`M 10 10 Q ${midX - startX + 10} 10 ${endX - startX + 10} ${endY - startY + 10}`}
-                                        stroke="#3B82F6"
-                                        strokeWidth="2"
-                                        fill="none"
-                                        className="opacity-70"
-                                        markerEnd={`url(#arrowhead-${task.id}-${depId})`}
-                                      />
-                                    </svg>
-                                  );
-                                })}
-
                                 {/* Task Node */}
                                 <Card className={`
-                                  transition-all duration-300 hover:shadow-lg hover:scale-105 cursor-pointer
-                                  ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2' : 
-                                    isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2' : 
-                                    'border-green-500 bg-green-50 dark:bg-green-950/20 border-2'}
+                                  transition-all duration-300 hover:shadow-xl hover:scale-105 cursor-pointer
+                                  ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2 shadow-red-200' : 
+                                    isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2 shadow-yellow-200' : 
+                                    'border-green-500 bg-green-50 dark:bg-green-950/20 border-2 shadow-green-200'}
                                 `}
                                   onClick={() => handleTaskClick(task)}
                                 >
