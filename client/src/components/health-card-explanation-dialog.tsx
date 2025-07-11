@@ -111,8 +111,8 @@ export function HealthCardExplanationDialog({
   };
 
   const getStatusExplanation = () => {
-    const spi = metrics.schedulePerformanceIndex || 0;
-    const cpi = metrics.costPerformanceIndex || 0;
+    const spi = metrics.schedulePerformanceIndex;
+    const cpi = metrics.costPerformanceIndex;
     
     if (spi >= 0.95 && cpi >= 0.95) {
       return "Both schedule and cost performance are excellent. Project is proceeding as planned with efficient resource utilization.";
@@ -184,16 +184,16 @@ export function HealthCardExplanationDialog({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-sm text-gray-600">Schedule Performance Index</div>
-                      <div className="text-xl font-bold">{(metrics.schedulePerformanceIndex || 0).toFixed(3)}</div>
+                      <div className="text-xl font-bold">{metrics.schedulePerformanceIndex.toFixed(3)}</div>
                       <div className="text-sm">
-                        {(metrics.schedulePerformanceIndex || 0) >= 1 ? "Ahead of schedule" : "Behind schedule"}
+                        {metrics.schedulePerformanceIndex >= 1 ? "Ahead of schedule" : "Behind schedule"}
                       </div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Cost Performance Index</div>
-                      <div className="text-xl font-bold">{(metrics.costPerformanceIndex || 0).toFixed(3)}</div>
+                      <div className="text-xl font-bold">{metrics.costPerformanceIndex.toFixed(3)}</div>
                       <div className="text-sm">
-                        {(metrics.costPerformanceIndex || 0) >= 1 ? "Under budget" : "Over budget"}
+                        {metrics.costPerformanceIndex >= 1 ? "Under budget" : "Over budget"}
                       </div>
                     </div>
                   </div>

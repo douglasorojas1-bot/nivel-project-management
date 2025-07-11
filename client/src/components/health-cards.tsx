@@ -122,7 +122,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-hierarchy-secondary truncate">Project Status</span>
                   <div className="text-xs text-hierarchy-tertiary">
-                    SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)} | CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
+                    SPI: {metrics.schedulePerformanceIndex.toFixed(2)} | CPI: {metrics.costPerformanceIndex.toFixed(2)}
                   </div>
                 </dt>
                 <dd className="flex items-center justify-between">
@@ -153,7 +153,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-hierarchy-secondary truncate">Schedule Variance</span>
                   <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Schedule Performance Index">
-                    SPI: {(metrics.schedulePerformanceIndex || 0).toFixed(2)}
+                    SPI: {metrics.schedulePerformanceIndex.toFixed(2)}
                   </div>
                 </dt>
                 <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
@@ -177,7 +177,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-hierarchy-secondary truncate">Cost Variance</span>
                   <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Cost Performance Index">
-                    CPI: {(metrics.costPerformanceIndex || 0).toFixed(2)}
+                    CPI: {metrics.costPerformanceIndex.toFixed(2)}
                   </div>
                 </dt>
                 <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>

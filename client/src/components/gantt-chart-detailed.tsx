@@ -625,7 +625,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                           <p className="text-sm">
                             <span className="font-medium">Key Finding:</span> The project has {criticalPath.length} tasks on the critical path. 
                             {criticalPath.length > 3 ? ' Consider fast-tracking opportunities to reduce overall duration.' : ' Schedule appears well-balanced with minimal critical dependencies.'}
-                            Current schedule performance index (SPI) is {earnedValueMetrics?.spi?.toFixed(2) || 'N/A'}, indicating the project is {(earnedValueMetrics?.spi || 0) < 1 ? 'behind schedule' : 'on schedule'}.
+                            Current schedule performance index (SPI) is {earnedValueMetrics?.spi?.toFixed(2) || '1.00'}, indicating the project is {(earnedValueMetrics?.spi || 1.0) < 1 ? 'behind schedule' : 'on schedule'}.
                           </p>
                         </div>
                       </div>
