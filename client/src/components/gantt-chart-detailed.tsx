@@ -163,6 +163,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         });
         return;
       }
+      
+      // Check if container is actually visible
+      const isVisible = networkContainerRef.current.offsetParent !== null;
+      const hasSize = networkContainerRef.current.offsetWidth > 0 && networkContainerRef.current.offsetHeight > 0;
+      
+      if (!isVisible || !hasSize) {
+        console.log('⚠️ Container not visible or has no size:', {
+          isVisible,
+          hasSize,
+          offsetWidth: networkContainerRef.current.offsetWidth,
+          offsetHeight: networkContainerRef.current.offsetHeight
+        });
+        // Try again later
+        setTimeout(initializeNetwork, 200);
+        return;
+      }
       // Log container dimensions
       const containerRect = networkContainerRef.current.getBoundingClientRect();
       console.log('📐 Container dimensions:', {
@@ -547,6 +563,15 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
                     {/* Dynamic Network Container */}
                     <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
+                      {/* Loading indicator */}
+                      {selectedTab === 'network' && !networkRef.current && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-background/50 z-10">
+                          <div className="text-center">
+                            <GitBranch className="h-8 w-8 mx-auto mb-2 animate-pulse text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">Loading network diagram...</p>
+                          </div>
+                        </div>
+                      )}
                       {/* Vis-network container */}
                       <div 
                         ref={networkContainerRef} 
