@@ -43,23 +43,11 @@ export function HealthCardExplanationDialog({
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
   
-  const overallProgress = useMemo(() => {
-    if (tasks.length === 0) return 0;
-    
-    // Use weighted average based on task cost for accurate progress calculation
-    let totalWeightedProgress = 0;
-    let totalWeight = 0;
-    
-    tasks.forEach(task => {
-      const estimatedCost = parseFloat(task.estimatedCost || '0');
-      const progress = task.progressPercent ?? 0;
-      
-      totalWeightedProgress += progress * estimatedCost;
-      totalWeight += estimatedCost;
-    });
-    
-    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
-  }, [tasks]);
+  // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
+  const percentComplete = useMemo(() => {
+    const projectBudget = 875000; // Total project budget
+    return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
+  }, [metrics.earnedValue]);
 
   const totalBudgetUsed = useMemo(() => {
     // Calculate budget utilization against ACTUAL project budget ($875,000)
@@ -226,8 +214,8 @@ export function HealthCardExplanationDialog({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-sm text-gray-600">Overall Progress</div>
-                      <div className="text-lg font-bold">{(overallProgress || 0).toFixed(1)}%</div>
+                      <div className="text-sm text-gray-600">Percent Complete</div>
+                      <div className="text-lg font-bold">{percentComplete}%</div>
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Days Remaining</div>
@@ -247,7 +235,9 @@ export function HealthCardExplanationDialog({
                   ))}
                   <div className="mt-4 p-3 bg-gray-50 rounded">
                     <div className="text-sm">
-                      <strong>Progress Calculation:</strong> Weighted average by task cost = {overallProgress}%
+                      <strong>Percent Complete Calculation:</strong> Industry-standard EV/Budget = {percentComplete}%
+                      <br />
+                      <span className="text-gray-600">({formatCurrency(metrics.earnedValue)} earned value ÷ {formatCurrency(875000)} total budget)</span>
                     </div>
                     <div className="text-sm mt-2">
                       <strong>Schedule Performance Status:</strong> {

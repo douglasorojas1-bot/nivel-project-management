@@ -30,23 +30,11 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   
 
   
-  const overallProgress = useMemo(() => {
-    if (tasks.length === 0) return 0;
-    
-    // Use weighted average based on task cost for more accurate progress
-    let totalWeightedProgress = 0;
-    let totalWeight = 0;
-    
-    tasks.forEach(task => {
-      const estimatedCost = parseFloat(task.estimatedCost || '0');
-      const progress = task.progressPercent ?? 0;
-      
-      totalWeightedProgress += progress * estimatedCost;
-      totalWeight += estimatedCost;
-    });
-    
-    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
-  }, [tasks]);
+  // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
+  const percentComplete = useMemo(() => {
+    const projectBudget = totalProjectBudget || 875000;
+    return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
+  }, [metrics.earnedValue, totalProjectBudget]);
 
   // Calculate correct budget usage: actualCost / totalProjectBudget * 100
   const budgetUsage = useMemo(() => {
@@ -84,7 +72,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      {/* Overall Progress - MOVED TO FAR LEFT for PM priority (Western reading order) */}
+      {/* Percent Complete - Industry-standard cost-weighted metric (EV/Budget) */}
       <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
@@ -94,8 +82,8 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Overall Progress</span>
-                  <div aria-live="polite" aria-label="Overall Progress trend indicator">
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Percent Complete</span>
+                  <div aria-live="polite" aria-label="Percent Complete trend indicator">
                     <TrendIndicator 
                       trend={metricsWithTrends.trends.overallProgress} 
                       size="sm"
@@ -103,7 +91,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                     />
                   </div>
                 </dt>
-                <dd className="text-lg font-data text-card-foreground">{overallProgress}%</dd>
+                <dd className="text-lg font-data text-card-foreground">{percentComplete}%</dd>
               </dl>
             </div>
           </div>

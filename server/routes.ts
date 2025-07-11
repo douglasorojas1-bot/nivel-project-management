@@ -265,9 +265,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
       const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
 
-      const totalProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / tasks.length : 0;
-      const overallProgress = totalProgress;
+      // Calculate the true, cost-weighted Percent Complete using EV/Budget (industry standard)
       const projectBudget = parseFloat(project.totalBudget || "0");
+      const percentComplete = projectBudget > 0 ? (earnedValueMetrics.earnedValue / projectBudget) * 100 : 0;
       const budgetUtilization = projectBudget > 0 ? (earnedValueMetrics.actualCost / projectBudget) * 100 : 0;
 
       // Create enriched data object with calculated metrics
@@ -285,7 +285,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           costVariance: earnedValueMetrics.costVariance
         },
         healthMetrics: {
-          overallProgress,
+          percentComplete, // Industry-standard cost-weighted metric (EV/Budget)
           budgetUtilization,
           scheduleVariance: earnedValueMetrics.scheduleVariance,
           costVariance: earnedValueMetrics.costVariance
