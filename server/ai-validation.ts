@@ -37,22 +37,22 @@ PROJECT OVERVIEW:
 - Current Page: ${enrichedData.currentPage}
 
 FINANCIAL METRICS:
-- PV (Planned Value): $${enrichedData.earnedValueMetrics?.pv?.toFixed(2) || 'N/A'}
-- EV (Earned Value): $${enrichedData.earnedValueMetrics?.ev?.toFixed(2) || 'N/A'}
-- AC (Actual Cost): $${enrichedData.earnedValueMetrics?.ac?.toFixed(2) || 'N/A'}
-- SPI (Schedule Performance): ${enrichedData.earnedValueMetrics?.spi?.toFixed(3) || 'N/A'}
-- CPI (Cost Performance): ${enrichedData.earnedValueMetrics?.cpi?.toFixed(3) || 'N/A'}
+- PV (Planned Value): $${enrichedData.earnedValueMetrics?.pv?.toFixed(2) || '0.00'}
+- EV (Earned Value): $${enrichedData.earnedValueMetrics?.ev?.toFixed(2) || '0.00'}
+- AC (Actual Cost): $${enrichedData.earnedValueMetrics?.ac?.toFixed(2) || '0.00'}
+- SPI (Schedule Performance): ${enrichedData.earnedValueMetrics?.spi?.toFixed(3) || '1.000'}
+- CPI (Cost Performance): ${enrichedData.earnedValueMetrics?.cpi?.toFixed(3) || '1.000'}
 
 HEALTH METRICS:
-- Overall Progress: ${enrichedData.healthMetrics?.overallProgress?.toFixed(1) || 'N/A'}%
-- Budget Utilization: ${enrichedData.healthMetrics?.budgetUtilization?.toFixed(1) || 'N/A'}%
-- Schedule Variance: $${enrichedData.healthMetrics?.scheduleVariance?.toFixed(2) || 'N/A'}
-- Cost Variance: $${enrichedData.healthMetrics?.costVariance?.toFixed(2) || 'N/A'}
+- Overall Progress: ${enrichedData.healthMetrics?.overallProgress?.toFixed(1) || '0.0'}%
+- Budget Utilization: ${enrichedData.healthMetrics?.budgetUtilization?.toFixed(1) || '0.0'}%
+- Schedule Variance: $${enrichedData.healthMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
+- Cost Variance: $${enrichedData.healthMetrics?.costVariance?.toFixed(2) || '0.00'}
 
 SCHEDULE METRICS:
-- Critical Path Tasks: ${enrichedData.scheduleMetrics?.criticalPathTasks || 'N/A'}
-- Total Float: ${enrichedData.scheduleMetrics?.totalFloat || 'N/A'} days
-- Resource Efficiency: ${enrichedData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || 'N/A'}%
+- Critical Path Tasks: ${enrichedData.scheduleMetrics?.criticalPathTasks || '0'}
+- Total Float: ${enrichedData.scheduleMetrics?.totalFloat || '0'} days
+- Resource Efficiency: ${enrichedData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || '0.0'}%
 
 TASK BREAKDOWN:
 ${enrichedData.tasks?.map(task => 
