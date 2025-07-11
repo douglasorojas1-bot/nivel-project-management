@@ -94,41 +94,97 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
 
 // Format CPM data for vis-network
 export function formatForVisNetwork(cpmTasks: CPMTask[]) {
-  // Create nodes
-  const nodes = cpmTasks.map(task => ({
-    id: task.id,
-    label: `${task.name}\n` +
-           `ES: ${task.es} | EF: ${task.ef}\n` +
-           `LS: ${task.ls} | LF: ${task.lf}\n` +
-           `Float: ${task.float}d | Progress: ${task.progressPercent}%`,
-    shape: 'box',
-    color: {
-      background: task.isCritical ? '#fee2e2' : task.float < 5 ? '#fef3c7' : '#d1fae5',
-      border: task.isCritical ? '#dc2626' : task.float < 5 ? '#f59e0b' : '#10b981',
-      highlight: {
-        background: task.isCritical ? '#fecaca' : task.float < 5 ? '#fed7aa' : '#a7f3d0',
-        border: task.isCritical ? '#b91c1c' : task.float < 5 ? '#ea580c' : '#059669'
-      }
-    },
-    borderWidth: task.isCritical ? 3 : 2,
-    font: {
-      multi: 'html',
-      align: 'center',
-      color: '#111827',
-      size: 12,
-      face: 'Inter, system-ui, sans-serif'
-    },
-    widthConstraint: { minimum: 180, maximum: 220 },
-    heightConstraint: { minimum: 80 },
-    margin: 10,
-    shadow: {
-      enabled: true,
-      size: 10,
-      x: 2,
-      y: 2,
-      color: 'rgba(0, 0, 0, 0.1)'
+  // Create nodes with the design from the screenshot
+  const nodes = cpmTasks.map(task => {
+    // Determine status label and color
+    let statusLabel = '';
+    let statusColor = '';
+    if (task.status === 'complete') {
+      statusLabel = 'complete';
+      statusColor = '#10b981'; // green
+    } else if (task.status === 'active') {
+      statusLabel = 'active';
+      statusColor = '#3b82f6'; // blue
+    } else if (task.status === 'at-risk') {
+      statusLabel = 'at-risk';
+      statusColor = '#ef4444'; // red
+    } else {
+      statusLabel = 'scheduled';
+      statusColor = '#6b7280'; // gray
     }
-  }));
+
+    // Create HTML label with proper formatting
+    const label = `<div style="text-align: center; padding: 10px;">
+      <div style="font-size: 11px; color: ${statusColor}; margin-bottom: 8px;">● Task ${task.id}</div>
+      <div style="font-weight: bold; font-size: 13px; margin-bottom: 12px;">${task.name}</div>
+      <div style="font-size: 11px; color: #6b7280; margin-bottom: 8px;">Progress: ${task.progressPercent}%</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 10px;">
+        <div>
+          <div style="color: #6b7280;">ES</div>
+          <div style="font-weight: bold;">${task.es}</div>
+        </div>
+        <div>
+          <div style="color: #6b7280;">Duration</div>
+          <div style="font-weight: bold;">${task.duration}</div>
+        </div>
+        <div>
+          <div style="color: #6b7280;">EF</div>
+          <div style="font-weight: bold;">${task.ef}</div>
+        </div>
+        <div>
+          <div style="color: #6b7280;">Float</div>
+          <div style="font-weight: bold;">${task.float}</div>
+        </div>
+      </div>
+      <div style="margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 10px;">
+        <div>
+          <div style="color: #6b7280;">LS</div>
+          <div style="font-weight: bold;">${task.ls}</div>
+        </div>
+        <div>
+          <div style="color: #6b7280;">LF</div>
+          <div style="font-weight: bold;">${task.lf}</div>
+        </div>
+      </div>
+      <div style="margin-top: 10px; font-size: 10px; color: ${statusColor}; font-weight: bold;">${statusLabel}</div>
+    </div>`;
+
+    return {
+      id: task.id,
+      label: label,
+      shape: 'box',
+      color: {
+        background: task.isCritical ? '#fee2e2' : task.float < 5 ? '#fef3c7' : '#d1fae5',
+        border: task.isCritical ? '#dc2626' : task.float < 5 ? '#f59e0b' : '#10b981',
+        highlight: {
+          background: task.isCritical ? '#fecaca' : task.float < 5 ? '#fed7aa' : '#a7f3d0',
+          border: task.isCritical ? '#b91c1c' : task.float < 5 ? '#ea580c' : '#059669'
+        }
+      },
+      borderWidth: task.isCritical ? 3 : 2,
+      borderWidthSelected: task.isCritical ? 4 : 3,
+      font: {
+        multi: 'html',
+        align: 'center',
+        color: '#111827',
+        size: 12,
+        face: 'Inter, system-ui, sans-serif'
+      },
+      widthConstraint: { minimum: 200, maximum: 240 },
+      heightConstraint: { minimum: 160 },
+      margin: 15,
+      shadow: {
+        enabled: true,
+        size: 10,
+        x: 2,
+        y: 2,
+        color: 'rgba(0, 0, 0, 0.1)'
+      },
+      shapeProperties: {
+        borderRadius: 8
+      }
+    };
+  });
 
   // Create edges
   const edges: any[] = [];

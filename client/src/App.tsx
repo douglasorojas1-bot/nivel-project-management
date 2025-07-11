@@ -9,6 +9,7 @@ import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import NotFound from "@/pages/not-found";
+import { NetworkTest } from "@/pages/network-test";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/schedule/:id?" component={Schedule} />
       <Route path="/reports/:id?" component={Reports} />
       <Route path="/project/:id" component={Dashboard} />
+      <Route path="/network-test" component={NetworkTest} />
       <Route component={NotFound} />
     </Switch>
   );
