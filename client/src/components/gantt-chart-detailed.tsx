@@ -56,10 +56,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     
     tasks.forEach(task => {
       const taskEnd = new Date(task.endDate);
-      const dependentTasks = tasks.filter(t => 
-        t.dependencies?.includes(task.id.toString()) && 
-        new Date(t.startDate) < taskEnd
-      );
+      const dependentTasks = tasks.filter(t => {
+        const deps = t.dependencies ? t.dependencies.split(',').map(d => d.trim()) : [];
+        return deps.includes(task.id.toString()) && new Date(t.startDate) < taskEnd;
+      });
       
       if (dependentTasks.length > 0 || task.status === 'at-risk') {
         criticalTasks.push(task.id);
@@ -157,7 +157,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     // Tasks with dependencies that create scheduling constraints
     if (task.dependencies && task.dependencies.length > 0) {
       // Find the predecessor task end date
-      const predecessorTasks = tasks.filter(t => task.dependencies?.includes(t.id.toString()));
+      const deps = task.dependencies.split(',').map(d => d.trim());
+      const predecessorTasks = tasks.filter(t => deps.includes(t.id.toString()));
       if (predecessorTasks.length > 0) {
         const latestPredecessorEnd = Math.max(...predecessorTasks.map(t => new Date(t.endDate).getTime()));
         const scheduledFloat = (taskStart.getTime() - latestPredecessorEnd) / (1000 * 60 * 60 * 24);
@@ -371,77 +372,249 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <TabsContent value="network" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Project Network Diagram (CPM)</CardTitle>
-                    <p className="text-sm text-muted-foreground">Critical Path Method network showing task dependencies and float calculations</p>
+                    <CardTitle className="flex items-center gap-2">
+                      <GitBranch className="h-5 w-5" />
+                      Project Network Diagram (CPM)
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">Interactive Critical Path Method network showing task dependencies, float calculations, and sequence flow</p>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-3 gap-4">
-                      {tasks.map((task) => {
-                        const deps = task.dependencies?.split(',').map(d => parseInt(d)) || [];
-                        const isCritical = criticalPath.includes(task.id);
-                        const float = calculateFloat(task);
-                        const riskAnalysis = getRiskAnalysis(task);
-                        
-                        return (
-                          <div key={task.id} className="relative">
-                            <Card className={`${isCritical ? 'border-red-500 border-2' : 'border-border'} ${
-                              riskAnalysis.riskLevel === 'high' ? 'bg-red-50 dark:bg-red-950/20' :
-                              riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-50 dark:bg-yellow-950/20' :
-                              'bg-background'
-                            }`}>
-                              <CardContent className="p-4">
-                                <div className="grid grid-cols-3 gap-2 text-xs mb-2">
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">ES</p>
-                                    <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
-                                  </div>
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">Duration</p>
-                                    <p className="font-bold">{Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))}d</p>
-                                  </div>
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">EF</p>
-                                    <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
-                                  </div>
-                                </div>
-                                
-                                <div className="border-t border-b py-2 my-2">
-                                  <h4 className="font-semibold text-sm">{task.name}</h4>
-                                  <p className="text-xs text-muted-foreground mt-1">ID: {task.id} | Progress: {task.progressPercent}%</p>
-                                </div>
-                                
-                                <div className="grid grid-cols-3 gap-2 text-xs">
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">LS</p>
-                                    <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
-                                  </div>
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">Float</p>
-                                    <p className={`font-bold ${float === 0 ? 'text-red-600' : float < 5 ? 'text-yellow-600' : 'text-green-600'}`}>
-                                      {float === 999 ? '∞' : `${float}d`}
-                                    </p>
-                                  </div>
-                                  <div className="text-center">
-                                    <p className="text-muted-foreground">LF</p>
-                                    <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
-                                  </div>
-                                </div>
-                                
-                                {isCritical && (
-                                  <Badge variant="destructive" className="absolute -top-2 -right-2">CRITICAL</Badge>
-                                )}
-                              </CardContent>
-                            </Card>
-                            
-                            {/* Draw dependency arrows */}
-                            {deps.length > 0 && (
-                              <div className="absolute -left-4 top-1/2 transform -translate-y-1/2">
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    {/* Network Legend */}
+                    <div className="mb-6 p-4 bg-muted/50 rounded-lg">
+                      <h4 className="font-medium mb-3">Legend</h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 bg-red-500 rounded border-2 border-red-600"></div>
+                          <span>Critical Path (Float = 0)</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 bg-yellow-500 rounded border border-yellow-600"></div>
+                          <span>Near Critical (Float &lt; 5)</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 bg-green-500 rounded border border-green-600"></div>
+                          <span>Normal Float (&gt;= 5)</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <ArrowRight className="h-3 w-3 text-blue-500" />
+                          <span>Task Dependency</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Scrollable Network Container */}
+                    <div className="relative overflow-auto border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
+                      {/* Network Background Grid */}
+                      <div className="absolute inset-0 opacity-10 pointer-events-none">
+                        <div className="grid grid-cols-12 grid-rows-8 h-full w-full">
+                          {Array.from({ length: 96 }, (_, i) => (
+                            <div key={i} className="border border-slate-300 dark:border-slate-600"></div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Task Nodes */}
+                      <div className="relative p-6" style={{ width: 'max-content', minWidth: '100%' }}>
+                        {tasks.map((task, index) => {
+                          const float = calculateFloat(task);
+                          const isCritical = float === 0;
+                          const isNearCritical = float > 0 && float < 5;
+                          const riskAnalysis = getRiskAnalysis(task);
+                          
+                          // Calculate position based on dependencies and sequence
+                          const deps = task.dependencies ? task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
+                          const level = deps.length || 0;
+                          const xPosition = 50 + (index * 280); // Horizontal spacing
+                          const yPosition = 50 + (level * 120); // Vertical levels based on dependencies
+                          
+                          return (
+                            <div key={task.id} className="absolute group">
+                              <div 
+                                className="relative"
+                                style={{
+                                  left: `${xPosition}px`,
+                                  top: `${yPosition}px`,
+                                  width: '240px'
+                                }}
+                              >
+                                {/* Dependency Arrows */}
+                                {deps.map((depId) => {
+                                  const depTask = tasks.find(t => t.id === depId);
+                                  if (!depTask) return null;
+                                  
+                                  const depIndex = tasks.findIndex(t => t.id === depId);
+                                  const depDeps = depTask.dependencies ? depTask.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d)) : [];
+                                  const depLevel = depDeps.length || 0;
+                                  const depX = 50 + (depIndex * 280);
+                                  const depY = 50 + (depLevel * 120);
+                                  
+                                  // Calculate arrow path
+                                  const startX = depX + 240;
+                                  const startY = depY + 60;
+                                  const endX = xPosition;
+                                  const endY = yPosition + 60;
+                                  const midX = (startX + endX) / 2;
+                                  
+                                  return (
+                                    <svg
+                                      key={depId}
+                                      className="absolute pointer-events-none"
+                                      style={{
+                                        left: `${startX - xPosition}px`,
+                                        top: `${startY - yPosition}px`,
+                                        width: `${Math.abs(endX - startX) + 20}px`,
+                                        height: `${Math.abs(endY - startY) + 20}px`,
+                                        zIndex: 1
+                                      }}
+                                    >
+                                      <defs>
+                                        <marker
+                                          id={`arrowhead-${task.id}-${depId}`}
+                                          markerWidth="8"
+                                          markerHeight="6"
+                                          refX="8"
+                                          refY="3"
+                                          orient="auto"
+                                        >
+                                          <polygon
+                                            points="0 0, 8 3, 0 6"
+                                            fill="#3B82F6"
+                                            className="opacity-70"
+                                          />
+                                        </marker>
+                                      </defs>
+                                      <path
+                                        d={`M 10 10 Q ${midX - startX + 10} 10 ${endX - startX + 10} ${endY - startY + 10}`}
+                                        stroke="#3B82F6"
+                                        strokeWidth="2"
+                                        fill="none"
+                                        className="opacity-70"
+                                        markerEnd={`url(#arrowhead-${task.id}-${depId})`}
+                                      />
+                                    </svg>
+                                  );
+                                })}
+
+                                {/* Task Node */}
+                                <Card className={`
+                                  transition-all duration-300 hover:shadow-lg hover:scale-105 cursor-pointer
+                                  ${isCritical ? 'border-red-500 bg-red-50 dark:bg-red-950/20 border-2' : 
+                                    isNearCritical ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20 border-2' : 
+                                    'border-green-500 bg-green-50 dark:bg-green-950/20 border-2'}
+                                `}
+                                  onClick={() => handleTaskClick(task)}
+                                >
+                                  <CardContent className="p-4">
+                                    {/* Task Header */}
+                                    <div className="flex items-center justify-between mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <div className={`w-3 h-3 rounded-full ${
+                                          isCritical ? 'bg-red-500' : 
+                                          isNearCritical ? 'bg-yellow-500' : 
+                                          'bg-green-500'
+                                        }`}></div>
+                                        <span className="text-xs font-medium text-muted-foreground">Task {task.id}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        {getRiskAnalysis(task).riskLevel === 'high' && (
+                                          <AlertTriangle className="h-4 w-4 text-red-500" />
+                                        )}
+                                        {getRiskAnalysis(task).riskLevel === 'medium' && (
+                                          <AlertCircle className="h-4 w-4 text-yellow-500" />
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* CPM Values Grid */}
+                                    <div className="grid grid-cols-3 gap-2 text-xs mb-3 bg-white/50 dark:bg-black/20 rounded p-2">
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">ES</p>
+                                        <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
+                                      </div>
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">Duration</p>
+                                        <p className="font-bold">{Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))}d</p>
+                                      </div>
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">EF</p>
+                                        <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</p>
+                                      </div>
+                                    </div>
+
+                                    {/* Task Name */}
+                                    <div className="text-center mb-3">
+                                      <h4 className="font-semibold text-sm">{task.name}</h4>
+                                      <p className="text-xs text-muted-foreground">Progress: {task.progressPercent}%</p>
+                                    </div>
+
+                                    {/* Lower CPM Values */}
+                                    <div className="grid grid-cols-3 gap-2 text-xs bg-white/50 dark:bg-black/20 rounded p-2">
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">LS</p>
+                                        <p className="font-bold">{Math.floor((new Date(task.startDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
+                                      </div>
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">Float</p>
+                                        <p className={`font-bold ${
+                                          float === 0 ? 'text-red-600' : 
+                                          float < 5 ? 'text-yellow-600' : 
+                                          'text-green-600'
+                                        }`}>
+                                          {float === 999 ? '∞' : `${float}d`}
+                                        </p>
+                                      </div>
+                                      <div className="text-center">
+                                        <p className="text-muted-foreground font-medium">LF</p>
+                                        <p className="font-bold">{Math.floor((new Date(task.endDate).getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) + float}</p>
+                                      </div>
+                                    </div>
+
+                                    {/* Status Indicator */}
+                                    <div className="mt-3 flex items-center justify-center">
+                                      <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                        task.status === 'complete' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
+                                        task.status === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
+                                        task.status === 'at-risk' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
+                                        'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+                                      }`}>
+                                        {task.status}
+                                      </div>
+                                    </div>
+                                  </CardContent>
+                                </Card>
                               </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Network Summary */}
+                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <Card className="p-4">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-red-600">{tasks.filter(t => calculateFloat(t) === 0).length}</p>
+                          <p className="text-sm text-muted-foreground">Critical Tasks</p>
+                        </div>
+                      </Card>
+                      <Card className="p-4">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-yellow-600">{tasks.filter(t => calculateFloat(t) > 0 && calculateFloat(t) < 5).length}</p>
+                          <p className="text-sm text-muted-foreground">Near Critical</p>
+                        </div>
+                      </Card>
+                      <Card className="p-4">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-green-600">{tasks.filter(t => calculateFloat(t) >= 5).length}</p>
+                          <p className="text-sm text-muted-foreground">Normal Float</p>
+                        </div>
+                      </Card>
+                      <Card className="p-4">
+                        <div className="text-center">
+                          <p className="text-2xl font-bold text-blue-600">{tasks.filter(t => t.dependencies && t.dependencies.trim().length > 0).length}</p>
+                          <p className="text-sm text-muted-foreground">Dependencies</p>
+                        </div>
+                      </Card>
                     </div>
                   </CardContent>
                 </Card>
