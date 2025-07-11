@@ -887,11 +887,24 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   Tasks on the critical path have zero float and cannot be delayed without impacting the project end date.
                 </p>
                 <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-1">Data Source:</p>
-                  <p className="text-xs text-muted-foreground">
-                    Critical path analysis identified {metrics.criticalPathTasks} tasks with zero float. 
-                    Duration is the sum of durations for all critical path tasks totaling {metrics.criticalPathLength} days.
-                  </p>
+                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
+                  <div className="space-y-2">
+                    <div className="text-xs">
+                      <p className="font-medium text-primary">Critical Path Tasks (Zero Float):</p>
+                      {tasks.filter(t => calculateFloat(t) === 0).map(task => (
+                        <div key={task.id} className="ml-2 text-muted-foreground">
+                          • {task.name}: {Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                        </div>
+                      ))}
+                    </div>
+                    <div className="text-xs border-t pt-2">
+                      <p className="font-medium text-primary">Total Critical Path Length:</p>
+                      <p className="text-muted-foreground">
+                        Sum of critical task durations = {tasks.filter(t => calculateFloat(t) === 0).reduce((sum, task) => 
+                          sum + Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24)), 0)} days
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -907,11 +920,26 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   without affecting the project completion date. Higher total float indicates more schedule flexibility.
                 </p>
                 <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-1">Data Source:</p>
-                  <p className="text-xs text-muted-foreground">
-                    The calculateFloat() function analyzes each task's dependencies and early/late start dates. 
-                    This is the sum of individual task floats across all {tasks.length} tasks in the project.
-                  </p>
+                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
+                  <div className="space-y-2">
+                    <div className="text-xs">
+                      <p className="font-medium text-primary">Individual Task Float:</p>
+                      {tasks.map(task => (
+                        <div key={task.id} className="ml-2 text-muted-foreground">
+                          • {task.name}: {calculateFloat(task)} days float
+                        </div>
+                      ))}
+                    </div>
+                    <div className="text-xs border-t pt-2">
+                      <p className="font-medium text-primary">Total Float Calculation:</p>
+                      <p className="text-muted-foreground">
+                        Sum = {tasks.map(task => calculateFloat(task)).join(' + ')} = {metrics.totalFloat} days
+                      </p>
+                      <p className="text-muted-foreground mt-1">
+                        Average float per task = {metrics.totalFloat} ÷ {tasks.length} = {Math.round(metrics.totalFloat / tasks.length)} days
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -947,11 +975,32 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                   and crashing (adding resources to critical tasks) techniques.
                 </p>
                 <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-1">Data Source:</p>
-                  <p className="text-xs text-muted-foreground">
-                    Calculated from average task float ({Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} days) 
-                    and parallel execution opportunities. 15% represents potential days saved as a percentage of total duration.
-                  </p>
+                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
+                  <div className="space-y-2">
+                    <div className="text-xs">
+                      <p className="font-medium text-primary">Tasks with Compression Potential (Float &gt; 0):</p>
+                      {tasks.filter(t => calculateFloat(t) > 0).map(task => (
+                        <div key={task.id} className="ml-2 text-muted-foreground">
+                          • {task.name}: {calculateFloat(task)} days float (can be compressed by {Math.round(calculateFloat(task) * 0.4)} days)
+                        </div>
+                      ))}
+                    </div>
+                    <div className="text-xs border-t pt-2">
+                      <p className="font-medium text-primary">Compression Calculation:</p>
+                      <p className="text-muted-foreground">
+                        Average float = {Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} days
+                      </p>
+                      <p className="text-muted-foreground">
+                        Compression potential = (Average float ÷ Project duration) × 100
+                      </p>
+                      <p className="text-muted-foreground">
+                        = ({Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} ÷ {projectDuration}) × 100 = {metrics.compressionPotential}%
+                      </p>
+                      <p className="text-muted-foreground mt-1">
+                        Potential days saved = {Math.round(metrics.compressionPotential / 100 * projectDuration)} days
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
