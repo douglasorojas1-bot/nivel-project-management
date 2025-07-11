@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
-import { AlertTriangle, AlertCircle } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Download } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface NetworkDiagramCustomProps {
   tasks: Task[];
@@ -15,7 +16,63 @@ interface Position {
 
 export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCustomProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [positions, setPositions] = useState<Map<number, Position>>(new Map());
+
+  const exportAsImage = async () => {
+    if (!svgRef.current) return;
+
+    try {
+      // Get SVG element
+      const svg = svgRef.current;
+      const svgData = new XMLSerializer().serializeToString(svg);
+      
+      // Create canvas with high resolution
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Set high resolution (2x for retina displays)
+      const scale = 2;
+      canvas.width = 1200 * scale;
+      canvas.height = 600 * scale;
+      ctx.scale(scale, scale);
+
+      // Create blob and load image
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      
+      const img = new Image();
+      img.onload = () => {
+        // Fill white background
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 1200, 600);
+        
+        // Draw SVG
+        ctx.drawImage(img, 0, 0, 1200, 600);
+        
+        // Convert to PNG and download
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const downloadUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `network-diagram-${new Date().toISOString().split('T')[0]}.png`;
+            link.href = downloadUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(downloadUrl);
+          }
+        }, 'image/png');
+        
+        URL.revokeObjectURL(url);
+      };
+      
+      img.src = url;
+    } catch (error) {
+      console.error('Error exporting diagram:', error);
+    }
+  };
 
   useEffect(() => {
     if (!tasks.length) return;
@@ -109,7 +166,20 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
 
   return (
     <div ref={containerRef} className="relative w-full h-[600px] overflow-auto bg-gray-50 dark:bg-gray-900">
-      <svg className="absolute inset-0 w-full h-full" style={{ minWidth: '1200px', minHeight: '600px' }}>
+      {/* Export Button */}
+      <div className="absolute top-4 right-4 z-10">
+        <Button
+          onClick={exportAsImage}
+          variant="outline"
+          size="sm"
+          className="bg-white dark:bg-gray-800 shadow-md hover:shadow-lg transition-shadow"
+        >
+          <Download className="w-4 h-4 mr-2" />
+          Export Image
+        </Button>
+      </div>
+      
+      <svg ref={svgRef} className="absolute inset-0 w-full h-full" style={{ minWidth: '1200px', minHeight: '600px' }}>
         {/* Draw dependency arrows */}
         {cpmTasks.map(task => {
           const taskPos = positions.get(task.id);
