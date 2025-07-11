@@ -40,18 +40,53 @@ export class MemStorage implements IStorage {
   }
 
   private initializeSampleData() {
-    const sampleProject: Project = {
-      id: 1,
-      name: "Brooklyn Heights Renovation",
-      description: "Complete renovation of historic brownstone",
-      location: "Brooklyn, NY",
-      startDate: new Date('2025-01-15'),
-      endDate: new Date('2025-11-30'),
-      totalBudget: "875000",
-      createdAt: new Date(),
-    };
-    this.projects.set(1, sampleProject);
-    this.currentProjectId = 2;
+    const sampleProjects: Project[] = [
+      {
+        id: 1,
+        name: "Brooklyn Heights Renovation",
+        description: "Complete renovation of historic brownstone",
+        location: "Brooklyn, NY",
+        startDate: new Date('2025-01-15'),
+        endDate: new Date('2025-11-30'),
+        totalBudget: "875000",
+        createdAt: new Date(),
+      },
+      {
+        id: 2,
+        name: "Manhattan Office Complex",
+        description: "Commercial office building construction in Midtown Manhattan",
+        location: "Midtown Manhattan, NYC",
+        startDate: new Date('2025-03-01'),
+        endDate: new Date('2025-12-15'),
+        totalBudget: "2400000",
+        createdAt: new Date(),
+      },
+      {
+        id: 3,
+        name: "Queens Warehouse Facility",
+        description: "Industrial warehouse and distribution center in Queens",
+        location: "Long Island City, Queens",
+        startDate: new Date('2025-02-15'),
+        endDate: new Date('2025-09-30'),
+        totalBudget: "1650000",
+        createdAt: new Date(),
+      },
+      {
+        id: 4,
+        name: "Bronx Mixed-Use Development",
+        description: "Mixed-use residential and retail development in the Bronx",
+        location: "South Bronx, NYC",
+        startDate: new Date('2025-04-01'),
+        endDate: new Date('2026-01-31'),
+        totalBudget: "3200000",
+        createdAt: new Date(),
+      }
+    ];
+
+    sampleProjects.forEach(project => {
+      this.projects.set(project.id, project);
+    });
+    this.currentProjectId = 5;
 
     const sampleTasks: Task[] = [
       {
@@ -136,10 +171,98 @@ export class MemStorage implements IStorage {
       },
     ];
 
-    sampleTasks.forEach(task => {
+    // Add sample tasks for additional projects
+    const additionalTasks: Task[] = [
+      // Project 2: Manhattan Office Complex
+      {
+        id: 6,
+        projectId: 2,
+        name: "Site Preparation",
+        description: "Excavation and site preparation for foundation",
+        startDate: new Date('2025-03-01'),
+        endDate: new Date('2025-04-15'),
+        baselineStartDate: new Date('2025-03-01'),
+        baselineEndDate: new Date('2025-04-10'),
+        estimatedCost: "180000",
+        actualCost: "95000",
+        progressPercent: 60,
+        status: "active",
+        dependencies: "",
+        createdAt: new Date(),
+      },
+      {
+        id: 7,
+        projectId: 2,
+        name: "Foundation & Structure",
+        description: "Concrete foundation and steel frame construction",
+        startDate: new Date('2025-04-16'),
+        endDate: new Date('2025-08-30'),
+        baselineStartDate: new Date('2025-04-11'),
+        baselineEndDate: new Date('2025-08-15'),
+        estimatedCost: "850000",
+        actualCost: "0",
+        progressPercent: 0,
+        status: "scheduled",
+        dependencies: "6",
+        createdAt: new Date(),
+      },
+      // Project 3: Queens Warehouse
+      {
+        id: 8,
+        projectId: 3,
+        name: "Design & Engineering",
+        description: "Architectural and engineering design completion",
+        startDate: new Date('2025-02-15'),
+        endDate: new Date('2025-04-01'),
+        baselineStartDate: new Date('2025-02-15'),
+        baselineEndDate: new Date('2025-03-30'),
+        estimatedCost: "120000",
+        actualCost: "118000",
+        progressPercent: 95,
+        status: "active",
+        dependencies: "",
+        createdAt: new Date(),
+      },
+      {
+        id: 9,
+        projectId: 3,
+        name: "Warehouse Construction",
+        description: "Main warehouse structure and systems installation",
+        startDate: new Date('2025-04-02'),
+        endDate: new Date('2025-08-15'),
+        baselineStartDate: new Date('2025-03-31'),
+        baselineEndDate: new Date('2025-08-01'),
+        estimatedCost: "580000",
+        actualCost: "0",
+        progressPercent: 0,
+        status: "scheduled",
+        dependencies: "8",
+        createdAt: new Date(),
+      },
+      // Project 4: Bronx Mixed-Use
+      {
+        id: 10,
+        projectId: 4,
+        name: "Permits & Zoning",
+        description: "Municipal permits and zoning approvals",
+        startDate: new Date('2025-04-01'),
+        endDate: new Date('2025-06-15'),
+        baselineStartDate: new Date('2025-04-01'),
+        baselineEndDate: new Date('2025-06-01'),
+        estimatedCost: "75000",
+        actualCost: "0",
+        progressPercent: 0,
+        status: "scheduled",
+        dependencies: "",
+        createdAt: new Date(),
+      }
+    ];
+
+    const allTasks = [...sampleTasks, ...additionalTasks];
+    allTasks.forEach(task => {
       this.tasks.set(task.id, task);
     });
-    this.currentTaskId = 6;
+    this.currentTaskId = 11;
   }
 
   // Projects

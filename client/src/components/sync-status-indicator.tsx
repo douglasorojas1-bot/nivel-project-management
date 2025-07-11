@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, AlertCircle, RefreshCw, Bug, Bot } from 'lucide-react';
+import { CheckCircle2, AlertCircle, RefreshCw, Bug, Bot, Clock } from 'lucide-react';
 import { SyncValidationDialog } from '@/components/sync-validation-dialog';
 import { useSynchronizedProjectData } from '@/hooks/use-synchronized-project-data';
+import { DataFreshnessIndicator } from '@/components/data-freshness-indicator';
 
 export function SyncStatusIndicator() {
   const [timeSinceSync, setTimeSinceSync] = useState(0);
@@ -53,6 +54,14 @@ export function SyncStatusIndicator() {
             </Badge>
           </>
         )}
+        
+        {/* Data Freshness Indicator */}
+        <DataFreshnessIndicator 
+          lastUpdated={new Date(Date.now() - (timeSinceSync * 1000))}
+          onRefresh={handleTestSync}
+          isLoading={timeSinceSync < 2}
+          staleThreshold={5}
+        />
         
         {/* AI Validation Button */}
         <Button 

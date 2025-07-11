@@ -10,6 +10,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { SyncStatusIndicator } from "@/components/sync-status-indicator";
+import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { 
   TaskListSkeleton, 
   EarnedValueSkeleton, 
