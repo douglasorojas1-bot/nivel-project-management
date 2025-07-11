@@ -21,6 +21,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
 import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Bot, Play, Loader2 } from "lucide-react";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -29,6 +32,9 @@ export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [taskFilter, setTaskFilter] = useState<string>("all");
   const [tradeFilter, setTradeFilter] = useState<string | null>(null);
+  const [showAIDialog, setShowAIDialog] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string>("");
+  const [aiLoading, setAiLoading] = useState(false);
   const projectId = 1;
 
   // Use centralized data hook for complete synchronization
@@ -47,6 +53,41 @@ export default function Dashboard() {
   } = useProjectData(projectId);
 
   const { toast } = useToast();
+
+  // AI Validation Function
+  const runAIValidation = async () => {
+    if (!project || !tasks) return;
+    
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    try {
+      const response = await fetch('/api/ai/validate-dashboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          project,
+          tasks,
+          currentPage: 'dashboard'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('AI validation failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('AI validation error:', error);
+      setAiAnalysis("AI validation failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleExportReport = () => {
     toast({
@@ -134,6 +175,18 @@ export default function Dashboard() {
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
+              <Button
+                onClick={runAIValidation}
+                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                disabled={aiLoading}
+              >
+                {aiLoading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Bot className="h-4 w-4 mr-2" />
+                )}
+                AI Analysis
+              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -214,6 +267,32 @@ export default function Dashboard() {
         open={showExpenseDialog}
         onOpenChange={setShowExpenseDialog}
       />
+
+      {/* AI Analysis Dialog */}
+      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Bot className="h-5 w-5 mr-2 text-purple-600" />
+              AI Project Analysis
+            </DialogTitle>
+          </DialogHeader>
+          <div className="p-6">
+            {aiLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+                <span className="ml-3 text-lg">Claude AI is analyzing your project...</span>
+              </div>
+            ) : (
+              <div className="prose prose-sm max-w-none">
+                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg">
+                  {aiAnalysis || "No analysis available"}
+                </pre>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Sync Status Indicator */}
       <SyncStatusIndicator />
