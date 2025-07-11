@@ -30,7 +30,16 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     
     // Assign levels based on dependencies
     cpmTasks.forEach(task => {
-      const deps = task.dependencies || [];
+      // Parse dependencies - it might be a string or an array
+      let deps: number[] = [];
+      if (task.dependencies) {
+        if (typeof task.dependencies === 'string') {
+          deps = task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d));
+        } else if (Array.isArray(task.dependencies)) {
+          deps = task.dependencies;
+        }
+      }
+      
       if (deps.length === 0) {
         levels.set(task.id, 0);
       } else {
@@ -106,7 +115,15 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
           const taskPos = positions.get(task.id);
           if (!taskPos || !task.dependencies) return null;
           
-          return task.dependencies.map(depId => {
+          // Parse dependencies
+          let deps: number[] = [];
+          if (typeof task.dependencies === 'string') {
+            deps = task.dependencies.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d));
+          } else if (Array.isArray(task.dependencies)) {
+            deps = task.dependencies;
+          }
+          
+          return deps.map(depId => {
             const depPos = positions.get(depId);
             if (!depPos) return null;
 
