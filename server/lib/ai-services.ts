@@ -1,6 +1,6 @@
 // Centralized AI service functions using the clean architecture
 import anthropic, { DEFAULT_MODEL_STR } from './anthropic-client';
-import { createDashboardValidationPrompt, createVisualConsistencyPrompt, createGeneralQuestionPrompt } from './ai-prompts';
+import { createDashboardValidationPrompt, createVisualConsistencyPrompt, createGeneralQuestionPrompt, createCompleteApplicationPrompt } from './ai-prompts';
 
 export async function analyzeProjectWithQuestion(projectData: any, question: string): Promise<string> {
   if (!process.env.ANTHROPIC_API_KEY) {
