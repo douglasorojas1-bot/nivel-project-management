@@ -144,12 +144,42 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
   // Initialize and update the network diagram
   useEffect(() => {
+    console.log('🔍 Network Diagram useEffect triggered:', {
+      hasContainer: !!networkContainerRef.current,
+      tasksLength: tasks.length,
+      selectedTab,
+      isNetworkTab: selectedTab === 'network'
+    });
+
     if (networkContainerRef.current && tasks.length > 0 && selectedTab === 'network') {
+      // Log container dimensions
+      const containerRect = networkContainerRef.current.getBoundingClientRect();
+      console.log('📐 Container dimensions:', {
+        width: containerRect.width,
+        height: containerRect.height,
+        top: containerRect.top,
+        left: containerRect.left,
+        offsetWidth: networkContainerRef.current.offsetWidth,
+        offsetHeight: networkContainerRef.current.offsetHeight,
+        computedStyle: window.getComputedStyle(networkContainerRef.current).display
+      });
+
       // Calculate CPM values
       const cpmTasks = calculateCPM(tasks);
+      console.log('🧮 CPM calculation result:', {
+        tasksCount: cpmTasks.length,
+        hasCriticalTasks: cpmTasks.some(t => t.isCritical),
+        sampleTask: cpmTasks[0]
+      });
       
       // Format data for vis-network
       const { nodes, edges } = formatForVisNetwork(cpmTasks);
+      console.log('📊 Vis-network data:', {
+        nodesCount: nodes.length,
+        edgesCount: edges.length,
+        firstNode: nodes[0],
+        firstEdge: edges[0]
+      });
       
       // Create DataSets
       const nodesDataSet = new DataSet(nodes);
@@ -160,13 +190,47 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       
       if (networkRef.current) {
         // Update existing network
+        console.log('🔄 Updating existing network instance');
         networkRef.current.setData(data);
       } else {
         // Create new network
-        networkRef.current = new Network(networkContainerRef.current, data, networkOptions);
+        console.log('🆕 Creating new network instance');
+        try {
+          networkRef.current = new Network(networkContainerRef.current, data, networkOptions);
+          console.log('✅ Network created successfully:', {
+            networkInstance: !!networkRef.current,
+            hasCanvas: !!networkContainerRef.current.querySelector('canvas'),
+            canvasCount: networkContainerRef.current.querySelectorAll('canvas').length
+          });
+          
+          // Log the network instance details
+          console.log('🔍 Network instance details:', networkRef.current);
+          
+          // Check for canvas element after a brief delay
+          setTimeout(() => {
+            const canvas = networkContainerRef.current?.querySelector('canvas');
+            if (canvas) {
+              const canvasStyle = window.getComputedStyle(canvas);
+              console.log('🎨 Canvas element found:', {
+                width: canvas.width,
+                height: canvas.height,
+                display: canvasStyle.display,
+                visibility: canvasStyle.visibility,
+                opacity: canvasStyle.opacity,
+                position: canvasStyle.position,
+                zIndex: canvasStyle.zIndex
+              });
+            } else {
+              console.error('❌ No canvas element found in container');
+            }
+          }, 50);
+        } catch (error) {
+          console.error('❌ Error creating network:', error);
+        }
         
         // Add click handler
-        networkRef.current.on('click', (params) => {
+        networkRef.current?.on('click', (params) => {
+          console.log('👆 Network clicked:', params);
           if (params.nodes.length > 0) {
             const taskId = params.nodes[0];
             const task = tasks.find(t => t.id === taskId);
@@ -179,6 +243,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       
       // Fit network to viewport
       setTimeout(() => {
+        console.log('📏 Fitting network to viewport');
         networkRef.current?.fit({
           animation: {
             duration: 500,
@@ -189,8 +254,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     }
     
     return () => {
-      if (networkRef.current && selectedTab !== 'network') {
-        networkRef.current.destroy();
+      console.log('🧹 Cleanup function called:', {
+        hasNetwork: !!networkRef.current,
+        currentTab: selectedTab
+      });
+      if (networkRef.current) {
+        try {
+          networkRef.current.destroy();
+          console.log('✅ Network destroyed successfully');
+        } catch (error) {
+          console.error('❌ Error destroying network:', error);
+        }
         networkRef.current = null;
       }
     };
