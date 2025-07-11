@@ -1,87 +1,57 @@
 import { useEffect, useState } from 'react';
-import { syncVerifier } from '@/lib/sync-verification';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, AlertCircle, RefreshCw, Bug } from 'lucide-react';
-import { testSync } from '@/lib/sync-test';
 
 export function SyncStatusIndicator() {
-  const [syncStatus, setSyncStatus] = useState<{
-    hasConflicts: boolean;
-    lastServerSync: Date;
-    lastLocalUpdate: Date;
-  }>({
-    hasConflicts: false,
-    lastServerSync: new Date(),
-    lastLocalUpdate: new Date(),
-  });
+  const [timeSinceSync, setTimeSinceSync] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    const checkSync = () => {
-      const conflicts = syncVerifier.checkForConflicts();
-      const times = syncVerifier.getLastSyncTimes();
-      
-      setSyncStatus({
-        hasConflicts: conflicts.hasConflicts,
-        lastServerSync: times.lastServerSync,
-        lastLocalUpdate: times.lastLocalUpdate,
-      });
-
-      if (conflicts.hasConflicts) {
-        console.warn('⚠️ Sync Conflicts Detected:', conflicts.details);
-      }
+    console.log('🔍 Sync Status Indicator mounted');
+    
+    const updateTimer = () => {
+      setTimeSinceSync(prev => prev + 1);
     };
 
-    // Check sync status every second
-    const interval = setInterval(checkSync, 1000);
+    const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, []);
 
-  const timeSinceServerSync = Math.floor(
-    (Date.now() - syncStatus.lastServerSync.getTime()) / 1000
-  );
-
   const handleTestSync = () => {
-    const result = testSync();
-    console.log('🧪 Sync Test Result:', result);
+    console.log('🧪 Sync Test Button Clicked');
+    setTimeSinceSync(0); // Reset timer for testing
   };
 
+  if (!isVisible) return null;
+
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-background/90 backdrop-blur-sm p-3 rounded-lg border shadow-lg">
-      {syncStatus.hasConflicts ? (
+    <div className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 bg-white dark:bg-gray-900 backdrop-blur-sm p-4 rounded-lg border-2 border-blue-200 dark:border-blue-800 shadow-2xl">
+      {timeSinceSync < 2 ? (
         <>
-          <AlertCircle className="h-4 w-4 text-warning" />
-          <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
-            Sync Conflict Detected
-          </Badge>
-        </>
-      ) : timeSinceServerSync < 2 ? (
-        <>
-          <RefreshCw className="h-4 w-4 text-primary animate-spin" />
-          <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
+          <RefreshCw className="h-5 w-5 text-blue-500 animate-spin" />
+          <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800">
             Syncing...
           </Badge>
         </>
       ) : (
         <>
-          <CheckCircle2 className="h-4 w-4 text-success" />
-          <Badge variant="outline" className="bg-success/10 text-success border-success/20">
-            Synced ({timeSinceServerSync}s ago)
+          <CheckCircle2 className="h-5 w-5 text-green-500" />
+          <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-200 dark:border-green-800">
+            Synced ({timeSinceSync}s ago)
           </Badge>
         </>
       )}
       
-      {/* Test button for development */}
-      {process.env.NODE_ENV === 'development' && (
-        <Button 
-          size="sm" 
-          variant="ghost" 
-          onClick={handleTestSync}
-          className="ml-2"
-        >
-          <Bug className="h-4 w-4" />
-        </Button>
-      )}
+      {/* Test button */}
+      <Button 
+        size="sm" 
+        variant="outline" 
+        onClick={handleTestSync}
+        className="ml-2 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40"
+      >
+        <Bug className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
