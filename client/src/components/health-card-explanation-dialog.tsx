@@ -68,12 +68,12 @@ export function HealthCardExplanationDialog({
         };
       case 'progress':
         return {
-          title: "Overall Progress",
+          title: "Percent Complete",
           icon: <BarChart className="h-5 w-5" />,
-          value: `${overallProgress}%`,
-          description: "Average completion percentage across all project tasks",
-          formula: "Sum of all task progress percentages ÷ number of tasks",
-          color: overallProgress >= 75 ? 'green' : overallProgress >= 50 ? 'yellow' : 'red'
+          value: `${percentComplete}%`,
+          description: "Industry-standard earned value progress calculation",
+          formula: "EV ÷ Total Budget × 100% (cost-weighted)",
+          color: percentComplete >= 75 ? 'green' : percentComplete >= 50 ? 'yellow' : 'red'
         };
       case 'budget':
         return {
@@ -115,7 +115,7 @@ export function HealthCardExplanationDialog({
     return {
       scheduleHealth: metrics.schedulePerformanceIndex >= 1 ? 'Ahead' : metrics.schedulePerformanceIndex >= 0.9 ? 'On Track' : 'Behind',
       costHealth: metrics.costPerformanceIndex >= 1 ? 'Under Budget' : metrics.costPerformanceIndex >= 0.9 ? 'On Budget' : 'Over Budget',
-      workCompleted: `${overallProgress}%`,
+      workCompleted: `${percentComplete}%`,
       budgetUtilized: `${totalBudgetUsed.toFixed(1)}%`
     };
   };
