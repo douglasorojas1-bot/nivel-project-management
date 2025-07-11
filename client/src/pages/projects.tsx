@@ -43,6 +43,13 @@ export default function Projects() {
     setAiAnalysis("");
     
     try {
+      // First fetch the project data needed for analysis
+      const projectResponse = await fetch('/api/projects/1/dashboard');
+      if (!projectResponse.ok) {
+        throw new Error('Failed to fetch project data');
+      }
+      const projectData = await projectResponse.json();
+      
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
@@ -50,7 +57,10 @@ export default function Projects() {
         },
         body: JSON.stringify({
           projectId: 1,
-          currentPage: 'projects'
+          currentPage: 'projects',
+          project: projectData.project,
+          tasks: projectData.tasks,
+          earnedValueMetrics: projectData.earnedValueMetrics
         }),
       });
       

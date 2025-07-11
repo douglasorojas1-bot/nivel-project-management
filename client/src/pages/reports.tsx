@@ -51,6 +51,11 @@ export default function Reports() {
     setAiAnalysis("");
     
     try {
+      // Use the already available project data
+      if (!project || !tasks) {
+        throw new Error('Project data not available');
+      }
+      
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
@@ -58,7 +63,10 @@ export default function Reports() {
         },
         body: JSON.stringify({
           projectId: selectedProject,
-          currentPage: 'reports'
+          currentPage: 'reports',
+          project: project,
+          tasks: tasks,
+          earnedValueMetrics: earnedValueMetrics
         }),
       });
       

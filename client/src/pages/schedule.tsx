@@ -70,6 +70,11 @@ export default function Schedule() {
     setAiAnalysis("");
     
     try {
+      // Use the already fetched project data
+      if (!projectData) {
+        throw new Error('Project data not available');
+      }
+      
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
@@ -77,7 +82,10 @@ export default function Schedule() {
         },
         body: JSON.stringify({
           projectId: selectedProjectId,
-          currentPage: 'schedule'
+          currentPage: 'schedule',
+          project: projectData.project,
+          tasks: projectData.tasks,
+          earnedValueMetrics: projectData.earnedValueMetrics
         }),
       });
       
