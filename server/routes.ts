@@ -416,7 +416,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Recalculate metrics with clean data (overwrite previous calculation)
-      earnedValueMetrics = calculateEarnedValueMetrics(cleanTasks);
+      let updatedEarnedValueMetrics = calculateEarnedValueMetrics(cleanTasks);
 
       // Individual task analysis
       const taskAnalysis = cleanTasks.map(task => ({
@@ -440,7 +440,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dashboardData: {
           project: cleanProject,
           tasks: cleanTasks,
-          earnedValueMetrics,
+          earnedValueMetrics: updatedEarnedValueMetrics,
           healthMetrics: {
             percentComplete,
             budgetUtilization,

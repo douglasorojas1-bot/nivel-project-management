@@ -61,32 +61,13 @@ export class MemStorage implements IStorage {
         totalBudget: "2400000",
         createdAt: new Date(),
       },
-      {
-        id: 3,
-        name: "Queens Warehouse Facility",
-        description: "Industrial warehouse and distribution center in Queens",
-        location: "Long Island City, Queens",
-        startDate: new Date('2025-02-15'),
-        endDate: new Date('2025-09-30'),
-        totalBudget: "1650000",
-        createdAt: new Date(),
-      },
-      {
-        id: 4,
-        name: "Bronx Mixed-Use Development",
-        description: "Mixed-use residential and retail development in the Bronx",
-        location: "South Bronx, NYC",
-        startDate: new Date('2025-04-01'),
-        endDate: new Date('2026-01-31'),
-        totalBudget: "3200000",
-        createdAt: new Date(),
-      }
+
     ];
 
     sampleProjects.forEach(project => {
       this.projects.set(project.id, project);
     });
-    this.currentProjectId = 5;
+    this.currentProjectId = 3;
 
     const sampleTasks: Task[] = [
       {
@@ -206,63 +187,14 @@ export class MemStorage implements IStorage {
         dependencies: "6",
         createdAt: new Date(),
       },
-      // Project 3: Queens Warehouse
-      {
-        id: 8,
-        projectId: 3,
-        name: "Design & Engineering",
-        description: "Architectural and engineering design completion",
-        startDate: new Date('2025-02-15'),
-        endDate: new Date('2025-04-01'),
-        baselineStartDate: new Date('2025-02-15'),
-        baselineEndDate: new Date('2025-03-30'),
-        estimatedCost: "120000",
-        actualCost: "118000",
-        progressPercent: 95,
-        status: "active",
-        dependencies: "",
-        createdAt: new Date(),
-      },
-      {
-        id: 9,
-        projectId: 3,
-        name: "Warehouse Construction",
-        description: "Main warehouse structure and systems installation",
-        startDate: new Date('2025-04-02'),
-        endDate: new Date('2025-08-15'),
-        baselineStartDate: new Date('2025-03-31'),
-        baselineEndDate: new Date('2025-08-01'),
-        estimatedCost: "580000",
-        actualCost: "0",
-        progressPercent: 0,
-        status: "scheduled",
-        dependencies: "8",
-        createdAt: new Date(),
-      },
-      // Project 4: Bronx Mixed-Use
-      {
-        id: 10,
-        projectId: 4,
-        name: "Permits & Zoning",
-        description: "Municipal permits and zoning approvals",
-        startDate: new Date('2025-04-01'),
-        endDate: new Date('2025-06-15'),
-        baselineStartDate: new Date('2025-04-01'),
-        baselineEndDate: new Date('2025-06-01'),
-        estimatedCost: "75000",
-        actualCost: "0",
-        progressPercent: 0,
-        status: "scheduled",
-        dependencies: "",
-        createdAt: new Date(),
-      }
+
     ];
 
     const allTasks = [...sampleTasks, ...additionalTasks];
     allTasks.forEach(task => {
       this.tasks.set(task.id, task);
     });
-    this.currentTaskId = 11;
+    this.currentTaskId = 8;
   }
 
   // Projects
