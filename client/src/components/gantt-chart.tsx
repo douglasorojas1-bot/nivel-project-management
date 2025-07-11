@@ -18,6 +18,12 @@ export function GanttChart({ tasks }: GanttChartProps) {
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const [detailedViewOpen, setDetailedViewOpen] = useState(false);
 
+  // Debug log
+  console.log('📊 GanttChart Render:', {
+    tasksCount: tasks?.length || 0,
+    tasksWithDependencies: tasks?.filter(t => t.dependencies)?.length || 0
+  });
+
   // Generate month headers for the timeline
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
 
@@ -109,8 +115,10 @@ export function GanttChart({ tasks }: GanttChartProps) {
   const getBaselinePosition = (task: Task) => {
     if (!task.baselineStartDate || !task.baselineEndDate) return null;
     
-    const projectStart = new Date('2025-01-15');
-    const projectEnd = new Date('2025-08-30');
+    // Get project dates from tasks or use defaults
+    const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
+    const projectStart = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date('2025-01-15');
+    const projectEnd = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date('2025-08-30');
     const projectDuration = projectEnd.getTime() - projectStart.getTime();
     
     const baselineStart = new Date(task.baselineStartDate);
@@ -127,8 +135,10 @@ export function GanttChart({ tasks }: GanttChartProps) {
 
   // EXECUTIVE TASK POSITIONING: Calculate current task positioning
   const getTaskPosition = (task: Task) => {
-    const projectStart = new Date('2025-01-15');
-    const projectEnd = new Date('2025-08-30');
+    // Get project dates from tasks or use defaults
+    const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
+    const projectStart = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date('2025-01-15');
+    const projectEnd = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date('2025-08-30');
     const projectDuration = projectEnd.getTime() - projectStart.getTime();
     
     const taskStart = new Date(task.startDate);

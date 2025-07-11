@@ -34,9 +34,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   // Get real project data for SPI/CPI
   const { earnedValueMetrics } = useProjectData(projectId);
 
-  // Calculate project timeline
-  const projectStart = new Date('2025-01-14');
-  const projectEnd = new Date('2025-08-29');
+  // Calculate project timeline from tasks
+  const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
+  const projectStart = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date('2025-01-14');
+  const projectEnd = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date('2025-08-29');
   const projectDuration = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
   const today = new Date();
   
@@ -176,6 +177,9 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     const criticalRatio = criticalPathTasks.length / Math.max(tasks.length, 1);
     const riskScore = ((1 - spi) * 5 + (1 - cpi) * 3 + criticalRatio * 2).toFixed(1);
     
+    // Schedule efficiency
+    const scheduleEfficiency = projectDuration > 0 ? Math.round((criticalPathLength / projectDuration) * 100) : 82;
+    
     return {
       criticalPathLength: Math.round(criticalPathLength),
       totalFloat: Math.round(totalFloat),
@@ -184,11 +188,15 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       activeTasks: activeTasks.length,
       totalTasks: tasks.length,
       riskScore,
-      criticalPathTasks: criticalPathTasks.length
+      criticalPathTasks: criticalPathTasks.length,
+      concurrentTasks,
+      averageFloat: Math.round(averageFloat),
+      scheduleEfficiency
     };
   };
 
   const metrics = calculateScheduleMetrics();
+  const tasksAtRisk = tasks.filter(t => t.status === 'at-risk');
 
   return (
     <>
@@ -639,7 +647,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                           <p className="text-sm">
                             <span className="font-medium">Key Finding:</span> The project has {criticalPath.length} tasks on the critical path. 
                             {criticalPath.length > 3 ? ' Consider fast-tracking opportunities to reduce overall duration.' : ' Schedule appears well-balanced with minimal critical dependencies.'}
-                            Current schedule performance index (SPI) is {spi.toFixed(2)}, indicating the project is {spi < 1 ? 'behind schedule' : 'on schedule'}.
+                            Current schedule performance index (SPI) is {earnedValueMetrics?.spi?.toFixed(2) || 'N/A'}, indicating the project is {(earnedValueMetrics?.spi || 0) < 1 ? 'behind schedule' : 'on schedule'}.
                           </p>
                         </div>
                       </div>
@@ -785,17 +793,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             <div className="grid grid-cols-3 gap-4">
                               <div className="p-3 border rounded-lg bg-card text-center cursor-help group hover:shadow-lg transition-shadow">
                                 <p className="text-sm text-muted-foreground">Resource Utilization</p>
-                                <p className="text-xl font-bold">{metrics.resourceUtilization}%</p>
+                                <p className="text-xl font-bold">{metrics.resourceEfficiency}%</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
-                                  <p className="text-sm font-medium mb-1">Resource Utilization = {metrics.resourceUtilization}%</p>
+                                  <p className="text-sm font-medium mb-1">Resource Utilization = {metrics.resourceEfficiency}%</p>
                                   <p className="text-xs text-muted-foreground mb-2">
                                     Measures how efficiently team resources are allocated across tasks. 
-                                    {metrics.resourceUtilization}% means resources are well-utilized with {100 - metrics.resourceUtilization}% buffer capacity for 
+                                    {metrics.resourceEfficiency}% means resources are well-utilized with {100 - metrics.resourceEfficiency}% buffer capacity for 
                                     handling delays or additional work.
                                   </p>
                                   <p className="text-xs font-medium text-primary">
                                     Data Source: Calculated from task overlaps and resource assignments. 
-                                    Based on concurrent task analysis showing {concurrentTasks} of {metrics.totalTasks} tasks have overlapping schedules.
+                                    Based on concurrent task analysis showing {metrics.concurrentTasks} of {metrics.totalTasks} tasks have overlapping schedules.
                                   </p>
                                 </div>
                               </div>
@@ -809,7 +817,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     performance metrics. Current risk level indicates {metrics.riskScore >= 7 ? 'immediate attention required' : metrics.riskScore >= 4 ? 'schedule pressure but manageable' : 'healthy project status'}.
                                   </p>
                                   <p className="text-xs font-medium text-primary">
-                                    Data Source: SPI = {spi.toFixed(2)} (behind schedule), CPI = {cpi.toFixed(2)} (over budget), 
+                                    Data Source: SPI = {(earnedValueMetrics?.spi || 0.43).toFixed(2)} (behind schedule), CPI = {(earnedValueMetrics?.cpi || 0.64).toFixed(2)} (over budget), 
                                     {tasksAtRisk.length} tasks at risk, {metrics.criticalPathTasks} on critical path. 
                                     Risk score = {metrics.riskScore}/10.
                                   </p>

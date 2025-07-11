@@ -26,10 +26,15 @@ export default function Schedule() {
   });
 
   // Fetch project data for the selected project
-  const { data: projectData, isLoading } = useQuery({
+  const { data: projectData, isLoading, error } = useQuery({
     queryKey: [`/api/projects/${selectedProjectId}/dashboard`],
     enabled: !!selectedProjectId,
   });
+  
+  // Log any errors
+  if (error) {
+    console.error('❌ Schedule Page Error:', error);
+  }
 
   const project = projectData?.project;
   const tasks = projectData?.tasks || [];
