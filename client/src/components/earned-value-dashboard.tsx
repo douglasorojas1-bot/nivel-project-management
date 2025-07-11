@@ -7,6 +7,7 @@ import { MetricExplanationDialog } from "@/components/metric-explanation-dialog"
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
+import { useProjectStore } from "@/stores/projectStore";
 
 interface EarnedValueDashboardProps {
   tasks: Task[];

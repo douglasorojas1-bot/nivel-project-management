@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
+import { useProjectStore } from "@/stores/projectStore";
 
 interface GanttChartDetailedProps {
   tasks: Task[];

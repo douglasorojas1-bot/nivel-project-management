@@ -7,6 +7,7 @@ import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { useDashboardState } from "@/lib/dashboard-state";
+import { useProjectStore } from "@/stores/projectStore";
 
 interface HealthCardsProps {
   tasks: Task[];

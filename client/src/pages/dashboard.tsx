@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/component-skeletons";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
+import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 
 export default function Dashboard() {

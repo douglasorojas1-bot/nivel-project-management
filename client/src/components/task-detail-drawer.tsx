@@ -64,6 +64,7 @@ import { z } from "zod";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { dashboardState } from "@/lib/dashboard-state";
+import { useProjectStore } from "@/stores/projectStore";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -194,8 +195,14 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     }
   };
 
+  const { updateTaskProgress } = useProjectStore();
+
   const handleProgressSliderChange = (value: number[]) => {
     setLocalProgress(value[0]);
+    // Update Zustand store immediately for instant UI updates across all components
+    if (task) {
+      updateTaskProgress(task.id, value[0]);
+    }
   };
 
   const handleEditTask = () => {
