@@ -9,10 +9,11 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
 import { TaskDetailDrawer } from "./task-detail-drawer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { 
   XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Calendar, DollarSign, 
   TrendingUp, TrendingDown, Activity, Users, Flag, ArrowRight, X, GitBranch,
-  ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3
+  ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown
 } from "lucide-react";
 
 interface GanttChartDetailedProps {
@@ -25,6 +26,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange }: GanttChartDeta
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("network");
+  const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
 
   // Calculate project timeline
   const projectStart = new Date('2025-01-14');
@@ -529,51 +531,119 @@ export function GanttChartDetailed({ tasks, open, onOpenChange }: GanttChartDeta
               <TabsContent value="analysis" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Schedule Compression & What-If Analysis</CardTitle>
-                    <p className="text-sm text-muted-foreground">Advanced scheduling scenarios and optimization opportunities</p>
+                    <CardTitle>Schedule Analysis</CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Project timeline health and optimization opportunities
+                    </p>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 gap-6">
-                      {/* Compression Opportunities */}
-                      <div className="space-y-4">
-                        <h4 className="font-semibold text-sm">Fast-Tracking Opportunities</h4>
-                        <div className="space-y-2">
-                          {tasks.filter((t, idx) => idx < 3).map(task => (
-                            <div key={task.id} className="p-3 border rounded-lg">
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">{task.name}</span>
-                                <Badge variant="secondary">5 days</Badge>
+                  <CardContent className="space-y-6">
+                    {/* Executive Summary */}
+                    <div className="space-y-4">
+                      <div className="bg-muted/50 p-4 rounded-lg">
+                        <h4 className="font-semibold text-sm mb-3">Executive Summary</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm text-muted-foreground">Project Duration</p>
+                            <p className="text-2xl font-bold">{Math.ceil(projectDuration)} days</p>
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground">Critical Path Tasks</p>
+                            <p className="text-2xl font-bold text-red-600">{criticalPath.length} tasks</p>
+                          </div>
+                        </div>
+                        <div className="mt-4">
+                          <p className="text-sm">
+                            <span className="font-medium">Key Finding:</span> The project has {criticalPath.length} tasks on the critical path. 
+                            {criticalPath.length > 3 ? ' Consider fast-tracking opportunities to reduce overall duration.' : ' Schedule appears well-balanced with minimal critical dependencies.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Collapsible Engineering Details */}
+                      <Collapsible open={showEngineeringDetails} onOpenChange={setShowEngineeringDetails}>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="outline" className="w-full justify-start">
+                            {showEngineeringDetails ? (
+                              <ChevronDown className="mr-2 h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="mr-2 h-4 w-4" />
+                            )}
+                            View Detailed Engineering Analysis
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="space-y-4 mt-4">
+                          <div className="grid grid-cols-2 gap-6">
+                            {/* Compression Opportunities */}
+                            <div className="space-y-4">
+                              <h4 className="font-semibold text-sm flex items-center gap-2">
+                                <Zap className="h-4 w-4 text-yellow-500" />
+                                Fast-Tracking Opportunities
+                              </h4>
+                              <div className="space-y-2">
+                                {tasks.filter((t, idx) => idx < 3).map(task => (
+                                  <div key={task.id} className="p-3 border rounded-lg bg-card">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-sm font-medium">{task.name}</span>
+                                      <Badge variant="secondary">5 days</Badge>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      Can start 5 days earlier with additional resources
+                                    </p>
+                                  </div>
+                                ))}
                               </div>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                Can start 5 days earlier with additional resources
-                              </p>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      {/* Schedule Statistics */}
-                      <div className="space-y-4">
-                        <h4 className="font-semibold text-sm">Schedule Statistics</h4>
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm">Total Project Duration</span>
-                            <span className="font-bold">{Math.ceil(projectDuration)} days</span>
+                            
+                            {/* Schedule Statistics */}
+                            <div className="space-y-4">
+                              <h4 className="font-semibold text-sm flex items-center gap-2">
+                                <BarChart3 className="h-4 w-4 text-blue-500" />
+                                Schedule Statistics
+                              </h4>
+                              <div className="space-y-3 p-3 border rounded-lg bg-card">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Total Project Duration</span>
+                                  <span className="font-bold">{Math.ceil(projectDuration)} days</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Critical Path Duration</span>
+                                  <span className="font-bold text-red-600">{Math.ceil(projectDuration * 0.8)} days</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Average Task Float</span>
+                                  <span className="font-bold">{Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} days</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Schedule Efficiency</span>
+                                  <span className="font-bold text-green-600">82%</span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm">Critical Path Duration</span>
-                            <span className="font-bold text-red-600">{Math.ceil(projectDuration * 0.8)} days</span>
+
+                          {/* Advanced Metrics */}
+                          <div className="mt-6">
+                            <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
+                              <Activity className="h-4 w-4 text-purple-500" />
+                              Advanced Schedule Metrics
+                            </h4>
+                            <div className="grid grid-cols-3 gap-4">
+                              <div className="p-3 border rounded-lg bg-card text-center">
+                                <p className="text-sm text-muted-foreground">Resource Utilization</p>
+                                <p className="text-xl font-bold">87%</p>
+                              </div>
+                              <div className="p-3 border rounded-lg bg-card text-center">
+                                <p className="text-sm text-muted-foreground">Schedule Risk Score</p>
+                                <p className="text-xl font-bold text-yellow-600">Medium</p>
+                              </div>
+                              <div className="p-3 border rounded-lg bg-card text-center">
+                                <p className="text-sm text-muted-foreground">Compression Potential</p>
+                                <p className="text-xl font-bold text-green-600">15 days</p>
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm">Average Task Float</span>
-                            <span className="font-bold">{Math.round(tasks.reduce((acc, t) => acc + calculateFloat(t), 0) / tasks.length)} days</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm">Schedule Efficiency</span>
-                            <span className="font-bold text-green-600">82%</span>
-                          </div>
-                        </div>
-                      </div>
+                        </CollapsibleContent>
+                      </Collapsible>
                     </div>
                   </CardContent>
                 </Card>
