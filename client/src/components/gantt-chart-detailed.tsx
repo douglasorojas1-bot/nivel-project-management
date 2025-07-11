@@ -316,15 +316,6 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
           </DialogHeader>
           
           <div className="flex-1 overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(95vh - 100px)' }}>
-            {/* Debug Info */}
-            <div className="mb-4 p-4 bg-red-100 border border-red-300 rounded">
-              <p className="text-sm font-bold">DEBUG INFO:</p>
-              <p className="text-xs">Open: {open ? 'true' : 'false'}</p>
-              <p className="text-xs">Tasks: {tasks.length}</p>
-              <p className="text-xs">Selected Tab: {selectedTab}</p>
-              <p className="text-xs">Metrics: {JSON.stringify(metrics)}</p>
-            </div>
-            
             {/* Engineering Metrics Dashboard */}
             <div className="grid grid-cols-6 gap-4 mb-6">
               <Card 
