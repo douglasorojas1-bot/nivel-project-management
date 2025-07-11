@@ -267,8 +267,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     // Use setTimeout to ensure DOM is ready
     const timeoutId = setTimeout(initializeNetwork, 100);
     
+    // Also try with a longer delay as a fallback
+    const fallbackTimeoutId = setTimeout(initializeNetwork, 500);
+    
     return () => {
       clearTimeout(timeoutId);
+      clearTimeout(fallbackTimeoutId);
       console.log('🧹 Cleanup function called:', {
         hasNetwork: !!networkRef.current,
         currentTab: selectedTab
