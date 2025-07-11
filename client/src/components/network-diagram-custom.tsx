@@ -23,6 +23,16 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     if (!svgRef.current) return;
 
     try {
+      // Calculate dynamic canvas size based on task positions
+      const maxX = Math.max(...Array.from(positions.values()).map(pos => pos.x));
+      const maxY = Math.max(...Array.from(positions.values()).map(pos => pos.y));
+      
+      // Add padding for task boxes (140px width, 120px height) and margins
+      const canvasWidth = Math.max(1200, maxX + 200); // Minimum 1200px, add 200px padding
+      const canvasHeight = Math.max(600, maxY + 180); // Minimum 600px, add 180px padding
+      
+      console.log(`Dynamic canvas size: ${canvasWidth}x${canvasHeight} (${tasks.length} tasks)`);
+      
       // Get SVG element
       const svg = svgRef.current;
       const svgData = new XMLSerializer().serializeToString(svg);
@@ -34,8 +44,8 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
 
       // Set high resolution (2x for retina displays)
       const scale = 2;
-      canvas.width = 1200 * scale;
-      canvas.height = 600 * scale;
+      canvas.width = canvasWidth * scale;
+      canvas.height = canvasHeight * scale;
       ctx.scale(scale, scale);
 
       // Create blob and load image
@@ -46,10 +56,10 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
       img.onload = () => {
         // Fill white background
         ctx.fillStyle = 'white';
-        ctx.fillRect(0, 0, 1200, 600);
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         
         // Draw SVG
-        ctx.drawImage(img, 0, 0, 1200, 600);
+        ctx.drawImage(img, 0, 0, canvasWidth, canvasHeight);
         
         // Convert to PNG and download
         canvas.toBlob((blob) => {
@@ -135,6 +145,12 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
 
   const cpmTasks = calculateCPM(tasks);
   const taskMap = new Map(cpmTasks.map(t => [t.id, t]));
+  
+  // Calculate dynamic SVG dimensions based on task positions
+  const maxX = positions.size > 0 ? Math.max(...Array.from(positions.values()).map(pos => pos.x)) : 0;
+  const maxY = positions.size > 0 ? Math.max(...Array.from(positions.values()).map(pos => pos.y)) : 0;
+  const svgWidth = Math.max(1200, maxX + 200);
+  const svgHeight = Math.max(600, maxY + 180);
 
   const getRiskAnalysis = (task: Task) => {
     const now = new Date();
@@ -179,7 +195,7 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
         </Button>
       </div>
       
-      <svg ref={svgRef} className="absolute inset-0 w-full h-full" style={{ minWidth: '1200px', minHeight: '600px' }}>
+      <svg ref={svgRef} className="absolute inset-0 w-full h-full" style={{ minWidth: `${svgWidth}px`, minHeight: `${svgHeight}px` }}>
         {/* Draw dependency arrows */}
         {cpmTasks.map(task => {
           const taskPos = positions.get(task.id);

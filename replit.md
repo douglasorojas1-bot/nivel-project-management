@@ -608,12 +608,38 @@ A comprehensive web application for real estate and construction project managem
 ### July 11, 2025 - CRITICAL CPM INTEGRATION FIX: Dynamic Network Diagram Implementation
 - **BREAKTHROUGH SOLUTION**: User identified root cause of static data in network diagram
   - Replaced hardcoded SVG positioning with vis-network dynamic visualization library
-  - Created comprehensive CPM calculation module (cpm-calculations.ts) with proper algorithmic approach
+  - Created comprehensive CPM calculation module (cmp-calculations.ts) with proper algorithmic approach
   - Integrated CPM calculations into gantt-chart-detailed.tsx component
 - **FIXED CALCULATEFLOAT REFERENCES**: Replaced all calculateFloat function calls with getTaskFloat
   - getTaskFloat helper function now uses CPM data for accurate float calculations
   - Fixed all occurrences throughout gantt-chart-detailed.tsx component
   - Network diagram now displays with proper dynamic task positioning and dependencies
+
+### July 11, 2025 - NETWORK DIAGRAM EXPORT & DYNAMIC SCALING: Complete Implementation
+- **ONE-CLICK IMAGE EXPORT**: Implemented high-resolution PNG export functionality
+  - Added floating export button with Download icon in top-right corner
+  - SVG-to-Canvas conversion with 2x scaling for retina displays
+  - Automatic download with timestamped filename (network-diagram-YYYY-MM-DD.png)
+  - Professional white background with proper image quality
+- **DYNAMIC CANVAS SIZING**: Made export canvas automatically adapt to project size
+  - **Before**: Fixed 1200x600 canvas regardless of task count
+  - **After**: Dynamic sizing based on actual task positions (maxX + 200px padding, maxY + 180px padding)
+  - Supports projects with 20+ tasks by calculating required canvas dimensions
+  - Console logging shows actual canvas size for verification
+- **DYNAMIC SVG CONTAINER**: SVG container now scales with task count
+  - Replaced hardcoded minWidth/minHeight with dynamic svgWidth/svgHeight calculations
+  - Ensures proper display for large projects with many tasks
+  - Maintains minimum dimensions for smaller projects
+- **COMPLETE SYNCHRONIZATION VERIFIED**: Network diagram fully integrated with centralized data system
+  - Data flows: API endpoint → Schedule Page → Gantt Chart Detailed → Network Diagram
+  - Uses same useQuery with `/api/projects/${projectId}/dashboard` as all other components
+  - Real-time updates when tasks change anywhere in the system (Dashboard, Reports, Schedule tabs)
+  - All CPM calculations, task positioning, and risk analysis update dynamically
+- **PROFESSIONAL VISUAL ENHANCEMENTS**: Maintained existing styling improvements
+  - Smaller arrows (6px arrowheads, 1.5px stroke width)
+  - Color-coded critical path (red), near-critical (yellow), normal float (green)
+  - Warning icons for tasks behind schedule
+  - Exact box layout with CPM values grid (ES|Duration|EF, LS|Float|LF)
 - **COMPLETE DYNAMIC IMPLEMENTATION**: All engineering view components now fully synchronized
   - CPM network diagram updates dynamically with task changes
   - Float calculations use real CPM algorithm results
