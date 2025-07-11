@@ -92,8 +92,8 @@ function calculateEarnedValueMetrics(project: Project | null, tasks: Task[]): Ea
   // Calculate variances and indices
   const scheduleVariance = earnedValue - plannedValue;
   const costVariance = earnedValue - actualCost;
-  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 0;
-  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 0;
+  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;
+  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
 
   // Calculate overall progress (weighted by task cost)
   const totalTaskCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);

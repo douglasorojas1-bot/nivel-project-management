@@ -151,9 +151,9 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
   const scheduleVariance = earnedValue - plannedValue;
   const costVariance = earnedValue - actualCost;
   
-  // Calculate performance indices with safer division
-  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : (earnedValue > 0 ? 1 : 0);
-  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : (earnedValue > 0 ? 1 : 0);
+  // Calculate performance indices with correct industry-standard fallback values
+  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;
+  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
 
   // DEBUG: Log EVM calculations for verification
   console.log('🔍 EVM Calculation Debug:');

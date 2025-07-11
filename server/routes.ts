@@ -305,8 +305,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const budgetUtilization = project.budget ? (ac / project.budget) * 100 : 0;
       const scheduleVariance = ev - pv;
       const costVariance = ev - ac;
-      const spi = pv > 0 ? ev / pv : 0;
-      const cpi = ac > 0 ? ev / ac : 0;
+      const spi = pv > 0 ? ev / pv : 1.0;
+      const cpi = ac > 0 ? ev / ac : 1.0;
 
       // Create enriched data object with calculated metrics
       const enrichedData = {
