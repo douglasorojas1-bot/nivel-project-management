@@ -22,44 +22,40 @@ export interface ProjectAnalysisData {
 }
 
 export async function analyzeProjectData(
-  projectData: ProjectAnalysisData
+  enrichedData: any
 ): Promise<string> {
-  console.log('🔍 Debug: AI Analysis Data Structure:', JSON.stringify(projectData, null, 2));
+  console.log('🔍 Debug: AI Analysis Data Structure:', JSON.stringify(enrichedData, null, 2));
   
+  // Build dynamic prompt with actual project data
   const analysisPrompt = `
 You are a senior project management consultant analyzing a construction project dashboard for data integrity and visual consistency. Please provide a comprehensive analysis based on the provided data.
 
 PROJECT OVERVIEW:
-- Project: ${projectData.project.name}
-- Budget: $${projectData.project.budget?.toLocaleString()}
-- Duration: ${projectData.project.startDate} to ${projectData.project.endDate}
-- Current Page: ${projectData.currentPage}
+- Project: ${enrichedData.project.name}
+- Budget: $${enrichedData.project.budget?.toLocaleString()}
+- Duration: ${enrichedData.project.startDate} to ${enrichedData.project.endDate}
+- Current Page: ${enrichedData.currentPage}
 
 FINANCIAL METRICS:
-- PV (Planned Value): $${projectData.earnedValueMetrics?.pv?.toFixed(2) || 'N/A'}
-- EV (Earned Value): $${projectData.earnedValueMetrics?.ev?.toFixed(2) || 'N/A'}
-- AC (Actual Cost): $${projectData.earnedValueMetrics?.ac?.toFixed(2) || 'N/A'}
-- SPI (Schedule Performance): ${projectData.earnedValueMetrics?.spi?.toFixed(3) || 'N/A'}
-- CPI (Cost Performance): ${projectData.earnedValueMetrics?.cpi?.toFixed(3) || 'N/A'}
+- PV (Planned Value): $${enrichedData.earnedValueMetrics?.pv?.toFixed(2) || 'N/A'}
+- EV (Earned Value): $${enrichedData.earnedValueMetrics?.ev?.toFixed(2) || 'N/A'}
+- AC (Actual Cost): $${enrichedData.earnedValueMetrics?.ac?.toFixed(2) || 'N/A'}
+- SPI (Schedule Performance): ${enrichedData.earnedValueMetrics?.spi?.toFixed(3) || 'N/A'}
+- CPI (Cost Performance): ${enrichedData.earnedValueMetrics?.cpi?.toFixed(3) || 'N/A'}
 
 HEALTH METRICS:
-- Overall Progress: ${projectData.healthMetrics?.overallProgress?.toFixed(1) || 'N/A'}%
-- Budget Utilization: ${projectData.healthMetrics?.budgetUtilization?.toFixed(1) || 'N/A'}%
-- Schedule Variance: $${projectData.healthMetrics?.scheduleVariance?.toFixed(2) || 'N/A'}
-- Cost Variance: $${projectData.healthMetrics?.costVariance?.toFixed(2) || 'N/A'}
+- Overall Progress: ${enrichedData.healthMetrics?.overallProgress?.toFixed(1) || 'N/A'}%
+- Budget Utilization: ${enrichedData.healthMetrics?.budgetUtilization?.toFixed(1) || 'N/A'}%
+- Schedule Variance: $${enrichedData.healthMetrics?.scheduleVariance?.toFixed(2) || 'N/A'}
+- Cost Variance: $${enrichedData.healthMetrics?.costVariance?.toFixed(2) || 'N/A'}
 
 SCHEDULE METRICS:
-- Critical Path Tasks: ${projectData.scheduleMetrics?.criticalPathTasks || 'N/A'}
-- Total Float: ${projectData.scheduleMetrics?.totalFloat || 'N/A'} days
-- Resource Efficiency: ${projectData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || 'N/A'}%
-
-VALIDATION TEST RESULTS:
-${projectData.validationResults?.map(result => 
-  `- ${result.component} | ${result.test}: ${result.passed ? 'PASS' : 'FAIL'} | ${result.message}`
-).join('\n') || 'No validation results available'}
+- Critical Path Tasks: ${enrichedData.scheduleMetrics?.criticalPathTasks || 'N/A'}
+- Total Float: ${enrichedData.scheduleMetrics?.totalFloat || 'N/A'} days
+- Resource Efficiency: ${enrichedData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || 'N/A'}%
 
 TASK BREAKDOWN:
-${projectData.tasks?.map(task => 
+${enrichedData.tasks?.map(task => 
   `- ${task.name}: ${task.progress}% complete, $${task.estimatedCost || 0} estimated, $${task.actualCost || 0} actual`
 ).join('\n') || 'No tasks available'}
 
@@ -73,11 +69,9 @@ Please analyze this data and provide insights on:
 
 4. **Data Consistency**: Do the metrics appear consistent and mathematically sound across different measurements?
 
-5. **Visual Dashboard Insights**: Based on the validation results, are there any data presentation issues that could mislead stakeholders?
+5. **Risk Assessment**: What are the key risks indicated by these metrics?
 
-6. **Risk Assessment**: What are the key risks indicated by these metrics?
-
-7. **Recommendations**: What actions should project management take based on this analysis?
+6. **Recommendations**: What actions should project management take based on this analysis?
 
 Focus on providing actionable insights that would be valuable to project executives and technical teams. Be specific about any concerns and provide concrete recommendations.
 `;

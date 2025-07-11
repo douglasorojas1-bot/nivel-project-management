@@ -255,24 +255,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Validation Route
   app.post("/api/ai/validate-dashboard", async (req, res) => {
     try {
-      const analysisData = req.body;
+      const { project, tasks, currentPage } = req.body;
       
-      if (!analysisData || !analysisData.project || !analysisData.tasks) {
-        return res.status(400).json({ message: "Missing required analysis data" });
+      if (!project || !tasks) {
+        return res.status(400).json({ message: "Missing required project or task data" });
       }
 
       console.log('🤖 Claude AI Validation Request:', {
-        project: analysisData.project.name,
-        tasks: analysisData.tasks.length,
-        currentPage: analysisData.currentPage,
-        timestamp: analysisData.timestamp
+        project: project.name,
+        tasks: tasks.length,
+        currentPage: currentPage || 'dashboard'
       });
 
-      // Calculate required metrics for AI analysis
-      const tasks = analysisData.tasks;
-      const project = analysisData.project;
-      
-      // Calculate earned value metrics
+      // Calculate earned value metrics from the incoming data
       const now = new Date();
       const projectStart = new Date(project.startDate);
       const projectEnd = new Date(project.endDate);
@@ -302,14 +297,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const spi = pv > 0 ? ev / pv : 0;
       const cpi = ac > 0 ? ev / ac : 0;
 
+      // Create enriched data object with calculated metrics
       const enrichedData = {
-        ...analysisData,
+        project,
+        tasks,
+        currentPage: currentPage || 'dashboard',
         earnedValueMetrics: {
           pv,
           ev,
           ac,
           spi,
-          cpi
+          cpi,
+          scheduleVariance,
+          costVariance
         },
         healthMetrics: {
           overallProgress,
@@ -325,8 +325,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         validationResults: []
       };
 
-      console.log('🔍 Debug: Enriched Data Object:', JSON.stringify(enrichedData, null, 2));
-      console.log('🔍 Debug: EarnedValueMetrics:', enrichedData.earnedValueMetrics);
+      console.log('🔍 Debug: Sending to Claude AI:', {
+        projectName: project.name,
+        taskCount: tasks.length,
+        spi: spi.toFixed(3),
+        cpi: cpi.toFixed(3),
+        budgetUtilization: budgetUtilization.toFixed(1) + '%'
+      });
       
       const analysis = await analyzeProjectData(enrichedData);
       
