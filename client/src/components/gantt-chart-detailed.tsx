@@ -440,8 +440,16 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <TabsContent value="resources" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Resource Loading Chart</CardTitle>
-                    <p className="text-sm text-muted-foreground">Real-time resource demand analysis showing team allocation and conflicts</p>
+                    <CardTitle>Team Workload Analysis</CardTitle>
+                    <p className="text-sm text-muted-foreground">Shows if your teams are overloaded and need extra workers or overtime</p>
+                    <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                      <div className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-1">How to Read This:</div>
+                      <div className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
+                        <div>• <strong>100% = Normal workload</strong> - Team working at regular capacity</div>
+                        <div>• <strong>Over 100% = Overloaded</strong> - Team needs overtime or extra workers</div>
+                        <div>• <strong>Under 100% = Available capacity</strong> - Team can take on more work</div>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-6">
@@ -487,14 +495,20 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             );
                           })}
                         </div>
-                        <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                            <span>Normal capacity</span>
+                        <div className="mt-4 space-y-2">
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1">
+                              <div className="w-3 h-3 bg-blue-500 rounded"></div>
+                              <span>Normal capacity</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <div className="w-3 h-3 bg-red-500 rounded"></div>
+                              <span>Over-allocated</span>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <div className="w-3 h-3 bg-red-500 rounded"></div>
-                            <span>Over-allocated</span>
+                          <div className="text-xs text-muted-foreground">
+                            <strong>What this shows:</strong> Each bar represents how busy your teams will be each month. 
+                            Blue bars = manageable workload. Red bars = need extra workers or overtime that month.
                           </div>
                         </div>
                       </div>
@@ -533,14 +547,36 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               const allocation = Math.min(Math.round(workload * 100), 150); // Cap at 150%
                               const isOverallocated = allocation > 100;
                               
+                              // Create explanation for the workload
+                              const explanation = (() => {
+                                if (activeTasks.length === 0) {
+                                  return "No active tasks - team is available for new work";
+                                }
+                                
+                                const taskNames = activeTasks.map(t => t.name).join(", ");
+                                const totalCost = activeTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
+                                
+                                if (isOverallocated) {
+                                  return `OVERLOADED: ${activeTasks.length} tasks running (${taskNames}). Total value: $${Math.round(totalCost/1000)}k. Team needs extra workers or overtime to avoid delays.`;
+                                } else if (allocation > 80) {
+                                  return `BUSY: ${activeTasks.length} tasks running (${taskNames}). Total value: $${Math.round(totalCost/1000)}k. Team is working at near-full capacity.`;
+                                } else {
+                                  return `NORMAL: ${activeTasks.length} tasks running (${taskNames}). Total value: $${Math.round(totalCost/1000)}k. Team has capacity for additional work.`;
+                                }
+                              })();
+                              
                               return (
-                                <div key={trade} className="flex items-center gap-4">
+                                <div key={trade} className="flex items-center gap-4 group">
                                   <span className="text-sm font-medium w-32">{trade}</span>
-                                  <div className="flex-1">
+                                  <div className="flex-1 relative">
                                     <Progress 
                                       value={Math.min(100, allocation)} 
                                       className={`h-6 ${isOverallocated ? '[&>div]:bg-red-500' : ''}`}
                                     />
+                                    <div className="absolute top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity z-10 bg-popover text-popover-foreground p-3 rounded-lg shadow-xl border text-xs">
+                                      <div className="font-medium mb-1">Why {allocation}%?</div>
+                                      <div>{explanation}</div>
+                                    </div>
                                   </div>
                                   <span className={`text-sm font-bold w-12 text-right ${
                                     isOverallocated ? 'text-red-600' : 'text-foreground'
@@ -583,6 +619,30 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               })()}
                             </div>
                             <div className="text-xs text-muted-foreground">Tasks competing for resources</div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Client-friendly summary */}
+                      <div className="space-y-3">
+                        <h4 className="font-semibold text-sm">What This Means for Your Project</h4>
+                        <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4">
+                          <div className="text-sm font-medium text-yellow-900 dark:text-yellow-100 mb-2">Key Takeaways:</div>
+                          <div className="text-sm text-yellow-800 dark:text-yellow-200 space-y-2">
+                            <div>
+                              <strong>Teams Over 100%:</strong> These teams are overloaded and may cause delays unless you:
+                              <ul className="mt-1 ml-4 space-y-1">
+                                <li>• Hire temporary workers for these trades</li>
+                                <li>• Approve overtime hours</li>
+                                <li>• Reschedule some tasks to spread out the workload</li>
+                              </ul>
+                            </div>
+                            <div>
+                              <strong>Teams Under 100%:</strong> These teams have capacity to take on additional work or help other trades.
+                            </div>
+                            <div>
+                              <strong>Monthly Chart:</strong> Shows which months will be busiest. Red bars indicate months where you'll need extra resources.
+                            </div>
                           </div>
                         </div>
                       </div>
