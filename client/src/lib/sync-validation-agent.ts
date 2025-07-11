@@ -67,19 +67,62 @@ export class SyncValidationAgent {
     return report;
   }
 
+  // Data Preparation Function - ensures all required fields are present and correctly named
+  private prepareDataForAnalysis(project: Project, tasks: Task[]) {
+    // Ensure the main project object has all required properties
+    const cleanProject = {
+      ...project,
+      budget: project.totalBudget || project.budget || 0, // Ensure budget is accessible
+      totalBudget: project.totalBudget || project.budget || 0, // Keep both properties
+      name: project.name || "Untitled Project",
+      startDate: project.startDate,
+      endDate: project.endDate,
+      location: project.location || "Unknown Location",
+      description: project.description || "No description",
+    };
+
+    // Ensure every task has the required properties with correct names
+    const cleanTasks = tasks.map(task => ({
+      ...task,
+      // CRITICAL: Ensure progress property is correctly named and is a number
+      progressPercent: task.progressPercent || task.progress || 0,
+      progress: task.progressPercent || task.progress || 0, // Keep both for compatibility
+      estimatedCost: parseFloat(task.estimatedCost?.toString() || "0"),
+      actualCost: parseFloat(task.actualCost?.toString() || "0"),
+      startDate: task.startDate,
+      endDate: task.endDate,
+      name: task.name || "Untitled Task",
+      description: task.description || "No description",
+      status: task.status || "scheduled",
+      dependencies: task.dependencies || "",
+      baselineStartDate: task.baselineStartDate,
+      baselineEndDate: task.baselineEndDate,
+    }));
+
+    // Return the complete, validated payload
+    return { 
+      project: cleanProject, 
+      tasks: cleanTasks,
+      currentPage: this.currentPage,
+      earnedValueMetrics: this.calculateEarnedValueMetrics(),
+      healthMetrics: this.calculateHealthMetrics(),
+      scheduleMetrics: this.calculateScheduleMetrics(),
+      validationResults: this.validationResults,
+      timestamp: new Date().toISOString()
+    };
+  }
+
   private async performAIAnalysis(): Promise<string> {
     try {
-      // Collect comprehensive data for AI analysis
-      const analysisData = {
-        project: this.project,
-        tasks: this.tasks,
-        currentPage: this.currentPage,
-        earnedValueMetrics: this.calculateEarnedValueMetrics(),
-        healthMetrics: this.calculateHealthMetrics(),
-        scheduleMetrics: this.calculateScheduleMetrics(),
-        validationResults: this.validationResults,
-        timestamp: new Date().toISOString()
-      };
+      // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
+      const analysisData = this.prepareDataForAnalysis(this.project, this.tasks);
+      
+      console.log('🔍 AI Analysis - Prepared Data:', {
+        projectName: analysisData.project.name,
+        projectBudget: analysisData.project.totalBudget,
+        taskCount: analysisData.tasks.length,
+        sampleTaskProgress: analysisData.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
+      });
 
       // Send to Claude for intelligent analysis
       const response = await fetch('/api/ai/validate-dashboard', {

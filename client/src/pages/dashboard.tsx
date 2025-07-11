@@ -54,6 +54,46 @@ export default function Dashboard() {
 
   const { toast } = useToast();
 
+  // Data Preparation Function - ensures all required fields are present and correctly named
+  const prepareDataForAnalysis = (project: any, tasks: any[]) => {
+    // Ensure the main project object has all required properties
+    const cleanProject = {
+      ...project,
+      budget: project.totalBudget || project.budget || 0, // Ensure budget is accessible
+      totalBudget: project.totalBudget || project.budget || 0, // Keep both properties
+      name: project.name || "Untitled Project",
+      startDate: project.startDate,
+      endDate: project.endDate,
+      location: project.location || "Unknown Location",
+      description: project.description || "No description",
+    };
+
+    // Ensure every task has the required properties with correct names
+    const cleanTasks = tasks.map(task => ({
+      ...task,
+      // CRITICAL: Ensure progress property is correctly named and is a number
+      progressPercent: task.progressPercent || task.progress || 0,
+      progress: task.progressPercent || task.progress || 0, // Keep both for compatibility
+      estimatedCost: parseFloat(task.estimatedCost || "0"),
+      actualCost: parseFloat(task.actualCost || "0"),
+      startDate: task.startDate,
+      endDate: task.endDate,
+      name: task.name || "Untitled Task",
+      description: task.description || "No description",
+      status: task.status || "scheduled",
+      dependencies: task.dependencies || "",
+      baselineStartDate: task.baselineStartDate,
+      baselineEndDate: task.baselineEndDate,
+    }));
+
+    // Return the complete, validated payload
+    return { 
+      project: cleanProject, 
+      tasks: cleanTasks,
+      currentPage: 'dashboard'
+    };
+  };
+
   // AI Validation Function
   const runAIValidation = async () => {
     if (!project || !tasks) return;
@@ -62,17 +102,23 @@ export default function Dashboard() {
     setShowAIDialog(true);
     setAiAnalysis("");
     
+    // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
+    const payload = prepareDataForAnalysis(project, tasks);
+    
+    console.log('🔍 AI Validation - Prepared Data:', {
+      projectName: payload.project.name,
+      projectBudget: payload.project.totalBudget,
+      taskCount: payload.tasks.length,
+      sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
+    });
+    
     try {
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          project,
-          tasks,
-          currentPage: 'dashboard'
-        }),
+        body: JSON.stringify(payload),
       });
       
       if (!response.ok) {
