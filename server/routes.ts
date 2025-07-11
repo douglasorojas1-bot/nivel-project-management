@@ -178,63 +178,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing project data or question" });
       }
 
-      // Calculate earned value metrics for AI analysis
-      const tasks = projectData.tasks;
-      let earnedValueMetrics = {
-        plannedValue: 0,
-        earnedValue: 0,
-        actualCost: 0,
-        scheduleVariance: 0,
-        costVariance: 0,
-        schedulePerformanceIndex: 0,
-        costPerformanceIndex: 0,
-      };
-
-      if (tasks && tasks.length > 0) {
-        const currentDate = new Date();
-        let plannedValue = 0;
-        let earnedValue = 0;
-        let actualCost = 0;
-
-        tasks.forEach((task: any) => {
-          const startDate = new Date(task.startDate);
-          const endDate = new Date(task.endDate);
-          const estimatedCost = parseFloat(task.estimatedCost);
-          const taskActualCost = parseFloat(task.actualCost || "0");
-          const progress = (task.progressPercent || 0) / 100;
-
-          // Calculate Planned Value (PV)
-          if (currentDate >= endDate) {
-            plannedValue += estimatedCost;
-          } else if (currentDate >= startDate) {
-            const totalDuration = endDate.getTime() - startDate.getTime();
-            const elapsedDuration = currentDate.getTime() - startDate.getTime();
-            const timeProgress = Math.min(elapsedDuration / totalDuration, 1);
-            plannedValue += estimatedCost * timeProgress;
-          }
-
-          // Calculate Earned Value (EV)
-          earnedValue += estimatedCost * progress;
-
-          // Calculate Actual Cost (AC)
-          actualCost += taskActualCost;
-        });
-
-        const scheduleVariance = earnedValue - plannedValue;
-        const costVariance = earnedValue - actualCost;
-        const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 0;
-        const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 0;
-
-        earnedValueMetrics = {
-          plannedValue,
-          earnedValue,
-          actualCost,
-          scheduleVariance,
-          costVariance,
-          schedulePerformanceIndex,
-          costPerformanceIndex,
-        };
-      }
+      // REMOVED: Duplicate EVM calculation logic
+      // Now using centralized server-side calculation
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
 
       const analysisData = {
         ...projectData,
@@ -267,46 +214,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentPage: currentPage || 'dashboard'
       });
 
-      // Calculate earned value metrics from the incoming data
-      const now = new Date();
-      let pv = 0; // Planned Value
-      let ev = 0; // Earned Value
-      let ac = 0; // Actual Cost
-      let totalCost = 0;
-      let totalProgress = 0;
+      // REMOVED: Duplicate EVM calculation logic
+      // Now using centralized server-side calculation
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
 
-      // CORRECT PV CALCULATION: Task-by-task based on individual schedules
-      tasks.forEach(task => {
-        const taskStart = new Date(task.startDate);
-        const taskEnd = new Date(task.endDate);
-        const taskCost = task.estimatedCost || 0;
-        totalCost += taskCost;
-        
-        // --- CORRECT PV CALCULATION ---
-        const taskDuration = (taskEnd.getTime() - taskStart.getTime());
-        if (now >= taskEnd) {
-          // Task was scheduled to be finished by now, its entire cost is part of the PV
-          pv += taskCost;
-        } else if (now > taskStart && taskDuration > 0) {
-          // Task is in progress, calculate the planned progress based on time elapsed
-          const elapsedTaskTime = (now.getTime() - taskStart.getTime());
-          const scheduledProgress = elapsedTaskTime / taskDuration;
-          pv += taskCost * scheduledProgress;
-        }
-        // If task is scheduled for the future (now < taskStart), its PV contribution is 0
-
-        // --- EV and AC Calculations (these were already correct) ---
-        ev += taskCost * (task.progress / 100);
-        ac += task.actualCost || 0;
-        totalProgress += task.progress;
-      });
-
-      const overallProgress = tasks.length > 0 ? totalProgress / tasks.length : 0;
-      const budgetUtilization = project.budget ? (ac / project.budget) * 100 : 0;
-      const scheduleVariance = ev - pv;
-      const costVariance = ev - ac;
-      const spi = pv > 0 ? ev / pv : 1.0;
-      const cpi = ac > 0 ? ev / ac : 1.0;
+      const totalProgress = tasks.length > 0 ? tasks.reduce((sum, task) => sum + task.progress, 0) / tasks.length : 0;
+      const overallProgress = totalProgress;
+      const budgetUtilization = project.budget ? (earnedValueMetrics.actualCost / project.budget) * 100 : 0;
 
       // Create enriched data object with calculated metrics
       const enrichedData = {
@@ -314,19 +229,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tasks,
         currentPage: currentPage || 'dashboard',
         earnedValueMetrics: {
-          pv,
-          ev,
-          ac,
-          spi,
-          cpi,
-          scheduleVariance,
-          costVariance
+          pv: earnedValueMetrics.plannedValue,
+          ev: earnedValueMetrics.earnedValue,
+          ac: earnedValueMetrics.actualCost,
+          spi: earnedValueMetrics.schedulePerformanceIndex,
+          cpi: earnedValueMetrics.costPerformanceIndex,
+          scheduleVariance: earnedValueMetrics.scheduleVariance,
+          costVariance: earnedValueMetrics.costVariance
         },
         healthMetrics: {
           overallProgress,
           budgetUtilization,
-          scheduleVariance,
-          costVariance
+          scheduleVariance: earnedValueMetrics.scheduleVariance,
+          costVariance: earnedValueMetrics.costVariance
         },
         scheduleMetrics: {
           criticalPathTasks: tasks.filter(t => t.progress < 100).length,
@@ -339,8 +254,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🔍 Debug: Sending to Claude AI:', {
         projectName: project.name,
         taskCount: tasks.length,
-        spi: spi.toFixed(3),
-        cpi: cpi.toFixed(3),
+        spi: earnedValueMetrics.schedulePerformanceIndex.toFixed(3),
+        cpi: earnedValueMetrics.costPerformanceIndex.toFixed(3),
         budgetUtilization: budgetUtilization.toFixed(1) + '%'
       });
       

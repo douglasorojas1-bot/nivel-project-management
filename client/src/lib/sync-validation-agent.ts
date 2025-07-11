@@ -1,4 +1,5 @@
 import { Project, Task } from '@/shared/schema';
+import { calculateCompleteEarnedValueMetrics } from '@/lib/earned-value';
 
 interface ValidationResult {
   component: string;
@@ -431,36 +432,14 @@ export class SyncValidationAgent {
 
   // Helper calculation methods
   private calculateEarnedValueMetrics() {
-    const now = new Date();
-    let pv = 0;
-    let ev = 0;
-    let ac = 0;
-
-    // CORRECT PV CALCULATION: Task-by-task based on individual schedules
-    this.tasks.forEach(task => {
-      const taskStart = new Date(task.startDate);
-      const taskEnd = new Date(task.endDate);
-      const taskCost = task.estimatedCost || 0;
-      
-      // --- CORRECT PV CALCULATION ---
-      const taskDuration = (taskEnd.getTime() - taskStart.getTime());
-      if (now >= taskEnd) {
-        // Task was scheduled to be finished by now, its entire cost is part of the PV
-        pv += taskCost;
-      } else if (now > taskStart && taskDuration > 0) {
-        // Task is in progress, calculate the planned progress based on time elapsed
-        const elapsedTaskTime = (now.getTime() - taskStart.getTime());
-        const scheduledProgress = elapsedTaskTime / taskDuration;
-        pv += taskCost * scheduledProgress;
-      }
-      // If task is scheduled for the future (now < taskStart), its PV contribution is 0
-
-      // --- EV and AC Calculations ---
-      ev += taskCost * (task.progress / 100);
-      ac += task.actualCost || 0;
-    });
-
-    return { pv, ev, ac };
+    // REMOVED: Duplicate EVM calculation logic
+    // Now using centralized calculation function - single source of truth
+    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    return { 
+      pv: metrics.plannedValue, 
+      ev: metrics.earnedValue, 
+      ac: metrics.actualCost 
+    };
   }
 
   private calculatePlannedValue(): number {
@@ -477,13 +456,13 @@ export class SyncValidationAgent {
   }
 
   private calculateSPI(): number {
-    const { pv, ev } = this.calculateEarnedValueMetrics();
-    return pv > 0 ? ev / pv : 1.0;
+    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    return metrics.schedulePerformanceIndex;
   }
 
   private calculateCPI(): number {
-    const { ev, ac } = this.calculateEarnedValueMetrics();
-    return ac > 0 ? ev / ac : 1.0;
+    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    return metrics.costPerformanceIndex;
   }
 
   private calculateOverallProgress(): number {
@@ -501,13 +480,13 @@ export class SyncValidationAgent {
   }
 
   private calculateScheduleVariance(): number {
-    const { pv, ev } = this.calculateEarnedValueMetrics();
-    return ev - pv;
+    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    return metrics.scheduleVariance;
   }
 
   private calculateCostVariance(): number {
-    const { ev, ac } = this.calculateEarnedValueMetrics();
-    return ev - ac;
+    const metrics = calculateCompleteEarnedValueMetrics(this.tasks);
+    return metrics.costVariance;
   }
 
   private calculatePlannedValueForHealth(): number {

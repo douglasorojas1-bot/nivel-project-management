@@ -516,6 +516,22 @@ A comprehensive web application for real estate and construction project managem
   - Real-time synchronization with task changes across entire application
   - Enhanced calculation transparency for executive and technical users
 
+### July 11, 2025 - CRITICAL DRY PRINCIPLE IMPLEMENTATION: Complete EVM Calculation Centralization
+- **ARCHITECTURAL PRINCIPLE FIX**: Eliminated dangerous DRY (Don't Repeat Yourself) violations in EVM calculation logic
+- **SINGLE SOURCE OF TRUTH**: All EVM calculations now centralized in `client/src/lib/earned-value.ts`
+- **REMOVED DUPLICATE LOGIC**: Eliminated duplicate EVM calculation code from multiple files:
+  - `client/src/stores/projectStore.ts`: Removed 82-line duplicate calculateEarnedValueMetrics function
+  - `server/routes.ts`: Removed duplicate logic in AI analysis route (lines 181-237) and AI validation route (lines 270-302)
+  - `client/src/lib/sync-validation-agent.ts`: Removed duplicate 32-line EVM calculation method
+- **CREATED SERVER-SIDE CENTRALIZED FUNCTION**: Built `server/lib/earned-value-calculations.ts` for server-side routes
+- **COMPLETE SYSTEM REFACTOR**: All components now import and use centralized calculation functions
+  - Project Store: Uses `calculateCompleteEarnedValueMetrics()` from centralized lib
+  - AI Analysis: Uses server-side centralized calculation via dynamic import
+  - AI Validation: Uses server-side centralized calculation via dynamic import
+  - Sync Validation Agent: Uses client-side centralized calculation
+- **MAINTENANCE BENEFITS**: Single point of change for all EVM calculations eliminates sync issues
+- **INDUSTRY COMPLIANCE**: Maintained PMI/AACE standard fallback values (SPI/CPI = 1.0) throughout centralization
+
 ### July 11, 2025 - COMPLETE ENGINEERING VIEW SYNCHRONIZATION: Everything Dynamic, Automated, and Fully Synchronized
 - **COMPREHENSIVE DYNAMIC IMPLEMENTATION**: All engineering view components now completely dynamic and synchronized
   - **Enhanced Critical Path Analysis**: Improved calculateFloat function with proper CPM methodology identifying critical path tasks
