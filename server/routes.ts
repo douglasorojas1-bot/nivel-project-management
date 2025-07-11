@@ -269,22 +269,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate earned value metrics from the incoming data
       const now = new Date();
-      const projectStart = new Date(project.startDate);
-      const projectEnd = new Date(project.endDate);
-      const totalDurationDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-      const elapsedDurationDays = Math.ceil((now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-      const timelineProgress = Math.min(elapsedDurationDays / totalDurationDays, 1);
-
-      let pv = 0;
-      let ev = 0;
-      let ac = 0;
+      let pv = 0; // Planned Value
+      let ev = 0; // Earned Value
+      let ac = 0; // Actual Cost
       let totalCost = 0;
       let totalProgress = 0;
 
+      // CORRECT PV CALCULATION: Task-by-task based on individual schedules
       tasks.forEach(task => {
+        const taskStart = new Date(task.startDate);
+        const taskEnd = new Date(task.endDate);
         const taskCost = task.estimatedCost || 0;
         totalCost += taskCost;
-        pv += taskCost * timelineProgress;
+        
+        // --- CORRECT PV CALCULATION ---
+        const taskDuration = (taskEnd.getTime() - taskStart.getTime());
+        if (now >= taskEnd) {
+          // Task was scheduled to be finished by now, its entire cost is part of the PV
+          pv += taskCost;
+        } else if (now > taskStart && taskDuration > 0) {
+          // Task is in progress, calculate the planned progress based on time elapsed
+          const elapsedTaskTime = (now.getTime() - taskStart.getTime());
+          const scheduledProgress = elapsedTaskTime / taskDuration;
+          pv += taskCost * scheduledProgress;
+        }
+        // If task is scheduled for the future (now < taskStart), its PV contribution is 0
+
+        // --- EV and AC Calculations (these were already correct) ---
         ev += taskCost * (task.progress / 100);
         ac += task.actualCost || 0;
         totalProgress += task.progress;

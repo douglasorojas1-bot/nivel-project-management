@@ -1,0 +1,71 @@
+The Flaw: Incorrect Planned Value (PV) Calculation
+Your current code calculates PV as a simple percentage of the total project budget based on what percentage of the total project time has passed.
+
+This is wrong because it completely ignores your actual schedule. A $100,000 task scheduled to start next month shouldn't contribute to today's Planned Value, but your current code incorrectly includes a portion of its cost.
+
+Correct Definition of Planned Value (PV): The budgeted cost of work scheduled to be completed by the analysis date. It must be calculated on a task-by-task basis according to each task's specific schedule.
+
+The Solution: Correctly Calculating PV
+You must replace the faulty calculation logic in your server endpoint with logic that respects the schedule of each individual task.
+
+Here is the corrected code for your server endpoint. This version properly calculates PV by checking each task's scheduled timeline.
+
+Corrected server/routes.ts:
+
+TypeScript
+
+app.post("/api/ai/validate-dashboard", async (req, res) => {
+  try {
+    const { project, tasks } = req.body;
+
+    if (!project || !tasks) {
+      return res.status(400).json({ message: "Missing required project or task data" });
+    }
+
+    const now = new Date();
+    let pv = 0; // Planned Value
+    let ev = 0; // Earned Value
+    let ac = 0; // Actual Cost
+
+    // Loop through each task to calculate metrics correctly
+    tasks.forEach(task => {
+      const taskStart = new Date(task.startDate);
+      const taskEnd = new Date(task.endDate);
+      const taskCost = task.estimatedCost || 0;
+
+      // --- CORRECT PV CALCULATION ---
+      const taskDuration = (taskEnd.getTime() - taskStart.getTime());
+      if (now >= taskEnd) {
+        // If the task was scheduled to be finished by now, its entire cost is part of the PV.
+        pv += taskCost;
+      } else if (now > taskStart && taskDuration > 0) {
+        // If the task is in progress, calculate the planned progress.
+        const elapsedTaskTime = (now.getTime() - taskStart.getTime());
+        const scheduledProgress = elapsedTaskTime / taskDuration;
+        pv += taskCost * scheduledProgress;
+      }
+      // If the task is scheduled for the future (now < taskStart), its PV contribution is 0.
+
+      // --- EV and AC Calculations (these were already correct) ---
+      ev += taskCost * (task.progress / 100);
+      ac += task.actualCost || 0;
+    });
+
+    const spi = pv > 0 ? ev / pv : 1; // Schedule Performance Index
+    const cpi = ac > 0 ? ev / ac : 1; // Cost Performance Index
+
+    const enrichedData = {
+      project,
+      tasks,
+      earnedValueMetrics: { pv, ev, ac, spi, cpi },
+      // ... other data you wish to send
+    };
+
+    const analysis = await analyzeProjectData(enrichedData);
+    res.json({ analysis });
+
+  } catch (error) {
+    console.error('AI Validation Error:', error);
+    res.status(500).json({ message: error.message || "Failed to validate dashboard data" });
+  }
+});
