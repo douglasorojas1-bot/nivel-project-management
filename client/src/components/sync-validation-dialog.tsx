@@ -26,8 +26,12 @@ interface ValidationReport {
     expected: any;
     actual: any;
     message: string;
+    severity: 'critical' | 'warning' | 'info';
   }>;
   summary: string;
+  aiAnalysis?: string;
+  visualAnalysis?: string;
+  crossPageConsistency?: string;
 }
 
 export function SyncValidationDialog({ open, onOpenChange, project, tasks }: SyncValidationDialogProps) {
@@ -37,7 +41,9 @@ export function SyncValidationDialog({ open, onOpenChange, project, tasks }: Syn
   const runValidation = async () => {
     setIsRunning(true);
     try {
-      const agent = new SyncValidationAgent(project, tasks);
+      // Get current page from URL
+      const currentPage = window.location.pathname.split('/')[1] || 'dashboard';
+      const agent = new SyncValidationAgent(project, tasks, currentPage);
       const validationReport = await agent.validateEntireSystem();
       setReport(validationReport);
     } catch (error) {
@@ -55,8 +61,30 @@ export function SyncValidationDialog({ open, onOpenChange, project, tasks }: Syn
     );
   };
 
+  const getSeverityIcon = (severity: 'critical' | 'warning' | 'info') => {
+    switch (severity) {
+      case 'critical':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      case 'warning':
+        return <AlertCircle className="h-4 w-4 text-yellow-500" />;
+      case 'info':
+        return <CheckCircle2 className="h-4 w-4 text-blue-500" />;
+    }
+  };
+
   const getStatusColor = (passed: boolean) => {
     return passed ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200';
+  };
+
+  const getSeverityColor = (severity: 'critical' | 'warning' | 'info') => {
+    switch (severity) {
+      case 'critical':
+        return 'bg-red-50 text-red-700 border-red-200';
+      case 'warning':
+        return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      case 'info':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+    }
   };
 
   const groupedResults = report?.results.reduce((acc, result) => {
@@ -208,6 +236,63 @@ export function SyncValidationDialog({ open, onOpenChange, project, tasks }: Syn
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* AI Analysis Results */}
+          {report && report.aiAnalysis && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bot className="h-5 w-5 text-purple-500" />
+                  Claude AI Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="prose prose-sm max-w-none">
+                  <div className="whitespace-pre-wrap text-sm text-muted-foreground">
+                    {report.aiAnalysis}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Visual Analysis */}
+          {report && report.visualAnalysis && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5 text-orange-500" />
+                  Visual Consistency Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="prose prose-sm max-w-none">
+                  <div className="whitespace-pre-wrap text-sm text-muted-foreground">
+                    {report.visualAnalysis}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Cross-Page Consistency */}
+          {report && report.crossPageConsistency && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  Cross-Page Consistency
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="prose prose-sm max-w-none">
+                  <div className="whitespace-pre-wrap text-sm text-muted-foreground">
+                    {report.crossPageConsistency}
                   </div>
                 </div>
               </CardContent>

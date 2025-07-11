@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
 import { analyzeProjectData } from "./anthropic";
+import { analyzeProjectData as analyzeValidation, analyzeVisualConsistency } from "./ai-validation";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Projects
@@ -247,6 +248,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('AI Analysis Error:', error);
       res.status(500).json({ 
         message: error.message || "Failed to analyze project data"
+      });
+    }
+  });
+
+  // AI Validation Route
+  app.post("/api/ai/validate-dashboard", async (req, res) => {
+    try {
+      const analysisData = req.body;
+      
+      if (!analysisData || !analysisData.project || !analysisData.tasks) {
+        return res.status(400).json({ message: "Missing required analysis data" });
+      }
+
+      console.log('🤖 Claude AI Validation Request:', {
+        project: analysisData.project.name,
+        tasks: analysisData.tasks.length,
+        currentPage: analysisData.currentPage,
+        timestamp: analysisData.timestamp
+      });
+
+      const analysis = await analyzeValidation(analysisData);
+      
+      res.json({ analysis });
+    } catch (error: any) {
+      console.error('AI Validation Error:', error);
+      res.status(500).json({ 
+        message: error.message || "Failed to validate dashboard data"
       });
     }
   });
