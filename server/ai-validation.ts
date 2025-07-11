@@ -24,6 +24,8 @@ export interface ProjectAnalysisData {
 export async function analyzeProjectData(
   projectData: ProjectAnalysisData
 ): Promise<string> {
+  console.log('🔍 Debug: AI Analysis Data Structure:', JSON.stringify(projectData, null, 2));
+  
   const analysisPrompt = `
 You are a senior project management consultant analyzing a construction project dashboard for data integrity and visual consistency. Please provide a comprehensive analysis based on the provided data.
 
@@ -34,32 +36,32 @@ PROJECT OVERVIEW:
 - Current Page: ${projectData.currentPage}
 
 FINANCIAL METRICS:
-- PV (Planned Value): $${projectData.earnedValueMetrics.pv?.toFixed(2)}
-- EV (Earned Value): $${projectData.earnedValueMetrics.ev?.toFixed(2)}
-- AC (Actual Cost): $${projectData.earnedValueMetrics.ac?.toFixed(2)}
-- SPI (Schedule Performance): ${(projectData.earnedValueMetrics.ev / projectData.earnedValueMetrics.pv)?.toFixed(3)}
-- CPI (Cost Performance): ${(projectData.earnedValueMetrics.ev / projectData.earnedValueMetrics.ac)?.toFixed(3)}
+- PV (Planned Value): $${projectData.earnedValueMetrics?.pv?.toFixed(2) || 'N/A'}
+- EV (Earned Value): $${projectData.earnedValueMetrics?.ev?.toFixed(2) || 'N/A'}
+- AC (Actual Cost): $${projectData.earnedValueMetrics?.ac?.toFixed(2) || 'N/A'}
+- SPI (Schedule Performance): ${projectData.earnedValueMetrics?.spi?.toFixed(3) || 'N/A'}
+- CPI (Cost Performance): ${projectData.earnedValueMetrics?.cpi?.toFixed(3) || 'N/A'}
 
 HEALTH METRICS:
-- Overall Progress: ${projectData.healthMetrics.overallProgress?.toFixed(1)}%
-- Budget Utilization: ${projectData.healthMetrics.budgetUtilization?.toFixed(1)}%
-- Schedule Variance: $${projectData.healthMetrics.scheduleVariance?.toFixed(2)}
-- Cost Variance: $${projectData.healthMetrics.costVariance?.toFixed(2)}
+- Overall Progress: ${projectData.healthMetrics?.overallProgress?.toFixed(1) || 'N/A'}%
+- Budget Utilization: ${projectData.healthMetrics?.budgetUtilization?.toFixed(1) || 'N/A'}%
+- Schedule Variance: $${projectData.healthMetrics?.scheduleVariance?.toFixed(2) || 'N/A'}
+- Cost Variance: $${projectData.healthMetrics?.costVariance?.toFixed(2) || 'N/A'}
 
 SCHEDULE METRICS:
-- Critical Path Tasks: ${projectData.scheduleMetrics.criticalPathTasks}
-- Total Float: ${projectData.scheduleMetrics.totalFloat} days
-- Resource Efficiency: ${projectData.scheduleMetrics.resourceEfficiency?.toFixed(1)}%
+- Critical Path Tasks: ${projectData.scheduleMetrics?.criticalPathTasks || 'N/A'}
+- Total Float: ${projectData.scheduleMetrics?.totalFloat || 'N/A'} days
+- Resource Efficiency: ${projectData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || 'N/A'}%
 
 VALIDATION TEST RESULTS:
-${projectData.validationResults.map(result => 
+${projectData.validationResults?.map(result => 
   `- ${result.component} | ${result.test}: ${result.passed ? 'PASS' : 'FAIL'} | ${result.message}`
-).join('\n')}
+).join('\n') || 'No validation results available'}
 
 TASK BREAKDOWN:
-${projectData.tasks.map(task => 
-  `- ${task.name}: ${task.progress}% complete, $${task.estimatedCost} estimated, $${task.actualCost || 0} actual`
-).join('\n')}
+${projectData.tasks?.map(task => 
+  `- ${task.name}: ${task.progress}% complete, $${task.estimatedCost || 0} estimated, $${task.actualCost || 0} actual`
+).join('\n') || 'No tasks available'}
 
 Please analyze this data and provide insights on:
 

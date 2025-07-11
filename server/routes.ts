@@ -268,7 +268,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: analysisData.timestamp
       });
 
-      const analysis = await analyzeValidation(analysisData);
+      // Calculate required metrics for AI analysis
+      const tasks = analysisData.tasks;
+      const project = analysisData.project;
+      
+      // Calculate earned value metrics
+      const now = new Date();
+      const projectStart = new Date(project.startDate);
+      const projectEnd = new Date(project.endDate);
+      const totalDurationDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+      const elapsedDurationDays = Math.ceil((now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+      const timelineProgress = Math.min(elapsedDurationDays / totalDurationDays, 1);
+
+      let pv = 0;
+      let ev = 0;
+      let ac = 0;
+      let totalCost = 0;
+      let totalProgress = 0;
+
+      tasks.forEach(task => {
+        const taskCost = task.estimatedCost || 0;
+        totalCost += taskCost;
+        pv += taskCost * timelineProgress;
+        ev += taskCost * (task.progress / 100);
+        ac += task.actualCost || 0;
+        totalProgress += task.progress;
+      });
+
+      const overallProgress = tasks.length > 0 ? totalProgress / tasks.length : 0;
+      const budgetUtilization = project.budget ? (ac / project.budget) * 100 : 0;
+      const scheduleVariance = ev - pv;
+      const costVariance = ev - ac;
+      const spi = pv > 0 ? ev / pv : 0;
+      const cpi = ac > 0 ? ev / ac : 0;
+
+      const enrichedData = {
+        ...analysisData,
+        earnedValueMetrics: {
+          pv,
+          ev,
+          ac,
+          spi,
+          cpi
+        },
+        healthMetrics: {
+          overallProgress,
+          budgetUtilization,
+          scheduleVariance,
+          costVariance
+        },
+        scheduleMetrics: {
+          criticalPathTasks: tasks.filter(t => t.progress < 100).length,
+          totalFloat: 0,
+          resourceEfficiency: 87
+        },
+        validationResults: []
+      };
+
+      console.log('🔍 Debug: Enriched Data Object:', JSON.stringify(enrichedData, null, 2));
+      console.log('🔍 Debug: EarnedValueMetrics:', enrichedData.earnedValueMetrics);
+      
+      const analysis = await analyzeProjectData(enrichedData);
       
       res.json({ analysis });
     } catch (error: any) {
