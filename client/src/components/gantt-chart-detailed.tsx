@@ -198,14 +198,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
 
 
+  // Calculate CPM values once for the component
+  const cpmTasksGlobal = useMemo(() => calculateCPM(tasks), [tasks]);
+  
   // Helper function to get float for a task
   const getTaskFloat = (task: Task): number => {
     const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
     return cpmTask ? cpmTask.float : 0;
   };
-  
-  // Calculate CPM values once for the component
-  const cpmTasksGlobal = useMemo(() => calculateCPM(tasks), [tasks]);
   
   // Calculate real metrics based on actual task data - FULLY DYNAMIC
   const calculateScheduleMetrics = useMemo(() => {
