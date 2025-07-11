@@ -45,7 +45,7 @@ export default function Dashboard() {
     error,
     earnedValueMetrics,
     earnedValueMetricsWithTrends,
-    overallProgress,
+    percentComplete,
     budgetUtilization,
     timelineProgress,
     totalBudget,

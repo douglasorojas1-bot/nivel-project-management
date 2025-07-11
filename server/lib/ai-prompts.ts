@@ -18,7 +18,7 @@ FINANCIAL METRICS:
 - CPI (Cost Performance): ${enrichedData.earnedValueMetrics?.cpi?.toFixed(3) || '1.000'}
 
 HEALTH METRICS:
-- Overall Progress: ${enrichedData.healthMetrics?.overallProgress?.toFixed(1) || '0.0'}%
+- Percent Complete: ${enrichedData.healthMetrics?.percentComplete?.toFixed(1) || '0.0'}%
 - Budget Utilization: ${enrichedData.healthMetrics?.budgetUtilization?.toFixed(1) || '0.0'}%
 - Schedule Variance: $${enrichedData.healthMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
 - Cost Variance: $${enrichedData.healthMetrics?.costVariance?.toFixed(2) || '0.00'}

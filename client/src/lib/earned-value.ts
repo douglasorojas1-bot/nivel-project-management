@@ -21,7 +21,7 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
   trends: {
     spi: MetricTrend;
     cpi: MetricTrend;
-    overallProgress: MetricTrend;
+    percentComplete: MetricTrend;
   };
 }
 
@@ -205,14 +205,26 @@ interface StoredMetrics {
   timestamp: number;
   spi: number;
   cpi: number;
-  overallProgress: number;
+  percentComplete: number;
 }
 
 function getStoredMetrics(): StoredMetrics[] {
   try {
     const stored = localStorage.getItem('earnedValueHistory');
-    return stored ? JSON.parse(stored) : [];
+    if (!stored) return [];
+    
+    const parsed = JSON.parse(stored);
+    // Handle migration from overallProgress to percentComplete
+    return parsed.map((item: any) => ({
+      projectId: item.projectId,
+      timestamp: item.timestamp,
+      spi: item.spi,
+      cpi: item.cpi,
+      percentComplete: item.percentComplete ?? item.overallProgress ?? 0
+    }));
   } catch {
+    // Clear corrupted data
+    localStorage.removeItem('earnedValueHistory');
     return [];
   }
 }
@@ -246,9 +258,9 @@ function calculateTrend(current: number, previous: number): MetricTrend {
 export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1): EarnedValueMetricsWithTrends {
   const metrics = calculateCompleteEarnedValueMetrics(tasks);
   
-  // Calculate overall progress using actual project budget ($875,000)
+  // Calculate industry-standard Percent Complete using actual project budget ($875,000)
   const actualProjectBudget = 875000;
-  const overallProgress = actualProjectBudget > 0 ? (metrics.earnedValue / actualProjectBudget) * 100 : 0;
+  const percentComplete = actualProjectBudget > 0 ? (metrics.earnedValue / actualProjectBudget) * 100 : 0;
   
   // Get historical data for trends
   const storedMetrics = getStoredMetrics().filter(m => m.projectId === projectId);
@@ -263,9 +275,9 @@ export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number 
     calculateTrend(metrics.costPerformanceIndex, lastMetrics.cpi) :
     { value: metrics.costPerformanceIndex, change: 0, trend: 'stable' as const, changePercent: 0 };
     
-  const overallProgressTrend = lastMetrics ? 
-    calculateTrend(overallProgress, lastMetrics.overallProgress) :
-    { value: overallProgress, change: 0, trend: 'stable' as const, changePercent: 0 };
+  const percentCompleteTrend = lastMetrics ? 
+    calculateTrend(percentComplete, lastMetrics.percentComplete) :
+    { value: percentComplete, change: 0, trend: 'stable' as const, changePercent: 0 };
   
   // Store current metrics for future trend calculation
   storeMetrics({
@@ -273,7 +285,7 @@ export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number 
     timestamp: Date.now(),
     spi: metrics.schedulePerformanceIndex,
     cpi: metrics.costPerformanceIndex,
-    overallProgress
+    percentComplete
   });
   
   return {
@@ -281,7 +293,7 @@ export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number 
     trends: {
       spi: spiTrend,
       cpi: cpiTrend,
-      overallProgress: overallProgressTrend
+      percentComplete: percentCompleteTrend
     }
   };
 }

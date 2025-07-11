@@ -22,20 +22,11 @@ export function useProjectData(projectId: number) {
   const earnedValueMetrics = tasks.length > 0 ? calculateEarnedValue(tasks) : null;
   const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
 
-  // Calculate overall project progress (weighted by task cost)
-  const overallProgress = tasks.length > 0 ? (() => {
-    let totalWeightedProgress = 0;
-    let totalWeight = 0;
-    
-    tasks.forEach(task => {
-      const estimatedCost = parseFloat(task.estimatedCost || '0');
-      const progress = task.progressPercent ?? 0;
-      
-      totalWeightedProgress += progress * estimatedCost;
-      totalWeight += estimatedCost;
-    });
-    
-    return totalWeight > 0 ? Math.round(totalWeightedProgress / totalWeight) : 0;
+  // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
+  const percentComplete = tasks.length > 0 ? (() => {
+    const metrics = calculateEarnedValue(tasks);
+    const totalProjectBudget = 875000; // Total project budget
+    return totalProjectBudget > 0 ? Math.round((metrics.earnedValue / totalProjectBudget) * 100) : 0;
   })() : 0;
 
   // Calculate budget utilization using ACTUAL project budget
@@ -68,7 +59,7 @@ export function useProjectData(projectId: number) {
     // Calculated metrics (consistent across all components)
     earnedValueMetrics,
     earnedValueMetricsWithTrends,
-    overallProgress,
+    percentComplete,
     budgetUtilization,
     timelineProgress,
     totalBudget: taskSumBudget,

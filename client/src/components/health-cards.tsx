@@ -85,7 +85,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                   <span className="text-sm font-medium text-hierarchy-secondary truncate">Percent Complete</span>
                   <div aria-live="polite" aria-label="Percent Complete trend indicator">
                     <TrendIndicator 
-                      trend={metricsWithTrends.trends.overallProgress} 
+                      trend={metricsWithTrends.trends.percentComplete} 
                       size="sm"
                       formatValue={(value) => `${value.toFixed(1)}%`}
                     />
@@ -117,7 +117,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                   <span className="text-lg font-semibold text-hierarchy-primary">{statusInfo.text}</span>
                   <div aria-live="polite" aria-label="Project Status trend indicator">
                     <TrendIndicator 
-                      trend={metricsWithTrends.trends.overallProgress} 
+                      trend={metricsWithTrends.trends.percentComplete} 
                       size="sm"
                       showValue={false}
                     />
