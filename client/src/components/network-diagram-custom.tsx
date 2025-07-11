@@ -142,14 +142,14 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
                 <defs>
                   <marker
                     id={`arrowhead-${depId}-${task.id}`}
-                    markerWidth="10"
-                    markerHeight="10"
-                    refX="8"
-                    refY="3"
+                    markerWidth="6"
+                    markerHeight="6"
+                    refX="5"
+                    refY="2"
                     orient="auto"
                   >
                     <polygon
-                      points="0 0, 10 3, 0 6"
+                      points="0 0, 6 2, 0 4"
                       fill="#6b7280"
                     />
                   </marker>
@@ -157,9 +157,9 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
                 <path
                   d={path}
                   stroke="#6b7280"
-                  strokeWidth="2"
+                  strokeWidth="1.5"
                   fill="none"
-                  strokeDasharray="5,5"
+                  strokeDasharray="4,4"
                   markerEnd={`url(#arrowhead-${depId}-${task.id})`}
                 />
               </g>
