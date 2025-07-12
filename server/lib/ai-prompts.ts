@@ -241,14 +241,14 @@ Focus on providing actionable insights that would be valuable to both project ex
 
 export function createFinancialAnalysisPrompt(projectData: any): string {
   return `
-You are a senior financial analyst specializing in construction project management. Analyze the financial health and performance of this project.
+You are a senior financial analyst specializing in construction project management. Provide detailed mathematical analysis with step-by-step calculations for any financial issues or concerns.
 
 PROJECT FINANCIAL OVERVIEW:
 - Project: ${projectData.project?.name || 'Unknown'}
 - Total Budget: $${projectData.project?.totalBudget?.toLocaleString() || 'N/A'}
 - Timeline: ${projectData.project?.startDate} to ${projectData.project?.endDate}
 
-EARNED VALUE METRICS:
+EARNED VALUE METRICS FOR MATHEMATICAL ANALYSIS:
 - Planned Value (PV): $${projectData.earnedValueMetrics?.plannedValue?.toFixed(2) || '0.00'}
 - Earned Value (EV): $${projectData.earnedValueMetrics?.earnedValue?.toFixed(2) || '0.00'}
 - Actual Cost (AC): $${projectData.earnedValueMetrics?.actualCost?.toFixed(2) || '0.00'}
@@ -257,34 +257,72 @@ EARNED VALUE METRICS:
 - Schedule Variance (SV): $${projectData.earnedValueMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
 - Cost Variance (CV): $${projectData.earnedValueMetrics?.costVariance?.toFixed(2) || '0.00'}
 
-TASK COST BREAKDOWN:
+INDIVIDUAL TASK FINANCIAL BREAKDOWN:
 ${projectData.tasks?.map(task => 
   `- ${task.name}: $${task.estimatedCost || 0} estimated, $${task.actualCost || 0} actual, ${task.progressPercent || 0}% complete`
 ).join('\n') || 'No task data available'}
 
-Please provide a detailed financial analysis covering:
+**MATHEMATICAL ANALYSIS REQUIREMENTS:**
 
-1. **Financial Health Assessment**
-   - Overall project financial performance
-   - Budget utilization and remaining funds
-   - Cost overrun analysis and trends
+**For ANY financial issue or concern, provide:**
 
-2. **Earned Value Analysis**
-   - SPI and CPI interpretation
-   - Schedule and cost variance implications
-   - Performance trend analysis
+1. **STEP-BY-STEP MATHEMATICAL CALCULATIONS** showing exact formulas and calculations
+2. **EXPECTED vs ACTUAL VALUES** with detailed comparisons
+3. **INDIVIDUAL TASK CONTRIBUTIONS** to financial totals
+4. **FORMULA VERIFICATION** using industry-standard EVM methodology
 
-3. **Risk Financial Assessment**
-   - Tasks with significant cost overruns
-   - Budget exposure and contingency needs
-   - Cash flow concerns
+**SPECIFIC FINANCIAL MATHEMATICAL VALIDATIONS:**
 
-4. **Recommendations**
-   - Cost control measures
-   - Budget reallocation suggestions
-   - Financial performance improvement strategies
+1. **EVM Mathematical Accuracy**
+   - Show PV calculation: How planned value should be calculated based on project timeline
+   - Show EV calculation: How earned value should be calculated from task progress
+   - Show AC calculation: How actual cost should be calculated from task costs
+   - Verify SPI = EV/PV with step-by-step division
+   - Verify CPI = EV/AC with step-by-step division
+   - Verify SV = EV - PV with step-by-step subtraction
+   - Verify CV = EV - AC with step-by-step subtraction
 
-Focus on actionable financial insights for executive decision-making.
+2. **Budget Utilization Mathematical Analysis**
+   - Calculate: Sum of all task actual costs with individual task breakdown
+   - Show: Budget utilization = (Sum actual costs / Total budget) × 100
+   - Verify: Percentage accuracy against project budget
+
+3. **Cost Performance Mathematical Analysis**
+   - Calculate: Cost variance per task with individual contributions
+   - Show: Overall cost performance trend with mathematical progression
+   - Verify: Cost overrun percentages and projections
+
+4. **Financial Forecast Mathematical Projections**
+   - Calculate: Estimate at completion (EAC) using CPI
+   - Show: EAC = Budget at completion (BAC) / CPI
+   - Verify: Variance at completion (VAC) = BAC - EAC
+
+**EXAMPLE OF REQUIRED MATHEMATICAL EXPLANATION:**
+If you identify a financial concern, provide analysis like this:
+
+"**FINANCIAL CONCERN: Cost Performance Index Below Acceptable Threshold**
+
+Current CPI Calculation:
+- EV (Earned Value): $114,000
+- AC (Actual Cost): $177,000
+- CPI = EV / AC = $114,000 / $177,000 = 0.644
+
+**Mathematical Analysis:**
+- CPI of 0.644 indicates project is spending $1.55 for every $1.00 of work completed
+- Cost efficiency = 64.4% (36% over budget for work completed)
+
+**Task-by-Task Cost Analysis:**
+- Task 1: $15,000 actual vs $12,000 budgeted = 125% of budget
+- Task 2: $38,250 actual vs $30,000 budgeted = 127.5% of budget
+- [Continue for all tasks]
+
+**Financial Projection:**
+- If CPI trend continues: EAC = $875,000 / 0.644 = $1,358,696
+- Projected overrun: $1,358,696 - $875,000 = $483,696 (55% over budget)
+
+**Recommendations:** [Specific cost control measures based on mathematical analysis]"
+
+PROVIDE THIS LEVEL OF MATHEMATICAL DETAIL FOR ANY FINANCIAL CONCERN.
 `;
 }
 
@@ -339,58 +377,84 @@ Focus on actionable schedule insights for project recovery and optimization.
 
 export function createDataConsistencyPrompt(projectData: any): string {
   return `
-You are a data quality expert analyzing the consistency and accuracy of project management data across multiple system components.
+You are a data quality expert and project management consultant analyzing the mathematical accuracy and consistency of project data across multiple system components.
 
 PROJECT DATA OVERVIEW:
 - Project: ${projectData.project?.name || 'Unknown'}
+- Total Budget: $${projectData.project?.totalBudget?.toLocaleString() || '0'}
 - Total Tasks: ${projectData.tasks?.length || 0}
-- Analysis Scope: Cross-component data consistency validation
+- Analysis Scope: Mathematical validation and data consistency
 
-DATA CONSISTENCY CHECKS:
+DETAILED FINANCIAL METRICS FOR MATHEMATICAL ANALYSIS:
+- PV (Planned Value): $${projectData.earnedValueMetrics?.plannedValue?.toFixed(2) || '0.00'}
+- EV (Earned Value): $${projectData.earnedValueMetrics?.earnedValue?.toFixed(2) || '0.00'}
+- AC (Actual Cost): $${projectData.earnedValueMetrics?.actualCost?.toFixed(2) || '0.00'}
+- SPI (Schedule Performance Index): ${projectData.earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+- CPI (Cost Performance Index): ${projectData.earnedValueMetrics?.costPerformanceIndex?.toFixed(3) || '1.000'}
+- SV (Schedule Variance): $${projectData.earnedValueMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
+- CV (Cost Variance): $${projectData.earnedValueMetrics?.costVariance?.toFixed(2) || '0.00'}
 
-FINANCIAL DATA CONSISTENCY:
-- Budget Figures: Project budget vs task cost summations
-- Earned Value Calculations: PV, EV, AC mathematical relationships
-- Cost Tracking: Estimated vs actual cost alignments
+INDIVIDUAL TASK BREAKDOWN FOR MATHEMATICAL VALIDATION:
+${projectData.tasks?.map(task => 
+  `- ${task.name}: ${task.progressPercent || 0}% complete, $${task.actualCost || 0}/$${task.estimatedCost || 0} cost, Status: ${task.status}`
+).join('\n') || 'No task data available'}
 
-SCHEDULE DATA CONSISTENCY:
-- Date Alignments: Task dates vs project timeline
-- Progress Tracking: Task progress vs overall project progress
-- Status Synchronization: Task status vs calculated progress
+MATHEMATICAL ANALYSIS REQUIREMENTS:
 
-CROSS-COMPONENT VALIDATION:
-- Dashboard vs Reports: Same data displayed consistently
-- Task List vs Charts: Data synchronization across views
-- Health Cards vs Detailed Views: Metric consistency
+**CRITICAL: For ANY data inconsistency you identify, you MUST provide:**
 
-Please provide a detailed data consistency analysis covering:
+1. **STEP-BY-STEP MATHEMATICAL CALCULATIONS**: Show the exact formulas and calculations that reveal the inconsistency
+2. **EXPECTED vs ACTUAL VALUES**: Compare what the calculation should be vs what it actually is
+3. **CALCULATION BREAKDOWN**: Show individual task contributions to totals
+4. **FORMULA VERIFICATION**: Verify industry-standard EVM formulas are being used correctly
 
-1. **Data Integrity Assessment**
-   - Mathematical accuracy of calculations
-   - Data synchronization across components
-   - Inconsistency identification
+**SPECIFIC MATHEMATICAL VALIDATIONS TO PERFORM:**
 
-2. **Calculation Validation**
-   - EVM calculation accuracy
-   - Budget utilization correctness
-   - Progress calculation consistency
+1. **EVM Calculation Accuracy**
+   - Verify PV calculation: Show how PV should be calculated based on project timeline
+   - Verify EV calculation: Show how EV should be calculated based on task progress
+   - Verify AC calculation: Show how AC should be calculated from actual costs
+   - Verify SPI = EV/PV (show the division step-by-step)
+   - Verify CPI = EV/AC (show the division step-by-step)
+   - Verify SV = EV - PV (show the subtraction step-by-step)
+   - Verify CV = EV - AC (show the subtraction step-by-step)
 
-3. **Cross-Component Synchronization**
-   - Data consistency between views
-   - Real-time update accuracy
-   - Component interaction validation
+2. **Budget Utilization Mathematical Validation**
+   - Calculate: Sum of all task actual costs
+   - Compare: Sum vs project total budget
+   - Show: Budget utilization = (Sum of actual costs / Total budget) × 100
+   - Verify: Budget utilization percentage accuracy
 
-4. **Data Quality Issues**
-   - Missing or incomplete data
-   - Calculation errors or anomalies
-   - Synchronization failures
+3. **Progress Calculation Mathematical Validation**
+   - Calculate: Weighted average progress = (Sum of task progress × task cost) / Total task cost
+   - Show: Individual task contributions to overall progress
+   - Verify: Progress percentage accuracy
 
-5. **Recommendations**
-   - Data integrity improvements
-   - Synchronization enhancements
-   - Quality assurance measures
+4. **Cross-Component Mathematical Consistency**
+   - Verify: Same financial totals across all dashboard components
+   - Check: Health card metrics match detailed calculations
+   - Validate: Cash flow data aligns with earned value metrics
 
-Focus on ensuring data accuracy and consistency across all system components.
+**EXAMPLE OF REQUIRED MATHEMATICAL EXPLANATION:**
+If you find an inconsistency, provide analysis like this:
+
+"**INCONSISTENCY DETECTED: Budget Utilization Calculation Error**
+
+Expected Calculation:
+- Sum of Task Actual Costs: $15,000 + $38,250 + $43,750 + $17,000 + $63,000 = $177,000
+- Total Project Budget: $875,000
+- Budget Utilization = $177,000 ÷ $875,000 × 100 = 20.23%
+
+Actual System Display: 48.5%
+
+**Mathematical Error Source:**
+The system appears to be using task cost sum ($365,000) instead of project budget ($875,000) as denominator:
+- Incorrect: $177,000 ÷ $365,000 × 100 = 48.5%
+- Correct: $177,000 ÷ $875,000 × 100 = 20.23%
+
+**Fix Required:** Change budget utilization denominator from task sum to project budget."
+
+PROVIDE THIS LEVEL OF MATHEMATICAL DETAIL FOR ANY INCONSISTENCY YOU IDENTIFY. Show the calculations, not just the conclusions.
 `;
 }
 
