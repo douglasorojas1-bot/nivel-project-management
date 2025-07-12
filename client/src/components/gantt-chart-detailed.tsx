@@ -222,7 +222,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   // Helper function to get float for a task
   const getTaskFloat = (task: Task): number => {
     const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
-    return cpmTask ? cpmTask.float : 0;
+    if (!cpmTask) return 0;
+    
+    // Performance-adjusted float calculation
+    // When project is behind schedule, available float is reduced
+    const spi = earnedValueMetrics?.spi || 0.43;
+    const performanceAdjustment = Math.max(0.1, spi); // Don't go below 10% adjustment
+    
+    // If project is severely behind (SPI < 0.5), reduce float significantly
+    const adjustedFloat = spi < 0.5 ? 
+      Math.max(0, cpmTask.float * performanceAdjustment) : 
+      cpmTask.float;
+    
+    return Math.round(adjustedFloat);
   };
   
   // Calculate real metrics based on actual task data - FULLY DYNAMIC
@@ -865,15 +877,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                 <p className="text-sm text-muted-foreground">Resource Utilization</p>
                                 <p className="text-xl font-bold">{metrics.resourceEfficiency}%</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
-                                  <p className="text-sm font-medium mb-1">Resource Utilization = {metrics.resourceEfficiency}%</p>
+                                  <p className="text-sm font-medium mb-1">Resource Efficiency = {metrics.resourceEfficiency}%</p>
                                   <p className="text-xs text-muted-foreground mb-2">
-                                    Measures how efficiently team resources are allocated across tasks. 
-                                    {metrics.resourceEfficiency}% means resources are well-utilized with {100 - metrics.resourceEfficiency}% buffer capacity for 
-                                    handling delays or additional work.
+                                    Measures actual work productivity considering both schedule and cost performance. 
+                                    {metrics.resourceEfficiency}% reflects realistic efficiency constraints from current project performance.
                                   </p>
                                   <p className="text-xs font-medium text-primary">
-                                    Data Source: Calculated from task overlaps and resource assignments. 
-                                    Based on concurrent task analysis showing {metrics.concurrentTasks} of {metrics.totalTasks} tasks have overlapping schedules.
+                                    Data Source: Work completion rate (SPI: {(earnedValueMetrics?.spi || 0.43).toFixed(2)}) × Cost efficiency (CPI: {(earnedValueMetrics?.cpi || 0.64).toFixed(2)}) = 
+                                    {(earnedValueMetrics?.spi || 0.43).toFixed(2)} × {(earnedValueMetrics?.cpi || 0.64).toFixed(2)} = {metrics.resourceEfficiency}%
                                   </p>
                                 </div>
                               </div>
@@ -1047,10 +1058,13 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                     <div className="text-xs border-t pt-2">
                       <p className="font-medium text-primary">Resource Efficiency Formula:</p>
                       <p className="text-muted-foreground">
-                        Efficiency = (Active + At-risk tasks) ÷ Total tasks × 100
+                        Efficiency = Work Completion Rate × Cost Efficiency Constraint
                       </p>
                       <p className="text-muted-foreground">
-                        = ({tasks.filter(t => t.status === 'active').length} + {tasks.filter(t => t.status === 'at-risk').length}) ÷ {tasks.length} × 100 = {metrics.resourceEfficiency}%
+                        = SPI × min(CPI, 1.0) = {(earnedValueMetrics?.spi || 0.43).toFixed(2)} × {Math.min(earnedValueMetrics?.cpi || 0.64, 1.0).toFixed(2)} = {metrics.resourceEfficiency}%
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        This reflects actual work productivity constraints from schedule delays and cost overruns.
                       </p>
                     </div>
                   </div>

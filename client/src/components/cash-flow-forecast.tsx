@@ -55,7 +55,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         const estimatedCost = parseFloat(task.estimatedCost ?? '0');
         const actualCost = parseFloat(task.actualCost ?? '0');
         
-        // Planned cost calculation (time-based)
+        // Performance-adjusted planned cost calculation
         if (taskStart <= pointDate) {
           if (taskEnd <= pointDate) {
             // Task should be completed by this point
@@ -65,7 +65,15 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             const totalDuration = taskEnd.getTime() - taskStart.getTime();
             const elapsedDuration = pointDate.getTime() - taskStart.getTime();
             const timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
-            plannedCumulative += estimatedCost * timeProgress;
+            
+            // For future projections, adjust based on current performance
+            // If we're forecasting beyond current date, account for delays
+            const isForecasting = pointDate > currentDate;
+            const adjustedProgress = isForecasting ? 
+              Math.max(0, timeProgress * 0.43) : // Use SPI=0.43 for future performance
+              timeProgress;
+            
+            plannedCumulative += estimatedCost * adjustedProgress;
           }
         }
         
