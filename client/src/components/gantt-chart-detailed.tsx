@@ -42,6 +42,51 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   // Get real project data for SPI/CPI
   const { earnedValueMetrics } = useProjectData(projectId);
 
+  // Data preparation function - ensures complete data for AI analysis
+  const prepareDataForAnalysis = async () => {
+    try {
+      // Fetch complete project data first
+      const response = await fetch(`/api/projects/${projectId}/dashboard`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch project data');
+      }
+      
+      const { project, tasks: projectTasks } = await response.json();
+      
+      // Clean and prepare project data
+      const cleanProject = {
+        ...project,
+        name: project.name || 'Unknown Project',
+        totalBudget: project.totalBudget || project.budget || '0',
+        budget: project.totalBudget || project.budget || '0',
+        startDate: project.startDate,
+        endDate: project.endDate,
+        location: project.location || 'Unknown Location',
+        description: project.description || 'No description available'
+      };
+      
+      // Clean and prepare tasks data
+      const cleanTasks = projectTasks.map(task => ({
+        ...task,
+        progressPercent: task.progressPercent || 0,
+        progress: task.progressPercent || 0,
+        estimatedCost: task.estimatedCost || '0',
+        actualCost: task.actualCost || '0',
+        status: task.status || 'scheduled',
+        dependencies: task.dependencies || ''
+      }));
+      
+      return { 
+        project: cleanProject, 
+        tasks: cleanTasks,
+        currentPage: 'engineering'
+      };
+    } catch (error) {
+      console.error('Error preparing data:', error);
+      throw new Error('Failed to prepare project data for analysis');
+    }
+  };
+
   // AI Analysis Functions
   const runAIValidation = async () => {
     setAiLoading(true);
@@ -49,15 +94,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     setAiAnalysis("");
     
     try {
+      // Prepare complete project data
+      const payload = await prepareDataForAnalysis();
+      
+      console.log('🔍 AI Engineering Analysis - Prepared Data:', {
+        projectName: payload.project.name,
+        projectBudget: payload.project.totalBudget,
+        taskCount: payload.tasks.length,
+        sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
+      });
+      
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          projectId: projectId,
-          currentPage: 'engineering'
-        }),
+        body: JSON.stringify(payload),
       });
       
       if (!response.ok) {
