@@ -64,8 +64,6 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
 }
 
 export function calculateEarnedValue(tasks: Task[]): number {
-
-  
   let earnedValue = 0;
   
   tasks.forEach(task => {
@@ -75,11 +73,8 @@ export function calculateEarnedValue(tasks: Task[]): number {
     // EV = Sum of (Task's Estimated Cost × Task's Progress as Decimal)
     const taskEV = estimatedCost * progress;
     earnedValue += taskEV;
-    
-
   });
   
-
   return Math.round(earnedValue * 100) / 100;
 }
 
