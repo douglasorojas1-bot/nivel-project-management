@@ -10,7 +10,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { SyncStatusIndicator } from "@/components/sync-status-indicator";
-import { AiChatInterface } from "@/components/ai-chat-interface";
+
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { 
   TaskListSkeleton, 
@@ -37,7 +37,7 @@ export default function Dashboard() {
   const [showAIDialog, setShowAIDialog] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
-  const [showAIChat, setShowAIChat] = useState(false);
+
   const projectId = 1;
 
   // Use centralized data hook for complete synchronization
@@ -380,15 +380,7 @@ export default function Dashboard() {
                 <Zap className="w-4 h-4" />
                 Complete App Analysis
               </Button>
-              <Button
-                onClick={() => setShowAIChat(true)}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
-              >
-                <Bot className="w-4 h-4" />
-                Chat with AI
-              </Button>
+
             </div>
           </DialogHeader>
           <div className="p-6">
@@ -408,12 +400,7 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* AI Chat Interface */}
-      <AiChatInterface
-        projectData={{ project, tasks, earnedValueMetrics }}
-        open={showAIChat}
-        onOpenChange={setShowAIChat}
-      />
+
 
       {/* Sync Status Indicator */}
       <SyncStatusIndicator />
