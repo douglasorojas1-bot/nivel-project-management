@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
+import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -11,7 +12,6 @@ function calculateTotalFloat(tasks: any[]): number {
   const currentDate = new Date();
   
   // Calculate earned value metrics to get realistic SPI
-  const { calculateEarnedValueMetrics } = require('./lib/earned-value-calculations');
   const evmMetrics = calculateEarnedValueMetrics(tasks);
   const spi = evmMetrics.schedulePerformanceIndex;
   
@@ -58,7 +58,6 @@ function calculateResourceEfficiency(tasks: any[]): number {
   const baseEfficiency = totalTasks > 0 ? (activeTasks / totalTasks) * 100 : 0;
   
   // Calculate earned value metrics to get realistic performance adjustment
-  const { calculateEarnedValueMetrics } = require('./lib/earned-value-calculations');
   const evmMetrics = calculateEarnedValueMetrics(tasks);
   const spi = evmMetrics.schedulePerformanceIndex;
   const cpi = evmMetrics.costPerformanceIndex;
