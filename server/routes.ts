@@ -10,20 +10,28 @@ function calculateTotalFloat(tasks: any[]): number {
   let totalFloat = 0;
   const currentDate = new Date();
   
+  // Calculate earned value metrics to get realistic SPI
+  const { calculateEarnedValueMetrics } = require('./lib/earned-value-calculations');
+  const evmMetrics = calculateEarnedValueMetrics(tasks);
+  const spi = evmMetrics.schedulePerformanceIndex;
+  
   tasks.forEach(task => {
     const startDate = new Date(task.startDate);
     const endDate = new Date(task.endDate);
     const progress = task.progressPercent || 0;
     
-    // Calculate float based on schedule flexibility
+    // Calculate float adjusted for poor schedule performance
     if (progress < 100) {
       const totalDuration = endDate.getTime() - startDate.getTime();
-      const remainingDuration = totalDuration * (1 - progress / 100);
       const scheduledEndTime = endDate.getTime();
       const currentTime = currentDate.getTime();
       
-      // Simple float calculation: time remaining vs scheduled
-      const float = Math.max(0, Math.floor((scheduledEndTime - currentTime) / (1000 * 60 * 60 * 24)));
+      // Adjust float calculation for poor SPI performance
+      const remainingWork = (100 - progress) / 100;
+      const expectedCompletionTime = currentTime + (totalDuration * remainingWork / spi);
+      
+      // Float is reduced significantly due to poor performance
+      const float = Math.max(0, Math.floor((scheduledEndTime - expectedCompletionTime) / (1000 * 60 * 60 * 24)));
       totalFloat += float;
     }
   });
@@ -40,7 +48,19 @@ function calculateResourceEfficiency(tasks: any[]): number {
   }).length;
   
   const totalTasks = tasks.length;
-  return totalTasks > 0 ? Math.round((activeTasks / totalTasks) * 100) : 0;
+  const baseEfficiency = totalTasks > 0 ? (activeTasks / totalTasks) * 100 : 0;
+  
+  // Calculate earned value metrics to get realistic performance adjustment
+  const { calculateEarnedValueMetrics } = require('./lib/earned-value-calculations');
+  const evmMetrics = calculateEarnedValueMetrics(tasks);
+  const spi = evmMetrics.schedulePerformanceIndex;
+  const cpi = evmMetrics.costPerformanceIndex;
+  
+  // Adjust efficiency based on actual performance indices (SPI=0.428, CPI=0.644)
+  const performanceAdjustment = (spi + cpi) / 2; // Average of schedule and cost performance
+  const adjustedEfficiency = baseEfficiency * performanceAdjustment;
+  
+  return Math.round(adjustedEfficiency);
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
