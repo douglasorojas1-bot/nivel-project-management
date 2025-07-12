@@ -111,7 +111,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <Card className="w-full max-w-2xl h-[600px] flex flex-col">
+      <Card className="w-full max-w-2xl h-[600px] flex flex-col overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <CardTitle className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-blue-600" />
@@ -127,7 +127,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
           </Button>
         </CardHeader>
         
-        <CardContent className="flex-1 flex flex-col space-y-4 p-4">
+        <CardContent className="flex-1 flex flex-col space-y-4 p-4 overflow-hidden">
           <div ref={scrollAreaRef} className="flex-1 pr-4 overflow-y-auto">
             <div className="space-y-4">
               {messages.map((message) => (
