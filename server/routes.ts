@@ -36,6 +36,13 @@ function calculateTotalFloat(tasks: any[]): number {
     }
   });
   
+  console.log('🔧 Total Float Calculation:', {
+    totalTasks: tasks.length,
+    incompleteTasks: tasks.filter(t => (t.progressPercent || 0) < 100).length,
+    spi: spi.toFixed(3),
+    totalFloat: totalFloat.toFixed(1)
+  });
+  
   return totalFloat;
 }
 
@@ -59,6 +66,14 @@ function calculateResourceEfficiency(tasks: any[]): number {
   // Adjust efficiency based on actual performance indices (SPI=0.428, CPI=0.644)
   const performanceAdjustment = (spi + cpi) / 2; // Average of schedule and cost performance
   const adjustedEfficiency = baseEfficiency * performanceAdjustment;
+  
+  console.log('🔧 Resource Efficiency Calculation:', {
+    baseEfficiency: baseEfficiency.toFixed(1),
+    spi: spi.toFixed(3),
+    cpi: cpi.toFixed(3),
+    performanceAdjustment: performanceAdjustment.toFixed(3),
+    adjustedEfficiency: adjustedEfficiency.toFixed(1)
+  });
   
   return Math.round(adjustedEfficiency);
 }
