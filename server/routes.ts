@@ -49,32 +49,30 @@ function calculateTotalFloat(tasks: any[]): number {
 function calculateResourceEfficiency(tasks: any[]): number {
   if (!tasks || tasks.length === 0) return 0;
   
-  const activeTasks = tasks.filter(task => {
-    const progress = task.progressPercent || 0;
-    return progress > 0 && progress < 100;
-  }).length;
-  
-  const totalTasks = tasks.length;
-  const baseEfficiency = totalTasks > 0 ? (activeTasks / totalTasks) * 100 : 0;
-  
-  // Calculate earned value metrics to get realistic performance adjustment
+  // Calculate actual work productivity based on real completion vs timeline
   const evmMetrics = calculateEarnedValueMetrics(tasks);
   const spi = evmMetrics.schedulePerformanceIndex;
   const cpi = evmMetrics.costPerformanceIndex;
   
-  // Adjust efficiency based on actual performance indices (SPI=0.428, CPI=0.644)
-  const performanceAdjustment = (spi + cpi) / 2; // Average of schedule and cost performance
-  const adjustedEfficiency = baseEfficiency * performanceAdjustment;
+  // Direct productivity calculation: work completed (EV) vs time elapsed (PV)
+  // This gives us the actual rate of productive work
+  const workCompletionRate = spi * 100; // SPI directly represents work vs time efficiency
+  
+  // Additional constraints from cost performance
+  const costEfficiencyConstraint = Math.min(cpi, 1.0); // Don't exceed 100% if under budget
+  
+  // Realistic efficiency accounting for both schedule and cost constraints
+  const actualEfficiency = workCompletionRate * costEfficiencyConstraint;
   
   console.log('🔧 Resource Efficiency Calculation:', {
-    baseEfficiency: baseEfficiency.toFixed(1),
     spi: spi.toFixed(3),
     cpi: cpi.toFixed(3),
-    performanceAdjustment: performanceAdjustment.toFixed(3),
-    adjustedEfficiency: adjustedEfficiency.toFixed(1)
+    workCompletionRate: workCompletionRate.toFixed(1) + '%',
+    costEfficiencyConstraint: costEfficiencyConstraint.toFixed(3),
+    actualEfficiency: actualEfficiency.toFixed(1) + '%'
   });
   
-  return Math.round(adjustedEfficiency);
+  return Math.round(actualEfficiency);
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
