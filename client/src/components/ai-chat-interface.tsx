@@ -44,21 +44,22 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
       return response;
     },
     onSuccess: (data) => {
+      console.log('🤖 AI Chat Response:', data);
       const assistantMessage: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: data.response,
+        content: data.response || 'No response received',
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);
     },
     onError: (error) => {
+      console.error('🚫 AI Chat Error:', error);
       toast({
         title: "Chat Error",
         description: "Failed to get AI response. Please try again.",
         variant: "destructive",
       });
-      console.error('Chat error:', error);
     },
   });
 
@@ -73,6 +74,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
       timestamp: new Date(),
     };
 
+    console.log('💬 Sending message:', input.trim());
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     chatMutation.mutate(input.trim());
@@ -89,6 +91,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
+    console.log('💬 Messages updated:', messages.length);
   }, [messages]);
 
   if (!open) return null;
@@ -112,7 +115,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
         </CardHeader>
         
         <CardContent className="flex-1 flex flex-col space-y-4 p-4">
-          <ScrollArea ref={scrollAreaRef} className="flex-1 pr-4">
+          <div ref={scrollAreaRef} className="flex-1 pr-4 overflow-y-auto">
             <div className="space-y-4">
               {messages.map((message) => (
                 <div
@@ -160,7 +163,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
           
           <form onSubmit={handleSubmit} className="flex gap-2">
             <Input
