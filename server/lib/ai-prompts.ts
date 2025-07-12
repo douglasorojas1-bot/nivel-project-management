@@ -238,3 +238,269 @@ Please provide a detailed analysis covering:
 Focus on providing actionable insights that would be valuable to both project executives and technical teams. Be specific about any concerns and provide concrete recommendations for improvement.
 `;
 }
+
+export function createFinancialAnalysisPrompt(projectData: any): string {
+  return `
+You are a senior financial analyst specializing in construction project management. Analyze the financial health and performance of this project.
+
+PROJECT FINANCIAL OVERVIEW:
+- Project: ${projectData.project?.name || 'Unknown'}
+- Total Budget: $${projectData.project?.totalBudget?.toLocaleString() || 'N/A'}
+- Timeline: ${projectData.project?.startDate} to ${projectData.project?.endDate}
+
+EARNED VALUE METRICS:
+- Planned Value (PV): $${projectData.earnedValueMetrics?.plannedValue?.toFixed(2) || '0.00'}
+- Earned Value (EV): $${projectData.earnedValueMetrics?.earnedValue?.toFixed(2) || '0.00'}
+- Actual Cost (AC): $${projectData.earnedValueMetrics?.actualCost?.toFixed(2) || '0.00'}
+- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+- Cost Performance Index (CPI): ${projectData.earnedValueMetrics?.costPerformanceIndex?.toFixed(3) || '1.000'}
+- Schedule Variance (SV): $${projectData.earnedValueMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
+- Cost Variance (CV): $${projectData.earnedValueMetrics?.costVariance?.toFixed(2) || '0.00'}
+
+TASK COST BREAKDOWN:
+${projectData.tasks?.map(task => 
+  `- ${task.name}: $${task.estimatedCost || 0} estimated, $${task.actualCost || 0} actual, ${task.progressPercent || 0}% complete`
+).join('\n') || 'No task data available'}
+
+Please provide a detailed financial analysis covering:
+
+1. **Financial Health Assessment**
+   - Overall project financial performance
+   - Budget utilization and remaining funds
+   - Cost overrun analysis and trends
+
+2. **Earned Value Analysis**
+   - SPI and CPI interpretation
+   - Schedule and cost variance implications
+   - Performance trend analysis
+
+3. **Risk Financial Assessment**
+   - Tasks with significant cost overruns
+   - Budget exposure and contingency needs
+   - Cash flow concerns
+
+4. **Recommendations**
+   - Cost control measures
+   - Budget reallocation suggestions
+   - Financial performance improvement strategies
+
+Focus on actionable financial insights for executive decision-making.
+`;
+}
+
+export function createScheduleAnalysisPrompt(projectData: any): string {
+  return `
+You are a senior schedule analyst specializing in construction project management. Analyze the schedule performance and timeline compliance of this project.
+
+PROJECT SCHEDULE OVERVIEW:
+- Project: ${projectData.project?.name || 'Unknown'}
+- Timeline: ${projectData.project?.startDate} to ${projectData.project?.endDate}
+- Current Date: ${new Date().toISOString().split('T')[0]}
+
+SCHEDULE PERFORMANCE METRICS:
+- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+- Schedule Variance (SV): $${projectData.earnedValueMetrics?.scheduleVariance?.toFixed(2) || '0.00'}
+
+TASK SCHEDULE BREAKDOWN:
+${projectData.tasks?.map(task => 
+  `- ${task.name}: ${task.startDate} to ${task.endDate}, ${task.progressPercent || 0}% complete, Status: ${task.status}`
+).join('\n') || 'No task data available'}
+
+Please provide a detailed schedule analysis covering:
+
+1. **Schedule Performance Assessment**
+   - Overall project timeline compliance
+   - Schedule variance analysis
+   - Critical path identification
+
+2. **Task-Level Schedule Analysis**
+   - Tasks behind schedule
+   - Tasks at risk of delays
+   - Dependencies and bottlenecks
+
+3. **Resource and Timeline Optimization**
+   - Schedule compression opportunities
+   - Resource allocation efficiency
+   - Fast-tracking possibilities
+
+4. **Schedule Risk Assessment**
+   - High-risk tasks and milestones
+   - Schedule buffer analysis
+   - Contingency planning needs
+
+5. **Recommendations**
+   - Schedule recovery strategies
+   - Resource optimization suggestions
+   - Timeline adjustment recommendations
+
+Focus on actionable schedule insights for project recovery and optimization.
+`;
+}
+
+export function createDataConsistencyPrompt(projectData: any): string {
+  return `
+You are a data quality expert analyzing the consistency and accuracy of project management data across multiple system components.
+
+PROJECT DATA OVERVIEW:
+- Project: ${projectData.project?.name || 'Unknown'}
+- Total Tasks: ${projectData.tasks?.length || 0}
+- Analysis Scope: Cross-component data consistency validation
+
+DATA CONSISTENCY CHECKS:
+
+FINANCIAL DATA CONSISTENCY:
+- Budget Figures: Project budget vs task cost summations
+- Earned Value Calculations: PV, EV, AC mathematical relationships
+- Cost Tracking: Estimated vs actual cost alignments
+
+SCHEDULE DATA CONSISTENCY:
+- Date Alignments: Task dates vs project timeline
+- Progress Tracking: Task progress vs overall project progress
+- Status Synchronization: Task status vs calculated progress
+
+CROSS-COMPONENT VALIDATION:
+- Dashboard vs Reports: Same data displayed consistently
+- Task List vs Charts: Data synchronization across views
+- Health Cards vs Detailed Views: Metric consistency
+
+Please provide a detailed data consistency analysis covering:
+
+1. **Data Integrity Assessment**
+   - Mathematical accuracy of calculations
+   - Data synchronization across components
+   - Inconsistency identification
+
+2. **Calculation Validation**
+   - EVM calculation accuracy
+   - Budget utilization correctness
+   - Progress calculation consistency
+
+3. **Cross-Component Synchronization**
+   - Data consistency between views
+   - Real-time update accuracy
+   - Component interaction validation
+
+4. **Data Quality Issues**
+   - Missing or incomplete data
+   - Calculation errors or anomalies
+   - Synchronization failures
+
+5. **Recommendations**
+   - Data integrity improvements
+   - Synchronization enhancements
+   - Quality assurance measures
+
+Focus on ensuring data accuracy and consistency across all system components.
+`;
+}
+
+export function createRiskAssessmentPrompt(projectData: any): string {
+  return `
+You are a senior risk management consultant analyzing project risks and performance indicators for this construction project.
+
+PROJECT RISK OVERVIEW:
+- Project: ${projectData.project?.name || 'Unknown'}
+- Timeline: ${projectData.project?.startDate} to ${projectData.project?.endDate}
+- Budget: $${projectData.project?.totalBudget?.toLocaleString() || 'N/A'}
+
+RISK INDICATORS:
+- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+- Cost Performance Index (CPI): ${projectData.earnedValueMetrics?.costPerformanceIndex?.toFixed(3) || '1.000'}
+- Budget Utilization: ${((projectData.earnedValueMetrics?.actualCost || 0) / (projectData.project?.totalBudget || 1) * 100).toFixed(1)}%
+
+TASK RISK ANALYSIS:
+${projectData.tasks?.map(task => {
+  const costOverrun = (task.actualCost || 0) > (task.estimatedCost || 0);
+  const scheduleRisk = task.status === 'at-risk' || (task.progressPercent || 0) < 50;
+  return `- ${task.name}: ${costOverrun ? 'COST OVERRUN' : 'ON BUDGET'}, ${scheduleRisk ? 'SCHEDULE RISK' : 'ON TRACK'}, ${task.progressPercent || 0}% complete`;
+}).join('\n') || 'No task data available'}
+
+Please provide a comprehensive risk assessment covering:
+
+1. **Financial Risk Assessment**
+   - Cost overrun risks and trends
+   - Budget exposure analysis
+   - Cash flow risk evaluation
+
+2. **Schedule Risk Analysis**
+   - Timeline compliance risks
+   - Critical path vulnerabilities
+   - Milestone achievement probability
+
+3. **Task-Level Risk Evaluation**
+   - High-risk tasks identification
+   - Risk probability and impact assessment
+   - Mitigation strategy requirements
+
+4. **Performance Risk Indicators**
+   - Early warning signals
+   - Trend analysis and predictions
+   - Performance degradation risks
+
+5. **Risk Mitigation Recommendations**
+   - Immediate risk response strategies
+   - Contingency planning requirements
+   - Performance improvement measures
+
+Focus on actionable risk insights for proactive project management and decision-making.
+`;
+}
+
+export function createComponentTestingPrompt(projectData: any): string {
+  return `
+You are a software quality assurance expert analyzing the functionality and user experience of project management system components.
+
+COMPONENT TESTING SCOPE:
+- Project: ${projectData.project?.name || 'Unknown'}
+- Current Page: ${projectData.currentPage || 'Unknown'}
+- Total Components: Dashboard, Projects, Schedule, Reports, Engineering views
+
+INTERACTIVE COMPONENT ANALYSIS:
+- Health Cards: Clickable functionality and data display
+- Gantt Charts: Interactive timeline and task management
+- Task Lists: Task interaction and editing capabilities
+- Dialogs: Modal responsiveness and form functionality
+- Navigation: Cross-page navigation and state management
+
+FUNCTIONALITY TESTING AREAS:
+- Button responsiveness and click handlers
+- Dialog opening and closing mechanisms
+- Data input and validation processes
+- Real-time updates and synchronization
+- Cross-component communication
+
+Please provide a detailed component testing analysis covering:
+
+1. **User Interface Testing**
+   - Component responsiveness and interactivity
+   - Button functionality and event handling
+   - Dialog and modal behavior analysis
+
+2. **User Experience Evaluation**
+   - Navigation flow and intuitive design
+   - Component interaction patterns
+   - Error handling and user feedback
+
+3. **Data Interaction Testing**
+   - Form validation and data entry
+   - Real-time update mechanisms
+   - Data persistence and synchronization
+
+4. **Cross-Component Integration**
+   - Component communication effectiveness
+   - State management consistency
+   - Inter-component data flow
+
+5. **Performance and Reliability**
+   - Component loading and rendering performance
+   - Error handling and recovery mechanisms
+   - System stability under various interactions
+
+6. **Recommendations**
+   - User experience improvements
+   - Component functionality enhancements
+   - Performance optimization suggestions
+
+Focus on ensuring optimal user experience and system reliability across all components.
+`;
+}

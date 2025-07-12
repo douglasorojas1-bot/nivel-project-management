@@ -116,3 +116,37 @@ export async function analyzeVisualConsistency(projectData: any): Promise<string
     throw new Error(`Visual Analysis Error: ${error.message}. Please check your API configuration and try again.`);
   }
 }
+
+export async function performScopedAnalysis(analysisScope: string, projectData: any): Promise<string> {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error('ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.');
+  }
+
+  const prompts = {
+    financial: createFinancialAnalysisPrompt(projectData),
+    schedule: createScheduleAnalysisPrompt(projectData),
+    'data-consistency': createDataConsistencyPrompt(projectData),
+    'visual-consistency': createVisualConsistencyPrompt(projectData),
+    'risk-assessment': createRiskAssessmentPrompt(projectData),
+    'component-testing': createComponentTestingPrompt(projectData)
+  };
+
+  const prompt = prompts[analysisScope] || createDashboardValidationPrompt(projectData);
+
+  try {
+    const response = await anthropic.messages.create({
+      model: DEFAULT_MODEL_STR,
+      max_tokens: 2000,
+      messages: [{ role: 'user', content: prompt }]
+    });
+
+    const content = response.content[0];
+    if ('text' in content) {
+      return content.text;
+    }
+    throw new Error('Unexpected response format from AI service');
+  } catch (error) {
+    console.error(`Claude ${analysisScope} Analysis Error:`, error);
+    throw new Error(`${analysisScope} Analysis Error: ${error.message}. Please check your API configuration and try again.`);
+  }
+}

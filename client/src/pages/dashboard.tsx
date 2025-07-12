@@ -26,6 +26,7 @@ import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bot, Play, Loader2, BarChart3, Zap } from "lucide-react";
+import { EnhancedAIAnalysisDialog } from "@/components/enhanced-ai-analysis-dialog";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -35,6 +36,7 @@ export default function Dashboard() {
   const [taskFilter, setTaskFilter] = useState<string>("all");
   const [tradeFilter, setTradeFilter] = useState<string | null>(null);
   const [showAIDialog, setShowAIDialog] = useState(false);
+  const [showEnhancedAIDialog, setShowEnhancedAIDialog] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
 
@@ -380,6 +382,16 @@ export default function Dashboard() {
                 <Zap className="w-4 h-4" />
                 Complete App Analysis
               </Button>
+              <Button
+                onClick={() => setShowEnhancedAIDialog(true)}
+                disabled={aiLoading}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-green-200 hover:border-green-300 text-green-600"
+              >
+                <Bot className="w-4 h-4" />
+                Enhanced Analysis
+              </Button>
 
             </div>
           </DialogHeader>
@@ -401,6 +413,14 @@ export default function Dashboard() {
       </Dialog>
 
 
+
+      {/* Enhanced AI Analysis Dialog */}
+      <EnhancedAIAnalysisDialog
+        open={showEnhancedAIDialog}
+        onOpenChange={setShowEnhancedAIDialog}
+        projectData={{ project, tasks, earnedValueMetrics }}
+        currentPage="dashboard"
+      />
 
       {/* Sync Status Indicator */}
       <SyncStatusIndicator />
