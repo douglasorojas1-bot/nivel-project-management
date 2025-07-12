@@ -207,7 +207,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Chat endpoint
+  app.post('/api/ai/chat', async (req, res) => {
+    try {
+      const { question, projectData, conversationHistory } = req.body;
+      
+      console.log('🤖 AI Chat Request:', { 
+        question: question?.slice(0, 100) + '...',
+        projectName: projectData?.project?.name,
+        historyLength: conversationHistory?.length || 0
+      });
 
+      if (!question || !projectData) {
+        return res.status(400).json({ error: 'Question and project data are required' });
+      }
+
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(500).json({ error: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI chat.' });
+      }
+
+      // Use AI service for conversational analysis
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      const response = await analyzeProjectWithQuestion(projectData, question, conversationHistory);
+      
+      res.json({ response });
+    } catch (error) {
+      console.error('AI Chat Error:', error);
+      res.status(500).json({ error: 'Failed to process chat request' });
+    }
+  });
 
   // AI Analysis Route
   app.post("/api/ai/analyze", async (req, res) => {

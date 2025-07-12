@@ -10,7 +10,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { SyncStatusIndicator } from "@/components/sync-status-indicator";
-
+import { AiChatInterface } from "@/components/ai-chat-interface";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { 
   TaskListSkeleton, 
@@ -24,8 +24,8 @@ import { useProjectData } from "@/hooks/use-project-data";
 import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
-import { Bot } from "lucide-react";
-import { EnhancedAIAnalysisDialog } from "@/components/enhanced-ai-analysis-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Bot, Play, Loader2, BarChart3, Zap } from "lucide-react";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -34,8 +34,10 @@ export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [taskFilter, setTaskFilter] = useState<string>("all");
   const [tradeFilter, setTradeFilter] = useState<string | null>(null);
-  const [showEnhancedAIDialog, setShowEnhancedAIDialog] = useState(false);
-
+  const [showAIDialog, setShowAIDialog] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string>("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [showAIChat, setShowAIChat] = useState(false);
   const projectId = 1;
 
   // Use centralized data hook for complete synchronization
@@ -55,7 +57,121 @@ export default function Dashboard() {
 
   const { toast } = useToast();
 
+  // Data Preparation Function - ensures all required fields are present and correctly named
+  const prepareDataForAnalysis = (project: any, tasks: any[]) => {
+    // Ensure the main project object has all required properties
+    const cleanProject = {
+      ...project,
+      budget: project.totalBudget || project.budget || 0, // Ensure budget is accessible
+      totalBudget: project.totalBudget || project.budget || 0, // Keep both properties
+      name: project.name || "Untitled Project",
+      startDate: project.startDate,
+      endDate: project.endDate,
+      location: project.location || "Unknown Location",
+      description: project.description || "No description",
+    };
 
+    // Ensure every task has the required properties with correct names
+    const cleanTasks = tasks.map(task => ({
+      ...task,
+      // CRITICAL: Ensure progress property is correctly named and is a number
+      progressPercent: task.progressPercent || task.progress || 0,
+      progress: task.progressPercent || task.progress || 0, // Keep both for compatibility
+      estimatedCost: parseFloat(task.estimatedCost || "0"),
+      actualCost: parseFloat(task.actualCost || "0"),
+      startDate: task.startDate,
+      endDate: task.endDate,
+      name: task.name || "Untitled Task",
+      description: task.description || "No description",
+      status: task.status || "scheduled",
+      dependencies: task.dependencies || "",
+      baselineStartDate: task.baselineStartDate,
+      baselineEndDate: task.baselineEndDate,
+    }));
+
+    // Return the complete, validated payload
+    return { 
+      project: cleanProject, 
+      tasks: cleanTasks,
+      currentPage: 'dashboard'
+    };
+  };
+
+  // AI Validation Function
+  const runAIValidation = async () => {
+    if (!project || !tasks) return;
+    
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
+    const payload = prepareDataForAnalysis(project, tasks);
+    
+    console.log('🔍 AI Validation - Prepared Data:', {
+      projectName: payload.project.name,
+      projectBudget: payload.project.totalBudget,
+      taskCount: payload.tasks.length,
+      sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
+    });
+    
+    try {
+      const response = await fetch('/api/ai/validate-dashboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!response.ok) {
+        throw new Error('AI validation failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('AI validation error:', error);
+      setAiAnalysis("AI validation failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  const runCompleteApplicationAnalysis = async () => {
+    if (!project || !tasks) return;
+    
+    setAiLoading(true);
+    setShowAIDialog(true);
+    setAiAnalysis("");
+    
+    console.log('🔍 Complete Application Analysis - Starting comprehensive analysis...');
+    
+    try {
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: projectId,
+          currentPage: 'dashboard'
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Complete application analysis failed');
+      }
+      
+      const data = await response.json();
+      setAiAnalysis(data.analysis);
+    } catch (error) {
+      console.error('Complete application analysis error:', error);
+      setAiAnalysis("Complete application analysis failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleExportReport = () => {
     toast({
@@ -144,10 +260,15 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={() => setShowEnhancedAIDialog(true)}
+                onClick={runAIValidation}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                disabled={aiLoading}
               >
-                <Bot className="h-4 w-4 mr-2" />
+                {aiLoading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Bot className="h-4 w-4 mr-2" />
+                )}
                 AI Analysis
               </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
@@ -231,16 +352,67 @@ export default function Dashboard() {
         onOpenChange={setShowExpenseDialog}
       />
 
+      {/* AI Analysis Dialog */}
+      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Bot className="h-5 w-5 mr-2 text-purple-600" />
+              AI Project Analysis
+            </DialogTitle>
+            <div className="flex gap-3 mt-3">
+              <Button
+                onClick={runAIValidation}
+                disabled={aiLoading}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Dashboard Analysis
+              </Button>
+              <Button
+                onClick={runCompleteApplicationAnalysis}
+                disabled={aiLoading}
+                size="sm"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Zap className="w-4 h-4" />
+                Complete App Analysis
+              </Button>
+              <Button
+                onClick={() => setShowAIChat(true)}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
+              >
+                <Bot className="w-4 h-4" />
+                Chat with AI
+              </Button>
+            </div>
+          </DialogHeader>
+          <div className="p-6">
+            {aiLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+                <span className="ml-3 text-lg">Claude AI is analyzing your project...</span>
+              </div>
+            ) : (
+              <div className="prose prose-sm max-w-none">
+                <pre className="whitespace-pre-wrap text-sm bg-gray-50 dark:bg-gray-800 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium leading-relaxed">
+                  {aiAnalysis || "Click an analysis button to start comprehensive project validation"}
+                </pre>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
-
-
-
-      {/* Enhanced AI Analysis Dialog */}
-      <EnhancedAIAnalysisDialog
-        open={showEnhancedAIDialog}
-        onOpenChange={setShowEnhancedAIDialog}
+      {/* AI Chat Interface */}
+      <AiChatInterface
         projectData={{ project, tasks, earnedValueMetrics }}
-        currentPage="dashboard"
+        open={showAIChat}
+        onOpenChange={setShowAIChat}
       />
 
       {/* Sync Status Indicator */}
