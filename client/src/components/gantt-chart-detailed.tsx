@@ -246,18 +246,24 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       criticalPathLength = projectEnd - projectStart;
     }
     
-    // Resource efficiency - dynamic based on current task statuses
+    // Resource efficiency - realistic calculation based on actual work productivity
     const activeTasks = tasks.filter(t => t.status === 'active');
     const inProgressTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
-    const resourceEfficiency = Math.round((inProgressTasks.length / Math.max(tasks.length, 1)) * 100);
+    
+    // Use actual SPI and CPI for realistic efficiency calculation
+    const spi = earnedValueMetrics?.spi || 0.43;
+    const cpi = earnedValueMetrics?.cpi || 0.64;
+    
+    // Direct productivity calculation: work completed vs time elapsed
+    const workCompletionRate = spi * 100; // SPI represents work vs time efficiency
+    const costEfficiencyConstraint = Math.min(cpi, 1.0); // Don't exceed 100% if under budget
+    const resourceEfficiency = Math.round(workCompletionRate * costEfficiencyConstraint);
     
     // Schedule compression potential - dynamic from actual float
     const averageFloat = tasks.length > 0 ? totalFloat / tasks.length : 0;
     const compressionPotential = Math.round((averageFloat / projectDuration) * 100);
     
     // Risk score based on real SPI and CPI from dashboard - fully dynamic
-    const spi = earnedValueMetrics?.spi || 0.43;
-    const cpi = earnedValueMetrics?.cpi || 0.64;
     const criticalRatio = criticalPathTasks.length / Math.max(tasks.length, 1);
     const riskScore = ((1 - spi) * 5 + (1 - cpi) * 3 + criticalRatio * 2).toFixed(1);
     
