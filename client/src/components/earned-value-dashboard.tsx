@@ -8,6 +8,7 @@ import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
 import { useProjectStore } from "@/stores/projectStore";
+import { useProjectData } from "@/hooks/use-project-data";
 
 interface EarnedValueDashboardProps {
   tasks: Task[];
@@ -16,6 +17,9 @@ interface EarnedValueDashboardProps {
 export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardProps) {
   // STEP 2: Single Source of Truth - Centralized State Management
   const { tasks, metrics, setTasks } = useDashboardState();
+  
+  // Get actual project data for correct timeline progress calculation
+  const { project, timelineProgress } = useProjectData(1);
   
   // Initialize dashboard state with prop tasks
   useEffect(() => {
@@ -87,33 +91,20 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   const progressIndicators = useMemo(() => {
     const currentDate = new Date();
     
-    // For PV: Calculate timeline progress (how far we are in the project schedule)
-    const projectStartDate = tasks.length > 0 ? new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime()))) : new Date();
-    const projectEndDate = tasks.length > 0 ? new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime()))) : new Date();
-    const totalProjectDuration = projectEndDate.getTime() - projectStartDate.getTime();
-    const elapsedProjectDuration = currentDate.getTime() - projectStartDate.getTime();
+    // For PV: Use actual project timeline progress from useProjectData hook
+    const actualTimelineProgress = project && timelineProgress ? timelineProgress : 0;
     
-    // FIXED: Use more precise timeline progress calculation with proper boundaries
-    let timelineProgress = 0;
-    if (totalProjectDuration > 0) {
-      if (currentDate < projectStartDate) {
-        timelineProgress = 0;
-      } else if (currentDate > projectEndDate) {
-        timelineProgress = 100;
-      } else {
-        timelineProgress = (elapsedProjectDuration / totalProjectDuration) * 100;
-      }
+    // Debug timeline progress calculation with ACTUAL project dates
+    if (project) {
+      console.log('🔄 PV Timeline Progress Debug:', {
+        projectStart: new Date(project.startDate).toDateString(),
+        projectEnd: new Date(project.endDate).toDateString(),
+        today: currentDate.toDateString(),
+        totalDurationDays: Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)),
+        elapsedDurationDays: Math.round((currentDate.getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)),
+        timelineProgress: actualTimelineProgress.toFixed(2) + '%'
+      });
     }
-    
-    // Debug timeline progress calculation
-    console.log('🔄 PV Timeline Progress Debug:', {
-      projectStart: projectStartDate.toDateString(),
-      projectEnd: projectEndDate.toDateString(),
-      today: currentDate.toDateString(),
-      totalDurationDays: Math.round(totalProjectDuration / (1000 * 60 * 60 * 24)),
-      elapsedDurationDays: Math.round(elapsedProjectDuration / (1000 * 60 * 60 * 24)),
-      timelineProgress: timelineProgress.toFixed(2) + '%'
-    });
     
     // For EV: Calculate work completion progress (weighted average by task cost)
     const workProgress = tasks.length > 0 ? (() => {
@@ -131,8 +122,8 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       return totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
     })() : 0;
     
-    return { timelineProgress, workProgress };
-  }, [tasks]); // Only depend on tasks, not animated values to avoid infinite loops
+    return { timelineProgress: actualTimelineProgress, workProgress };
+  }, [tasks, project, timelineProgress]); // Depend on actual project data
   
   // For AC: Calculate budget utilization (actual cost vs ACTUAL project budget) - use freshMetrics directly
   const budgetUtilization = useMemo(() => {
