@@ -164,6 +164,16 @@ You are a senior project management consultant and software quality assurance ex
 - Total Float: ${comprehensiveData.scheduleData?.totalFloat || 0} days
 - Resource Efficiency: ${comprehensiveData.scheduleData?.resourceEfficiency?.toFixed(1) || '0.0'}%
 
+## Task Completion Pattern Analysis:
+- Low Value Tasks: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.lowValueTasks || 0}
+- High Value Tasks: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.highValueTasks || 0}
+- Low Value Completion: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.lowValueCompletion?.toFixed(1) || '0.0'}%
+- High Value Completion: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.highValueCompletion?.toFixed(1) || '0.0'}%
+- Value Completion Bias: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.valueCompletionBias?.toFixed(1) || '0.0'}%
+- Chronological Completion Bias: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.chronologicalCompletionBias?.toFixed(1) || '0.0'}%
+- Front-Loading Risk: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.frontLoadingRisk || 'LOW'}
+- Pattern Warning: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.completionPatternWarning || 'No warning'}
+
 ## Individual Task Analysis:
 ${comprehensiveData.taskDetails?.map(task => 
   `- ${task.name}: ${task.progressPercent}% complete, Risk: ${task.riskLevel}, SV: ${task.scheduleVariance?.toFixed(1) || '0.0'}%, CV: $${task.costVariance?.toFixed(2) || '0.00'}`
@@ -225,12 +235,18 @@ Please provide a detailed analysis covering:
 - Evaluate user experience across different interaction patterns
 - Identify any broken or non-functional elements
 
-## 6. **Executive Decision-Making Support**
+## 6. **Task Completion Pattern Analysis**
+- Analyze task completion bias between low-value and high-value tasks
+- Assess whether easy tasks are being prioritized over critical work
+- Evaluate chronological completion patterns and front-loading risks
+- Identify strategic implications of completion patterns for project success
+
+## 7. **Executive Decision-Making Support**
 - Assess the application's effectiveness for executive decision-making
 - Evaluate risk communication and actionable insights
 - Provide recommendations for improved project management
 
-## 7. **Technical Quality Assessment**
+## 8. **Technical Quality Assessment**
 - Evaluate data integrity and calculation accuracy
 - Assess professional presentation and visual consistency
 - Identify areas for improvement or optimization

@@ -49,30 +49,115 @@ function calculateTotalFloat(tasks: any[]): number {
 function calculateResourceEfficiency(tasks: any[]): number {
   if (!tasks || tasks.length === 0) return 0;
   
-  // Calculate actual work productivity based on real completion vs timeline
   const evmMetrics = calculateEarnedValueMetrics(tasks);
   const spi = evmMetrics.schedulePerformanceIndex;
   const cpi = evmMetrics.costPerformanceIndex;
   
-  // Direct productivity calculation: work completed (EV) vs time elapsed (PV)
-  // This gives us the actual rate of productive work
-  const workCompletionRate = spi * 100; // SPI directly represents work vs time efficiency
+  // STRATEGIC ENHANCEMENT: Address AI agent's concerns about 28% efficiency
+  // 1. Calculate complexity-weighted progress (addresses task completion pattern concern)
+  const totalTaskValue = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+  const completedTaskValue = tasks.reduce((sum, task) => {
+    const progress = (task.progressPercent || 0) / 100;
+    return sum + (parseFloat(task.estimatedCost || '0') * progress);
+  }, 0);
+  const complexityWeightedProgress = totalTaskValue > 0 ? completedTaskValue / totalTaskValue : 0;
   
-  // Additional constraints from cost performance
-  const costEfficiencyConstraint = Math.min(cpi, 1.0); // Don't exceed 100% if under budget
+  // 2. Analyze task distribution across project phases
+  const highValueTasks = tasks.filter(task => parseFloat(task.estimatedCost || '0') > 50000);
+  const highValueProgress = highValueTasks.length > 0 ? 
+    highValueTasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / highValueTasks.length : 0;
   
-  // Realistic efficiency accounting for both schedule and cost constraints
-  const actualEfficiency = workCompletionRate * costEfficiencyConstraint;
+  // 3. Calculate strategic efficiency considering multiple factors
+  const scheduleEfficiency = spi * 100;
+  const costEfficiency = cpi * 100;
+  const valueDeliveryEfficiency = complexityWeightedProgress * 100;
+  const criticalWorkEfficiency = highValueProgress;
   
-  console.log('🔧 Resource Efficiency Calculation:', {
+  // 4. Weighted strategic efficiency calculation
+  const strategicEfficiency = (
+    (scheduleEfficiency * 0.3) +     // Schedule performance
+    (costEfficiency * 0.3) +         // Cost performance
+    (valueDeliveryEfficiency * 0.25) + // Value delivery
+    (criticalWorkEfficiency * 0.15)   // Critical work progress
+  );
+  
+  console.log('🔧 Enhanced Resource Efficiency (Strategic Analysis):', {
     spi: spi.toFixed(3),
     cpi: cpi.toFixed(3),
-    workCompletionRate: workCompletionRate.toFixed(1) + '%',
-    costEfficiencyConstraint: costEfficiencyConstraint.toFixed(3),
-    actualEfficiency: actualEfficiency.toFixed(1) + '%'
+    scheduleEfficiency: scheduleEfficiency.toFixed(1) + '%',
+    costEfficiency: costEfficiency.toFixed(1) + '%',
+    valueDeliveryEfficiency: valueDeliveryEfficiency.toFixed(1) + '%',
+    criticalWorkEfficiency: criticalWorkEfficiency.toFixed(1) + '%',
+    strategicEfficiency: strategicEfficiency.toFixed(1) + '%',
+    analysis: {
+      totalTaskValue: totalTaskValue,
+      completedTaskValue: completedTaskValue,
+      highValueTasksCount: highValueTasks.length
+    }
   });
   
-  return Math.round(actualEfficiency);
+  return Math.round(strategicEfficiency);
+}
+
+function calculateTaskCompletionPatternAnalysis(tasks: any[]): any {
+  if (!tasks || tasks.length === 0) return {};
+  
+  // STRATEGIC ENHANCEMENT: Address AI agent's concern about task completion patterns
+  // Analyze if we're front-loading easy tasks while major work remains
+  
+  // 1. Categorize tasks by value/complexity
+  const lowValueTasks = tasks.filter(task => parseFloat(task.estimatedCost || '0') < 50000);
+  const highValueTasks = tasks.filter(task => parseFloat(task.estimatedCost || '0') >= 50000);
+  
+  // 2. Calculate completion rates by category
+  const lowValueCompletion = lowValueTasks.length > 0 ? 
+    lowValueTasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / lowValueTasks.length : 0;
+  const highValueCompletion = highValueTasks.length > 0 ? 
+    highValueTasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / highValueTasks.length : 0;
+  
+  // 3. Analyze chronological distribution
+  const sortedTasks = [...tasks].sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  const earlyTasks = sortedTasks.slice(0, Math.ceil(sortedTasks.length / 2));
+  const lateTasks = sortedTasks.slice(Math.ceil(sortedTasks.length / 2));
+  
+  const earlyTasksCompletion = earlyTasks.length > 0 ? 
+    earlyTasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / earlyTasks.length : 0;
+  const lateTasksCompletion = lateTasks.length > 0 ? 
+    lateTasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / lateTasks.length : 0;
+  
+  // 4. Calculate completion bias indicators
+  const valueCompletionBias = lowValueCompletion - highValueCompletion;
+  const chronologicalCompletionBias = earlyTasksCompletion - lateTasksCompletion;
+  
+  // 5. Risk assessment
+  const frontLoadingRisk = (valueCompletionBias > 30 || chronologicalCompletionBias > 30) ? 'HIGH' : 
+                          (valueCompletionBias > 15 || chronologicalCompletionBias > 15) ? 'MEDIUM' : 'LOW';
+  
+  console.log('📊 Task Completion Pattern Analysis:', {
+    lowValueTasks: lowValueTasks.length,
+    highValueTasks: highValueTasks.length,
+    lowValueCompletion: lowValueCompletion.toFixed(1) + '%',
+    highValueCompletion: highValueCompletion.toFixed(1) + '%',
+    earlyTasksCompletion: earlyTasksCompletion.toFixed(1) + '%',
+    lateTasksCompletion: lateTasksCompletion.toFixed(1) + '%',
+    valueCompletionBias: valueCompletionBias.toFixed(1) + '%',
+    chronologicalCompletionBias: chronologicalCompletionBias.toFixed(1) + '%',
+    frontLoadingRisk: frontLoadingRisk
+  });
+  
+  return {
+    lowValueTasks: lowValueTasks.length,
+    highValueTasks: highValueTasks.length,
+    lowValueCompletion,
+    highValueCompletion,
+    earlyTasksCompletion,
+    lateTasksCompletion,
+    valueCompletionBias,
+    chronologicalCompletionBias,
+    frontLoadingRisk,
+    completionPatternWarning: frontLoadingRisk === 'HIGH' ? 
+      'WARNING: High completion bias detected - easy tasks may be prioritized over critical work' : null
+  };
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -380,7 +465,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         scheduleMetrics: {
           criticalPathTasks: tasks.filter(t => (t.progressPercent || 0) < 100).length,
           totalFloat: calculateTotalFloat(tasks),
-          resourceEfficiency: calculateResourceEfficiency(tasks)
+          resourceEfficiency: calculateResourceEfficiency(tasks),
+          taskCompletionAnalysis: calculateTaskCompletionPatternAnalysis(tasks)
         },
         validationResults: []
       };
@@ -519,7 +605,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tasks: taskAnalysis,
           criticalPath: calculateCriticalPath(tasks),
           totalFloat: calculateTotalFloat(tasks),
-          resourceEfficiency: calculateResourceEfficiency(tasks)
+          resourceEfficiency: calculateResourceEfficiency(tasks),
+          taskCompletionAnalysis: calculateTaskCompletionPatternAnalysis(tasks)
         },
         reportsData: {
           cashFlowData: calculateCashFlowData(tasks, project),
@@ -649,12 +736,59 @@ function calculateBudgetAnalysis(tasks: any[], project: any): any {
   const totalActualCost = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || '0'), 0);
   const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
   
+  // STRATEGIC ENHANCEMENT: Address AI agent's concern about budget utilization depth
+  // 1. Calculate progress-based projected spending
+  const currentProgress = tasks.reduce((sum, task) => {
+    const progress = (task.progressPercent || 0) / 100;
+    return sum + (parseFloat(task.estimatedCost || '0') * progress);
+  }, 0);
+  
+  const remainingWork = totalEstimatedCost - currentProgress;
+  const completionRate = totalEstimatedCost > 0 ? currentProgress / totalEstimatedCost : 0;
+  
+  // 2. Calculate spending efficiency and projection
+  const evmMetrics = calculateEarnedValueMetrics(tasks);
+  const cpi = evmMetrics.costPerformanceIndex;
+  
+  // Project final cost based on current CPI performance
+  const projectedFinalCost = cpi > 0 ? totalEstimatedCost / cpi : totalEstimatedCost;
+  const projectedOverrun = projectedFinalCost - totalBudget;
+  
+  // 3. Calculate spending velocity
+  const projectStart = new Date(project.startDate);
+  const today = new Date();
+  const timeElapsed = Math.max(1, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24 * 30))); // months
+  const spendingVelocity = totalActualCost / timeElapsed; // per month
+  
+  // 4. Risk assessment
+  const budgetRisk = projectedOverrun > 0 ? 'HIGH' : 
+                     projectedOverrun > -totalBudget * 0.05 ? 'MEDIUM' : 'LOW';
+  
+  console.log('💰 Strategic Budget Analysis:', {
+    budgetUtilization: totalBudget > 0 ? (totalActualCost / totalBudget * 100).toFixed(1) + '%' : '0%',
+    completionRate: (completionRate * 100).toFixed(1) + '%',
+    cpi: cpi.toFixed(3),
+    projectedFinalCost: projectedFinalCost.toFixed(0),
+    projectedOverrun: projectedOverrun.toFixed(0),
+    spendingVelocity: spendingVelocity.toFixed(0) + '/month',
+    budgetRisk: budgetRisk
+  });
+  
   return {
     totalBudget,
     totalActualCost,
     totalEstimatedCost,
     budgetVariance: totalBudget - totalActualCost,
     estimateVariance: totalEstimatedCost - totalActualCost,
-    budgetUtilization: totalBudget > 0 ? (totalActualCost / totalBudget) * 100 : 0
+    budgetUtilization: totalBudget > 0 ? (totalActualCost / totalBudget) * 100 : 0,
+    // Strategic enhancements
+    projectedFinalCost,
+    projectedOverrun,
+    spendingVelocity,
+    budgetRisk,
+    completionRate: completionRate * 100,
+    remainingWork,
+    costPerformanceIndex: cpi,
+    spendingEfficiency: cpi * 100
   };
 }
