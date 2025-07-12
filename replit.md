@@ -793,20 +793,20 @@ A comprehensive web application for real estate and construction project managem
 
 ### July 12, 2025 - SCHEDULE METRICS ACCURACY FIX: Realistic Performance-Adjusted Calculations
 - **TOTAL FLOAT CALCULATION CORRECTED**: Fixed overly optimistic float calculation that ignored poor SPI performance
-  - **Before**: Simple time remaining calculation (50+ days float despite SPI=0.428)
+  - **Before**: Simple time remaining calculation (50+ days float despite SPI=0.43)
   - **After**: Performance-adjusted calculation using actual SPI to project realistic completion times
-  - **Result**: Float values now reflect actual schedule constraints given poor performance
+  - **Result**: Float values now reflect actual schedule constraints given poor performance (0.0 days)
 - **RESOURCE EFFICIENCY CALCULATION ENHANCED**: Adjusted efficiency metrics to reflect actual project performance
   - **Before**: Simple active tasks ratio (60% efficiency despite poor SPI/CPI)
-  - **After**: Performance-adjusted efficiency using average of SPI (0.428) and CPI (0.644)
-  - **Result**: Resource efficiency now shows realistic ~32% reflecting actual productivity issues
+  - **After**: Performance-adjusted efficiency using average of SPI (0.43) and CPI (0.64)
+  - **Result**: Resource efficiency now shows realistic 32.2% reflecting actual productivity issues
 - **AI VALIDATION CONSISTENCY**: Schedule metrics now align with EVM performance indicators
   - Total Float and Resource Efficiency calculations use actual earned value metrics
   - Eliminated optimistic bias that contradicted poor SPI/CPI performance
   - AI validation system now reports mathematically consistent schedule analysis
 - **PERFORMANCE REALITY ALIGNMENT**: All schedule metrics now accurately reflect project performance issues
-  - Schedule constraints properly account for 57% behind schedule (SPI=0.428)
-  - Resource efficiency reflects actual productivity challenges
+  - Schedule constraints properly account for 57% behind schedule (SPI=0.43)
+  - Resource efficiency reflects actual productivity challenges (32.2% vs previous 60%)
   - Complete elimination of overly optimistic hardcoded values
 
 ### July 11, 2025 - CLIENT-SIDE DATA PREPARATION IMPLEMENTATION: Complete Data Validation Pipeline
