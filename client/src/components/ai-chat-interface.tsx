@@ -36,12 +36,16 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
 
   const chatMutation = useMutation({
     mutationFn: async (question: string) => {
+      console.log('💬 Sending chat request:', question);
       const response = await apiRequest('POST', '/api/ai/chat', {
         question,
         projectData,
         conversationHistory: messages.slice(-5), // Last 5 messages for context
       });
-      return response;
+      console.log('💬 Raw API response:', response);
+      const data = await response.json();
+      console.log('💬 Parsed JSON data:', data);
+      return data;
     },
     onSuccess: (data) => {
       console.log('🤖 AI Chat Response (client):', data);
