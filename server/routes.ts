@@ -230,6 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
       const response = await analyzeProjectWithQuestion(projectData, question, conversationHistory);
       
+      console.log('🤖 AI Chat Response (server):', response?.substring(0, 100) + '...');
       res.json({ response });
     } catch (error) {
       console.error('AI Chat Error:', error);

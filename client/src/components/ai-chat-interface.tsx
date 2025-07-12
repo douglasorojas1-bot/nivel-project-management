@@ -44,14 +44,23 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
       return response;
     },
     onSuccess: (data) => {
-      console.log('🤖 AI Chat Response:', data);
+      console.log('🤖 AI Chat Response (client):', data);
+      console.log('🤖 Response content:', data?.response);
+      console.log('🤖 Response type:', typeof data?.response);
+      
       const assistantMessage: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: data.response || 'No response received',
+        content: data?.response || 'No response received from server',
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, assistantMessage]);
+      
+      console.log('🤖 Assistant message:', assistantMessage);
+      setMessages(prev => {
+        const newMessages = [...prev, assistantMessage];
+        console.log('🤖 Updated messages:', newMessages);
+        return newMessages;
+      });
     },
     onError: (error) => {
       console.error('🚫 AI Chat Error:', error);
