@@ -1276,7 +1276,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </div>
             ) : (
               <div className="prose prose-sm max-w-none">
-                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg">
+                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium">
                   {aiAnalysis || "Click an analysis button to start comprehensive engineering validation"}
                 </pre>
               </div>
