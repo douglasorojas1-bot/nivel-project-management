@@ -72,9 +72,17 @@ interface TaskDetailDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const editTaskSchema = insertTaskSchema.extend({
+const editTaskSchema = z.object({
+  projectId: z.number(),
+  name: z.string().min(1, "Task name is required"),
+  description: z.string().min(1, "Description is required"),
   startDate: z.date(),
   endDate: z.date(),
+  estimatedCost: z.string(),
+  actualCost: z.string(),
+  progressPercent: z.number().min(0).max(100),
+  status: z.enum(["scheduled", "active", "complete", "at-risk"]),
+  dependencies: z.string().optional(),
 });
 
 export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerProps) {

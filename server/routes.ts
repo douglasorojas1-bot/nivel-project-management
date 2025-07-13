@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
+import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -184,54 +185,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects", async (req, res) => {
-    try {
-      // Transform the request data to match schema expectations
-      const projectData = {
-        ...req.body,
-        startDate: new Date(req.body.startDate),
-        endDate: new Date(req.body.endDate),
-        totalBudget: req.body.totalBudget.toString(),
-      };
-      
-      const result = insertProjectSchema.safeParse(projectData);
-      if (!result.success) {
-        return res.status(400).json({ message: "Invalid project data", errors: result.error.errors });
-      }
+  app.post("/api/projects", 
+    createValidationMiddleware(insertProjectSchema),
+    async (req, res) => {
+      try {
+        // Transform the request data to match schema expectations
+        const projectData = {
+          ...req.body,
+          startDate: new Date(req.body.startDate),
+          endDate: new Date(req.body.endDate),
+          totalBudget: req.body.totalBudget.toString(),
+        };
 
-      const project = await storage.createProject(result.data);
-      res.status(201).json(project);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create project" });
+        const project = await storage.createProject(projectData);
+        res.status(201).json(project);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to create project" });
+      }
     }
-  });
+  );
 
   app.patch("/api/projects/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      
-      // Transform the request data to match schema expectations
-      const projectData: any = { ...req.body };
-      if (req.body.startDate) {
-        projectData.startDate = new Date(req.body.startDate);
+      try {
+        const id = parseInt(req.params.id);
+        
+        // Transform the request data to match schema expectations
+        const projectData: any = { ...req.body };
+        if (req.body.startDate) {
+          projectData.startDate = new Date(req.body.startDate);
+        }
+        if (req.body.endDate) {
+          projectData.endDate = new Date(req.body.endDate);
+        }
+        if (req.body.totalBudget) {
+          projectData.totalBudget = req.body.totalBudget.toString();
+        }
+        
+        const project = await storage.updateProject(id, projectData);
+        if (!project) {
+          return res.status(404).json({ message: "Project not found" });
+        }
+        
+        res.json(project);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update project" });
       }
-      if (req.body.endDate) {
-        projectData.endDate = new Date(req.body.endDate);
-      }
-      if (req.body.totalBudget) {
-        projectData.totalBudget = req.body.totalBudget.toString();
-      }
-      
-      const project = await storage.updateProject(id, projectData);
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      }
-      
-      res.json(project);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to update project" });
     }
-  });
+  );
 
   // Tasks
   app.get("/api/projects/:projectId/tasks", async (req, res) => {
@@ -245,64 +245,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/projects/:projectId/tasks", async (req, res) => {
-    try {
-      const projectId = parseInt(req.params.projectId);
-      
-      // Transform the request data to match schema expectations
-      const taskData = {
-        ...req.body,
-        projectId,
-        startDate: new Date(req.body.startDate),
-        endDate: new Date(req.body.endDate),
-        estimatedCost: req.body.estimatedCost.toString(),
-        actualCost: req.body.actualCost?.toString() || "0",
-      };
-      
-      const result = insertTaskSchema.safeParse(taskData);
-      
-      if (!result.success) {
-        return res.status(400).json({ message: "Invalid task data", errors: result.error.errors });
-      }
+      try {
+        const projectId = parseInt(req.params.projectId);
+        
+        // Transform the request data to match schema expectations
+        const taskData = {
+          ...req.body,
+          projectId,
+          startDate: new Date(req.body.startDate),
+          endDate: new Date(req.body.endDate),
+          estimatedCost: req.body.estimatedCost.toString(),
+          actualCost: req.body.actualCost?.toString() || "0",
+        };
 
-      const task = await storage.createTask(result.data);
-      res.status(201).json(task);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create task" });
+        const task = await storage.createTask(taskData);
+        res.status(201).json(task);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to create task" });
+      }
     }
-  });
+  );
 
   app.patch("/api/tasks/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const task = await storage.updateTask(id, req.body);
-      if (!task) {
-        return res.status(404).json({ message: "Task not found" });
+      try {
+        const id = parseInt(req.params.id);
+        const task = await storage.updateTask(id, req.body);
+        if (!task) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+        res.json(task);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update task" });
       }
-      res.json(task);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to update task" });
     }
-  });
+  );
 
   // Progress Updates
   app.post("/api/tasks/:taskId/progress", async (req, res) => {
-    try {
-      const taskId = parseInt(req.params.taskId);
-      const result = insertProgressUpdateSchema.safeParse({
-        ...req.body,
-        taskId,
-      });
-      
-      if (!result.success) {
-        return res.status(400).json({ message: "Invalid progress data", errors: result.error.errors });
-      }
+      try {
+        const taskId = parseInt(req.params.taskId);
+        const progressData = {
+          ...req.body,
+          taskId,
+        };
 
-      const update = await storage.createProgressUpdate(result.data);
-      res.status(201).json(update);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create progress update" });
+        const update = await storage.createProgressUpdate(progressData);
+        res.status(201).json(update);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to create progress update" });
+      }
     }
-  });
+  );
 
   // Project Dashboard Data
   app.get("/api/projects/:id/dashboard", async (req, res) => {
@@ -653,6 +646,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // Data Integrity Testing Route
+  app.get("/api/data-integrity/test/:projectId?", async (req, res) => {
+    try {
+      const projectId = req.params.projectId ? parseInt(req.params.projectId) : 1;
+      
+      console.log('🧪 Running Data Integrity Shield Tests for Project:', projectId);
+      
+      // Import and run tests
+      const { dataIntegrityTester } = await import('./lib/data-integrity-testing');
+      const testReport = await dataIntegrityTester.runAllTests(projectId);
+      
+      res.json({
+        success: true,
+        report: testReport,
+        summary: {
+          status: testReport.status,
+          totalTests: testReport.totalTests,
+          passedTests: testReport.passedTests,
+          failedTests: testReport.failedTests,
+          successRate: testReport.successRate.toFixed(1) + '%',
+          timestamp: testReport.timestamp
+        }
+      });
+    } catch (error) {
+      console.error('Data Integrity Test Error:', error);
+      res.status(500).json({
+        success: false,
+        error: "Failed to run data integrity tests",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Add error handler middleware at the end
+  app.use(errorHandler);
 
   const httpServer = createServer(app);
   return httpServer;

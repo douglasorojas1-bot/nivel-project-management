@@ -1,58 +1,139 @@
-import { pgTable, text, serial, integer, boolean, timestamp, decimal } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, decimal, check } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  description: text("description"),
-  location: text("location"),
+  description: text("description").notNull(), // Changed: NOT NULL for data integrity
+  location: text("location").notNull(), // Changed: NOT NULL for data integrity
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date").notNull(),
   totalBudget: decimal("total_budget", { precision: 12, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  // Database-level constraints for data integrity
+  validBudget: check("valid_budget", sql`${table.totalBudget} > 0`),
+  validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
+  validName: check("valid_name", sql`length(${table.name}) > 0`),
+}));
 
 export const tasks = pgTable("tasks", {
   id: serial("id").primaryKey(),
-  projectId: integer("project_id").references(() => projects.id).notNull(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
   name: text("name").notNull(),
-  description: text("description"),
+  description: text("description").notNull(), // Changed: NOT NULL for data integrity
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date").notNull(),
   baselineStartDate: timestamp("baseline_start_date"),
   baselineEndDate: timestamp("baseline_end_date"),
   estimatedCost: decimal("estimated_cost", { precision: 12, scale: 2 }).notNull(),
-  actualCost: decimal("actual_cost", { precision: 12, scale: 2 }).default("0"),
-  progressPercent: integer("progress_percent").default(0),
+  actualCost: decimal("actual_cost", { precision: 12, scale: 2 }).notNull().default("0"),
+  progressPercent: integer("progress_percent").notNull().default(0),
   status: text("status").notNull().default("scheduled"), // scheduled, active, complete, at-risk
   dependencies: text("dependencies"), // comma-separated task IDs
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  // Database-level constraints for data integrity
+  validProgress: check("valid_progress", sql`${table.progressPercent} >= 0 AND ${table.progressPercent} <= 100`),
+  validCosts: check("valid_costs", sql`${table.estimatedCost} >= 0 AND ${table.actualCost} >= 0`),
+  validStatus: check("valid_status", sql`${table.status} IN ('scheduled', 'active', 'complete', 'at-risk')`),
+  validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
+  validName: check("valid_name", sql`length(${table.name}) > 0`),
+}));
 
 export const progressUpdates = pgTable("progress_updates", {
   id: serial("id").primaryKey(),
-  taskId: integer("task_id").references(() => tasks.id).notNull(),
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }).notNull(),
   progressPercent: integer("progress_percent").notNull(),
-  actualCost: decimal("actual_cost", { precision: 12, scale: 2 }),
+  actualCost: decimal("actual_cost", { precision: 12, scale: 2 }).notNull(),
   notes: text("notes"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  // Database-level constraints for data integrity
+  validProgress: check("valid_progress", sql`${table.progressPercent} >= 0 AND ${table.progressPercent} <= 100`),
+  validCost: check("valid_cost", sql`${table.actualCost} >= 0`),
+}));
 
+// Enhanced validation schemas with strict data integrity rules
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
   createdAt: true,
+}).extend({
+  name: z.string().min(1, "Project name is required").max(255, "Project name too long"),
+  description: z.string().min(1, "Project description is required").max(1000, "Description too long"),
+  location: z.string().min(1, "Project location is required").max(255, "Location too long"),
+  startDate: z.date().min(new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.date().max(new Date(2030, 11, 31), "End date must be before 2030"),
+  totalBudget: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num > 0 && num <= 10000000;
+  }, "Budget must be a positive number up to $10M"),
+}).refine(data => new Date(data.endDate) > new Date(data.startDate), {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
 
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
+}).extend({
+  name: z.string().min(1, "Task name is required").max(255, "Task name too long"),
+  description: z.string().min(1, "Task description is required").max(1000, "Description too long"),
+  startDate: z.date().min(new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.date().max(new Date(2030, 11, 31), "End date must be before 2030"),
+  estimatedCost: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Estimated cost must be a positive number up to $1M"),
+  actualCost: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Actual cost must be a positive number up to $1M"),
+  progressPercent: z.number().int().min(0).max(100, "Progress must be between 0 and 100"),
+  status: z.enum(["scheduled", "active", "complete", "at-risk"], {
+    errorMap: () => ({ message: "Status must be one of: scheduled, active, complete, at-risk" }),
+  }),
+  dependencies: z.string().optional(),
+}).refine(data => new Date(data.endDate) > new Date(data.startDate), {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
 
 export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).omit({
   id: true,
   updatedAt: true,
+}).extend({
+  progressPercent: z.number().int().min(0).max(100, "Progress must be between 0 and 100"),
+  actualCost: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Actual cost must be a positive number up to $1M"),
+  notes: z.string().max(1000, "Notes too long").optional(),
 });
+
+// Data integrity validation functions
+export const validateTaskDependencies = (dependencies: string, existingTaskIds: number[]): boolean => {
+  if (!dependencies || dependencies.trim() === "") return true;
+  
+  const depIds = dependencies.split(",").map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+  return depIds.every(id => existingTaskIds.includes(id));
+};
+
+export const validateProjectBudgetAllocation = (tasks: Task[], projectBudget: number): boolean => {
+  const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost), 0);
+  return totalEstimatedCost <= projectBudget;
+};
+
+export const validateTaskProgressConsistency = (progressPercent: number, actualCost: number, estimatedCost: number): boolean => {
+  // Progress should be roughly proportional to cost incurred
+  const expectedCostRatio = progressPercent / 100;
+  const actualCostRatio = actualCost / estimatedCost;
+  
+  // Allow some variance but flag major inconsistencies
+  return Math.abs(expectedCostRatio - actualCostRatio) <= 0.5;
+};
 
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
