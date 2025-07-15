@@ -13,6 +13,7 @@ import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useProjectData, useAllProjects } from "@/lib/server-data";
 
 
 export default function Schedule() {
@@ -25,15 +26,10 @@ export default function Schedule() {
 
 
   // Fetch all projects for the dropdown
-  const { data: projects = [] } = useQuery({
-    queryKey: ['/api/projects'],
-  });
+  const { data: projects = [] } = useAllProjects();
 
   // Fetch project data for the selected project
-  const { data: projectData, isLoading, error } = useQuery({
-    queryKey: [`/api/projects/${selectedProjectId}/dashboard`],
-    enabled: !!selectedProjectId,
-  });
+  const { data: projectData, isLoading, error } = useProjectData(selectedProjectId);
   
   // Log any errors
   if (error) {
