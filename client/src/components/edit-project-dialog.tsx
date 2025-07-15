@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Project } from "@shared/schema";
+import { Building2, Calendar, MapPin, DollarSign, FileText, Settings } from "lucide-react";
 
 interface EditProjectDialogProps {
   project: Project | null;
@@ -95,97 +98,188 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const getProjectStatus = () => {
+    if (!project) return { label: "Unknown", color: "bg-gray-100 text-gray-800" };
+    
+    const now = new Date();
+    const startDate = new Date(project.startDate);
+    const endDate = new Date(project.endDate);
+    
+    if (now < startDate) {
+      return { label: "Scheduled", color: "bg-blue-100 text-blue-800" };
+    } else if (now > endDate) {
+      return { label: "Completed", color: "bg-green-100 text-green-800" };
+    } else {
+      return { label: "Active", color: "bg-yellow-100 text-yellow-800" };
+    }
+  };
+
+  const formatCurrency = (amount: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(parseFloat(amount) || 0);
+  };
+
+  const status = getProjectStatus();
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Edit Project</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Project Name *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="Enter project name"
-              required
-            />
-          </div>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        {/* Header Section */}
+        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg p-6 mb-6">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3 text-xl">
+              <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <span>Edit Project</span>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge className={`${status.color} text-xs`}>{status.label}</Badge>
+                  <span className="text-sm text-muted-foreground">Project Management</span>
+                </div>
+              </div>
+            </DialogTitle>
+          </DialogHeader>
+        </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Project description"
-              rows={3}
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Project Information Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="w-4 h-4" />
+                Project Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-medium">Project Name *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  placeholder="Enter project name"
+                  required
+                  className="font-medium"
+                />
+              </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date *</Label>
-              <Input
-                id="startDate"
-                type="date"
-                value={formData.startDate}
-                onChange={(e) => handleInputChange('startDate', e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="endDate">End Date *</Label>
-              <Input
-                id="endDate"
-                type="date"
-                value={formData.endDate}
-                onChange={(e) => handleInputChange('endDate', e.target.value)}
-                required
-              />
-            </div>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  Description
+                </Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => handleInputChange('description', e.target.value)}
+                  placeholder="Project description"
+                  rows={3}
+                  className="resize-none"
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="totalBudget">Total Budget *</Label>
-            <Input
-              id="totalBudget"
-              type="number"
-              step="0.01"
-              value={formData.totalBudget}
-              onChange={(e) => handleInputChange('totalBudget', e.target.value)}
-              placeholder="0.00"
-              required
-            />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
+                  <MapPin className="w-4 h-4" />
+                  Location
+                </Label>
+                <Input
+                  id="location"
+                  value={formData.location}
+                  onChange={(e) => handleInputChange('location', e.target.value)}
+                  placeholder="Project location"
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-          <div className="space-y-2">
-            <Label htmlFor="location">Location</Label>
-            <Input
-              id="location"
-              value={formData.location}
-              onChange={(e) => handleInputChange('location', e.target.value)}
-              placeholder="Project location"
-            />
-          </div>
+          {/* Schedule & Budget Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                Schedule & Budget
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="startDate" className="text-sm font-medium">Start Date *</Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    value={formData.startDate}
+                    onChange={(e) => handleInputChange('startDate', e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="endDate" className="text-sm font-medium">End Date *</Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={formData.endDate}
+                    onChange={(e) => handleInputChange('endDate', e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
 
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => onOpenChange(false)}
-              disabled={updateProjectMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={updateProjectMutation.isPending}
-            >
-              {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
-            </Button>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="totalBudget" className="text-sm font-medium flex items-center gap-2">
+                  <DollarSign className="w-4 h-4" />
+                  Total Budget *
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="totalBudget"
+                    type="number"
+                    step="0.01"
+                    value={formData.totalBudget}
+                    onChange={(e) => handleInputChange('totalBudget', e.target.value)}
+                    placeholder="0.00"
+                    required
+                    className="pl-8"
+                  />
+                  <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                </div>
+                {formData.totalBudget && (
+                  <div className="text-sm text-muted-foreground">
+                    Budget: {formatCurrency(formData.totalBudget)}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Action Buttons */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex justify-end space-x-3">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => onOpenChange(false)}
+                  disabled={updateProjectMutation.isPending}
+                  className="px-6"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateProjectMutation.isPending}
+                  className="px-6 bg-blue-600 hover:bg-blue-700"
+                >
+                  {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </form>
       </DialogContent>
     </Dialog>
