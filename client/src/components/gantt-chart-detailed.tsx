@@ -170,7 +170,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const months: string[] = [];
   const currentMonth = new Date(projectStart);
   while (currentMonth <= projectEnd) {
-    months.push(getMonthAbbreviation(currentMonth.getMonth()));
+    months.push(getMonthAbbreviation(currentMonth));
     currentMonth.setMonth(currentMonth.getMonth() + 1);
   }
 
