@@ -20,10 +20,51 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { Task, Project, ProgressUpdate } from '@shared/schema';
 import { calculateCompleteEarnedValueMetrics, EarnedValueMetrics } from '@/lib/earned-value';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { format, isValid, parseISO } from 'date-fns';
 
 // ============================================================================
 // TYPES - All data structures used across the application
 // ============================================================================
+
+interface MonthlyMetric {
+  month: string;
+  plannedCost: number;
+  actualCost: number;
+  tasksCompleted: number;
+  tasksPlanned: number;
+  variance: number;
+}
+
+interface CashFlowPoint {
+  date: string;
+  plannedCumulative: number;
+  actualCumulative: number;
+  variance: number;
+}
+
+interface BudgetAnalysis {
+  totalBudget: number;
+  spentBudget: number;
+  remainingBudget: number;
+  utilizationRate: number;
+  burnRate: number;
+}
+
+interface PerformanceData {
+  spi: number;
+  cpi: number;
+  sv: number;
+  cv: number;
+  estimateAtCompletion: number;
+  estimateToComplete: number;
+}
+
+interface RiskAnalysis {
+  highRiskTasks: Task[];
+  scheduleRisks: string[];
+  budgetRisks: string[];
+  overallRiskScore: number;
+}
 
 interface ScheduleMetrics {
   criticalPathLength: number;
@@ -37,11 +78,11 @@ interface ScheduleMetrics {
 }
 
 interface ReportsData {
-  monthlyMetrics: any[];
-  cashFlowData: any[];
-  budgetAnalysis: any;
-  performanceData: any;
-  riskAnalysis: any;
+  monthlyMetrics: MonthlyMetric[];
+  cashFlowData: CashFlowPoint[];
+  budgetAnalysis: BudgetAnalysis;
+  performanceData: PerformanceData;
+  riskAnalysis: RiskAnalysis;
 }
 
 interface UIState {
@@ -67,6 +108,16 @@ interface UIState {
   isLoading: boolean;
   isUpdating: boolean;
   lastUpdateTime: Date;
+  
+  // Error states
+  errors: string[];
+  
+  // AI analysis data
+  aiAnalysisData: {
+    lastAnalysis: Date | null;
+    results: any[];
+    isAnalyzing: boolean;
+  };
 }
 
 interface GlobalState {
@@ -132,8 +183,16 @@ interface GlobalState {
   forceRefresh: () => void;
   
   // Sync actions
-  syncWithServer: (data: any) => void;
+  syncWithServer: (data: { project: Project; tasks: Task[]; progressUpdates?: ProgressUpdate[] }) => void;
   markLastUpdate: () => void;
+  
+  // Error handling
+  addError: (error: string) => void;
+  clearErrors: () => void;
+  
+  // Validation
+  validateTaskCost: (cost: string) => boolean;
+  validateTaskProgress: (progress: number) => boolean;
 }
 
 // ============================================================================
@@ -168,27 +227,172 @@ const calculateScheduleMetrics = (tasks: Task[]): ScheduleMetrics => {
 };
 
 const calculateReportsData = (tasks: Task[], project: Project | null): ReportsData => {
-  // Monthly metrics calculation
-  const monthlyMetrics = []; // Implement monthly calculations
-  
-  // Cash flow data calculation
-  const cashFlowData = []; // Implement cash flow calculations
-  
-  // Budget analysis
-  const budgetAnalysis = {
-    totalBudget: project?.totalBudget ? parseFloat(project.totalBudget) : 0,
-    spentBudget: tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || '0'), 0),
-    remainingBudget: 0
-  };
-  budgetAnalysis.remainingBudget = budgetAnalysis.totalBudget - budgetAnalysis.spentBudget;
-  
-  return {
-    monthlyMetrics,
-    cashFlowData,
-    budgetAnalysis,
-    performanceData: {},
-    riskAnalysis: {}
-  };
+  if (!tasks || tasks.length === 0 || !project) {
+    return {
+      monthlyMetrics: [],
+      cashFlowData: [],
+      budgetAnalysis: {
+        totalBudget: 0,
+        spentBudget: 0,
+        remainingBudget: 0,
+        utilizationRate: 0,
+        burnRate: 0
+      },
+      performanceData: {
+        spi: 1.0,
+        cpi: 1.0,
+        sv: 0,
+        cv: 0,
+        estimateAtCompletion: 0,
+        estimateToComplete: 0
+      },
+      riskAnalysis: {
+        highRiskTasks: [],
+        scheduleRisks: [],
+        budgetRisks: [],
+        overallRiskScore: 0
+      }
+    };
+  }
+
+  try {
+    // Monthly metrics calculation with proper date handling
+    const monthlyMetrics: MonthlyMetric[] = [];
+    const startDate = parseISO(project.startDate);
+    const endDate = parseISO(project.endDate);
+    
+    if (isValid(startDate) && isValid(endDate)) {
+      // Group tasks by month and calculate metrics
+      const monthlyGroups = new Map<string, Task[]>();
+      tasks.forEach(task => {
+        const taskStart = parseISO(task.startDate);
+        if (isValid(taskStart)) {
+          const monthKey = format(taskStart, 'yyyy-MM');
+          if (!monthlyGroups.has(monthKey)) {
+            monthlyGroups.set(monthKey, []);
+          }
+          monthlyGroups.get(monthKey)!.push(task);
+        }
+      });
+
+      monthlyGroups.forEach((monthTasks, month) => {
+        const plannedCost = monthTasks.reduce((sum, task) => sum + safeParseFloat(task.estimatedCost), 0);
+        const actualCost = monthTasks.reduce((sum, task) => sum + safeParseFloat(task.actualCost), 0);
+        const tasksCompleted = monthTasks.filter(t => t.status === 'completed').length;
+        const tasksPlanned = monthTasks.length;
+        
+        monthlyMetrics.push({
+          month,
+          plannedCost,
+          actualCost,
+          tasksCompleted,
+          tasksPlanned,
+          variance: actualCost - plannedCost
+        });
+      });
+    }
+
+    // Cash flow data calculation with cumulative tracking
+    const cashFlowData: CashFlowPoint[] = [];
+    let cumulativePlanned = 0;
+    let cumulativeActual = 0;
+    
+    monthlyMetrics.forEach(metric => {
+      cumulativePlanned += metric.plannedCost;
+      cumulativeActual += metric.actualCost;
+      
+      cashFlowData.push({
+        date: metric.month,
+        plannedCumulative: cumulativePlanned,
+        actualCumulative: cumulativeActual,
+        variance: cumulativeActual - cumulativePlanned
+      });
+    });
+
+    // Enhanced budget analysis
+    const totalBudget = safeParseFloat(project.totalBudget);
+    const spentBudget = tasks.reduce((sum, task) => sum + safeParseFloat(task.actualCost), 0);
+    const remainingBudget = totalBudget - spentBudget;
+    const utilizationRate = totalBudget > 0 ? (spentBudget / totalBudget) * 100 : 0;
+    const burnRate = monthlyMetrics.length > 0 ? 
+      monthlyMetrics.reduce((sum, m) => sum + m.actualCost, 0) / monthlyMetrics.length : 0;
+
+    const budgetAnalysis: BudgetAnalysis = {
+      totalBudget,
+      spentBudget,
+      remainingBudget,
+      utilizationRate,
+      burnRate
+    };
+
+    // Performance data with EVM metrics
+    const evm = calculateCompleteEarnedValueMetrics(tasks);
+    const performanceData: PerformanceData = {
+      spi: evm.spi,
+      cpi: evm.cpi,
+      sv: evm.sv,
+      cv: evm.cv,
+      estimateAtCompletion: totalBudget > 0 && evm.cpi > 0 ? totalBudget / evm.cpi : totalBudget,
+      estimateToComplete: totalBudget > 0 && evm.cpi > 0 ? (totalBudget - evm.ev) / evm.cpi : remainingBudget
+    };
+
+    // Risk analysis with task categorization
+    const highRiskTasks = tasks.filter(task => {
+      const progress = task.progressPercent || 0;
+      const actualCost = safeParseFloat(task.actualCost);
+      const estimatedCost = safeParseFloat(task.estimatedCost);
+      return progress < 50 && actualCost > estimatedCost * 1.2;
+    });
+
+    const scheduleRisks: string[] = [];
+    const budgetRisks: string[] = [];
+    
+    if (evm.spi < 0.9) scheduleRisks.push('Project behind schedule');
+    if (evm.cpi < 0.9) budgetRisks.push('Project over budget');
+    if (highRiskTasks.length > tasks.length * 0.3) scheduleRisks.push('High proportion of at-risk tasks');
+
+    const riskAnalysis: RiskAnalysis = {
+      highRiskTasks,
+      scheduleRisks,
+      budgetRisks,
+      overallRiskScore: ((scheduleRisks.length + budgetRisks.length + highRiskTasks.length) / tasks.length) * 100
+    };
+
+    return {
+      monthlyMetrics,
+      cashFlowData,
+      budgetAnalysis,
+      performanceData,
+      riskAnalysis
+    };
+  } catch (error) {
+    console.error('❌ SOT: Reports data calculation failed:', error);
+    return {
+      monthlyMetrics: [],
+      cashFlowData: [],
+      budgetAnalysis: {
+        totalBudget: 0,
+        spentBudget: 0,
+        remainingBudget: 0,
+        utilizationRate: 0,
+        burnRate: 0
+      },
+      performanceData: {
+        spi: 1.0,
+        cpi: 1.0,
+        sv: 0,
+        cv: 0,
+        estimateAtCompletion: 0,
+        estimateToComplete: 0
+      },
+      riskAnalysis: {
+        highRiskTasks: [],
+        scheduleRisks: [],
+        budgetRisks: [],
+        overallRiskScore: 0
+      }
+    };
+  }
 };
 
 // ============================================================================
@@ -222,7 +426,13 @@ export const useGlobalState = create<GlobalState>()(
       darkMode: false,
       isLoading: false,
       isUpdating: false,
-      lastUpdateTime: new Date()
+      lastUpdateTime: new Date(),
+      errors: [],
+      aiAnalysisData: {
+        lastAnalysis: null,
+        results: [],
+        isAnalyzing: false
+      }
     },
     
     // ========== PROJECT ACTIONS ==========
@@ -278,6 +488,12 @@ export const useGlobalState = create<GlobalState>()(
     },
     
     updateTaskProgress: (taskId, progress) => {
+      const isValid = validateTaskProgress(progress);
+      if (!isValid) {
+        get().addError('Invalid task progress value');
+        return;
+      }
+      
       set(state => ({
         tasks: state.tasks.map(task =>
           task.id === taskId ? { ...task, progressPercent: progress } : task
@@ -287,6 +503,12 @@ export const useGlobalState = create<GlobalState>()(
     },
     
     updateTaskCost: (taskId, actualCost) => {
+      const isValid = validateTaskCost(actualCost.toString());
+      if (!isValid) {
+        get().addError('Invalid task cost value');
+        return;
+      }
+      
       set(state => ({
         tasks: state.tasks.map(task =>
           task.id === taskId ? { ...task, actualCost: actualCost.toString() } : task
@@ -411,6 +633,28 @@ export const useGlobalState = create<GlobalState>()(
       set(state => ({
         ui: { ...state.ui, lastUpdateTime: new Date() }
       }));
+    },
+    
+    // ========== ERROR HANDLING ==========
+    addError: (error) => {
+      set(state => ({
+        ui: { ...state.ui, errors: [...state.ui.errors, error] }
+      }));
+    },
+    
+    clearErrors: () => {
+      set(state => ({
+        ui: { ...state.ui, errors: [] }
+      }));
+    },
+    
+    // ========== VALIDATION ==========
+    validateTaskCost: (cost) => {
+      return validateTaskCost(cost);
+    },
+    
+    validateTaskProgress: (progress) => {
+      return validateTaskProgress(progress);
     }
   }))
 );
@@ -472,7 +716,11 @@ export const useUIState = () => {
     setCurrentPage: useGlobalState(state => state.setCurrentPage),
     setDialogOpen: useGlobalState(state => state.setDialogOpen),
     setCompactView: useGlobalState(state => state.setCompactView),
-    setDarkMode: useGlobalState(state => state.setDarkMode)
+    setDarkMode: useGlobalState(state => state.setDarkMode),
+    setLoading: useGlobalState(state => state.setLoading),
+    setUpdating: useGlobalState(state => state.setUpdating),
+    addError: useGlobalState(state => state.addError),
+    clearErrors: useGlobalState(state => state.clearErrors)
   };
   
   return { ui, ...actions };
