@@ -29,7 +29,8 @@ export const useProjectData = (projectId: number) => {
     queryKey: ['projects', projectId, 'dashboard'],
     queryFn: async () => {
       const response = await apiRequest('GET', `/api/projects/${projectId}/dashboard`);
-      return response as DashboardData;
+      const data = await response.json();
+      return data as DashboardData;
     },
     staleTime: 30 * 1000, // Consider data fresh for 30 seconds
     refetchOnWindowFocus: true,
@@ -48,7 +49,8 @@ export const useAllProjects = () => {
     queryKey: ['projects'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/projects');
-      return response as Project[];
+      const data = await response.json();
+      return data as Project[];
     },
     staleTime: 2 * 60 * 1000, // Projects don't change often
   });
@@ -59,7 +61,8 @@ export const useTasksByProject = (projectId: number) => {
     queryKey: ['projects', projectId, 'tasks'],
     queryFn: async () => {
       const response = await apiRequest('GET', `/api/projects/${projectId}/tasks`);
-      return response as Task[];
+      const data = await response.json();
+      return data as Task[];
     },
     staleTime: 30 * 1000,
   });
@@ -75,7 +78,8 @@ export const useUpdateTask = () => {
   return useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, updates);
-      return response as Task;
+      const data = await response.json();
+      return data as Task;
     },
     onSuccess: (data, { taskId }) => {
       // Get the project ID from the updated task
@@ -97,7 +101,8 @@ export const useUpdateTaskProgress = () => {
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
         progressPercent: progress 
       });
-      return response as Task;
+      const data = await response.json();
+      return data as Task;
     },
     onSuccess: (data) => {
       const projectId = data.projectId;
@@ -115,7 +120,8 @@ export const useUpdateTaskCost = () => {
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
         actualCost: actualCost.toString() 
       });
-      return response as Task;
+      const data = await response.json();
+      return data as Task;
     },
     onSuccess: (data) => {
       const projectId = data.projectId;
@@ -131,7 +137,8 @@ export const useCreateTask = () => {
   return useMutation({
     mutationFn: async (task: Omit<Task, 'id'>) => {
       const response = await apiRequest('POST', '/api/tasks', task);
-      return response as Task;
+      const data = await response.json();
+      return data as Task;
     },
     onSuccess: (data) => {
       const projectId = data.projectId;
@@ -163,7 +170,8 @@ export const useCreateProgressUpdate = () => {
   return useMutation({
     mutationFn: async (update: Omit<ProgressUpdate, 'id'>) => {
       const response = await apiRequest('POST', '/api/progress-updates', update);
-      return response as ProgressUpdate;
+      const data = await response.json();
+      return data as ProgressUpdate;
     },
     onSuccess: (data) => {
       // Invalidate task and project queries

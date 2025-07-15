@@ -257,7 +257,8 @@ export default function Dashboard() {
   }
 
   if (error) {
-    return <div className="text-red-500">Error loading project data</div>;
+    console.error('Dashboard error:', error);
+    return <div className="text-red-500">Error loading project data: {error.message}</div>;
   }
 
   if (!project) {
