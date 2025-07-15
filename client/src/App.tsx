@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ApiProvider } from "@/lib/api-context";
+import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
 
 import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
@@ -25,6 +27,49 @@ function Router() {
   );
 }
 
+function AppEventHandlers() {
+  const { toast } = useToast();
+
+  useEffect(() => {
+    // Event Handlers: Add cache-error event listener in App root
+    const handleCacheError = (event: CustomEvent) => {
+      toast({
+        title: "Cache Error",
+        description: event.detail.message,
+        variant: "destructive",
+      });
+    };
+
+    const handleOfflineQueue = (event: CustomEvent) => {
+      toast({
+        title: "Offline Mode",
+        description: "Changes saved locally. Will sync when online.",
+        variant: "default",
+      });
+    };
+
+    const handleOnlineRestore = (event: CustomEvent) => {
+      toast({
+        title: "Back Online",
+        description: "Syncing offline changes...",
+        variant: "default",
+      });
+    };
+
+    window.addEventListener('cache-error', handleCacheError as EventListener);
+    window.addEventListener('offline-queue', handleOfflineQueue as EventListener);
+    window.addEventListener('online-restore', handleOnlineRestore as EventListener);
+
+    return () => {
+      window.removeEventListener('cache-error', handleCacheError as EventListener);
+      window.removeEventListener('offline-queue', handleOfflineQueue as EventListener);
+      window.removeEventListener('online-restore', handleOnlineRestore as EventListener);
+    };
+  }, [toast]);
+
+  return null;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -33,6 +78,7 @@ function App() {
           <TooltipProvider>
             <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
               <Toaster />
+              <AppEventHandlers />
               <Router />
             </div>
           </TooltipProvider>

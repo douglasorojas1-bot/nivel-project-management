@@ -24,14 +24,34 @@ export function calculateEarnedValueMetrics(tasks: any[]): EarnedValueMetrics {
     };
   }
 
-  const currentDate = new Date();
+  // Timezone Fix: Use UTC dates for consistent calculations
+  const currentDate = new Date(Date.UTC(
+    new Date().getUTCFullYear(),
+    new Date().getUTCMonth(),
+    new Date().getUTCDate(),
+    new Date().getUTCHours(),
+    new Date().getUTCMinutes(),
+    new Date().getUTCSeconds()
+  ));
   let plannedValue = 0;
   let earnedValue = 0;
   let actualCost = 0;
 
+  const parseTaskDateToUtc = (dateString: string): Date => {
+    const date = new Date(dateString);
+    return new Date(Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+      date.getUTCSeconds()
+    ));
+  };
+
   tasks.forEach((task: any) => {
-    const startDate = new Date(task.startDate);
-    const endDate = new Date(task.endDate);
+    const startDate = parseTaskDateToUtc(task.startDate);
+    const endDate = parseTaskDateToUtc(task.endDate);
     const estimatedCost = parseFloat(task.estimatedCost || "0");
     const taskActualCost = parseFloat(task.actualCost || "0");
     const progress = (task.progressPercent || 0) / 100;

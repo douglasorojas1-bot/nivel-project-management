@@ -36,8 +36,16 @@ const MUTATION_QUEUE_KEY = 'offline-mutation-queue';
 export function queueOfflineMutation(method: string, url: string, data: any) {
   if (navigator.onLine) return false; // Don't queue if online
 
+  // ID Safety: Use crypto.randomUUID() with fallback
+  const generateId = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+  };
+
   const mutation: QueuedMutation = {
-    id: Date.now().toString(),
+    id: generateId(),
     method,
     url,
     data,
@@ -49,9 +57,21 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
     const queue: QueuedMutation[] = existingQueue ? JSON.parse(existingQueue) : [];
     queue.push(mutation);
     localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(queue));
+    
+    // Dispatch event for successful offline queuing
+    window.dispatchEvent(new CustomEvent('offline-queue', {
+      detail: { queuedMutations: queue.length }
+    }));
+    
     return true;
   } catch (error) {
     console.warn('Failed to queue offline mutation:', error);
+    
+    // Dispatch cache error event
+    window.dispatchEvent(new CustomEvent('cache-error', {
+      detail: { message: `Failed to queue offline mutation: ${error.message}` }
+    }));
+    
     return false;
   }
 }
@@ -61,16 +81,30 @@ export function processOfflineQueue(apiRequest: Function) {
     const queueData = localStorage.getItem(MUTATION_QUEUE_KEY);
     if (!queueData) return;
 
-    const queue: QueuedMutation[] = JSON.parse(queueData);
+    let queue: QueuedMutation[] = JSON.parse(queueData);
     const processedIds: string[] = [];
+    const failedAttempts = new Map<string, number>();
+
+    // Queue Enhancements: Expire old queued items (>1hr) and add retry limit
+    const oneHourAgo = Date.now() - (60 * 60 * 1000);
+    queue = queue.filter(mutation => mutation.timestamp > oneHourAgo);
 
     Promise.all(
       queue.map(async (mutation) => {
         try {
+          const retryCount = failedAttempts.get(mutation.id) || 0;
+          if (retryCount >= 3) {
+            console.warn(`Max retries exceeded for queued mutation ${mutation.id}`);
+            processedIds.push(mutation.id); // Remove from queue
+            return;
+          }
+
           await apiRequest(mutation.method, mutation.url, mutation.data);
           processedIds.push(mutation.id);
         } catch (error) {
-          console.warn('Failed to process queued mutation:', error);
+          const retryCount = failedAttempts.get(mutation.id) || 0;
+          failedAttempts.set(mutation.id, retryCount + 1);
+          console.warn(`Failed to process queued mutation (attempt ${retryCount + 1}/3):`, error);
         }
       })
     ).then(() => {
@@ -81,9 +115,21 @@ export function processOfflineQueue(apiRequest: Function) {
       } else {
         localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(remainingQueue));
       }
+      
+      // Dispatch event for successful queue processing
+      if (processedIds.length > 0) {
+        window.dispatchEvent(new CustomEvent('online-restore', {
+          detail: { processedMutations: processedIds.length }
+        }));
+      }
     });
   } catch (error) {
     console.warn('Failed to process offline queue:', error);
+    
+    // Dispatch cache error event
+    window.dispatchEvent(new CustomEvent('cache-error', {
+      detail: { message: `Failed to process offline queue: ${error.message}` }
+    }));
   }
 }
 

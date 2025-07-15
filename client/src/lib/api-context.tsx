@@ -31,13 +31,21 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   // Initialize cache management
   useCacheManager();
   
-  // Process offline queue when coming back online
+  // Queue Integration: Process offline queue when coming back online
   useEffect(() => {
     const handleOnline = () => {
-      processOfflineQueue(apiRequest);
+      if (navigator.onLine) {
+        processOfflineQueue(apiRequest);
+      }
     };
     
     window.addEventListener('online', handleOnline);
+    
+    // Process queue immediately if we're already online
+    if (navigator.onLine) {
+      processOfflineQueue(apiRequest);
+    }
+    
     return () => window.removeEventListener('online', handleOnline);
   }, []);
 
