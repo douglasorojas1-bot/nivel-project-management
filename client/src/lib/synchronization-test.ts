@@ -7,54 +7,70 @@ import { dashboardState } from "@/lib/dashboard-state";
 import { useProjectStore } from "@/stores/projectStore";
 
 export function testSingleSourceOfTruth() {
-  console.log("🧪 TESTING SINGLE SOURCE OF TRUTH INTEGRATION");
-  
-  // Test Dashboard State
-  const dashboardTasks = dashboardState.getTasks();
-  const dashboardMetrics = dashboardState.getMetrics();
-  
-  console.log("📊 Dashboard State:", {
-    taskCount: dashboardTasks.length,
-    metrics: dashboardMetrics,
-    timestamp: new Date().toISOString()
-  });
-  
-  // Test Zustand Store
-  const storeState = useProjectStore.getState();
-  
-  console.log("🏪 Zustand Store State:", {
-    project: storeState.project?.name || "No project",
-    taskCount: storeState.tasks.length,
-    earnedValueMetrics: storeState.earnedValueMetrics,
-    timestamp: new Date().toISOString()
-  });
-  
-  // Test synchronization between states
-  const dashboardTaskIds = dashboardTasks.map(t => t.id).sort();
-  const storeTaskIds = storeState.tasks.map(t => t.id).sort();
-  
-  const isTasksSynchronized = JSON.stringify(dashboardTaskIds) === JSON.stringify(storeTaskIds);
-  
-  console.log("🔄 Synchronization Test:", {
-    dashboardTaskCount: dashboardTasks.length,
-    storeTaskCount: storeState.tasks.length,
-    isTasksSynchronized,
-    dashboardTaskIds,
-    storeTaskIds,
-    timestamp: new Date().toISOString()
-  });
-  
-  return {
-    dashboardState: {
+  try {
+    console.log("🧪 TESTING SINGLE SOURCE OF TRUTH INTEGRATION");
+    
+    // Test Dashboard State
+    const dashboardTasks = dashboardState.getTasks();
+    const dashboardMetrics = dashboardState.getMetrics();
+    
+    console.log("📊 Dashboard State:", {
       taskCount: dashboardTasks.length,
-      metrics: dashboardMetrics
-    },
-    storeState: {
+      metrics: dashboardMetrics,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Test Zustand Store
+    const storeState = useProjectStore.getState();
+    
+    console.log("🏪 Zustand Store State:", {
+      project: storeState.project?.name || "No project",
       taskCount: storeState.tasks.length,
-      earnedValueMetrics: storeState.earnedValueMetrics
-    },
-    synchronized: isTasksSynchronized
-  };
+      earnedValueMetrics: storeState.earnedValueMetrics,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Test synchronization between states
+    const dashboardTaskIds = dashboardTasks.map(t => t.id).sort();
+    const storeTaskIds = storeState.tasks.map(t => t.id).sort();
+    
+    const isTasksSynchronized = JSON.stringify(dashboardTaskIds) === JSON.stringify(storeTaskIds);
+    
+    console.log("🔄 Synchronization Test:", {
+      dashboardTaskCount: dashboardTasks.length,
+      storeTaskCount: storeState.tasks.length,
+      isTasksSynchronized,
+      dashboardTaskIds,
+      storeTaskIds,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Create summary for UI display
+    const testResult = {
+      dashboardState: {
+        taskCount: dashboardTasks.length,
+        metrics: dashboardMetrics
+      },
+      storeState: {
+        taskCount: storeState.tasks.length,
+        earnedValueMetrics: storeState.earnedValueMetrics
+      },
+      synchronized: isTasksSynchronized
+    };
+    
+    console.log("✅ TEST COMPLETED - Check console for detailed results");
+    
+    return testResult;
+    
+  } catch (error) {
+    console.error("❌ TEST FAILED:", error);
+    return {
+      error: error.message,
+      dashboardState: { taskCount: 0, metrics: null },
+      storeState: { taskCount: 0, earnedValueMetrics: null },
+      synchronized: false
+    };
+  }
 }
 
 /**

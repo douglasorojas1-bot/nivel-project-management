@@ -258,7 +258,14 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={() => testSingleSourceOfTruth()}
+                onClick={() => {
+                  const result = testSingleSourceOfTruth();
+                  toast({
+                    title: "Single Source of Truth Test",
+                    description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}`,
+                    duration: 5000,
+                  });
+                }}
                 className="bg-green-600 hover:bg-green-700 text-white shadow-lg px-4 py-2"
                 title="Test Single Source of Truth Integration"
               >
@@ -325,7 +332,14 @@ export default function Dashboard() {
                   Single Source of Truth Test
                 </h3>
                 <Button
-                  onClick={() => testSingleSourceOfTruth()}
+                  onClick={() => {
+                    const result = testSingleSourceOfTruth();
+                    toast({
+                      title: "Single Source of Truth Test Results",
+                      description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}. Check console for detailed results.`,
+                      duration: 5000,
+                    });
+                  }}
                   className="bg-green-600 hover:bg-green-700 text-white"
                   size="sm"
                 >
