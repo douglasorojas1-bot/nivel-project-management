@@ -58,6 +58,7 @@ import { formatDate } from "@/lib/date-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useUpdateTask, useUpdateTaskProgress, useDeleteTask } from "@/lib/server-data";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -148,129 +149,14 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     }
   }, [task, form, formDefaults]);
 
-  const progressMutation = useMutation({
-    mutationFn: async (data: { taskId: number; progressPercent: number; comment?: string }) => {
-      const response = await apiRequest("PATCH", `/api/tasks/${data.taskId}`, {
-        progressPercent: data.progressPercent,
-        ...(data.comment && { comment: data.comment })
-      });
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", task?.projectId, "dashboard"] });
-      toast({
-        title: "Progress Updated",
-        description: "Task progress has been successfully updated",
-      });
-      setIsEditingProgress(false);
-      setComment("");
-    },
-    onError: (error: any) => {
-      console.error('Progress update error:', error);
-      toast({
-        title: "Update Failed",
-        description: error?.message || "Failed to update task progress. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
+  // Enhanced progress mutation with optimistic updates
+  const progressMutation = useUpdateTaskProgress();
 
-  const editTaskMutation = useMutation({
-    mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
-      try {
-        const response = await apiRequest("PATCH", `/api/tasks/${task?.id}`, {
-          ...taskData,
-          startDate: fromZonedTime(taskData.startDate, 'UTC').toISOString(),
-          endDate: fromZonedTime(taskData.endDate, 'UTC').toISOString(),
-          estimatedCost: parseFloat(taskData.estimatedCost).toString(),
-          actualCost: parseFloat(taskData.actualCost).toString(),
-        });
-        return response.json();
-      } catch (error) {
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      // Force refresh of dashboard state for real-time updates
-      dashboardState.forceRefresh();
-      
-      // Invalidate all project-related queries for complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-      
-      // Force immediate refetch of dashboard data
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
-      
-      toast({
-        title: "Task Updated",
-        description: "Task has been successfully updated",
-        variant: "default",
-      });
-      setIsEditingTask(false);
-      form.reset();
-    },
-    onError: (error: any) => {
-      console.error('Task update error:', error);
-      
-      // Enhanced Zod validation error handling
-      if (error?.response?.status === 400) {
-        try {
-          const errorData = typeof error.message === 'string' ? JSON.parse(error.message) : error.message;
-          if (errorData.errors) {
-            // Map server-side Zod errors to specific form fields
-            Object.entries(errorData.errors).forEach(([field, messages]: [string, any]) => {
-              form.setError(field as any, {
-                type: "manual",
-                message: Array.isArray(messages) ? messages[0] : messages
-              });
-            });
-            
-            toast({
-              title: "Validation Error",
-              description: "Please check the highlighted fields and try again.",
-              variant: "destructive",
-            });
-            return;
-          }
-        } catch (e) {
-          console.warn('Error parsing validation errors:', e);
-        }
-      }
-      
-      toast({
-        title: "Update Failed",
-        description: error?.message || "Failed to update task. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
+  // Enhanced task update mutation with optimistic updates and type safety
+  const editTaskMutation = useUpdateTask();
 
-  // Delete task mutation
-  const deleteTaskMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("DELETE", `/api/tasks/${task?.id}`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      toast({
-        title: "Task Deleted",
-        description: "Task has been successfully deleted",
-        variant: "default",
-      });
-      onOpenChange(false);
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Delete Failed",
-        description: error?.message || "Failed to delete task. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
+  // Enhanced delete task mutation with proper error handling
+  const deleteTaskMutation = useDeleteTask();
 
   const handleProgressUpdate = () => {
     if (task) {
@@ -283,6 +169,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       progressMutation.mutate({
         taskId: task.id,
         progressPercent: localProgress,
+        projectId: task.projectId,
         comment: comment.trim() || undefined
       });
     }
@@ -311,12 +198,25 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
 
   const handleDeleteTask = () => {
     if (window.confirm("Are you sure you want to delete this task? This action cannot be undone.")) {
-      deleteTaskMutation.mutate();
+      deleteTaskMutation.mutate({
+        taskId: task.id,
+        projectId: task.projectId
+      });
     }
   };
 
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
-    editTaskMutation.mutate(data);
+    editTaskMutation.mutate({
+      taskId: task.id,
+      data: {
+        ...data,
+        startDate: fromZonedTime(data.startDate, 'UTC').toISOString(),
+        endDate: fromZonedTime(data.endDate, 'UTC').toISOString(),
+        estimatedCost: parseFloat(data.estimatedCost),
+        actualCost: parseFloat(data.actualCost),
+      },
+      projectId: task.projectId
+    });
   };
 
   if (!task) return null;

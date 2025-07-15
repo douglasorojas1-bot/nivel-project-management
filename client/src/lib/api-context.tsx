@@ -14,7 +14,7 @@ const ApiContext = createContext<ApiContextType | undefined>(undefined);
 export const useApiContext = (): ApiContextType => {
   const context = useContext(ApiContext);
   if (!context) {
-    throw new Error('useApiContext must be used within an ApiProvider');
+    throw new Error('useApiContext must be used within an ApiProvider. Please wrap your component with ApiProvider.');
   }
   return context;
 };
@@ -56,14 +56,17 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
     try {
       const fullUrl = url.startsWith('http') ? url : `${baseUrl}${url}`;
       
+      // Enhanced timeout handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), DEFAULT_VALUES.API_TIMEOUT);
+      
       const requestOptions: RequestInit = {
         method,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        // Remove timeout from RequestInit as it's not a standard property
-        signal: AbortSignal.timeout ? AbortSignal.timeout(DEFAULT_VALUES.API_TIMEOUT) : undefined,
+        signal: controller.signal,
       };
 
       if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
@@ -71,6 +74,13 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       }
 
       const response = await fetch(fullUrl, requestOptions);
+      clearTimeout(timeoutId);
+
+      // Enhanced error handling
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+      }
 
       // Validate response
       const responseValidation = validateResponse(response);
@@ -91,6 +101,15 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
 
       return response;
     } catch (error) {
+      // Enhanced error handling with specific error types
+      if (error.name === 'AbortError') {
+        throw new Error(`Request timeout after ${DEFAULT_VALUES.API_TIMEOUT}ms`);
+      }
+      
+      if (error.message.includes('fetch')) {
+        throw new Error('Network error: Unable to connect to server');
+      }
+      
       console.error('API request failed:', error);
       throw error;
     }
