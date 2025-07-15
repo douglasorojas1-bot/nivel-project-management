@@ -30,22 +30,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 // NEW: Modern Server Cache Architecture
 import { useUIState } from "@/lib/ui-state";
 import { useProjectData } from "@/lib/server-data";
-import { useProjectValidation, safeParseNumber, validateApiResponse } from "@/lib/project-validation";
+import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredProjectId, saveProjectId, projectExists } from "@/lib/project-validation";
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
 export default function Dashboard() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  
-  // Project validation with fallback handling
-  const { 
-    allProjects, 
-    projectsLoading, 
-    getStoredProjectId, 
-    saveProjectId, 
-    projectExists 
-  } = useProjectValidation();
   
   // Get validated project ID
   const [projectId, setProjectId] = useState(() => getStoredProjectId());
@@ -57,7 +48,7 @@ export default function Dashboard() {
       setProjectId(validatedId);
     }
     saveProjectId(projectId);
-  }, [projectId, getStoredProjectId, saveProjectId]);
+  }, [projectId]);
 
   // NEW: Modern Server Cache Architecture with validation
   const projectDataQuery = useProjectData(projectId);
@@ -65,7 +56,7 @@ export default function Dashboard() {
   
   // Check online status and placeholder data usage
   const isOnline = useOnlineStatus();
-  const isUsingPlaceholder = useIsUsingPlaceholder(projectDataQuery);
+  const isUsingPlaceholder = useIsUsingPlaceholder();
   
   const {
     ui: uiState,

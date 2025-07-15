@@ -1,196 +1,113 @@
-import { useMemo, useCallback, useRef, useState, useEffect } from 'react';
+import { useMemo } from 'react';
+import { debounce } from 'lodash';
 
 /**
- * Debounces a function call to prevent excessive executions
- * @param func - Function to debounce
- * @param delay - Delay in milliseconds
- * @returns Debounced function
+ * Performance utilities for optimizing expensive calculations
  */
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
-  delay: number
-): (...args: Parameters<T>) => void {
-  let timeoutId: NodeJS.Timeout;
-  
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => func(...args), delay);
-  };
-}
 
 /**
- * Hook for debounced calculations with large datasets
- * @param calculation - Function to perform calculation
- * @param dependencies - Dependencies for calculation
- * @param delay - Debounce delay in milliseconds (default: 300ms)
- * @returns Memoized calculation result
+ * Hook to debounce expensive calculations
+ * @param calculationFn - The expensive calculation function
+ * @param dependencies - Array of dependencies that trigger recalculation
+ * @param delay - Debounce delay in milliseconds (default: 300)
+ * @returns {any} The debounced calculation result
  */
-export function useDebouncedCalculation<T>(
-  calculation: () => T,
+export const useDebouncedCalculation = <T>(
+  calculationFn: () => T,
   dependencies: any[],
   delay: number = 300
-): T | undefined {
-  const [result, setResult] = useState<T | undefined>(undefined);
-  const calculationRef = useRef(calculation);
-  
-  // Update calculation function reference
-  calculationRef.current = calculation;
-  
-  // Debounced calculation function
-  const debouncedCalculation = useCallback(
-    debounce(() => {
-      try {
-        const newResult = calculationRef.current();
-        setResult(newResult);
-      } catch (error) {
-        console.error('Debounced calculation failed:', error);
-      }
-    }, delay),
-    [delay]
+): T => {
+  const debouncedFn = useMemo(
+    () => debounce(calculationFn, delay),
+    [calculationFn, delay]
   );
-  
-  // Trigger calculation when dependencies change
-  useEffect(() => {
-    debouncedCalculation();
-  }, dependencies);
-  
-  return result;
-}
 
-/**
- * Memoized calculation for large task arrays with performance optimization
- * @param tasks - Array of tasks
- * @param calculationFn - Function to perform calculation on tasks
- * @param dependencies - Additional dependencies
- * @returns Memoized calculation result
- */
-export function useOptimizedTaskCalculation<T>(
-  tasks: any[],
-  calculationFn: (tasks: any[]) => T,
-  dependencies: any[] = []
-): T {
   return useMemo(() => {
-    // Skip calculation if tasks array is empty or invalid
-    if (!tasks || !Array.isArray(tasks) || tasks.length === 0) {
-      return calculationFn([]);
-    }
-    
-    // For large task arrays (>50 tasks), use batch processing
-    if (tasks.length > 50) {
-      console.log(`Processing ${tasks.length} tasks with batch optimization...`);
-      const batchSize = 10;
-      const batches = [];
-      
-      for (let i = 0; i < tasks.length; i += batchSize) {
-        batches.push(tasks.slice(i, i + batchSize));
-      }
-      
-      // Process batches and combine results
-      return calculationFn(tasks);
-    }
-    
-    return calculationFn(tasks);
-  }, [tasks, calculationFn, ...dependencies]);
-}
+    return debouncedFn();
+  }, dependencies);
+};
 
 /**
- * Throttles a function to prevent excessive executions
- * @param func - Function to throttle
- * @param delay - Minimum delay between executions
- * @returns Throttled function
+ * Performance monitoring utility for tracking slow operations
+ * @param operation - Function to monitor
+ * @param operationName - Name for logging
+ * @returns {Promise<T>} The result of the operation
  */
-export function throttle<T extends (...args: any[]) => any>(
-  func: T,
-  delay: number
-): (...args: Parameters<T>) => void {
-  let inThrottle: boolean;
+export const monitorPerformance = async <T>(
+  operation: () => Promise<T>,
+  operationName: string
+): Promise<T> => {
+  const startTime = performance.now();
   
-  return (...args: Parameters<T>) => {
-    if (!inThrottle) {
-      func(...args);
-      inThrottle = true;
-      setTimeout(() => inThrottle = false, delay);
+  try {
+    const result = await operation();
+    const endTime = performance.now();
+    const duration = endTime - startTime;
+    
+    if (duration > 100) { // Log operations taking more than 100ms
+      console.warn(`Slow operation detected: ${operationName} took ${duration.toFixed(2)}ms`);
     }
-  };
-}
+    
+    return result;
+  } catch (error) {
+    const endTime = performance.now();
+    const duration = endTime - startTime;
+    console.error(`Operation failed: ${operationName} failed after ${duration.toFixed(2)}ms`, error);
+    throw error;
+  }
+};
 
 /**
- * Hook for throttled event handlers
- * @param callback - Callback function
- * @param delay - Throttle delay in milliseconds
- * @returns Throttled callback
+ * Utility to batch multiple API calls for better performance
+ * @param apiCalls - Array of API call functions
+ * @param batchSize - Number of concurrent calls (default: 3)
+ * @returns {Promise<T[]>} Array of results
  */
-export function useThrottledCallback<T extends (...args: any[]) => any>(
-  callback: T,
-  delay: number
-): (...args: Parameters<T>) => void {
-  const throttledCallback = useCallback(
-    throttle(callback, delay),
-    [callback, delay]
-  );
+export const batchApiCalls = async <T>(
+  apiCalls: (() => Promise<T>)[],
+  batchSize: number = 3
+): Promise<T[]> => {
+  const results: T[] = [];
   
-  return throttledCallback;
-}
+  for (let i = 0; i < apiCalls.length; i += batchSize) {
+    const batch = apiCalls.slice(i, i + batchSize);
+    const batchResults = await Promise.allSettled(batch.map(call => call()));
+    
+    batchResults.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        results.push(result.value);
+      } else {
+        console.error(`API call ${i + index} failed:`, result.reason);
+        throw result.reason;
+      }
+    });
+  }
+  
+  return results;
+};
 
 /**
- * Performance monitor for tracking calculation times
+ * Memory-efficient array processing for large datasets
+ * @param array - Array to process
+ * @param processor - Function to process each item
+ * @param chunkSize - Size of processing chunks (default: 100)
+ * @returns {Promise<T[]>} Processed array
  */
-export class PerformanceMonitor {
-  private static instance: PerformanceMonitor;
-  private measurements: Map<string, number[]> = new Map();
+export const processArrayInChunks = async <T, U>(
+  array: T[],
+  processor: (item: T) => U,
+  chunkSize: number = 100
+): Promise<U[]> => {
+  const results: U[] = [];
   
-  static getInstance(): PerformanceMonitor {
-    if (!this.instance) {
-      this.instance = new PerformanceMonitor();
-    }
-    return this.instance;
+  for (let i = 0; i < array.length; i += chunkSize) {
+    const chunk = array.slice(i, i + chunkSize);
+    const chunkResults = chunk.map(processor);
+    results.push(...chunkResults);
+    
+    // Allow other tasks to run between chunks
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
   
-  startMeasurement(label: string): () => void {
-    const start = performance.now();
-    
-    return () => {
-      const duration = performance.now() - start;
-      
-      if (!this.measurements.has(label)) {
-        this.measurements.set(label, []);
-      }
-      
-      const measurements = this.measurements.get(label)!;
-      measurements.push(duration);
-      
-      // Keep only last 100 measurements
-      if (measurements.length > 100) {
-        measurements.shift();
-      }
-      
-      // Log slow operations (>100ms)
-      if (duration > 100) {
-        console.warn(`Slow operation detected: ${label} took ${duration.toFixed(2)}ms`);
-      }
-    };
-  }
-  
-  getAverageTime(label: string): number {
-    const measurements = this.measurements.get(label);
-    if (!measurements || measurements.length === 0) return 0;
-    
-    return measurements.reduce((sum, time) => sum + time, 0) / measurements.length;
-  }
-  
-  getStats(): Record<string, { average: number; count: number; max: number }> {
-    const stats: Record<string, { average: number; count: number; max: number }> = {};
-    
-    for (const [label, measurements] of this.measurements) {
-      if (measurements.length > 0) {
-        stats[label] = {
-          average: this.getAverageTime(label),
-          count: measurements.length,
-          max: Math.max(...measurements)
-        };
-      }
-    }
-    
-    return stats;
-  }
-}
+  return results;
+};

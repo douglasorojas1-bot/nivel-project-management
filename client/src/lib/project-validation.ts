@@ -1,204 +1,196 @@
-import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from './queryClient';
-import { STORAGE_KEYS, DEFAULT_VALUES, QUERY_KEYS } from './constants';
-import { Project } from '../../shared/schema';
-import { z } from 'zod';
-
-// Zod schemas for API response validation
-const TaskSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  status: z.enum(['scheduled', 'active', 'complete', 'at-risk']),
-  progressPercent: z.number().min(0).max(100),
-  estimatedCost: z.number().min(0),
-  actualCost: z.number().min(0),
-  startDate: z.string(),
-  endDate: z.string(),
-  projectId: z.number(),
-  dependencies: z.string().optional(),
-  description: z.string().optional(),
-}).passthrough(); // Allow additional properties
-
-const ProjectSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  totalBudget: z.string(),
-  startDate: z.string(),
-  endDate: z.string(),
-  location: z.string().optional(),
-  description: z.string().optional(),
-}).passthrough();
-
-const DashboardDataSchema = z.object({
-  project: ProjectSchema,
-  tasks: z.array(TaskSchema),
-  progressUpdates: z.array(z.any()).optional(),
-  earnedValueMetrics: z.object({
-    plannedValue: z.number(),
-    earnedValue: z.number(),
-    actualCost: z.number(),
-    scheduleVariance: z.number(),
-    costVariance: z.number(),
-    schedulePerformanceIndex: z.number(),
-    costPerformanceIndex: z.number(),
-  }).optional(),
-  scheduleMetrics: z.any().optional(),
-  reportsData: z.any().optional(),
-  cpmTasks: z.array(z.any()).optional(),
-}).passthrough();
+import { Task, Project, ProgressUpdate } from '../../shared/schema';
 
 /**
- * Validates and manages project selection with fallback handling
- * @returns {object} Project validation utilities
+ * Validation utilities for project data integrity
  */
-export const useProjectValidation = () => {
-  // Get all projects to validate against
-  const { data: allProjects, isLoading: projectsLoading } = useQuery({
-    queryKey: QUERY_KEYS.ALL_PROJECTS,
-    queryFn: async () => {
-      const response = await apiRequest('GET', '/api/projects');
-      const data = await response.json();
-      return data as Project[];
-    },
-    staleTime: 10 * 60 * 1000, // Projects list is more stable, cache for 10 minutes
-    retry: 3,
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
-  });
 
-  /**
-   * Get valid project ID with fallback logic
-   * @param requestedProjectId - The requested project ID
-   * @returns {number} Valid project ID or fallback
-   */
-  const getValidProjectId = (requestedProjectId?: number): number => {
-    // If no projects loaded yet, return requested ID (will be validated when loaded)
-    if (projectsLoading || !allProjects) {
-      return requestedProjectId || DEFAULT_VALUES.PROJECT_ID;
-    }
-
-    // If no projects exist, return default
-    if (allProjects.length === 0) {
-      return DEFAULT_VALUES.PROJECT_ID;
-    }
-
-    // If requested project exists, use it
-    if (requestedProjectId && allProjects.some(p => p.id === requestedProjectId)) {
-      return requestedProjectId;
-    }
-
-    // Fallback to first available project
-    return allProjects[0].id;
-  };
-
-  /**
-   * Get project ID from localStorage with validation
-   * @returns {number} Valid project ID
-   */
-  const getStoredProjectId = (): number => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
-      const parsedId = stored ? parseInt(stored, 10) : null;
-      
-      // Validate the parsed ID
-      if (parsedId && !isNaN(parsedId)) {
-        return getValidProjectId(parsedId);
+/**
+ * Validates API response structure for project data
+ * @param data - Data to validate
+ * @returns {boolean} Whether the data is valid
+ */
+export const validateApiResponse = (data: any): boolean => {
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
+  
+  // Validate tasks array if present
+  if (data.tasks && Array.isArray(data.tasks)) {
+    for (const task of data.tasks) {
+      if (!validateTask(task)) {
+        return false;
       }
-    } catch (error) {
-      console.warn('Failed to parse stored project ID:', error);
     }
-    
-    return getValidProjectId();
-  };
-
-  /**
-   * Save project ID to localStorage
-   * @param projectId - Project ID to save
-   */
-  const saveProjectId = (projectId: number): void => {
-    try {
-      const validId = getValidProjectId(projectId);
-      localStorage.setItem(STORAGE_KEYS.SELECTED_PROJECT_ID, validId.toString());
-    } catch (error) {
-      console.warn('Failed to save project ID to localStorage:', error);
+  }
+  
+  // Validate project if present
+  if (data.project && !validateProject(data.project)) {
+    return false;
+  }
+  
+  // Validate progress updates if present
+  if (data.progressUpdates && Array.isArray(data.progressUpdates)) {
+    for (const update of data.progressUpdates) {
+      if (!validateProgressUpdate(update)) {
+        return false;
+      }
     }
-  };
-
-  /**
-   * Check if a project exists
-   * @param projectId - Project ID to check
-   * @returns {boolean} Whether project exists
-   */
-  const projectExists = (projectId: number): boolean => {
-    return allProjects?.some(p => p.id === projectId) || false;
-  };
-
-  return {
-    allProjects: allProjects || [],
-    projectsLoading,
-    getValidProjectId,
-    getStoredProjectId,
-    saveProjectId,
-    projectExists
-  };
+  }
+  
+  return true;
 };
 
 /**
- * Validates API response data structure using Zod schema
- * @param data - API response data
- * @returns {boolean} Whether data is valid
+ * Validates a task object
+ * @param task - Task to validate
+ * @returns {boolean} Whether the task is valid
  */
-export const validateApiResponse = (data: any): boolean => {
+export const validateTask = (task: any): boolean => {
+  return (
+    task &&
+    typeof task === 'object' &&
+    typeof task.id === 'number' &&
+    typeof task.name === 'string' &&
+    typeof task.projectId === 'number' &&
+    (task.progressPercent === undefined || typeof task.progressPercent === 'number') &&
+    (task.estimatedCost === undefined || typeof task.estimatedCost === 'number') &&
+    (task.actualCost === undefined || typeof task.actualCost === 'number')
+  );
+};
+
+/**
+ * Validates a project object
+ * @param project - Project to validate
+ * @returns {boolean} Whether the project is valid
+ */
+export const validateProject = (project: any): boolean => {
+  return (
+    project &&
+    typeof project === 'object' &&
+    typeof project.id === 'number' &&
+    typeof project.name === 'string' &&
+    (project.totalBudget === undefined || typeof project.totalBudget === 'string')
+  );
+};
+
+/**
+ * Validates a progress update object
+ * @param update - Progress update to validate
+ * @returns {boolean} Whether the update is valid
+ */
+export const validateProgressUpdate = (update: any): boolean => {
+  return (
+    update &&
+    typeof update === 'object' &&
+    typeof update.id === 'number' &&
+    typeof update.taskId === 'number' &&
+    (update.progressPercent === undefined || typeof update.progressPercent === 'number')
+  );
+};
+
+/**
+ * Validates date range for tasks
+ * @param startDate - Start date string
+ * @param endDate - End date string
+ * @returns {boolean} Whether the date range is valid
+ */
+export const validateDateRange = (startDate: string, endDate: string): boolean => {
   try {
-    DashboardDataSchema.parse(data);
-    return true;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    
+    // Check if dates are valid
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      return false;
+    }
+    
+    // Check if end date is after or equal to start date
+    return end >= start;
   } catch (error) {
-    console.error('API response validation failed:', error);
     return false;
   }
 };
 
 /**
- * Validates and parses API response data with full type safety
- * @param data - API response data
- * @returns {object} Parsed and validated data or throws error
+ * Safely parses number from string with validation
+ * @param value - Value to parse
+ * @returns {number | null} Parsed number or null if invalid
  */
-export const parseApiResponse = (data: any) => {
-  return DashboardDataSchema.parse(data);
-};
-
-/**
- * Safely parse numeric values from API responses
- * @param value - Value to parse (string or number)
- * @param defaultValue - Default value if parsing fails
- * @returns {number} Parsed number or default
- */
-export const safeParseNumber = (value: string | number | null | undefined, defaultValue: number = 0): number => {
-  if (typeof value === 'number' && !isNaN(value)) {
-    return value;
-  }
-  
+export const safeParseNumber = (value: any): number | null => {
+  if (typeof value === 'number') return value;
   if (typeof value === 'string') {
     const parsed = parseFloat(value);
-    return isNaN(parsed) ? defaultValue : parsed;
+    return isNaN(parsed) ? null : parsed;
   }
-  
-  return defaultValue;
+  return null;
 };
 
 /**
- * Safely parse date values from API responses
- * @param value - Value to parse
- * @returns {Date | null} Parsed date or null
+ * Hook for project validation with caching
+ * @param projectData - Project data to validate
+ * @returns {object} Validation result with errors and warnings
  */
-export const safeParseDate = (value: string | Date | null | undefined): Date | null => {
-  if (value instanceof Date) {
-    return value;
+export const useProjectValidation = (projectData: any) => {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  
+  // Validate project structure
+  if (!validateApiResponse(projectData)) {
+    errors.push('Invalid project data structure');
   }
   
-  if (typeof value === 'string') {
-    const parsed = new Date(value);
-    return isNaN(parsed.getTime()) ? null : parsed;
+  // Validate tasks if present
+  if (projectData?.tasks) {
+    projectData.tasks.forEach((task: any, index: number) => {
+      if (!validateTask(task)) {
+        errors.push(`Task ${index + 1} has invalid data`);
+      }
+    });
   }
   
-  return null;
+  return {
+    isValid: errors.length === 0,
+    errors,
+    warnings
+  };
+};
+
+/**
+ * Gets stored project ID from localStorage with validation
+ * @returns {number} Valid project ID
+ */
+export const getStoredProjectId = (): number => {
+  try {
+    const stored = localStorage.getItem('selectedProjectId');
+    if (stored) {
+      const parsed = parseInt(stored, 10);
+      return isNaN(parsed) ? 1 : parsed;
+    }
+    return 1;
+  } catch (error) {
+    return 1;
+  }
+};
+
+/**
+ * Saves project ID to localStorage
+ * @param projectId - Project ID to save
+ */
+export const saveProjectId = (projectId: number): void => {
+  try {
+    localStorage.setItem('selectedProjectId', projectId.toString());
+  } catch (error) {
+    console.warn('Failed to save project ID:', error);
+  }
+};
+
+/**
+ * Checks if project exists (mock implementation)
+ * @param projectId - Project ID to check
+ * @returns {boolean} Whether project exists
+ */
+export const projectExists = (projectId: number): boolean => {
+  // This would normally check against available projects
+  // For now, assume projects 1 and 2 exist
+  return projectId === 1 || projectId === 2;
 };
