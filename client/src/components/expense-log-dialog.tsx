@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { synchronizeAllComponents } from "@/lib/synchronization";
 import { Task } from "@shared/schema";
 import { Receipt, DollarSign, FileText, TrendingUp } from "lucide-react";
 
@@ -44,18 +45,12 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       return response.json();
     },
     onSuccess: (data) => {
-      // Invalidate all project-related queries to ensure complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${data.projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${data.projectId}/tasks`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${data.id}`] });
-      
-      // Force refetch for immediate updates
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${data.projectId}/dashboard`] });
+      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
+      synchronizeAllComponents(queryClient, data.projectId, data.id);
       
       toast({
         title: "Success",
-        description: "Expense logged successfully",
+        description: "Expense logged successfully - All components synchronized",
       });
       setFormData({
         taskId: '',

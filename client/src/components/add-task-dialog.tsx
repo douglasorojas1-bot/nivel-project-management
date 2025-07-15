@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { synchronizeAllComponents } from "@/lib/synchronization";
 import { InsertTask } from "@shared/schema";
 
 interface AddTaskDialogProps {
@@ -39,18 +40,13 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       );
       return response.json();
     },
-    onSuccess: () => {
-      // Invalidate all project-related queries to ensure complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/tasks`] });
-      
-      // Force refetch for immediate updates
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${projectId}/dashboard`] });
+    onSuccess: (data) => {
+      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
+      synchronizeAllComponents(queryClient, projectId, data.id);
       
       toast({
         title: "Success",
-        description: "Task created successfully",
+        description: "Task created successfully - All components synchronized",
       });
       setFormData({
         name: '',

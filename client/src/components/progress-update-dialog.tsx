@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { synchronizeAllComponents } from "@/lib/synchronization";
 import { Task } from "@shared/schema";
 import { Calendar, Percent, DollarSign, FileText, TrendingUp, CheckSquare } from "lucide-react";
 
@@ -57,18 +58,12 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
     onSuccess: () => {
       if (!selectedTask) return;
       
-      // Invalidate all project-related queries to ensure complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/tasks`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${selectedTask.id}`] });
-      
-      // Force refetch for immediate updates
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/dashboard`] });
+      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
+      synchronizeAllComponents(queryClient, selectedTask.projectId, selectedTask.id);
       
       toast({
         title: "Success",
-        description: "Progress updated successfully",
+        description: "Progress updated successfully - All components synchronized",
       });
       setFormData({
         progressPercent: '',

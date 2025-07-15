@@ -40,6 +40,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { dashboardState } from "@/lib/dashboard-state";
 import { apiRequest } from "@/lib/queryClient";
+import { synchronizeAllComponents } from "@/lib/synchronization";
 import { insertTaskSchema, Task } from "@shared/schema";
 
 interface EditTaskDialogProps {
@@ -107,17 +108,12 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       // Force refresh of dashboard state for real-time updates
       dashboardState.forceRefresh();
       
-      // Invalidate all project-related queries for complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-      
-      // Force immediate refetch of dashboard data
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
+      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
+      synchronizeAllComponents(queryClient, task.projectId, task.id);
       
       toast({
         title: "Task Updated",
-        description: "Task has been successfully updated.",
+        description: "Task updated successfully - All components synchronized",
       });
       onOpenChange(false);
       form.reset();
