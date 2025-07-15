@@ -1,0 +1,26 @@
+Potential Issues/Bugs
+Hybrid Sync Remains: useSynchronizedProjectData still bridges Query to Zustand (setProject, setTasks), creating a small redundancy. If a refetch overwrites local changes (despite conflict prevention), desyncs could occur—Query's cache should be the sole truth.
+Type Inconsistencies:
+cpmTasks: any[] in state/interfaces—define CPMTask[] for safety.
+earnedValueMetrics: any in DashboardData—use EarnedValueMetrics.
+Mutations assume API returns Task with projectId—if not, fallbacks trigger broad invalidations, which is safe but inefficient (log warnings).
+Date Assumptions: Calcs use local new Date()—timezone mismatches could affect PV for tasks (e.g., July 15 start might be off in non-UTC). No handling for invalid task dates (end < start).
+Performance Edges:
+CPM/EVM in select runs on every refetch—for 100+ tasks, this could lag; offload to server if feasible.
+Broad fallbacks in mutations (e.g., invalidate all ['projects']) for missing projectId—add API checks or pass projectId as mutation var.
+No optimistic updates—UI might lag on slow networks; add via Query's optimisticUpdate.
+Minor Code Smells:
+Unused setProgressUpdates in sync hook—remove if not needed.
+refetchInterval: 30000 (30s) with 5-min staleTime: Refetches happen even if fresh—set to false or longer for dashboards.
+Empty reportsData in defaults—not handled in select.
+Suggestions for Improvement
+Fully Query-Centric: Deprecate useProjectStore and derive everything from Query (e.g., use useMemo in components for metrics). Remove sync hook, using Query data directly—eliminates hybrids.
+Enhance Validations:
+Add date checks in mutations (e.g., start <= end).
+Use date-fns for UTC in calcs (e.g., utcToZonedTime(new Date(), 'UTC')).
+Performance Tweaks:
+Memoize calcs if heavy: Wrap in useMemo per component.
+Configurable Times: Make staleTime/refetchInterval dynamic (e.g., based on project volatility).
+Error UX: Integrate addError in mutation onError (e.g., addError(error.message) for toasts).
+Testing: Add integration tests for mutations (e.g., mock API, assert refetch triggers).
+This build is strong and responsive—changes auto-sync across tabs via invalidations. If you need tool-tested EVM with custom tasks or further refactors, let me know!

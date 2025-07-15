@@ -43,6 +43,7 @@ export const useProjectData = (projectId: number) => {
       return data as DashboardData;
     },
     staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
+    refetchInterval: false, // Disable automatic refetching since staleTime is 5 minutes
     refetchOnWindowFocus: true,
     select: (data): DashboardData => {
       // Validate data before calculations
@@ -125,6 +126,15 @@ export const useUpdateTask = () => {
   
   return useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
+      // Validate dates if provided
+      if (updates.startDate && updates.endDate) {
+        const start = new Date(updates.startDate);
+        const end = new Date(updates.endDate);
+        if (start > end) {
+          throw new Error('Task end date must be after or equal to start date');
+        }
+      }
+      
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, updates);
       const data = await response.json();
       return data as Task;
@@ -157,18 +167,53 @@ export const useUpdateTaskProgress = () => {
       const data = await response.json();
       return data as Task;
     },
-    onSuccess: (data) => {
+    // Optimistic update
+    onMutate: async ({ taskId, progress }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['projects'] });
+      
+      // Get the previous data
+      const previousData = queryClient.getQueryData(['projects']);
+      
+      // Optimistically update all queries that might contain this task
+      queryClient.setQueriesData(
+        { queryKey: ['projects'], exact: false },
+        (old: any) => {
+          if (!old) return old;
+          
+          // Update task progress in the cached data
+          if (old.tasks && Array.isArray(old.tasks)) {
+            return {
+              ...old,
+              tasks: old.tasks.map((task: Task) =>
+                task.id === taskId ? { ...task, progressPercent: progress } : task
+              )
+            };
+          }
+          return old;
+        }
+      );
+      
+      // Return context with previous data for rollback
+      return { previousData, taskId, progress };
+    },
+    onError: (error: Error, variables, context) => {
+      console.error('Failed to update task progress:', error.message);
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['projects'], context.previousData);
+      }
+    },
+    onSettled: (data) => {
       const projectId = data?.projectId;
       if (projectId) {
         queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
         queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
       } else {
         // Fallback: invalidate all project queries if projectId not in response
+        console.warn('Task progress response missing projectId - performing broad cache invalidation');
         queryClient.invalidateQueries({ queryKey: ['projects'] });
       }
-    },
-    onError: (error: Error) => {
-      console.error('Failed to update task progress:', error.message);
     }
   });
 };
@@ -210,6 +255,13 @@ export const useCreateTask = () => {
   
   return useMutation({
     mutationFn: async (task: Omit<Task, 'id'>) => {
+      // Validate dates
+      const start = new Date(task.startDate);
+      const end = new Date(task.endDate);
+      if (start > end) {
+        throw new Error('Task end date must be after or equal to start date');
+      }
+      
       const response = await apiRequest('POST', '/api/tasks', task);
       const data = await response.json();
       return data as Task;
