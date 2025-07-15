@@ -13,48 +13,34 @@ import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-// NEW: Import comprehensive SOT system
-import { 
-  useSOTProjectData, 
-  useSOTUIState, 
-  syncDataWithServer, 
-  loadAllProjects, 
-  testSOTIntegration 
-} from "@/lib/sot-integration";
+// NEW: Modern Server Cache Architecture
+import { useProjectData, useAllProjects } from "@/lib/server-data";
+import { useUIState } from "@/lib/ui-state";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   
-  // NEW: Use comprehensive SOT system for ALL data and UI state
-  const {
-    projects,
-    currentProject,
-    tasks,
-    earnedValueMetrics,
-    scheduleMetrics,
-    reportsData,
-    ui,
-    isLoading,
-    lastUpdateTime,
-    syncData,
-    forceRefresh
-  } = useSOTProjectData();
-
+  // NEW: Modern Server Cache Architecture
+  const { data: projectData, isLoading: projectLoading } = useProjectData(selectedProject);
+  const { data: projects, isLoading: projectsLoading } = useAllProjects();
+  
   const {
     ui: uiState,
-    setDialogOpen,
-    setCurrentPage
-  } = useSOTUIState();
+    setDialogOpen
+  } = useUIState();
 
-  // Initialize with server data
-  useEffect(() => {
-    console.log('🔍 Reports page loading - calling loadAllProjects()');
-    loadAllProjects(); // Load all projects for dropdown
-    syncData(selectedProject); // Load selected project data
-    setCurrentPage('reports');
-  }, [selectedProject]);
+  // Extract data from React Query response
+  const currentProject = projectData?.project || null;
+  const tasks = projectData?.tasks || [];
+  const earnedValueMetrics = projectData?.earnedValueMetrics;
+  const scheduleMetrics = projectData?.scheduleMetrics;
+  const reportsData = projectData?.reportsData;
+  
+  const isLoading = projectLoading || projectsLoading;
+
+  // No need for manual initialization - React Query handles it
 
   // Debug log for projects data
   useEffect(() => {
@@ -68,9 +54,9 @@ export default function Reports() {
     });
   }, [projects, selectedProject, currentProject, isLoading]);
 
-  // Derived state from SOT
+  // Derived state from React Query
   const project = currentProject;
-  const showAIDialog = ui.showAIDialog;
+  const showAIDialog = uiState.showAIDialog;
   
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {
