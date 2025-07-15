@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { synchronizeAllComponents } from "@/lib/synchronization";
+import { dashboardState } from "@/lib/dashboard-state";
+import { useProjectStore } from "@/stores/projectStore";
 import { Task } from "@shared/schema";
 import { Receipt, DollarSign, FileText, TrendingUp } from "lucide-react";
 
@@ -29,6 +31,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { updateTaskCost } = useProjectStore();
 
   const logExpenseMutation = useMutation({
     mutationFn: async (expenseData: any) => {
@@ -45,12 +48,22 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       return response.json();
     },
     onSuccess: (data) => {
+      // SINGLE SOURCE OF TRUTH: Update centralized state management
+      const newActualCost = parseFloat(data.actualCost || "0");
+      
+      // Update Zustand store (optimistic update)
+      updateTaskCost(data.id, newActualCost);
+      
+      // Update dashboard state
+      dashboardState.updateTask(data.id, { actualCost: data.actualCost });
+      dashboardState.forceRefresh();
+      
       // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
       synchronizeAllComponents(queryClient, data.projectId, data.id);
       
       toast({
         title: "Success",
-        description: "Expense logged successfully - All components synchronized",
+        description: "Expense logged successfully - Single Source of Truth updated",
       });
       setFormData({
         taskId: '',

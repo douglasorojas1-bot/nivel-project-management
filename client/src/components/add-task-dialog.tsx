@@ -10,6 +10,8 @@ import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { synchronizeAllComponents } from "@/lib/synchronization";
+import { dashboardState } from "@/lib/dashboard-state";
+import { useProjectStore } from "@/stores/projectStore";
 import { InsertTask } from "@shared/schema";
 
 interface AddTaskDialogProps {
@@ -30,6 +32,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { setTasks } = useProjectStore();
 
   const createTaskMutation = useMutation({
     mutationFn: async (taskData: Omit<InsertTask, 'projectId'>) => {
@@ -41,12 +44,17 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       return response.json();
     },
     onSuccess: (data) => {
+      // SINGLE SOURCE OF TRUTH: Update centralized state management
+      // Note: We'll need to refetch tasks to get the complete updated list
+      // This triggers a refresh of the centralized state
+      dashboardState.forceRefresh();
+      
       // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
       synchronizeAllComponents(queryClient, projectId, data.id);
       
       toast({
         title: "Success",
-        description: "Task created successfully - All components synchronized",
+        description: "Task created successfully - Single Source of Truth updated",
       });
       setFormData({
         name: '',

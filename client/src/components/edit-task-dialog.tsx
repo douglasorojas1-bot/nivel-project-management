@@ -41,6 +41,7 @@ import { useToast } from "@/hooks/use-toast";
 import { dashboardState } from "@/lib/dashboard-state";
 import { apiRequest } from "@/lib/queryClient";
 import { synchronizeAllComponents } from "@/lib/synchronization";
+import { useProjectStore } from "@/stores/projectStore";
 import { insertTaskSchema, Task } from "@shared/schema";
 
 interface EditTaskDialogProps {
@@ -57,6 +58,7 @@ const editTaskSchema = insertTaskSchema.extend({
 export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { updateTask } = useProjectStore();
 
   const form = useForm<z.infer<typeof editTaskSchema>>({
     resolver: zodResolver(editTaskSchema),
@@ -104,8 +106,13 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         throw error;
       }
     },
-    onSuccess: () => {
-      // Force refresh of dashboard state for real-time updates
+    onSuccess: (updatedTask) => {
+      // SINGLE SOURCE OF TRUTH: Update centralized state management
+      // Update Zustand store (optimistic update)
+      updateTask(task.id, updatedTask);
+      
+      // Update dashboard state
+      dashboardState.updateTask(task.id, updatedTask);
       dashboardState.forceRefresh();
       
       // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
@@ -113,7 +120,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       
       toast({
         title: "Task Updated",
-        description: "Task updated successfully - All components synchronized",
+        description: "Task updated successfully - Single Source of Truth updated",
       });
       onOpenChange(false);
       form.reset();

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { dashboardState } from "@/lib/dashboard-state";
 
 /**
  * Comprehensive synchronization utility for ensuring ALL components 
@@ -11,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
  * - Reports page (all financial metrics, cash flow charts)
  * - AI analysis (all data for Claude validation)
  * - All metric calculations and visualizations
+ * - Single Source of Truth state management systems
  */
 
 /**
@@ -115,16 +117,19 @@ export function synchronizeAllComponents(queryClient: any, projectId: number, ta
     timestamp: new Date().toISOString()
   });
   
-  // Step 1: Invalidate ALL possible queries
+  // Step 1: Update Single Source of Truth state management
+  dashboardState.forceRefresh();
+  
+  // Step 2: Invalidate ALL possible queries
   invalidateAllProjectQueries(queryClient, projectId, taskId);
   
-  // Step 2: Force immediate refetch of critical queries
+  // Step 3: Force immediate refetch of critical queries
   forceRefetchCriticalQueries(queryClient, projectId);
   
-  // Step 3: Invalidate any remaining queries that might have been missed
+  // Step 4: Invalidate any remaining queries that might have been missed
   queryClient.invalidateQueries();
   
-  console.log('✅ COMPLETE SYNCHRONIZATION: Full system sync completed');
+  console.log('✅ COMPLETE SYNCHRONIZATION: Full system sync completed with Single Source of Truth');
 }
 
 /**
