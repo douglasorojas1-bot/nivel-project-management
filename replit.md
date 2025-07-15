@@ -23,6 +23,13 @@ A comprehensive web application for real estate and construction project managem
 - Interactive dialogs for task management and expense logging
 - AI-powered insights and recommendations
 
+## User Preferences
+- **Error Handling**: Always provide detailed error messages with debugging information
+- **Type Safety**: Ensure all data fields are properly typed and validated
+- **UX Focus**: Implement confirmation dialogs for destructive actions and loading states for all async operations
+- **Data Integrity**: Use authentic data only, never synthetic or placeholder values
+- **Professional UI**: Use currency formatting, proper date display with years, and clear visual feedback
+
 ## Recent Changes
 
 ### July 6, 2025 - Complete Dashboard Layout Restructure + Task Editing Bug Fix
@@ -901,6 +908,38 @@ A comprehensive web application for real estate and construction project managem
   - **Mutation Hooks**: All POST/PATCH/DELETE operations parse responses for proper cache invalidation
   - **Error Handling**: Added console error logging to dashboard for better debugging
   - **Data Verification**: Console logs confirm EVM calculations working with actual project data
+
+### July 15, 2025 - ENHANCED TASK DETAIL DRAWER: Production-Ready Error Handling & UX
+- **TIMEZONE SAFETY IMPLEMENTATION**: Added date-fns-tz for UTC timezone handling
+  - **Safe Date Parsing**: Created `safeParseDate` helper using parseISO and utcToZonedTime
+  - **UTC Conversion**: All dates converted to/from UTC using zonedTimeToUtc for API calls
+  - **Year Display**: Date format now shows full year (MMM dd, yyyy) for multi-year projects
+  - **Error Handling**: Graceful fallbacks for invalid dates with console warnings
+- **COMPREHENSIVE ERROR HANDLING**: Enhanced mutation error handling with field-specific feedback
+  - **Zod Validation**: Parse server-side Zod errors and map to specific form fields
+  - **Field-Level Errors**: Use `form.setError` to display validation errors next to inputs
+  - **Toast Variants**: Added success/error variants for clearer user feedback
+  - **Detailed Logging**: Console error logging for debugging failed mutations
+- **CURRENCY INPUT FORMATTING**: Professional money input handling
+  - **Currency Symbol**: Added "$" prefix to cost inputs with proper positioning
+  - **Input Sanitization**: `formatCurrencyInput` helper removes non-numeric characters
+  - **Regex Validation**: Cost fields validate format with decimal precision (^\d+(\.\d{0,2})?$)
+  - **Visual Enhancement**: Currency inputs styled with appropriate colors (blue/orange)
+- **CONFIRMATION DIALOGS**: Added safety checks for destructive actions
+  - **Progress Reduction**: Confirmation dialog when reducing task progress percentage
+  - **Delete Confirmation**: In-place red confirmation panel for task deletion
+  - **Loading States**: All buttons show spinner icons during pending operations
+  - **Form Reset**: Edit form resets after successful updates
+- **DELETE FUNCTIONALITY**: Complete task deletion implementation
+  - **Delete Button**: Added to Quick Actions with red styling for visual warning
+  - **Confirmation UI**: Expandable confirmation panel with clear warning message
+  - **Loading Feedback**: Delete button shows spinner during deletion
+  - **Cache Invalidation**: Proper React Query cache updates after deletion
+- **LOADING SPINNER INTEGRATION**: Professional loading states
+  - **Animated Icons**: Loader2 component with animate-spin for all async operations
+  - **Button States**: Dynamic button text changes during loading (e.g., "Updating...")
+  - **Disabled States**: Buttons properly disabled during pending operations
+  - **Consistent UX**: All mutations follow same loading pattern
 
 ### July 15, 2025 - MODERN SERVER CACHE ARCHITECTURE: Complete State Management Refactor
 - **ARCHITECTURAL REVOLUTION**: Implemented Modern Server Cache Architecture eliminating dual state management conflicts

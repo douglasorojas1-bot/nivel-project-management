@@ -38,20 +38,20 @@ import {
 } from "@/components/ui/popover";
 import { 
   Calendar, 
-  Clock, 
   DollarSign, 
   Target, 
   Edit, 
   Save,
   MessageSquare,
-  TrendingUp,
   AlertCircle,
   CheckCircle2,
   CalendarIcon,
   X,
   ArrowLeft,
   XCircle,
-  AlertTriangle
+  AlertTriangle,
+  Loader2,
+  Trash2
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -61,7 +61,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { cn } from "@/lib/utils";
 import { dashboardState } from "@/lib/dashboard-state";
 import { useProjectStore } from "@/stores/projectStore";
@@ -76,20 +77,47 @@ const editTaskSchema = z.object({
   projectId: z.number(),
   name: z.string().min(1, "Task name is required"),
   description: z.string().min(1, "Description is required"),
-  startDate: z.date(),
-  endDate: z.date(),
-  estimatedCost: z.string(),
-  actualCost: z.string(),
+  startDate: z.date({
+    required_error: "Start date is required",
+    invalid_type_error: "Invalid start date",
+  }),
+  endDate: z.date({
+    required_error: "End date is required",
+    invalid_type_error: "Invalid end date",
+  }),
+  estimatedCost: z.string().regex(/^\d+(\.\d{0,2})?$/, "Invalid cost format"),
+  actualCost: z.string().regex(/^\d+(\.\d{0,2})?$/, "Invalid cost format"),
   progressPercent: z.number().min(0).max(100),
   status: z.enum(["scheduled", "active", "complete", "at-risk"]),
   dependencies: z.string().optional(),
+}).refine((data) => data.endDate >= data.startDate, {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
+
+// Helper function to safely parse dates from API
+const safeParseDate = (dateString: string | Date | undefined): Date => {
+  if (!dateString) return new Date();
+  try {
+    const date = typeof dateString === 'string' ? parseISO(dateString) : dateString;
+    return toZonedTime(date, 'UTC');
+  } catch (error) {
+    console.warn('Date parsing error:', error);
+    return new Date();
+  }
+};
+
+// Helper function to format currency input
+const formatCurrencyInput = (value: string): string => {
+  return value.replace(/[^0-9.]/g, '').replace(/\.{2,}/g, '.');
+};
 
 export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerProps) {
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
   const [isEditingTask, setIsEditingTask] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -99,12 +127,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       projectId: task?.projectId || 0,
       name: task?.name || "",
       description: task?.description || "",
-      startDate: task ? new Date(task.startDate) : new Date(),
-      endDate: task ? new Date(task.endDate) : new Date(),
-      estimatedCost: task?.estimatedCost || "",
-      actualCost: task?.actualCost || "",
+      startDate: safeParseDate(task?.startDate),
+      endDate: safeParseDate(task?.endDate),
+      estimatedCost: String(task?.estimatedCost || "0"),
+      actualCost: String(task?.actualCost || "0"),
       progressPercent: task?.progressPercent || 0,
       status: task?.status || "scheduled",
+      dependencies: task?.dependencies || "",
     },
   });
 
@@ -116,12 +145,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
         projectId: task.projectId,
         name: task.name,
         description: task.description || "",
-        startDate: new Date(task.startDate),
-        endDate: new Date(task.endDate),
-        estimatedCost: task.estimatedCost,
-        actualCost: task.actualCost,
-        progressPercent: task.progressPercent,
-        status: task.status,
+        startDate: safeParseDate(task.startDate),
+        endDate: safeParseDate(task.endDate),
+        estimatedCost: String(task.estimatedCost || "0"),
+        actualCost: String(task.actualCost || "0"),
+        progressPercent: task.progressPercent || 0,
+        status: task.status || "scheduled",
+        dependencies: task.dependencies || "",
       });
     }
   }, [task, form]);
@@ -144,10 +174,11 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       setIsEditingProgress(false);
       setComment("");
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error('Progress update error:', error);
       toast({
         title: "Update Failed",
-        description: "Failed to update task progress. Please try again.",
+        description: error?.message || "Failed to update task progress. Please try again.",
         variant: "destructive",
       });
     }
@@ -158,8 +189,10 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       try {
         const response = await apiRequest("PATCH", `/api/tasks/${task?.id}`, {
           ...taskData,
-          startDate: taskData.startDate.toISOString(),
-          endDate: taskData.endDate.toISOString(),
+          startDate: fromZonedTime(taskData.startDate, 'UTC').toISOString(),
+          endDate: fromZonedTime(taskData.endDate, 'UTC').toISOString(),
+          estimatedCost: parseFloat(taskData.estimatedCost).toString(),
+          actualCost: parseFloat(taskData.actualCost).toString(),
         });
         return response.json();
       } catch (error) {
@@ -180,21 +213,74 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       
       toast({
         title: "Task Updated",
-        description: "Task has been successfully updated.",
+        description: "Task has been successfully updated",
+        variant: "default",
       });
       setIsEditingTask(false);
+      form.reset();
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error('Task update error:', error);
+      
+      // Handle Zod validation errors
+      if (error?.response?.status === 400) {
+        try {
+          const errorData = JSON.parse(error.message);
+          if (errorData.errors) {
+            Object.entries(errorData.errors).forEach(([field, messages]: [string, any]) => {
+              form.setError(field as any, {
+                type: "manual",
+                message: Array.isArray(messages) ? messages[0] : messages
+              });
+            });
+            return;
+          }
+        } catch (e) {
+          // Not a Zod error, continue with generic handling
+        }
+      }
+      
       toast({
-        title: "Error",
-        description: "Failed to update task. Please try again.",
+        title: "Update Failed",
+        description: error?.message || "Failed to update task. Please try again.",
         variant: "destructive",
       });
+    }
+  });
+
+  // Delete task mutation
+  const deleteTaskMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("DELETE", `/api/tasks/${task?.id}`);
+      return response.json();
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task?.projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      toast({
+        title: "Task Deleted",
+        description: "Task has been successfully deleted",
+        variant: "default",
+      });
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete Failed",
+        description: error?.message || "Failed to delete task. Please try again.",
+        variant: "destructive",
+      });
+    }
   });
 
   const handleProgressUpdate = () => {
     if (task) {
+      // Check if progress is being reduced
+      if (localProgress < task.progressPercent && !window.confirm("Are you sure you want to reduce the progress percentage?")) {
+        setLocalProgress(task.progressPercent);
+        return;
+      }
+      
       progressMutation.mutate({
         taskId: task.id,
         progressPercent: localProgress,
@@ -224,12 +310,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
         projectId: task.projectId,
         name: task.name,
         description: task.description || "",
-        startDate: new Date(task.startDate),
-        endDate: new Date(task.endDate),
-        estimatedCost: task.estimatedCost,
-        actualCost: task.actualCost,
-        progressPercent: task.progressPercent,
-        status: task.status,
+        startDate: safeParseDate(task.startDate),
+        endDate: safeParseDate(task.endDate),
+        estimatedCost: String(task.estimatedCost || "0"),
+        actualCost: String(task.actualCost || "0"),
+        progressPercent: task.progressPercent || 0,
+        status: task.status || "scheduled",
+        dependencies: task.dependencies || "",
       });
     }
   };
@@ -481,7 +568,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                                       )}
                                     >
                                       {field.value ? (
-                                        format(field.value, "MMM dd")
+                                        format(field.value, "MMM dd, yyyy")
                                       ) : (
                                         <span>Pick date</span>
                                       )}
@@ -525,7 +612,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                                       )}
                                     >
                                       {field.value ? (
-                                        format(field.value, "MMM dd")
+                                        format(field.value, "MMM dd, yyyy")
                                       ) : (
                                         <span>Pick date</span>
                                       )}
@@ -559,12 +646,16 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                                 <FormLabel className="text-xs font-medium m-0">Budget</FormLabel>
                               </div>
                               <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="0"
-                                  className="h-8 text-xs font-semibold border-blue-200 dark:border-blue-700 focus:border-blue-400 dark:focus:border-blue-500"
-                                  {...field}
-                                />
+                                <div className="relative">
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">$</span>
+                                  <Input
+                                    type="text"
+                                    placeholder="0.00"
+                                    className="h-8 text-xs font-semibold border-blue-200 dark:border-blue-700 focus:border-blue-400 dark:focus:border-blue-500 pl-6"
+                                    {...field}
+                                    onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))}
+                                  />
+                                </div>
                               </FormControl>
                             </div>
                             <FormMessage />
@@ -583,12 +674,16 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                                 <FormLabel className="text-xs font-medium m-0">Actual Cost</FormLabel>
                               </div>
                               <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="0"
-                                  className="h-8 text-xs font-semibold border-orange-200 dark:border-orange-700 focus:border-orange-400 dark:focus:border-orange-500"
-                                  {...field}
-                                />
+                                <div className="relative">
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">$</span>
+                                  <Input
+                                    type="text"
+                                    placeholder="0.00"
+                                    className="h-8 text-xs font-semibold border-orange-200 dark:border-orange-700 focus:border-orange-400 dark:focus:border-orange-500 pl-6"
+                                    {...field}
+                                    onChange={(e) => field.onChange(formatCurrencyInput(e.target.value))}
+                                  />
+                                </div>
                               </FormControl>
                             </div>
                             <FormMessage />
@@ -655,8 +750,18 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       >
                         Cancel
                       </Button>
-                      <Button type="submit" disabled={editTaskMutation.isPending}>
-                        {editTaskMutation.isPending ? "Updating..." : "Update Task"}
+                      <Button type="submit" disabled={editTaskMutation.isPending} className="gap-2">
+                        {editTaskMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Updating...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="h-4 w-4" />
+                            Update Task
+                          </>
+                        )}
                       </Button>
                     </div>
                   </CardContent>
@@ -748,10 +853,19 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                           <Button 
                             onClick={handleProgressUpdate}
                             disabled={progressMutation.isPending}
-                            className="flex-1"
+                            className="flex-1 gap-2"
                           >
-                            <Save className="h-4 w-4 mr-2" />
-                            {progressMutation.isPending ? "Saving..." : "Save Progress"}
+                            {progressMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Saving...
+                              </>
+                            ) : (
+                              <>
+                                <Save className="h-4 w-4" />
+                                Save Progress
+                              </>
+                            )}
                           </Button>
                           <Button 
                             variant="outline" 
@@ -844,6 +958,14 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       <Edit className="h-4 w-4 mr-2" />
                       Edit Task
                     </Button>
+                    <Button 
+                      variant="outline" 
+                      className="justify-start text-red-600 hover:text-red-700"
+                      onClick={() => setShowDeleteConfirm(true)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Task
+                    </Button>
                     <Button variant="outline" className="justify-start">
                       <DollarSign className="h-4 w-4 mr-2" />
                       Log Expense
@@ -852,11 +974,48 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       <MessageSquare className="h-4 w-4 mr-2" />
                       Add Comment
                     </Button>
-                    <Button variant="outline" className="justify-start">
-                      <Calendar className="h-4 w-4 mr-2" />
-                      Reschedule
-                    </Button>
                   </div>
+                  
+                  {/* Delete Confirmation Dialog */}
+                  {showDeleteConfirm && (
+                    <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+                      <div className="text-sm font-medium text-red-800 dark:text-red-200 mb-2">
+                        Are you sure you want to delete this task?
+                      </div>
+                      <div className="text-xs text-red-600 dark:text-red-400 mb-4">
+                        This action cannot be undone.
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteTaskMutation.mutate()}
+                          disabled={deleteTaskMutation.isPending}
+                          className="gap-2"
+                        >
+                          {deleteTaskMutation.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              Deleting...
+                            </>
+                          ) : (
+                            <>
+                              <Trash2 className="h-4 w-4" />
+                              Delete
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setShowDeleteConfirm(false)}
+                          disabled={deleteTaskMutation.isPending}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </>

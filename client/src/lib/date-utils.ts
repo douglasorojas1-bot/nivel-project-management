@@ -72,7 +72,8 @@ export const formatDate = (date: Date | string, format: 'short' | 'long' | 'iso'
         return dateObj.toLocaleDateString('en-US', {
           year: 'numeric',
           month: 'long',
-          day: 'numeric'
+          day: 'numeric',
+          timeZone: 'UTC'
         });
       case 'iso':
         return dateObj.toISOString().split('T')[0];
