@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/popover";
 import { 
   Calendar, 
+  Clock,
   DollarSign, 
   Target, 
   Edit, 
