@@ -23,9 +23,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useProjectData } from "@/hooks/use-project-data";
 import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
+import { testSingleSourceOfTruth } from "@/lib/synchronization-test";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, TestTube } from "lucide-react";
 
 export default function Dashboard() {
   const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
@@ -257,6 +258,14 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
+                onClick={() => testSingleSourceOfTruth()}
+                className="bg-green-600 hover:bg-green-700 text-white shadow-lg px-4 py-2"
+                title="Test Single Source of Truth Integration"
+              >
+                <TestTube className="h-4 w-4 mr-2" />
+                Test SOT
+              </Button>
+              <Button
                 onClick={runAIValidation}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
                 disabled={aiLoading}
@@ -307,6 +316,27 @@ export default function Dashboard() {
                 tradeFilter={tradeFilter}
                 onTradeFilterChange={setTradeFilter}
               />
+            </div>
+            
+            {/* Single Source of Truth Test Results */}
+            <div className="bg-card rounded-lg shadow-soft border p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-foreground">
+                  Single Source of Truth Test
+                </h3>
+                <Button
+                  onClick={() => testSingleSourceOfTruth()}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                  size="sm"
+                >
+                  <TestTube className="h-4 w-4 mr-2" />
+                  Test Integration
+                </Button>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Click the "Test Integration" button or check the browser console when using quick action dialogs 
+                to verify that both Dashboard State and Zustand Store are properly synchronized.
+              </div>
             </div>
           </div>
 

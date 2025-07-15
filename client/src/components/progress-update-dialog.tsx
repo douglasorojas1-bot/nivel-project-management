@@ -13,6 +13,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { synchronizeAllComponents } from "@/lib/synchronization";
 import { dashboardState } from "@/lib/dashboard-state";
 import { useProjectStore } from "@/stores/projectStore";
+import { testSingleSourceOfTruth } from "@/lib/synchronization-test";
 import { Task } from "@shared/schema";
 import { Calendar, Percent, DollarSign, FileText, TrendingUp, CheckSquare } from "lucide-react";
 
@@ -61,6 +62,10 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
     onSuccess: () => {
       if (!selectedTask) return;
       
+      // TEST BEFORE UPDATE
+      console.log("🧪 TESTING BEFORE PROGRESS UPDATE");
+      testSingleSourceOfTruth();
+      
       // SINGLE SOURCE OF TRUTH: Update centralized state management
       const progressPercent = parseInt(formData.progressPercent);
       const actualCost = parseFloat(formData.actualCost || "0");
@@ -77,6 +82,10 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
         actualCost: formData.actualCost || selectedTask.actualCost 
       });
       dashboardState.forceRefresh();
+      
+      // TEST AFTER UPDATE
+      console.log("🧪 TESTING AFTER PROGRESS UPDATE");
+      testSingleSourceOfTruth();
       
       // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
       synchronizeAllComponents(queryClient, selectedTask.projectId, selectedTask.id);
