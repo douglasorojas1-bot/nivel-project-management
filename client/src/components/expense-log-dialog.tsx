@@ -10,10 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { synchronizeAllComponents } from "@/lib/synchronization";
-import { dashboardState } from "@/lib/dashboard-state";
-import { useProjectStore } from "@/stores/projectStore";
-import { testSingleSourceOfTruth } from "@/lib/synchronization-test";
+import { useUpdateTaskCost } from "@/lib/server-data";
 import { Task } from "@shared/schema";
 import { Receipt, DollarSign, FileText, TrendingUp } from "lucide-react";
 
@@ -31,64 +28,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
   });
 
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { updateTaskCost } = useProjectStore();
-
-  const logExpenseMutation = useMutation({
-    mutationFn: async (expenseData: any) => {
-      const selectedTask = tasks.find(t => t.id === parseInt(expenseData.taskId));
-      if (!selectedTask) throw new Error('Task not found');
-
-      const newActualCost = (parseFloat(selectedTask.actualCost || "0") + parseFloat(expenseData.amount)).toString();
-      
-      const response = await apiRequest(
-        'PATCH',
-        `/api/tasks/${expenseData.taskId}`,
-        { actualCost: newActualCost }
-      );
-      return response.json();
-    },
-    onSuccess: (data) => {
-      // TEST BEFORE UPDATE
-      console.log("🧪 TESTING BEFORE EXPENSE LOG");
-      testSingleSourceOfTruth();
-      
-      // SINGLE SOURCE OF TRUTH: Update centralized state management
-      const newActualCost = parseFloat(data.actualCost || "0");
-      
-      // Update Zustand store (optimistic update)
-      updateTaskCost(data.id, newActualCost);
-      
-      // Update dashboard state
-      dashboardState.updateTask(data.id, { actualCost: data.actualCost });
-      dashboardState.forceRefresh();
-      
-      // TEST AFTER UPDATE
-      console.log("🧪 TESTING AFTER EXPENSE LOG");
-      testSingleSourceOfTruth();
-      
-      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
-      synchronizeAllComponents(queryClient, data.projectId, data.id);
-      
-      toast({
-        title: "Success",
-        description: "Expense logged successfully - Single Source of Truth updated",
-      });
-      setFormData({
-        taskId: '',
-        amount: '',
-        description: '',
-      });
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to log expense",
-        variant: "destructive",
-      });
-    },
-  });
+  const updateTaskCostMutation = useUpdateTaskCost();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +42,42 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       return;
     }
 
-    logExpenseMutation.mutate(formData);
+    const selectedTask = tasks.find(t => t.id === parseInt(formData.taskId));
+    if (!selectedTask) {
+      toast({
+        title: "Error",
+        description: "Task not found",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newActualCost = parseFloat(selectedTask.actualCost || "0") + parseFloat(formData.amount);
+    
+    updateTaskCostMutation.mutate({ 
+      taskId: parseInt(formData.taskId), 
+      actualCost: newActualCost 
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Success",
+          description: "Expense logged successfully",
+        });
+        setFormData({
+          taskId: '',
+          amount: '',
+          description: '',
+        });
+        onOpenChange(false);
+      },
+      onError: (error) => {
+        toast({
+          title: "Error",
+          description: "Failed to log expense",
+          variant: "destructive",
+        });
+      }
+    });
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -227,17 +202,17 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
                   type="button" 
                   variant="outline" 
                   onClick={() => onOpenChange(false)}
-                  disabled={logExpenseMutation.isPending}
+                  disabled={updateTaskCostMutation.isPending}
                   className="px-6"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit" 
-                  disabled={logExpenseMutation.isPending}
+                  disabled={updateTaskCostMutation.isPending}
                   className="px-6 bg-green-600 hover:bg-green-700"
                 >
-                  {logExpenseMutation.isPending ? "Logging..." : "Log Expense"}
+                  {updateTaskCostMutation.isPending ? "Logging..." : "Log Expense"}
                 </Button>
               </div>
             </CardContent>

@@ -14,47 +14,21 @@ import { EditProjectDialog } from "@/components/edit-project-dialog";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-// NEW: Import comprehensive SOT system
-import { 
-  useSOTProjectData, 
-  useSOTUIState, 
-  syncDataWithServer, 
-  loadAllProjects, 
-  testSOTIntegration 
-} from "@/lib/sot-integration";
+// NEW: Modern Server Cache Architecture
+import { useAllProjects } from "@/lib/server-data";
+import { useUIState } from "@/lib/ui-state";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   
-  // NEW: Use comprehensive SOT system for ALL data and UI state
-  const {
-    projects,
-    currentProject,
-    tasks,
-    earnedValueMetrics,
-    scheduleMetrics,
-    reportsData,
-    ui,
-    isLoading,
-    lastUpdateTime,
-    syncData,
-    forceRefresh
-  } = useSOTProjectData();
+  // NEW: Modern Server Cache Architecture
+  const { data: projects, isLoading } = useAllProjects();
+  
+  const { ui, setDialogOpen } = useUIState();
 
-  const {
-    ui: uiState,
-    setDialogOpen,
-    setCurrentPage
-  } = useSOTUIState();
-
-  // Initialize with server data
-  useEffect(() => {
-    console.log('🔍 Projects page loading - calling loadAllProjects()');
-    loadAllProjects(); // Load all projects for Projects page
-    setCurrentPage('projects');
-  }, []);
+  // No need for manual initialization - React Query handles it
 
   // Debug log for projects data
   useEffect(() => {

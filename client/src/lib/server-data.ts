@@ -6,6 +6,7 @@ import {
   EarnedValueMetrics 
 } from './earned-value';
 import { calculateCPM } from './cpm-calculations';
+import type { ScheduleMetrics } from '@/types/metrics';
 
 // ============================================================================
 // SERVER DATA HOOKS - Primary source of truth for all server data
@@ -16,8 +17,11 @@ export interface DashboardData {
   tasks: Task[];
   progressUpdates: ProgressUpdate[];
   earnedValueMetrics: EarnedValueMetrics;
-  scheduleMetrics: any;
-  reportsData: any;
+  scheduleMetrics: ScheduleMetrics;
+  reportsData: {
+    monthlyMetrics: Array<{ month: string; planned: number; actual: number }>;
+    budgetAnalysis: { totalBudget: number; spent: number; remaining: number };
+  };
 }
 
 // ============================================================================
@@ -98,8 +102,13 @@ export const useUpdateTaskProgress = () => {
   
   return useMutation({
     mutationFn: async ({ taskId, progress }: { taskId: number; progress: number }) => {
+      // Validate progress is within valid range
+      if (progress < 0 || progress > 100) {
+        throw new Error(`Progress must be between 0 and 100. Received: ${progress}`);
+      }
+      
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
-        progressPercent: progress 
+        progressPercent: Math.round(progress) // Ensure integer value
       });
       const data = await response.json();
       return data as Task;
@@ -108,6 +117,9 @@ export const useUpdateTaskProgress = () => {
       const projectId = data.projectId;
       queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+    },
+    onError: (error: Error) => {
+      console.error('Failed to update task progress:', error.message);
     }
   });
 };
@@ -117,6 +129,11 @@ export const useUpdateTaskCost = () => {
   
   return useMutation({
     mutationFn: async ({ taskId, actualCost }: { taskId: number; actualCost: number }) => {
+      // Validate cost is non-negative
+      if (actualCost < 0) {
+        throw new Error(`Cost must be non-negative. Received: ${actualCost}`);
+      }
+      
       const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
         actualCost: actualCost.toString() 
       });
@@ -127,6 +144,9 @@ export const useUpdateTaskCost = () => {
       const projectId = data.projectId;
       queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+    },
+    onError: (error: Error) => {
+      console.error('Failed to update task cost:', error.message);
     }
   });
 };
@@ -185,7 +205,22 @@ export const useCreateProgressUpdate = () => {
 // CALCULATION HELPERS
 // ============================================================================
 
-const calculateScheduleMetrics = (tasks: Task[]) => {
+const calculateScheduleMetrics = (tasks: Task[]): ScheduleMetrics => {
+  // Handle empty tasks array
+  if (!tasks.length) {
+    return {
+      criticalPathLength: 0,
+      totalFloat: 0,
+      resourceEfficiency: 0,
+      scheduleCompression: 0,
+      parallelActivities: 0,
+      riskScore: 0,
+      criticalTasks: [],
+      scheduleEfficiency: 0,
+      activeTaskCount: 0
+    };
+  }
+
   const cpmTasks = calculateCPM(tasks);
   const criticalTasks = tasks.filter(task => {
     const cpmTask = cpmTasks.find(cpm => cpm.id === task.id);
@@ -198,7 +233,7 @@ const calculateScheduleMetrics = (tasks: Task[]) => {
   }, 0);
   
   const activeTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
-  const resourceEfficiency = tasks.length > 0 ? (activeTasks.length / tasks.length) * 100 : 0;
+  const resourceEfficiency = (activeTasks.length / tasks.length) * 100;
   
   return {
     criticalPathLength: criticalTasks.length,
@@ -207,8 +242,9 @@ const calculateScheduleMetrics = (tasks: Task[]) => {
     scheduleCompression: totalFloat * 0.3,
     parallelActivities: activeTasks.length,
     riskScore: criticalTasks.length > 0 ? (criticalTasks.length / tasks.length) * 100 : 0,
-    criticalTasks,
-    scheduleEfficiency: criticalTasks.length > 0 ? (criticalTasks.length / tasks.length) * 100 : 100
+    criticalTasks: criticalTasks.map(t => ({ id: t.id, name: t.name, float: 0 })),
+    scheduleEfficiency: criticalTasks.length > 0 ? (criticalTasks.length / tasks.length) * 100 : 100,
+    activeTaskCount: activeTasks.length
   };
 };
 

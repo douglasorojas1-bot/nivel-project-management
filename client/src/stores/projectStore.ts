@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { Task, Project, ProgressUpdate } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
-import { syncVerifier } from '@/lib/sync-verification';
 import { calculateCompleteEarnedValueMetrics, EarnedValueMetrics } from '@/lib/earned-value';
 
 // Interface removed - now imported from centralized earned-value.ts
@@ -41,13 +40,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   // Actions
   setProject: (project) => {
-    syncVerifier.logServerSync('setProject', { projectId: project.id, name: project.name });
     set({ project });
     get().recalculateMetrics();
   },
 
   setTasks: (tasks) => {
-    syncVerifier.logServerSync('setTasks', { taskCount: tasks.length });
     const cpmTasks = calculateCPM(tasks);
     set({ tasks, cpmTasks });
     get().recalculateMetrics();
@@ -69,7 +66,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   updateTaskProgress: (taskId, progress) => {
-    syncVerifier.logOptimisticUpdate('updateTaskProgress', { taskId, progress });
     set((state) => {
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, progressPercent: progress } : task

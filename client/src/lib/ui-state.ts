@@ -35,7 +35,7 @@ interface UIState {
   // AI analysis data
   aiAnalysisData: {
     lastAnalysis: Date | null;
-    results: any[];
+    results: Array<{ metric: string; value: number | string; status: 'pass' | 'fail' | 'warning' }>;
     isAnalyzing: boolean;
   };
 }

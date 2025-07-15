@@ -10,10 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { synchronizeAllComponents } from "@/lib/synchronization";
-import { dashboardState } from "@/lib/dashboard-state";
-import { useProjectStore } from "@/stores/projectStore";
-import { testSingleSourceOfTruth } from "@/lib/synchronization-test";
+import { useUpdateTaskProgress, useUpdateTaskCost, useCreateProgressUpdate } from "@/lib/server-data";
 import { Task } from "@shared/schema";
 import { Calendar, Percent, DollarSign, FileText, TrendingUp, CheckSquare } from "lucide-react";
 
@@ -45,71 +42,11 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
   }, [selectedTask]);
 
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { updateTaskProgress, updateTaskCost } = useProjectStore();
-
-  const updateProgressMutation = useMutation({
-    mutationFn: async (updateData: any) => {
-      if (!selectedTask) throw new Error('No task selected');
-      
-      const response = await apiRequest(
-        'POST',
-        `/api/tasks/${selectedTask.id}/progress`,
-        updateData
-      );
-      return response.json();
-    },
-    onSuccess: () => {
-      if (!selectedTask) return;
-      
-      // TEST BEFORE UPDATE
-      console.log("🧪 TESTING BEFORE PROGRESS UPDATE");
-      testSingleSourceOfTruth();
-      
-      // SINGLE SOURCE OF TRUTH: Update centralized state management
-      const progressPercent = parseInt(formData.progressPercent);
-      const actualCost = parseFloat(formData.actualCost || "0");
-      
-      // Update Zustand store (optimistic updates)
-      updateTaskProgress(selectedTask.id, progressPercent);
-      if (formData.actualCost) {
-        updateTaskCost(selectedTask.id, actualCost);
-      }
-      
-      // Update dashboard state
-      dashboardState.updateTask(selectedTask.id, { 
-        progressPercent, 
-        actualCost: formData.actualCost || selectedTask.actualCost 
-      });
-      dashboardState.forceRefresh();
-      
-      // TEST AFTER UPDATE
-      console.log("🧪 TESTING AFTER PROGRESS UPDATE");
-      testSingleSourceOfTruth();
-      
-      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
-      synchronizeAllComponents(queryClient, selectedTask.projectId, selectedTask.id);
-      
-      toast({
-        title: "Success",
-        description: "Progress updated successfully - Single Source of Truth updated",
-      });
-      setFormData({
-        progressPercent: '',
-        actualCost: '',
-        notes: '',
-      });
-      setSelectedTaskId('');
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to update progress",
-        variant: "destructive",
-      });
-    },
-  });
+  
+  // Modern Server Cache Architecture mutations
+  const updateTaskProgressMutation = useUpdateTaskProgress();
+  const updateTaskCostMutation = useUpdateTaskCost();
+  const createProgressUpdateMutation = useCreateProgressUpdate();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,11 +69,56 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
       return;
     }
 
-    updateProgressMutation.mutate({
-      progressPercent: parseInt(formData.progressPercent),
-      actualCost: formData.actualCost || null,
-      notes: formData.notes || null,
-    });
+    // Update task progress
+    if (selectedTask) {
+      const taskId = selectedTask.id;
+      const progress = parseInt(formData.progressPercent);
+      
+      // Update progress
+      updateTaskProgressMutation.mutate({ taskId, progress }, {
+        onSuccess: () => {
+          // Update cost if provided
+          if (formData.actualCost) {
+            const actualCost = parseFloat(formData.actualCost);
+            updateTaskCostMutation.mutate({ taskId, actualCost });
+          }
+          
+          // Create progress update record if notes provided
+          if (formData.notes) {
+            createProgressUpdateMutation.mutate({
+              taskId,
+              updateType: 'progress',
+              notes: formData.notes,
+              metadata: JSON.stringify({
+                progressPercent: progress,
+                actualCost: formData.actualCost || null
+              })
+            });
+          }
+          
+          toast({
+            title: "Success",
+            description: "Progress updated successfully",
+          });
+          
+          // Reset form
+          setFormData({
+            progressPercent: '',
+            actualCost: '',
+            notes: '',
+          });
+          setSelectedTaskId('');
+          onOpenChange(false);
+        },
+        onError: (error) => {
+          toast({
+            title: "Error",
+            description: "Failed to update progress",
+            variant: "destructive",
+          });
+        }
+      });
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -304,17 +286,17 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                   type="button" 
                   variant="outline" 
                   onClick={() => onOpenChange(false)}
-                  disabled={updateProgressMutation.isPending}
+                  disabled={updateTaskProgressMutation.isPending}
                   className="px-6"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit" 
-                  disabled={updateProgressMutation.isPending}
+                  disabled={updateTaskProgressMutation.isPending}
                   className="px-6 bg-orange-600 hover:bg-orange-700"
                 >
-                  {updateProgressMutation.isPending ? "Updating..." : "Update Progress"}
+                  {updateTaskProgressMutation.isPending ? "Updating..." : "Update Progress"}
                 </Button>
               </div>
             </CardContent>

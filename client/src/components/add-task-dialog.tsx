@@ -9,9 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { synchronizeAllComponents } from "@/lib/synchronization";
-import { dashboardState } from "@/lib/dashboard-state";
-import { useProjectStore } from "@/stores/projectStore";
+import { useCreateTask } from "@/lib/server-data";
 import { InsertTask } from "@shared/schema";
 
 interface AddTaskDialogProps {
@@ -31,71 +29,45 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
   });
 
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { setTasks } = useProjectStore();
-
-  const createTaskMutation = useMutation({
-    mutationFn: async (taskData: Omit<InsertTask, 'projectId'>) => {
-      const response = await apiRequest(
-        'POST',
-        `/api/projects/${projectId}/tasks`,
-        taskData
-      );
-      return response.json();
-    },
-    onSuccess: (data) => {
-      // SINGLE SOURCE OF TRUTH: Update centralized state management
-      // Note: We'll need to refetch tasks to get the complete updated list
-      // This triggers a refresh of the centralized state
-      dashboardState.forceRefresh();
-      
-      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
-      synchronizeAllComponents(queryClient, projectId, data.id);
-      
-      toast({
-        title: "Success",
-        description: "Task created successfully - Single Source of Truth updated",
-      });
-      setFormData({
-        name: '',
-        description: '',
-        startDate: '',
-        endDate: '',
-        estimatedCost: '',
-        status: 'scheduled',
-      });
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to create task",
-        variant: "destructive",
-      });
-    },
-  });
+  const createTaskMutation = useCreateTask();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.startDate || !formData.endDate || !formData.estimatedCost) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
     createTaskMutation.mutate({
+      projectId,
       name: formData.name,
       description: formData.description || null,
       startDate: formData.startDate,
       endDate: formData.endDate,
-      estimatedCost: parseFloat(formData.estimatedCost),
-      actualCost: 0,
+      estimatedCost: formData.estimatedCost,
+      actualCost: "0",
       progressPercent: 0,
-      status: formData.status,
+      status: formData.status as InsertTask['status'],
+      dependencies: null
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Success",
+          description: "Task created successfully",
+        });
+        setFormData({
+          name: '',
+          description: '',
+          startDate: '',
+          endDate: '',
+          estimatedCost: '',
+          status: 'scheduled',
+        });
+        onOpenChange(false);
+      },
+      onError: (error) => {
+        toast({
+          title: "Error",
+          description: "Failed to create task",
+          variant: "destructive",
+        });
+      },
     });
   };
 

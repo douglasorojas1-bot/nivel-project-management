@@ -142,19 +142,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     console.log('🔄 Recalculating Schedule Metrics with', tasks.length, 'tasks');
     
     // Use already calculated CPM values
-    const cmpTasks = cmpTasksGlobal;
+    const cpmTasks = cpmTasksGlobal;
     
     // Total float calculation - dynamic from CPM task data
-    const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
+    const totalFloat = cpmTasks.reduce((acc, task) => acc + task.float, 0);
     
     // Critical path calculation - tasks with zero float
-    const criticalPathTasks = cmpTasks.filter(task => task.isCritical);
+    const criticalPathTasks = cpmTasks.filter(task => task.isCritical);
     
     // Calculate critical path length correctly - from earliest start to latest end
     let criticalPathLength = 0;
     if (criticalPathTasks.length > 0) {
-      const projectStart = Math.min(...cmpTasks.map(t => t.es));
-      const projectEnd = Math.max(...cmpTasks.map(t => t.ef));
+      const projectStart = Math.min(...cpmTasks.map(t => t.es));
+      const projectEnd = Math.max(...cpmTasks.map(t => t.ef));
       criticalPathLength = projectEnd - projectStart;
     }
     
