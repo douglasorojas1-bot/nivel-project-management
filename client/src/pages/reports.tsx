@@ -1,5 +1,4 @@
-import { useState, Suspense } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, Suspense, useEffect } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,27 +10,52 @@ import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bo
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
-import { useProjectData } from "@/hooks/use-project-data";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+// NEW: Import comprehensive SOT system
+import { 
+  useSOTProjectData, 
+  useSOTUIState, 
+  syncDataWithServer, 
+  testSOTIntegration 
+} from "@/lib/sot-integration";
+
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   
-  const { data: projects, isLoading: projectsLoading } = useQuery({
-    queryKey: ['/api/projects'],
-  });
-
-  // Use centralized data hook for complete synchronization
+  // NEW: Use comprehensive SOT system for ALL data and UI state
   const {
-    project,
+    projects,
+    currentProject,
     tasks,
-    isLoading: dashboardLoading,
-    earnedValueMetrics
-  } = useProjectData(selectedProject);
+    earnedValueMetrics,
+    scheduleMetrics,
+    reportsData,
+    ui,
+    isLoading,
+    lastUpdateTime,
+    syncData,
+    forceRefresh
+  } = useSOTProjectData();
+
+  const {
+    ui: uiState,
+    setDialogOpen,
+    setCurrentPage
+  } = useSOTUIState();
+
+  // Initialize with server data
+  useEffect(() => {
+    syncData(selectedProject);
+    setCurrentPage('reports');
+  }, [selectedProject]);
+
+  // Derived state from SOT
+  const project = currentProject;
+  const showAIDialog = ui.showAIDialog;
   
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {

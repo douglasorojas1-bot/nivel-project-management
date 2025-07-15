@@ -1,4 +1,4 @@
-import { useState, Suspense } from "react";
+import { useState, Suspense, useEffect } from "react";
 import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
@@ -9,7 +9,6 @@ import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { 
@@ -20,42 +19,81 @@ import {
   ProjectSummarySkeleton 
 } from "@/components/ui/component-skeletons";
 import { useToast } from "@/hooks/use-toast";
-import { useProjectData } from "@/hooks/use-project-data";
-import { useSynchronizedProjectData } from "@/hooks/use-synchronized-project-data";
 import { TaskListEfficient } from "@/components/task-list-efficient";
-import { testSingleSourceOfTruth } from "@/lib/synchronization-test";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bot, Play, Loader2, BarChart3, Zap, TestTube } from "lucide-react";
 
+// NEW: Import comprehensive SOT system
+import { 
+  useSOTProjectData, 
+  useSOTUIState, 
+  useSOTTaskData,
+  syncDataWithServer, 
+  testSOTIntegration 
+} from "@/lib/sot-integration";
+
 export default function Dashboard() {
-  const [showAddTaskDialog, setShowAddTaskDialog] = useState(false);
-  const [showProgressDialog, setShowProgressDialog] = useState(false);
-  const [showExpenseDialog, setShowExpenseDialog] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<any>(null);
-  const [taskFilter, setTaskFilter] = useState<string>("all");
-  const [tradeFilter, setTradeFilter] = useState<string | null>(null);
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
-  const [showAIChat, setShowAIChat] = useState(false);
   const projectId = 1;
 
-  // Use centralized data hook for complete synchronization
+  // NEW: Use comprehensive SOT system for ALL data and UI state
   const {
-    project,
+    projects,
+    currentProject,
     tasks,
-    isLoading,
-    error,
     earnedValueMetrics,
-    earnedValueMetricsWithTrends,
-    percentComplete,
-    budgetUtilization,
-    timelineProgress,
-    totalBudget,
-    totalActualCost
-  } = useProjectData(projectId);
+    scheduleMetrics,
+    reportsData,
+    ui,
+    isLoading,
+    lastUpdateTime,
+    syncData,
+    forceRefresh
+  } = useSOTProjectData();
 
+  const {
+    ui: uiState,
+    setTaskFilter,
+    setTradeFilter,
+    setSelectedTask,
+    setDialogOpen,
+    setCompactView,
+    setDarkMode
+  } = useSOTUIState();
+  
+  // Dialog state shortcuts using SOT system
+  const showAddTaskDialog = uiState.showAddTaskDialog;
+  const showProgressDialog = uiState.showProgressDialog;
+  const showExpenseDialog = uiState.showExpenseDialog;
+  const showAIDialog = uiState.showAIDialog;
+  const showAIChat = uiState.showAIChat;
+  
+  const setShowAddTaskDialog = (open: boolean) => setDialogOpen('showAddTaskDialog', open);
+  const setShowProgressDialog = (open: boolean) => setDialogOpen('showProgressDialog', open);
+  const setShowExpenseDialog = (open: boolean) => setDialogOpen('showExpenseDialog', open);
+  const setShowAIDialog = (open: boolean) => setDialogOpen('showAIDialog', open);
+  const setShowAIChat = (open: boolean) => setDialogOpen('showAIChat', open);
+
+  const {
+    tasks: taskDataFromSOT,
+    selectedTaskId,
+    taskFilter,
+    tradeFilter
+  } = useSOTTaskData();
+
+  // Initialize with server data
+  useEffect(() => {
+    syncData(projectId);
+  }, [projectId]);
+
+  // Derived state from SOT
+  const project = currentProject;
+  const selectedTask = tasks.find(t => t.id === selectedTaskId);
+  const error = null; // TODO: Add error handling to SOT
+
+  // Toast notifications
   const { toast } = useToast();
 
   // Data Preparation Function - ensures all required fields are present and correctly named

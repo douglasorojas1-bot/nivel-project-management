@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,16 +14,49 @@ import { EditProjectDialog } from "@/components/edit-project-dialog";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+// NEW: Import comprehensive SOT system
+import { 
+  useSOTProjectData, 
+  useSOTUIState, 
+  syncDataWithServer, 
+  testSOTIntegration 
+} from "@/lib/sot-integration";
+
 export default function Projects() {
-  const [showAddProjectDialog, setShowAddProjectDialog] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   
-  const { data: projects, isLoading } = useQuery({
-    queryKey: ['/api/projects'],
-  });
+  // NEW: Use comprehensive SOT system for ALL data and UI state
+  const {
+    projects,
+    currentProject,
+    tasks,
+    earnedValueMetrics,
+    scheduleMetrics,
+    reportsData,
+    ui,
+    isLoading,
+    lastUpdateTime,
+    syncData,
+    forceRefresh
+  } = useSOTProjectData();
+
+  const {
+    ui: uiState,
+    setDialogOpen,
+    setCurrentPage
+  } = useSOTUIState();
+
+  // Initialize with server data
+  useEffect(() => {
+    syncData(1); // Load default project
+    setCurrentPage('projects');
+  }, []);
+
+  // Derived state from SOT
+  const showAddProjectDialog = ui.showAddTaskDialog; // Reuse dialog state
+  const showAIDialog = ui.showAIDialog;
 
   const getProjectStatus = (project: Project) => {
     const now = new Date();
