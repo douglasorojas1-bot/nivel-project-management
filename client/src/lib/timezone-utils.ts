@@ -1,4 +1,4 @@
-// Removed date-fns-tz imports due to export issues - using native Date handling instead
+import { zonedTimeToUtc, utcToZonedTime } from 'date-fns-tz';
 
 /**
  * Timezone-safe utility functions for EVM calculations

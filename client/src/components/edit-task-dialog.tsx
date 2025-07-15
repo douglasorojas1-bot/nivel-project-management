@@ -108,7 +108,8 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       // Update Zustand store (optimistic update)
       updateTask(task.id, updatedTask);
       
-      // Invalidate React Query cache for proper synchronization
+      // Invalidate React Query cache for complete system sync
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
       queryClient.invalidateQueries({ queryKey: ['projects', task.projectId] });
       queryClient.invalidateQueries({ queryKey: ['tasks', task.projectId] });
       
