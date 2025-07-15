@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Task, insertTaskSchema } from "@shared/schema";
 import { 
   Drawer, 
@@ -117,44 +117,36 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
   const [isEditingTask, setIsEditingTask] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // Memoize form defaults to prevent unnecessary re-renders
+  const formDefaults = useMemo(() => ({
+    projectId: task?.projectId || 0,
+    name: task?.name || "",
+    description: task?.description || "",
+    startDate: safeParseDate(task?.startDate),
+    endDate: safeParseDate(task?.endDate),
+    estimatedCost: String(parseFloat(task?.estimatedCost?.toString() || "0")),
+    actualCost: String(parseFloat(task?.actualCost?.toString() || "0")),
+    progressPercent: task?.progressPercent || 0,
+    status: task?.status || "scheduled",
+    dependencies: task?.dependencies || "",
+  }), [task]);
+
   const form = useForm<z.infer<typeof editTaskSchema>>({
     resolver: zodResolver(editTaskSchema),
-    defaultValues: {
-      projectId: task?.projectId || 0,
-      name: task?.name || "",
-      description: task?.description || "",
-      startDate: safeParseDate(task?.startDate),
-      endDate: safeParseDate(task?.endDate),
-      estimatedCost: String(task?.estimatedCost || "0"),
-      actualCost: String(task?.actualCost || "0"),
-      progressPercent: task?.progressPercent || 0,
-      status: task?.status || "scheduled",
-      dependencies: task?.dependencies || "",
-    },
+    defaultValues: formDefaults,
   });
 
-  // Update local progress and form when task changes
+  // Update local progress and form when task changes using memoized defaults
   useEffect(() => {
     if (task) {
       setLocalProgress(task.progressPercent || 0);
-      form.reset({
-        projectId: task.projectId,
-        name: task.name,
-        description: task.description || "",
-        startDate: safeParseDate(task.startDate),
-        endDate: safeParseDate(task.endDate),
-        estimatedCost: String(task.estimatedCost || "0"),
-        actualCost: String(task.actualCost || "0"),
-        progressPercent: task.progressPercent || 0,
-        status: task.status || "scheduled",
-        dependencies: task.dependencies || "",
-      });
+      form.reset(formDefaults);
     }
-  }, [task, form]);
+  }, [task, form, formDefaults]);
 
   const progressMutation = useMutation({
     mutationFn: async (data: { taskId: number; progressPercent: number; comment?: string }) => {
@@ -222,21 +214,28 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     onError: (error: any) => {
       console.error('Task update error:', error);
       
-      // Handle Zod validation errors
+      // Enhanced Zod validation error handling
       if (error?.response?.status === 400) {
         try {
-          const errorData = JSON.parse(error.message);
+          const errorData = typeof error.message === 'string' ? JSON.parse(error.message) : error.message;
           if (errorData.errors) {
+            // Map server-side Zod errors to specific form fields
             Object.entries(errorData.errors).forEach(([field, messages]: [string, any]) => {
               form.setError(field as any, {
                 type: "manual",
                 message: Array.isArray(messages) ? messages[0] : messages
               });
             });
+            
+            toast({
+              title: "Validation Error",
+              description: "Please check the highlighted fields and try again.",
+              variant: "destructive",
+            });
             return;
           }
         } catch (e) {
-          // Not a Zod error, continue with generic handling
+          console.warn('Error parsing validation errors:', e);
         }
       }
       
@@ -306,18 +305,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const handleCancelEdit = () => {
     setIsEditingTask(false);
     if (task) {
-      form.reset({
-        projectId: task.projectId,
-        name: task.name,
-        description: task.description || "",
-        startDate: safeParseDate(task.startDate),
-        endDate: safeParseDate(task.endDate),
-        estimatedCost: String(task.estimatedCost || "0"),
-        actualCost: String(task.actualCost || "0"),
-        progressPercent: task.progressPercent || 0,
-        status: task.status || "scheduled",
-        dependencies: task.dependencies || "",
-      });
+      form.reset(formDefaults);
+    }
+  };
+
+  const handleDeleteTask = () => {
+    if (window.confirm("Are you sure you want to delete this task? This action cannot be undone.")) {
+      deleteTaskMutation.mutate();
     }
   };
 
@@ -545,8 +539,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       )}
                     />
 
-                    {/* Compact 4-column info grid */}
-                    <div className="grid grid-cols-4 gap-3">
+                    {/* Responsive grid: 2 columns on mobile, 4 columns on larger screens */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <FormField
                         control={form.control}
                         name="startDate"
@@ -961,10 +955,20 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                     <Button 
                       variant="outline" 
                       className="justify-start text-red-600 hover:text-red-700"
-                      onClick={() => setShowDeleteConfirm(true)}
+                      onClick={handleDeleteTask}
+                      disabled={deleteTaskMutation.isPending}
                     >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete Task
+                      {deleteTaskMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Deleting...
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete Task
+                        </>
+                      )}
                     </Button>
                     <Button variant="outline" className="justify-start">
                       <DollarSign className="h-4 w-4 mr-2" />
@@ -976,46 +980,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                     </Button>
                   </div>
                   
-                  {/* Delete Confirmation Dialog */}
-                  {showDeleteConfirm && (
-                    <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-                      <div className="text-sm font-medium text-red-800 dark:text-red-200 mb-2">
-                        Are you sure you want to delete this task?
-                      </div>
-                      <div className="text-xs text-red-600 dark:text-red-400 mb-4">
-                        This action cannot be undone.
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => deleteTaskMutation.mutate()}
-                          disabled={deleteTaskMutation.isPending}
-                          className="gap-2"
-                        >
-                          {deleteTaskMutation.isPending ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                              Deleting...
-                            </>
-                          ) : (
-                            <>
-                              <Trash2 className="h-4 w-4" />
-                              Delete
-                            </>
-                          )}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setShowDeleteConfirm(false)}
-                          disabled={deleteTaskMutation.isPending}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Delete confirmation is now handled by handleDeleteTask function */}
                 </CardContent>
               </Card>
             </>

@@ -67,7 +67,12 @@ export const formatDate = (date: Date | string, format: 'short' | 'long' | 'iso'
     
     switch (format) {
       case 'short':
-        return dateObj.toLocaleDateString();
+        return dateObj.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          timeZone: 'UTC'
+        });
       case 'long':
         return dateObj.toLocaleDateString('en-US', {
           year: 'numeric',
@@ -78,7 +83,12 @@ export const formatDate = (date: Date | string, format: 'short' | 'long' | 'iso'
       case 'iso':
         return dateObj.toISOString().split('T')[0];
       default:
-        return dateObj.toLocaleDateString();
+        return dateObj.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          timeZone: 'UTC'
+        });
     }
   } catch (error) {
     console.warn('Date formatting error:', error);
