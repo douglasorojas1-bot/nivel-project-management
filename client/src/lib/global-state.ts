@@ -196,6 +196,36 @@ interface GlobalState {
 }
 
 // ============================================================================
+// VALIDATION FUNCTIONS - Input validation and sanitization
+// ============================================================================
+
+const validateTaskCost = (cost: string): boolean => {
+  const numericCost = parseFloat(cost);
+  return !isNaN(numericCost) && numericCost >= 0;
+};
+
+const validateTaskProgress = (progress: number): boolean => {
+  return typeof progress === 'number' && progress >= 0 && progress <= 100;
+};
+
+const safeParseFloat = (value: string | undefined | null, defaultValue: number = 0): number => {
+  if (!value) return defaultValue;
+  const parsed = parseFloat(value);
+  return isNaN(parsed) ? defaultValue : parsed;
+};
+
+const formatDateSafely = (date: string | Date | undefined): string => {
+  if (!date) return '';
+  try {
+    const dateObj = typeof date === 'string' ? parseISO(date) : date;
+    return isValid(dateObj) ? format(dateObj, 'yyyy-MM-dd') : '';
+  } catch (error) {
+    console.error('❌ SOT: Date formatting error:', error);
+    return '';
+  }
+};
+
+// ============================================================================
 // CALCULATION FUNCTIONS - All metrics calculated here
 // ============================================================================
 
