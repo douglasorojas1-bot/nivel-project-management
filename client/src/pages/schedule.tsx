@@ -24,6 +24,12 @@ export default function Schedule() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
 
+  // Fetch all projects for the dropdown
+  const { data: projects = [], isLoading: projectsLoading } = useAllProjects();
+
+  // Fetch project data for the selected project
+  const { data: projectData, isLoading, error } = useProjectData(selectedProjectId);
+
   // Debug logging
   console.log('📅 Schedule Page - URL Params:', { 
     params, 
@@ -31,22 +37,6 @@ export default function Schedule() {
     selectedProjectId,
     pathname: window.location.pathname 
   });
-
-  // Force refresh if no project data after 2 seconds
-  React.useEffect(() => {
-    if (!isLoading && !projectsLoading && !project && !error) {
-      console.log('🔄 Schedule Page - No project data, forcing refresh...');
-      setTimeout(() => {
-        window.location.reload();
-      }, 2000);
-    }
-  }, [isLoading, projectsLoading, project, error]);
-
-  // Fetch all projects for the dropdown
-  const { data: projects = [], isLoading: projectsLoading } = useAllProjects();
-
-  // Fetch project data for the selected project
-  const { data: projectData, isLoading, error } = useProjectData(selectedProjectId);
   
   // Log any errors
   if (error) {
