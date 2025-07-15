@@ -42,14 +42,14 @@ function safeParseFloat(value: string | undefined | null, defaultValue: number =
 
 // STEP 1: Pure Calculation Functions - Single Source of Truth
 export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
-  // Use fixed date for consistency across multiple calculations (in UTC)
-  const currentDate = fixedDate || new Date();
+  // Use fixed UTC date for consistency across multiple calculations and timezones
+  const currentDate = fixedDate || getCurrentUtcDate();
   let plannedValue = 0;
   
   tasks.forEach(task => {
     const estimatedCost = safeParseFloat(task.estimatedCost);
-    const startDate = parseToUTC(task.startDate);
-    const endDate = parseToUTC(task.endDate);
+    const startDate = parseTaskDateToUtc(task.startDate);
+    const endDate = parseTaskDateToUtc(task.endDate);
     
     // Validate dates
     if (endDate < startDate) {
@@ -59,8 +59,21 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
       return; // Skip this task
     }
     
-    // Calculate time-based progress using timezone-safe utilities
-    const timeProgress = calculateTimeElapsed(task.startDate, task.endDate);
+    // Calculate time-based progress (how much time has elapsed)
+    let timeProgress = 0;
+    
+    if (currentDate < startDate) {
+      // Task hasn't started yet
+      timeProgress = 0;
+    } else if (currentDate > endDate) {
+      // Task should be complete based on schedule
+      timeProgress = 1;
+    } else {
+      // Task is in progress - calculate time elapsed
+      const totalDuration = endDate.getTime() - startDate.getTime();
+      const elapsedTime = currentDate.getTime() - startDate.getTime();
+      timeProgress = totalDuration > 0 ? elapsedTime / totalDuration : 0;
+    }
     
     // PV = Sum of (Task's Estimated Cost × Time Progress)
     const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;

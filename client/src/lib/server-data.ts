@@ -22,6 +22,33 @@ if (typeof window !== 'undefined') {
   }, 1000);
 }
 
+// Debounced cache updates to prevent excessive localStorage writes
+let cacheUpdateTimeouts: Map<string, NodeJS.Timeout> = new Map();
+
+const debouncedSetOfflineData = (key: string, data: any) => {
+  // Clear existing timeout for this key
+  if (cacheUpdateTimeouts.has(key)) {
+    clearTimeout(cacheUpdateTimeouts.get(key)!);
+  }
+  
+  // Set new timeout
+  const timeoutId = setTimeout(() => {
+    setOfflineData(key, data);
+    cacheUpdateTimeouts.delete(key);
+  }, 500); // 500ms debounce
+  
+  cacheUpdateTimeouts.set(key, timeoutId);
+};
+
+// Enhanced apiRequest with timeout handling
+const withTimeout = async (promise: Promise<Response>, timeoutMs: number = 30000): Promise<Response> => {
+  const timeoutPromise = new Promise<Response>((_, reject) => {
+    setTimeout(() => reject(new Error('Request timeout')), timeoutMs);
+  });
+  
+  return Promise.race([promise, timeoutPromise]);
+};
+
 // Offline support helpers with cache management
 const CACHE_EXPIRY_TIME = 60 * 60 * 1000; // 1 hour
 const MAX_CACHE_SIZE = 4 * 1024 * 1024; // 4MB to stay under 5MB localStorage limit
@@ -119,8 +146,8 @@ export function useProjectData(projectId: number) {
         throw new Error('Invalid API response structure');
       }
       
-      // Cache for offline use
-      setOfflineData(`project-${projectId}-dashboard`, data);
+      // Cache for offline use with debouncing
+      debouncedSetOfflineData(`project-${projectId}-dashboard`, data);
       
       return data;
     },
@@ -146,8 +173,8 @@ export function useAllProjects() {
         throw new Error('Invalid projects response: expected array');
       }
       
-      // Cache for offline use
-      setOfflineData('all-projects', data);
+      // Cache for offline use with debouncing
+      debouncedSetOfflineData('all-projects', data);
       
       return data;
     },
@@ -185,8 +212,8 @@ export function useTasksByProject(projectId: number) {
       try {
         const validatedTasks = tasksArraySchema.parse(data);
         
-        // Cache for offline use
-        setOfflineData(`tasks-project-${projectId}`, validatedTasks);
+        // Cache for offline use with debouncing
+        debouncedSetOfflineData(`tasks-project-${projectId}`, validatedTasks);
         
         return validatedTasks;
       } catch (error) {
@@ -446,16 +473,20 @@ export function useCreateTask() {
   
   return useMutation({
     mutationFn: async (data: Partial<Task>) => {
-      // Enhanced validation with fallback for projectId
+      // Enhanced validation with hardened fallback for projectId
       if (!data.name) {
         throw new Error('Task name is required');
       }
       
       if (!data.projectId) {
-        // Try to get projectId from localStorage as fallback
+        // Try to get projectId from localStorage with validation
         const fallbackProjectId = localStorage.getItem('currentProjectId');
         if (fallbackProjectId) {
-          data.projectId = parseInt(fallbackProjectId, 10);
+          const parsedId = parseInt(fallbackProjectId, 10);
+          if (isNaN(parsedId) || parsedId <= 0) {
+            throw new Error('Invalid project ID in localStorage - please select a valid project');
+          }
+          data.projectId = parsedId;
         } else {
           throw new Error('Project ID is required for task creation');
         }
@@ -485,9 +516,16 @@ export function useCreateTask() {
         throw new Error('Invalid task data received from server: ' + error.message);
       }
     },
-    // Optimistic updates for instant task creation
+    // Optimistic updates with enhanced ID collision prevention
     onMutate: async (data) => {
-      const projectId = data.projectId || parseInt(localStorage.getItem('currentProjectId') || '1', 10);
+      const projectId = data.projectId || (() => {
+        const fallbackProjectId = localStorage.getItem('currentProjectId');
+        if (fallbackProjectId) {
+          const parsedId = parseInt(fallbackProjectId, 10);
+          return isNaN(parsedId) ? 1 : parsedId;
+        }
+        return 1;
+      })();
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
@@ -497,9 +535,12 @@ export function useCreateTask() {
       const previousTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId));
       const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(projectId));
       
+      // Generate unique temporary ID to prevent conflicts
+      const tempId = Date.now() + Math.random() * 1000;
+      
       // Optimistically add the new task to the cache
       const optimisticTask = {
-        id: Date.now(), // Temporary ID
+        id: tempId,
         name: data.name || 'New Task',
         projectId,
         progressPercent: 0,
@@ -608,12 +649,54 @@ export function useCreateProgressUpdate() {
       const response = await apiRequest('POST', API_ENDPOINTS.PROGRESS, data);
       const responseData = await response.json();
       
-      // Validate response data before returning
-      if (!responseData.taskId) {
-        throw new Error('Invalid progress update data received from server');
+      // Enhanced type safety with Zod validation instead of simple validation
+      try {
+        const progressUpdateSchema = z.object({
+          id: z.number(),
+          taskId: z.number(),
+          progressPercent: z.number().min(0).max(100),
+          comment: z.string().optional(),
+          timestamp: z.string(),
+        });
+        
+        return progressUpdateSchema.parse(responseData);
+      } catch (error) {
+        throw new Error('Invalid progress update data received from server: ' + error.message);
       }
+    },
+    // Optimistic updates for instant progress feedback
+    onMutate: async (data) => {
+      // Get projectId from task data - need to find the task first
+      const existingTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(1)) as Task[] | undefined;
+      const task = existingTasks?.find(t => t.id === data.taskId);
+      const projectId = task?.projectId || 1;
       
-      return responseData;
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId) });
+      
+      // Snapshot the previous values
+      const previousTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId));
+      const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(projectId));
+      
+      // Optimistically update the task progress in cache
+      queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId), (oldData: Task[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(task => 
+          task.id === data.taskId 
+            ? { ...task, progressPercent: data.progressPercent || task.progressPercent }
+            : task
+        );
+      });
+      
+      return { previousTasks, previousDashboard, projectId };
+    },
+    // Rollback on error
+    onError: (error, variables, context) => {
+      if (context?.projectId) {
+        queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(context.projectId), context.previousTasks);
+        queryClient.setQueryData(QUERY_KEYS.PROJECT_DASHBOARD(context.projectId), context.previousDashboard);
+      }
     },
     onSuccess: (data, variables) => {
       // Invalidate related queries using proper query key functions

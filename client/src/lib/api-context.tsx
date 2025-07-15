@@ -53,6 +53,31 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       throw new Error(`Invalid request: ${validationResult.errors.join(', ')}`);
     }
 
+    // Enhanced request with timeout handling
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    try {
+      const requestPromise = fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: data ? JSON.stringify(data) : undefined,
+        signal: controller.signal,
+      });
+
+      const response = await requestPromise;
+      clearTimeout(timeoutId);
+      return response;
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout after 30 seconds');
+      }
+      throw error;
+    }
+
     // Clear expired cache entries
     clearExpiredCache();
 
