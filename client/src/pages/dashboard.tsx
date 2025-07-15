@@ -31,7 +31,17 @@ import { useProjectData } from "@/lib/server-data";
 export default function Dashboard() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
-  const projectId = 1;
+  
+  // Get projectId from localStorage or default to 1
+  const [projectId, setProjectId] = useState(() => {
+    const stored = localStorage.getItem('selectedProjectId');
+    return stored ? parseInt(stored, 10) : 1;
+  });
+  
+  // Update localStorage when projectId changes
+  useEffect(() => {
+    localStorage.setItem('selectedProjectId', projectId.toString());
+  }, [projectId]);
 
   // NEW: Modern Server Cache Architecture
   const { data: projectData, isLoading, error } = useProjectData(projectId);

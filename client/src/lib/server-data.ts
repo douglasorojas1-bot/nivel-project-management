@@ -29,6 +29,11 @@ export interface DashboardData {
 // QUERY HOOKS
 // ============================================================================
 
+/**
+ * Hook to fetch and calculate project dashboard data
+ * @param projectId - The ID of the project to fetch
+ * @returns {UseQueryResult<DashboardData>} Project dashboard data with calculated metrics
+ */
 export const useProjectData = (projectId: number) => {
   return useQuery({
     queryKey: ['projects', projectId, 'dashboard'],
@@ -37,18 +42,52 @@ export const useProjectData = (projectId: number) => {
       const data = await response.json();
       return data as DashboardData;
     },
-    staleTime: 30 * 1000, // Consider data fresh for 30 seconds
+    staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
     refetchOnWindowFocus: true,
-    select: (data) => ({
-      ...data,
-      // Calculate derived data on the client
-      earnedValueMetrics: calculateCompleteEarnedValueMetrics(data.tasks),
-      scheduleMetrics: calculateScheduleMetrics(data.tasks),
-      cpmTasks: calculateCPM(data.tasks)
-    })
+    select: (data): DashboardData => {
+      // Validate data before calculations
+      if (!data?.tasks || !Array.isArray(data.tasks)) {
+        return {
+          ...data,
+          earnedValueMetrics: {
+            plannedValue: 0,
+            earnedValue: 0,
+            actualCost: 0,
+            scheduleVariance: 0,
+            costVariance: 0,
+            schedulePerformanceIndex: 1.0,
+            costPerformanceIndex: 1.0
+          },
+          scheduleMetrics: {
+            criticalPathLength: 0,
+            totalFloat: 0,
+            resourceEfficiency: 0,
+            scheduleCompression: 0,
+            parallelActivities: 0,
+            riskScore: 0,
+            criticalTasks: [],
+            scheduleEfficiency: 0,
+            activeTaskCount: 0
+          },
+          cpmTasks: []
+        };
+      }
+      
+      return {
+        ...data,
+        // Calculate derived data on the client
+        earnedValueMetrics: calculateCompleteEarnedValueMetrics(data.tasks),
+        scheduleMetrics: calculateScheduleMetrics(data.tasks),
+        cpmTasks: calculateCPM(data.tasks)
+      };
+    }
   });
 };
 
+/**
+ * Hook to fetch all projects
+ * @returns {UseQueryResult<Project[]>} Array of all projects
+ */
 export const useAllProjects = () => {
   return useQuery({
     queryKey: ['projects'],
@@ -77,6 +116,10 @@ export const useTasksByProject = (projectId: number) => {
 // MUTATION HOOKS
 // ============================================================================
 
+/**
+ * Hook to update a task
+ * @returns {UseMutationResult} Mutation function to update task properties
+ */
 export const useUpdateTask = () => {
   const queryClient = useQueryClient();
   
@@ -115,9 +158,14 @@ export const useUpdateTaskProgress = () => {
       return data as Task;
     },
     onSuccess: (data) => {
-      const projectId = data.projectId;
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      const projectId = data?.projectId;
+      if (projectId) {
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      } else {
+        // Fallback: invalidate all project queries if projectId not in response
+        queryClient.invalidateQueries({ queryKey: ['projects'] });
+      }
     },
     onError: (error: Error) => {
       console.error('Failed to update task progress:', error.message);
@@ -142,9 +190,14 @@ export const useUpdateTaskCost = () => {
       return data as Task;
     },
     onSuccess: (data) => {
-      const projectId = data.projectId;
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      const projectId = data?.projectId;
+      if (projectId) {
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      } else {
+        // Fallback: invalidate all project queries if projectId not in response
+        queryClient.invalidateQueries({ queryKey: ['projects'] });
+      }
     },
     onError: (error: Error) => {
       console.error('Failed to update task cost:', error.message);
@@ -162,9 +215,14 @@ export const useCreateTask = () => {
       return data as Task;
     },
     onSuccess: (data) => {
-      const projectId = data.projectId;
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      const projectId = data?.projectId;
+      if (projectId) {
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      } else {
+        // Fallback: invalidate all project queries if projectId not in response
+        queryClient.invalidateQueries({ queryKey: ['projects'] });
+      }
     }
   });
 };

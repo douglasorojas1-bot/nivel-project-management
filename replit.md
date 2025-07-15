@@ -946,9 +946,33 @@ A comprehensive web application for real estate and construction project managem
   - Added CPMTask import to server-data.ts
   - Updated DashboardData interface to include optional cpmTasks array with proper typing
   - Eliminated use of 'any' type for CPM calculations
+  - Added proper return type annotation to select function in useProjectData
 - **CODE CLEANUP**: Removed unused imports for cleaner codebase
   - Removed unused useProjectStore import from earned-value-dashboard.tsx
   - Maintained all necessary imports including TrendIndicator which is actively used
+- **DYNAMIC PROJECT SELECTION**: Removed hardcoded projectId = 1
+  - Dashboard now uses localStorage to persist selected project ID
+  - Project selection persists across page refreshes
+  - Default fallback to project 1 if no selection stored
+- **MUTATION FALLBACK HANDLING**: Enhanced error resilience for API responses
+  - All mutations now check if projectId exists in response data
+  - Fallback to invalidate all project queries if projectId missing
+  - Prevents crashes when API returns incomplete data
+- **OPTIMIZED CACHE TIMING**: Improved performance for less volatile data
+  - Changed project dashboard staleTime from 30 seconds to 5 minutes
+  - Reduces unnecessary API calls for data that doesn't change frequently
+- **DATA VALIDATION**: Added empty response guards in query select functions
+  - Validates tasks array exists before performing calculations
+  - Returns safe default values if data is missing or invalid
+  - Prevents runtime errors from malformed API responses
+- **UTC DATE HANDLING**: Enhanced date consistency across calculations
+  - All EVM calculations use consistent fixed date reference
+  - parseToUTC helper properly handles timezone conversion
+  - Prevents timezone-related calculation discrepancies
+- **DOCUMENTATION**: Added JSDoc comments to React Query hooks
+  - Clear documentation for all query and mutation hooks
+  - Parameter descriptions and return type documentation
+  - Improves code maintainability and developer experience
   - **Fixed Schedule Metrics Typo**: Corrected `cmpTasks` to `cpmTasks` in engineering-schedule-analysis-complete.tsx
   - **Fixed Variable References**: All instances of `cmpTask` now properly reference `cpmTasks`
 - **TYPE SAFETY IMPROVEMENTS**: Eliminated `any` types with proper interfaces

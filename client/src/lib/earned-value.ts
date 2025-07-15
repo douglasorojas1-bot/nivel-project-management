@@ -57,7 +57,7 @@ function safeParseFloat(value: string | undefined | null, defaultValue: number =
 
 // STEP 1: Pure Calculation Functions - Single Source of Truth
 export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
-  // Use fixed date for consistency across multiple calculations
+  // Use fixed date for consistency across multiple calculations (in UTC)
   const currentDate = fixedDate || new Date();
   let plannedValue = 0;
   
