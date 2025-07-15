@@ -1,4 +1,5 @@
 import { Task } from "@shared/schema";
+import { calculateTimeElapsed, getCurrentUtcDate, parseTaskDateToUtc } from './timezone-utils';
 import { parseToUTC } from './date-utils';
 
 export interface EarnedValueMetrics {
@@ -58,21 +59,8 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
       return; // Skip this task
     }
     
-    // Calculate time-based progress (how much time has elapsed)
-    let timeProgress = 0;
-    
-    if (currentDate < startDate) {
-      // Task hasn't started yet
-      timeProgress = 0;
-    } else if (currentDate > endDate) {
-      // Task should be complete based on schedule
-      timeProgress = 1;
-    } else {
-      // Task is in progress - calculate time elapsed
-      const totalDuration = endDate.getTime() - startDate.getTime();
-      const elapsedTime = currentDate.getTime() - startDate.getTime();
-      timeProgress = totalDuration > 0 ? elapsedTime / totalDuration : 0;
-    }
+    // Calculate time-based progress using timezone-safe utilities
+    const timeProgress = calculateTimeElapsed(task.startDate, task.endDate);
     
     // PV = Sum of (Task's Estimated Cost × Time Progress)
     const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
@@ -137,11 +125,11 @@ export function calculateWorkProgress(tasks: Task[]): number {
 export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): number {
   if (tasks.length === 0) return 0;
   
-  const currentDate = fixedDate || new Date();
+  const currentDate = fixedDate || getCurrentUtcDate();
   
-  // Find project start and end dates
-  const projectStart = new Date(Math.min(...tasks.map(t => parseToUTC(t.startDate).getTime())));
-  const projectEnd = new Date(Math.max(...tasks.map(t => parseToUTC(t.endDate).getTime())));
+  // Find project start and end dates with timezone-safe parsing
+  const projectStart = new Date(Math.min(...tasks.map(t => parseTaskDateToUtc(t.startDate).getTime())));
+  const projectEnd = new Date(Math.max(...tasks.map(t => parseTaskDateToUtc(t.endDate).getTime())));
   
   // Calculate timeline progress: (today - start) ÷ (finish - start) × 100
   const totalDuration = projectEnd.getTime() - projectStart.getTime();
@@ -157,8 +145,8 @@ export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): numb
 
 // STEP 2: Complete metrics calculation using pure functions
 export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectBudget?: number): EarnedValueMetrics {
-  // Use fixed date for consistency across all calculations
-  const fixedDate = new Date();
+  // Use fixed date for consistency across all calculations (timezone-safe)
+  const fixedDate = getCurrentUtcDate();
   const plannedValue = Math.max(calculatePlannedValue(tasks, fixedDate), 0);
   const earnedValue = Math.max(calculateEarnedValue(tasks), 0);
   const actualCost = Math.max(calculateActualCost(tasks), 0);

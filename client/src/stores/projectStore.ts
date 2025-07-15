@@ -11,14 +11,14 @@ interface ProjectState {
   tasks: Task[];
   progressUpdates: ProgressUpdate[];
   
-  // Calculated data
-  cpmTasks: any[];
+  // Calculated data with enhanced type safety
+  cpmTasks: Task[]; // Enhanced from any[] to Task[]
   earnedValueMetrics: EarnedValueMetrics;
   
   // Actions
   setProject: (project: Project) => void;
   setTasks: (tasks: Task[]) => void;
-  setProgressUpdates: (updates: ProgressUpdate[]) => void;
+  // Removed unused setProgressUpdates method
   updateTask: (taskId: number, updates: Partial<Task>) => void;
   updateTaskProgress: (taskId: number, progress: number) => void;
   updateTaskCost: (taskId: number, actualCost: number) => void;
@@ -50,9 +50,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     get().recalculateMetrics();
   },
 
-  setProgressUpdates: (progressUpdates) => {
-    set({ progressUpdates });
-  },
+  // Removed unused setProgressUpdates to reduce store complexity
 
   updateTask: (taskId, updates) => {
     set((state) => {

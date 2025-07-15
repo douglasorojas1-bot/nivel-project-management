@@ -4,21 +4,39 @@ import { useApiContext } from './api-context';
 import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
+import { useCacheManager } from './cache-management';
 
 /**
  * Server data hooks using React Query for caching and synchronization
  */
 
-// Offline support helpers
+// Initialize offline cache cleanup on module load
+if (typeof window !== 'undefined') {
+  // Clean up expired cache entries on app initialization
+  setTimeout(() => {
+    try {
+      cleanupExpiredCache();
+    } catch (error) {
+      console.warn('Failed to cleanup expired cache on initialization:', error);
+    }
+  }, 1000);
+}
+
+// Offline support helpers with cache management
+const CACHE_EXPIRY_TIME = 60 * 60 * 1000; // 1 hour
+const MAX_CACHE_SIZE = 4 * 1024 * 1024; // 4MB to stay under 5MB localStorage limit
+
 const getOfflineData = (key: string) => {
   try {
     const cached = localStorage.getItem(key);
     if (cached) {
       const { data, timestamp } = JSON.parse(cached);
       // Return cached data if less than 1 hour old
-      if (Date.now() - timestamp < 60 * 60 * 1000) {
+      if (Date.now() - timestamp < CACHE_EXPIRY_TIME) {
         return data;
       }
+      // Remove expired cache entry
+      localStorage.removeItem(key);
     }
   } catch (error) {
     console.warn('Failed to get offline data:', error);
@@ -28,17 +46,67 @@ const getOfflineData = (key: string) => {
 
 const setOfflineData = (key: string, data: any) => {
   try {
-    localStorage.setItem(key, JSON.stringify({
+    const cacheEntry = JSON.stringify({
       data,
       timestamp: Date.now()
-    }));
+    });
+    
+    // Check if adding this would exceed size limit
+    const currentSize = new Blob([JSON.stringify(localStorage)]).size;
+    const entrySize = new Blob([cacheEntry]).size;
+    
+    if (currentSize + entrySize > MAX_CACHE_SIZE) {
+      // Clean up old cache entries
+      cleanupExpiredCache();
+    }
+    
+    localStorage.setItem(key, cacheEntry);
   } catch (error) {
     console.warn('Failed to set offline data:', error);
+    // If quota exceeded, try cleanup and retry
+    if (error.name === 'QuotaExceededError') {
+      cleanupExpiredCache();
+      try {
+        localStorage.setItem(key, cacheEntry);
+      } catch (retryError) {
+        console.warn('Failed to set offline data after cleanup:', retryError);
+      }
+    }
+  }
+};
+
+const cleanupExpiredCache = () => {
+  const now = Date.now();
+  const keysToRemove: string[] = [];
+  
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith('project-') || key.startsWith('tasks-') || key.startsWith('all-projects'))) {
+      try {
+        const cached = localStorage.getItem(key);
+        if (cached) {
+          const { timestamp } = JSON.parse(cached);
+          if (now - timestamp > CACHE_EXPIRY_TIME) {
+            keysToRemove.push(key);
+          }
+        }
+      } catch (error) {
+        // If we can't parse it, remove it
+        keysToRemove.push(key);
+      }
+    }
+  }
+  
+  keysToRemove.forEach(key => localStorage.removeItem(key));
+  if (keysToRemove.length > 0) {
+    console.log(`Cleaned up ${keysToRemove.length} expired cache entries`);
   }
 };
 
 export function useProjectData(projectId: number) {
   const { apiRequest } = useApiContext();
+  // Initialize cache management
+  useCacheManager();
   
   return useQuery({
     queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId),
@@ -99,15 +167,31 @@ export function useTasksByProject(projectId: number) {
       const response = await apiRequest('GET', `${API_ENDPOINTS.TASKS}?projectId=${projectId}`);
       const data = await response.json();
       
-      // Validate response data before returning
-      if (!Array.isArray(data)) {
-        throw new Error('Invalid tasks response: expected array');
+      // Enhanced type safety with full Zod array validation
+      const tasksArraySchema = z.array(z.object({
+        id: z.number(),
+        name: z.string(),
+        projectId: z.number(),
+        progressPercent: z.number().min(0).max(100),
+        estimatedCost: z.number().min(0),
+        actualCost: z.number().min(0),
+        status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
+        startDate: z.string(),
+        endDate: z.string(),
+        description: z.string().optional(),
+        dependencies: z.string().optional(),
+      }));
+      
+      try {
+        const validatedTasks = tasksArraySchema.parse(data);
+        
+        // Cache for offline use
+        setOfflineData(`tasks-project-${projectId}`, validatedTasks);
+        
+        return validatedTasks;
+      } catch (error) {
+        throw new Error('Invalid tasks response format: ' + error.message);
       }
-      
-      // Cache for offline use
-      setOfflineData(`tasks-project-${projectId}`, data);
-      
-      return data;
     },
     enabled: !!projectId,
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -362,20 +446,85 @@ export function useCreateTask() {
   
   return useMutation({
     mutationFn: async (data: Partial<Task>) => {
-      // Validate required fields
-      if (!data.name || !data.projectId) {
-        throw new Error('Task name and project ID are required');
+      // Enhanced validation with fallback for projectId
+      if (!data.name) {
+        throw new Error('Task name is required');
+      }
+      
+      if (!data.projectId) {
+        // Try to get projectId from localStorage as fallback
+        const fallbackProjectId = localStorage.getItem('currentProjectId');
+        if (fallbackProjectId) {
+          data.projectId = parseInt(fallbackProjectId, 10);
+        } else {
+          throw new Error('Project ID is required for task creation');
+        }
       }
       
       const response = await apiRequest('POST', API_ENDPOINTS.TASKS, data);
       const responseData = await response.json();
       
-      // Validate response data before returning
-      if (!validateTask(responseData)) {
-        throw new Error('Invalid task data received from server');
+      // Enhanced type safety with Zod parsing
+      try {
+        const taskSchema = z.object({
+          id: z.number(),
+          name: z.string(),
+          projectId: z.number(),
+          progressPercent: z.number().min(0).max(100),
+          estimatedCost: z.number().min(0),
+          actualCost: z.number().min(0),
+          status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
+          startDate: z.string(),
+          endDate: z.string(),
+          description: z.string().optional(),
+          dependencies: z.string().optional(),
+        });
+        
+        return taskSchema.parse(responseData);
+      } catch (error) {
+        throw new Error('Invalid task data received from server: ' + error.message);
       }
+    },
+    // Optimistic updates for instant task creation
+    onMutate: async (data) => {
+      const projectId = data.projectId || parseInt(localStorage.getItem('currentProjectId') || '1', 10);
       
-      return responseData;
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId) });
+      
+      // Snapshot the previous values
+      const previousTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId));
+      const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(projectId));
+      
+      // Optimistically add the new task to the cache
+      const optimisticTask = {
+        id: Date.now(), // Temporary ID
+        name: data.name || 'New Task',
+        projectId,
+        progressPercent: 0,
+        estimatedCost: parseFloat(data.estimatedCost?.toString() || '0'),
+        actualCost: 0,
+        status: 'scheduled' as const,
+        startDate: data.startDate || new Date().toISOString(),
+        endDate: data.endDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        description: data.description || '',
+        dependencies: data.dependencies || '',
+      };
+      
+      queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId), (oldData: Task[] | undefined) => {
+        if (!oldData) return [optimisticTask];
+        return [...oldData, optimisticTask];
+      });
+      
+      return { previousTasks, previousDashboard, projectId };
+    },
+    // Rollback on error
+    onError: (error, variables, context) => {
+      if (context?.projectId) {
+        queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(context.projectId), context.previousTasks);
+        queryClient.setQueryData(QUERY_KEYS.PROJECT_DASHBOARD(context.projectId), context.previousDashboard);
+      }
     },
     onSuccess: (data, variables) => {
       // Invalidate related queries using proper query key functions
@@ -392,11 +541,48 @@ export function useDeleteTask() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ taskId, projectId }: { taskId: number; projectId: number }) => {
+    mutationFn: async ({ taskId, projectId }: { taskId: number; projectId?: number }) => {
+      // Enhanced validation with fallback for projectId
+      if (!projectId) {
+        const fallbackProjectId = localStorage.getItem('currentProjectId');
+        if (fallbackProjectId) {
+          projectId = parseInt(fallbackProjectId, 10);
+        } else {
+          throw new Error('Project ID is required for task deletion');
+        }
+      }
+      
       const response = await apiRequest('DELETE', `${API_ENDPOINTS.TASKS}/${taskId}`);
       const responseData = await response.json();
       
-      return { ...responseData, projectId }; // Include projectId for cache invalidation
+      return { ...responseData, projectId, taskId }; // Include both for cache invalidation
+    },
+    // Optimistic updates for instant task deletion
+    onMutate: async ({ taskId, projectId }) => {
+      const actualProjectId = projectId || parseInt(localStorage.getItem('currentProjectId') || '1', 10);
+      
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(actualProjectId) });
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(actualProjectId) });
+      
+      // Snapshot the previous values
+      const previousTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(actualProjectId));
+      const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(actualProjectId));
+      
+      // Optimistically remove the task from the cache
+      queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(actualProjectId), (oldData: Task[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.filter(task => task.id !== taskId);
+      });
+      
+      return { previousTasks, previousDashboard, projectId: actualProjectId };
+    },
+    // Rollback on error
+    onError: (error, variables, context) => {
+      if (context?.projectId) {
+        queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(context.projectId), context.previousTasks);
+        queryClient.setQueryData(QUERY_KEYS.PROJECT_DASHBOARD(context.projectId), context.previousDashboard);
+      }
     },
     onSuccess: (data, variables) => {
       // Invalidate related queries using proper query key functions

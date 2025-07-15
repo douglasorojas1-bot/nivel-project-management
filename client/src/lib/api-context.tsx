@@ -1,7 +1,8 @@
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode, useEffect } from 'react';
 import { validateRequest, validateResponse } from './url-utils';
 import { clearExpiredCache, getCachedData, setCachedData } from './cache-utils';
 import { DEFAULT_VALUES, API_ENDPOINTS } from './constants';
+import { processOfflineQueue, useCacheManager } from './cache-management';
 
 interface ApiContextType {
   apiRequest: (method: string, url: string, data?: any) => Promise<Response>;
@@ -26,6 +27,19 @@ interface ApiProviderProps {
 export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
   const isOnline = navigator.onLine;
+  
+  // Initialize cache management
+  useCacheManager();
+  
+  // Process offline queue when coming back online
+  useEffect(() => {
+    const handleOnline = () => {
+      processOfflineQueue(apiRequest);
+    };
+    
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
 
   const apiRequest = async (method: string, url: string, data?: any): Promise<Response> => {
     // Early validation for performance
