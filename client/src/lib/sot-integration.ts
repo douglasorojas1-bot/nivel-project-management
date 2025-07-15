@@ -43,6 +43,36 @@ const syncDataWithServer = async (projectId: number) => {
   }
 };
 
+// NEW: Load all projects for Projects page
+const loadAllProjects = async () => {
+  const setLoading = useGlobalState.getState().setLoading;
+  const setProjects = useGlobalState.getState().setProjects;
+  
+  setLoading(true);
+  
+  try {
+    // Fetch all projects from server
+    const response = await fetch('/api/projects');
+    const projects = await response.json();
+    
+    // Update global state with all projects
+    setProjects(projects);
+    
+    console.log('✅ SOT: All projects loaded', { 
+      projectCount: projects.length,
+      timestamp: new Date()
+    });
+    
+    return projects;
+    
+  } catch (error) {
+    console.error('❌ SOT: Failed to load projects', error);
+    return [];
+  } finally {
+    setLoading(false);
+  }
+};
+
 // ============================================================================
 // TASK OPERATIONS - All task operations go through SOT
 // ============================================================================
@@ -343,6 +373,7 @@ const testSOTIntegration = () => {
 
 export {
   syncDataWithServer,
+  loadAllProjects,
   updateTaskInSOT,
   updateTaskProgressInSOT,
   updateTaskCostInSOT,

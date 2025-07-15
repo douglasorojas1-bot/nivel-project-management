@@ -18,6 +18,7 @@ import {
   useSOTProjectData, 
   useSOTUIState, 
   syncDataWithServer, 
+  loadAllProjects, 
   testSOTIntegration 
 } from "@/lib/sot-integration";
 
@@ -49,9 +50,23 @@ export default function Reports() {
 
   // Initialize with server data
   useEffect(() => {
-    syncData(selectedProject);
+    console.log('🔍 Reports page loading - calling loadAllProjects()');
+    loadAllProjects(); // Load all projects for dropdown
+    syncData(selectedProject); // Load selected project data
     setCurrentPage('reports');
   }, [selectedProject]);
+
+  // Debug log for projects data
+  useEffect(() => {
+    console.log('📋 Reports projects data state:', {
+      projects: projects || [],
+      projectCount: projects?.length || 0,
+      selectedProject,
+      currentProject: currentProject?.name || 'None',
+      isLoading,
+      timestamp: new Date()
+    });
+  }, [projects, selectedProject, currentProject, isLoading]);
 
   // Derived state from SOT
   const project = currentProject;

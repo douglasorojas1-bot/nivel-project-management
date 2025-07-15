@@ -19,6 +19,7 @@ import {
   useSOTProjectData, 
   useSOTUIState, 
   syncDataWithServer, 
+  loadAllProjects, 
   testSOTIntegration 
 } from "@/lib/sot-integration";
 
@@ -50,12 +51,23 @@ export default function Projects() {
 
   // Initialize with server data
   useEffect(() => {
-    syncData(1); // Load default project
+    console.log('🔍 Projects page loading - calling loadAllProjects()');
+    loadAllProjects(); // Load all projects for Projects page
     setCurrentPage('projects');
   }, []);
 
+  // Debug log for projects data
+  useEffect(() => {
+    console.log('📋 Projects data state:', {
+      projects: projects || [],
+      projectCount: projects?.length || 0,
+      isLoading,
+      timestamp: new Date()
+    });
+  }, [projects, isLoading]);
+
   // Derived state from SOT
-  const showAddProjectDialog = ui.showAddTaskDialog; // Reuse dialog state
+  const showAddProjectDialog = ui.showAddTaskDialog; // Reuse dialog state for projects
   const showAIDialog = ui.showAIDialog;
 
   const getProjectStatus = (project: Project) => {
