@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -11,42 +11,60 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Task } from "@shared/schema";
-import { Calendar, Percent, DollarSign, FileText, TrendingUp } from "lucide-react";
+import { Calendar, Percent, DollarSign, FileText, TrendingUp, CheckSquare } from "lucide-react";
 
 interface ProgressUpdateDialogProps {
-  task: Task;
+  tasks: Task[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdateDialogProps) {
+export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpdateDialogProps) {
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [formData, setFormData] = useState({
-    progressPercent: (task.progressPercent || 0).toString(),
-    actualCost: task.actualCost || "0",
+    progressPercent: '',
+    actualCost: '',
     notes: '',
   });
+
+  const selectedTask = tasks.find(t => t.id === parseInt(selectedTaskId));
+
+  // Update form data when task selection changes
+  React.useEffect(() => {
+    if (selectedTask) {
+      setFormData({
+        progressPercent: (selectedTask.progressPercent || 0).toString(),
+        actualCost: selectedTask.actualCost || "0",
+        notes: '',
+      });
+    }
+  }, [selectedTask]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const updateProgressMutation = useMutation({
     mutationFn: async (updateData: any) => {
+      if (!selectedTask) throw new Error('No task selected');
+      
       const response = await apiRequest(
         'POST',
-        `/api/tasks/${task.id}/progress`,
+        `/api/tasks/${selectedTask.id}/progress`,
         updateData
       );
       return response.json();
     },
     onSuccess: () => {
+      if (!selectedTask) return;
+      
       // Invalidate all project-related queries to ensure complete synchronization
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/dashboard`] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${task.projectId}/tasks`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${task.id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/tasks`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${selectedTask.id}`] });
       
       // Force refetch for immediate updates
-      queryClient.refetchQueries({ queryKey: [`/api/projects/${task.projectId}/dashboard`] });
+      queryClient.refetchQueries({ queryKey: [`/api/projects/${selectedTask.projectId}/dashboard`] });
       
       toast({
         title: "Success",
@@ -57,6 +75,7 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
         actualCost: '',
         notes: '',
       });
+      setSelectedTaskId('');
       onOpenChange(false);
     },
     onError: (error) => {
@@ -70,6 +89,15 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!selectedTaskId) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a task",
+        variant: "destructive",
+      });
+      return;
+    }
     
     if (!formData.progressPercent) {
       toast({
@@ -114,7 +142,9 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
                 <span>Update Progress</span>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge className="bg-orange-100 text-orange-800 text-xs">Progress Tracking</Badge>
-                  <span className="text-sm text-muted-foreground">{task.name}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {selectedTask ? selectedTask.name : 'Select a task'}
+                  </span>
                 </div>
               </div>
             </DialogTitle>
@@ -122,6 +152,38 @@ export function ProgressUpdateDialog({ task, open, onOpenChange }: ProgressUpdat
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Task Selection */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CheckSquare className="w-4 h-4" />
+                Task Selection
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="taskSelection" className="text-sm font-medium">Select Task *</Label>
+                <Select value={selectedTaskId} onValueChange={setSelectedTaskId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a task to update progress" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tasks.map((task) => (
+                      <SelectItem key={task.id} value={task.id.toString()}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>{task.name}</span>
+                          <Badge variant="secondary" className="ml-2 text-xs">
+                            {task.progressPercent || 0}%
+                          </Badge>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Progress Information */}
           <Card>
             <CardHeader>

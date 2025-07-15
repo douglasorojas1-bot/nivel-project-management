@@ -193,9 +193,6 @@ export default function Dashboard() {
       });
       return;
     }
-    // For now, select the first active task
-    const activeTask = tasks.find((t: any) => t.status === 'active') || tasks[0];
-    setSelectedTask(activeTask);
     setShowProgressDialog(true);
   };
 
@@ -335,16 +332,14 @@ export default function Dashboard() {
         onOpenChange={setShowAddTaskDialog}
       />
 
-      {selectedTask && (
-        <ProgressUpdateDialog 
-          task={selectedTask}
-          open={showProgressDialog}
-          onOpenChange={(open) => {
-            setShowProgressDialog(open);
-            if (!open) setSelectedTask(null);
-          }}
-        />
-      )}
+      <ProgressUpdateDialog 
+        tasks={tasks}
+        open={showProgressDialog}
+        onOpenChange={(open) => {
+          setShowProgressDialog(open);
+          if (!open) setSelectedTask(null);
+        }}
+      />
 
       <ExpenseLogDialog 
         tasks={tasks}
