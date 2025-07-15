@@ -66,6 +66,19 @@ export interface BudgetAnalysis {
   contingencyUsed: number;
 }
 
+export interface CPMTask {
+  id: number;
+  name: string;
+  duration: number;
+  earlyStart: number;
+  earlyFinish: number;
+  lateStart: number;
+  lateFinish: number;
+  float: number;
+  dependencies: number[];
+  isCritical: boolean;
+}
+
 export interface PerformanceData {
   date: string;
   spi: number;

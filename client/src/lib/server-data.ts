@@ -45,6 +45,7 @@ export const useProjectData = (projectId: number) => {
     staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
     refetchInterval: false, // Disable automatic refetching since staleTime is 5 minutes
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true, // Refetch when network connection is restored
     select: (data): DashboardData => {
       // Validate data before calculations
       if (!data?.tasks || !Array.isArray(data.tasks)) {
@@ -126,11 +127,10 @@ export const useUpdateTask = () => {
   
   return useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
-      // Validate dates if provided
+      // Validate dates if provided using UTC conversion
       if (updates.startDate && updates.endDate) {
-        const start = new Date(updates.startDate);
-        const end = new Date(updates.endDate);
-        if (start > end) {
+        const { validateDateRange } = await import('./date-utils');
+        if (!validateDateRange(updates.startDate, updates.endDate)) {
           throw new Error('Task end date must be after or equal to start date');
         }
       }
@@ -199,9 +199,12 @@ export const useUpdateTaskProgress = () => {
     },
     onError: (error: Error, variables, context) => {
       console.error('Failed to update task progress:', error.message);
-      // Rollback on error
+      // Rollback on error using setQueriesData for safety
       if (context?.previousData) {
-        queryClient.setQueryData(['projects'], context.previousData);
+        queryClient.setQueriesData(
+          { queryKey: ['projects'], exact: false },
+          context.previousData
+        );
       }
     },
     onSettled: (data) => {
@@ -234,18 +237,64 @@ export const useUpdateTaskCost = () => {
       const data = await response.json();
       return data as Task;
     },
-    onSuccess: (data) => {
+    // Optimistic update
+    onMutate: async ({ taskId, actualCost }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['projects'] });
+      
+      // Get all queries that might contain this task
+      const previousQueries: Record<string, unknown> = {};
+      
+      // Optimistically update all queries that might contain this task
+      queryClient.setQueriesData(
+        { queryKey: ['projects'], exact: false },
+        (old: any) => {
+          if (!old) return old;
+          
+          // Store previous data for rollback
+          const queryKey = JSON.stringify(['projects']);
+          if (!previousQueries[queryKey]) {
+            previousQueries[queryKey] = old;
+          }
+          
+          // Update task cost in the cached data
+          if (old.tasks && Array.isArray(old.tasks)) {
+            return {
+              ...old,
+              tasks: old.tasks.map((task: Task) =>
+                task.id === taskId ? { ...task, actualCost: actualCost.toString() } : task
+              )
+            };
+          }
+          return old;
+        }
+      );
+      
+      // Return context with previous data for rollback
+      return { previousQueries, taskId, actualCost };
+    },
+    onError: (error: Error, variables, context) => {
+      console.error('Failed to update task cost:', error.message);
+      // Rollback on error using setQueriesData for safety
+      if (context?.previousQueries) {
+        Object.entries(context.previousQueries).forEach(([key, data]) => {
+          queryClient.setQueriesData(
+            { queryKey: JSON.parse(key), exact: true },
+            data
+          );
+        });
+      }
+    },
+    onSettled: (data) => {
       const projectId = data?.projectId;
       if (projectId) {
         queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
         queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
       } else {
         // Fallback: invalidate all project queries if projectId not in response
+        console.warn('Task cost response missing projectId - performing broad cache invalidation');
         queryClient.invalidateQueries({ queryKey: ['projects'] });
       }
-    },
-    onError: (error: Error) => {
-      console.error('Failed to update task cost:', error.message);
     }
   });
 };

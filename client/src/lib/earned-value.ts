@@ -1,4 +1,5 @@
 import { Task } from "@shared/schema";
+import { parseToUTC } from './date-utils';
 
 export interface EarnedValueMetrics {
   plannedValue: number;
@@ -23,23 +24,6 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
     cpi: MetricTrend;
     percentComplete: MetricTrend;
   };
-}
-
-// Helper function to safely parse dates and convert to UTC
-function parseToUTC(dateStr: string): Date {
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) {
-    if (import.meta.env.DEV) {
-      console.warn(`Invalid date: ${dateStr}`);
-    }
-    return new Date(); // Fallback to current date
-  }
-  // Ensure UTC by parsing ISO string if needed
-  if (!dateStr.includes('Z') && !dateStr.includes('+') && !dateStr.includes('-')) {
-    // Assume local time, convert to UTC
-    return new Date(date.toISOString());
-  }
-  return date;
 }
 
 // Helper function to safely parse float with validation

@@ -983,8 +983,10 @@ A comprehensive web application for real estate and construction project managem
   - earnedValueMetrics properly typed as EarnedValueMetrics interface
   - cpmTasks properly typed as CPMTask[] array
   - All 'any' types eliminated from interfaces
+  - Added CPMTask interface with proper fields (id, name, duration, float, etc.)
 - **OPTIMIZED REFETCH SETTINGS**: Fixed unnecessary refetching
   - Set refetchInterval to false since staleTime is 5 minutes
+  - Added refetchOnReconnect: true for network recovery
   - Prevents redundant API calls when data is still fresh
   - Better performance for dashboard components
 - **ENHANCED DATA VALIDATION**: Added comprehensive validation
@@ -996,11 +998,17 @@ A comprehensive web application for real estate and construction project managem
   - Console warnings for broad cache invalidations
   - Clear error messages for validation failures
   - Better debugging information for failed operations
-- **OPTIMISTIC UPDATES**: Implemented for task progress
-  - Instant UI feedback while API call processes
-  - Automatic rollback on error
+  - Fixed rollback to use setQueriesData for safety
+- **OPTIMISTIC UPDATES**: Implemented for multiple mutations
+  - Task progress updates: Instant UI feedback with rollback on error
+  - Task cost updates: Optimistic cost changes with proper rollback
   - Better perceived performance on slow networks
-  - Progress slider updates immediately across all components
+  - All updates use setQueriesData for safe rollback
+- **TIMEZONE SAFETY**: Added date-fns-tz for proper timezone handling
+  - Created date-utils.ts with UTC conversion functions
+  - parseToUTC handles timezone conversion for calculations
+  - formatLocalDate displays dates in user's timezone
+  - validateDateRange ensures proper date ordering with UTC
 - **FULLY QUERY-CENTRIC ARCHITECTURE**: Complete SOT implementation
   - React Query is the sole source of truth
   - No redundant state management
