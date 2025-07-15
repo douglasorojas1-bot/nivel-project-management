@@ -38,12 +38,13 @@ export const AI_CONFIG = {
 } as const;
 
 export const QUERY_KEYS = {
-  PROJECT_DATA: 'projectData',
-  ALL_PROJECTS: 'allProjects',
-  TASKS_BY_PROJECT: 'tasksByProject',
-  PROGRESS_UPDATES: 'progressUpdates',
-  EARNED_VALUE_METRICS: 'earnedValueMetrics',
-  SCHEDULE_METRICS: 'scheduleMetrics'
+  PROJECT_DATA: (projectId: number) => ['projectData', projectId],
+  PROJECT_DASHBOARD: (projectId: number) => [`/api/projects/${projectId}/dashboard`],
+  ALL_PROJECTS: ['allProjects'],
+  TASKS_BY_PROJECT: (projectId: number) => ['tasksByProject', projectId],
+  PROGRESS_UPDATES: (taskId: number) => ['progressUpdates', taskId],
+  EARNED_VALUE_METRICS: (projectId: number) => ['earnedValueMetrics', projectId],
+  SCHEDULE_METRICS: (projectId: number) => ['scheduleMetrics', projectId]
 } as const;
 
 export const UI_CONSTANTS = {

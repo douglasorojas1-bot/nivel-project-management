@@ -50,24 +50,38 @@ export const safeParseDate = (dateString: string): Date | null => {
 
 /**
  * Formats date for display
- * @param date - Date to format
+ * @param date - Date to format (Date object or string)
  * @param format - Format type ('short' | 'long' | 'iso')
  * @returns {string} Formatted date string
  */
-export const formatDate = (date: Date, format: 'short' | 'long' | 'iso' = 'short'): string => {
-  switch (format) {
-    case 'short':
-      return date.toLocaleDateString();
-    case 'long':
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-    case 'iso':
-      return date.toISOString().split('T')[0];
-    default:
-      return date.toLocaleDateString();
+export const formatDate = (date: Date | string, format: 'short' | 'long' | 'iso' = 'short'): string => {
+  if (!date) return 'N/A';
+  
+  try {
+    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    
+    // Check if the date is valid
+    if (isNaN(dateObj.getTime())) {
+      return 'Invalid Date';
+    }
+    
+    switch (format) {
+      case 'short':
+        return dateObj.toLocaleDateString();
+      case 'long':
+        return dateObj.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      case 'iso':
+        return dateObj.toISOString().split('T')[0];
+      default:
+        return dateObj.toLocaleDateString();
+    }
+  } catch (error) {
+    console.warn('Date formatting error:', error);
+    return 'Invalid Date';
   }
 };
 

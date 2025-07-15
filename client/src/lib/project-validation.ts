@@ -11,27 +11,47 @@ import { Task, Project, ProgressUpdate } from '../../shared/schema';
  */
 export const validateApiResponse = (data: any): boolean => {
   if (!data || typeof data !== 'object') {
+    console.warn('Invalid API response: not an object');
     return false;
   }
   
-  // Validate tasks array if present
-  if (data.tasks && Array.isArray(data.tasks)) {
-    for (const task of data.tasks) {
-      if (!validateTask(task)) {
+  // For dashboard endpoint, we expect project and tasks
+  if (data.project || data.tasks) {
+    // Validate project if present
+    if (data.project && !validateProject(data.project)) {
+      console.warn('Invalid project data:', data.project);
+      return false;
+    }
+    
+    // Validate tasks array if present
+    if (data.tasks && Array.isArray(data.tasks)) {
+      for (const task of data.tasks) {
+        if (!validateTask(task)) {
+          console.warn('Invalid task data:', task);
+          return false;
+        }
+      }
+    }
+    
+    return true;
+  }
+  
+  // For other endpoints, validate as array (like /api/projects)
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      if (!validateProject(item)) {
+        console.warn('Invalid project in array:', item);
         return false;
       }
     }
-  }
-  
-  // Validate project if present
-  if (data.project && !validateProject(data.project)) {
-    return false;
+    return true;
   }
   
   // Validate progress updates if present
   if (data.progressUpdates && Array.isArray(data.progressUpdates)) {
     for (const update of data.progressUpdates) {
       if (!validateProgressUpdate(update)) {
+        console.warn('Invalid progress update:', update);
         return false;
       }
     }
@@ -46,16 +66,29 @@ export const validateApiResponse = (data: any): boolean => {
  * @returns {boolean} Whether the task is valid
  */
 export const validateTask = (task: any): boolean => {
-  return (
+  const isValid = (
     task &&
     typeof task === 'object' &&
     typeof task.id === 'number' &&
     typeof task.name === 'string' &&
     typeof task.projectId === 'number' &&
     (task.progressPercent === undefined || typeof task.progressPercent === 'number') &&
-    (task.estimatedCost === undefined || typeof task.estimatedCost === 'number') &&
-    (task.actualCost === undefined || typeof task.actualCost === 'number')
+    (task.estimatedCost === undefined || typeof task.estimatedCost === 'string' || typeof task.estimatedCost === 'number') &&
+    (task.actualCost === undefined || typeof task.actualCost === 'string' || typeof task.actualCost === 'number')
   );
+  
+  if (!isValid) {
+    console.warn('Task validation failed:', {
+      id: task?.id,
+      name: task?.name,
+      projectId: task?.projectId,
+      progressPercent: task?.progressPercent,
+      estimatedCost: task?.estimatedCost,
+      actualCost: task?.actualCost
+    });
+  }
+  
+  return isValid;
 };
 
 /**
@@ -64,13 +97,23 @@ export const validateTask = (task: any): boolean => {
  * @returns {boolean} Whether the project is valid
  */
 export const validateProject = (project: any): boolean => {
-  return (
+  const isValid = (
     project &&
     typeof project === 'object' &&
     typeof project.id === 'number' &&
     typeof project.name === 'string' &&
     (project.totalBudget === undefined || typeof project.totalBudget === 'string')
   );
+  
+  if (!isValid) {
+    console.warn('Project validation failed:', {
+      id: project?.id,
+      name: project?.name,
+      totalBudget: project?.totalBudget
+    });
+  }
+  
+  return isValid;
 };
 
 /**

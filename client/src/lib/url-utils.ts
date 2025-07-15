@@ -75,13 +75,22 @@ export const validateResponse = (response: Response): ValidationResult => {
 };
 
 /**
- * Extracts task ID from URL
+ * Extracts task ID from URL with robust validation
  * @param url - URL string
  * @returns {number | null} Task ID or null if not found
  */
 export const extractTaskIdFromUrl = (url: string): number | null => {
-  const taskIdMatch = url.match(/\/tasks\/(\d+)/);
-  return taskIdMatch ? parseInt(taskIdMatch[1], 10) : null;
+  try {
+    // More robust regex that handles query params and trailing slashes
+    const taskIdMatch = url.match(/\/tasks\/(\d+)(?:\/|$|\?)/);
+    if (!taskIdMatch) return null;
+    
+    const taskId = parseInt(taskIdMatch[1], 10);
+    return isNaN(taskId) ? null : taskId;
+  } catch (error) {
+    console.warn('Failed to extract task ID from URL:', url, error);
+    return null;
+  }
 };
 
 /**

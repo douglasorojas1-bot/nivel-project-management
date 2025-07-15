@@ -67,6 +67,18 @@ export default function Dashboard() {
     setCompactView,
     setDarkMode
   } = useUIState();
+  
+  // Enhanced error handling with proper debugging
+  useEffect(() => {
+    if (error) {
+      console.error('Dashboard error:', error);
+      console.error('Error details:', {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      });
+    }
+  }, [error]);
 
   // Extract data from React Query response
   const currentProject = projectData?.project || null;

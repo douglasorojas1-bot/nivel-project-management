@@ -28,6 +28,11 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   const isOnline = navigator.onLine;
 
   const apiRequest = async (method: string, url: string, data?: any): Promise<Response> => {
+    // Early validation for performance
+    if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
+      throw new Error(`Invalid HTTP method: ${method}`);
+    }
+
     // Validate request
     const validationResult = validateRequest(method, url, data);
     if (!validationResult.isValid) {
@@ -37,7 +42,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
     // Clear expired cache entries
     clearExpiredCache();
 
-    // Check cache for GET requests
+    // Check cache for GET requests only
     if (method === 'GET') {
       const cachedData = getCachedData(url);
       if (cachedData) {
@@ -57,7 +62,8 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        timeout: DEFAULT_VALUES.API_TIMEOUT,
+        // Remove timeout from RequestInit as it's not a standard property
+        signal: AbortSignal.timeout ? AbortSignal.timeout(DEFAULT_VALUES.API_TIMEOUT) : undefined,
       };
 
       if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
@@ -72,10 +78,15 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
         throw new Error(`Invalid response: ${responseValidation.errors.join(', ')}`);
       }
 
-      // Cache successful GET responses
+      // Cache successful GET responses only
       if (method === 'GET' && response.ok) {
-        const responseData = await response.clone().json();
-        setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
+        try {
+          const responseData = await response.clone().json();
+          setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
+        } catch (error) {
+          // Don't fail the entire request if caching fails
+          console.warn('Failed to cache response:', error);
+        }
       }
 
       return response;
