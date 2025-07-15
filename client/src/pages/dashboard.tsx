@@ -9,7 +9,7 @@ import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { SyncStatusIndicator } from "@/components/sync-status-indicator";
+
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { 
@@ -454,8 +454,7 @@ export default function Dashboard() {
         onOpenChange={setShowAIChat}
       />
 
-      {/* Sync Status Indicator */}
-      <SyncStatusIndicator />
+
     </div>
   );
 }

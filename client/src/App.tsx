@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SyncStatusIndicator } from "@/components/sync-status-indicator";
+
 import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -32,7 +32,6 @@ function App() {
           <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
             <Toaster />
             <Router />
-            <SyncStatusIndicator />
           </div>
         </TooltipProvider>
       </ThemeProvider>
