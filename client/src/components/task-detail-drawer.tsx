@@ -51,7 +51,8 @@ import {
   XCircle,
   AlertTriangle,
   Loader2,
-  Trash2
+  Trash2,
+  TrendingUp
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
