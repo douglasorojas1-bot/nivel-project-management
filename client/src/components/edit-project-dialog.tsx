@@ -97,58 +97,62 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Edit Project</DialogTitle>
+      <DialogContent className="sm:max-w-[500px] dashboard-card border-2 shadow-lg">
+        <DialogHeader className="border-b pb-4 mb-6">
+          <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-100">Edit Project</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Project Name *</Label>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-3">
+            <Label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">Project Name *</Label>
             <Input
               id="name"
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               placeholder="Enter project name"
               required
+              className="h-11 border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+          <div className="space-y-3">
+            <Label htmlFor="description" className="text-sm font-medium text-gray-700 dark:text-gray-300">Description</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               placeholder="Project description"
               rows={3}
+              className="min-h-[80px] border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date *</Label>
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-3">
+              <Label htmlFor="startDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">Start Date *</Label>
               <Input
                 id="startDate"
                 type="date"
                 value={formData.startDate}
                 onChange={(e) => handleInputChange('startDate', e.target.value)}
                 required
+                className="h-11 border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="endDate">End Date *</Label>
+            <div className="space-y-3">
+              <Label htmlFor="endDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">End Date *</Label>
               <Input
                 id="endDate"
                 type="date"
                 value={formData.endDate}
                 onChange={(e) => handleInputChange('endDate', e.target.value)}
                 required
+                className="h-11 border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="totalBudget">Total Budget *</Label>
+          <div className="space-y-3">
+            <Label htmlFor="totalBudget" className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Budget *</Label>
             <Input
               id="totalBudget"
               type="number"
@@ -157,31 +161,35 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
               onChange={(e) => handleInputChange('totalBudget', e.target.value)}
               placeholder="0.00"
               required
+              className="h-11 border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="location">Location</Label>
+          <div className="space-y-3">
+            <Label htmlFor="location" className="text-sm font-medium text-gray-700 dark:text-gray-300">Location</Label>
             <Input
               id="location"
               value={formData.location}
               onChange={(e) => handleInputChange('location', e.target.value)}
               placeholder="Project location"
+              className="h-11 border-gray-300 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:focus:border-blue-400"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-4">
+          <div className="flex justify-end space-x-3 pt-6 border-t">
             <Button 
               type="button" 
               variant="outline" 
               onClick={() => onOpenChange(false)}
               disabled={updateProjectMutation.isPending}
+              className="h-11 px-6 border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Cancel
             </Button>
             <Button 
               type="submit" 
               disabled={updateProjectMutation.isPending}
+              className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
             >
               {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
             </Button>
