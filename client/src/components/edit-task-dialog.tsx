@@ -38,9 +38,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
-import { dashboardState } from "@/lib/dashboard-state";
 import { apiRequest } from "@/lib/queryClient";
-import { synchronizeAllComponents } from "@/lib/synchronization";
 import { useProjectStore } from "@/stores/projectStore";
 import { insertTaskSchema, Task } from "@shared/schema";
 
@@ -107,20 +105,16 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       }
     },
     onSuccess: (updatedTask) => {
-      // SINGLE SOURCE OF TRUTH: Update centralized state management
       // Update Zustand store (optimistic update)
       updateTask(task.id, updatedTask);
       
-      // Update dashboard state
-      dashboardState.updateTask(task.id, updatedTask);
-      dashboardState.forceRefresh();
-      
-      // COMPLETE SYNCHRONIZATION: Ensure ALL components across the entire system update
-      synchronizeAllComponents(queryClient, task.projectId, task.id);
+      // Invalidate React Query cache for proper synchronization
+      queryClient.invalidateQueries({ queryKey: ['projects', task.projectId] });
+      queryClient.invalidateQueries({ queryKey: ['tasks', task.projectId] });
       
       toast({
         title: "Task Updated",
-        description: "Task updated successfully - Single Source of Truth updated",
+        description: "Task updated successfully",
       });
       onOpenChange(false);
       form.reset();

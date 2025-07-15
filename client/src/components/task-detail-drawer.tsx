@@ -63,9 +63,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
-import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { cn } from "@/lib/utils";
-import { dashboardState } from "@/lib/dashboard-state";
 import { useProjectStore } from "@/stores/projectStore";
 
 interface TaskDetailDrawerProps {
@@ -101,7 +99,7 @@ const safeParseDate = (dateString: string | Date | undefined): Date => {
   if (!dateString) return new Date();
   try {
     const date = typeof dateString === 'string' ? parseISO(dateString) : dateString;
-    return toZonedTime(date, 'UTC');
+    return date;
   } catch (error) {
     console.warn('Date parsing error:', error);
     return new Date();
@@ -210,8 +208,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       taskId: task.id,
       data: {
         ...data,
-        startDate: fromZonedTime(data.startDate, 'UTC').toISOString(),
-        endDate: fromZonedTime(data.endDate, 'UTC').toISOString(),
+        startDate: data.startDate.toISOString(),
+        endDate: data.endDate.toISOString(),
         estimatedCost: parseFloat(data.estimatedCost),
         actualCost: parseFloat(data.actualCost),
       },
