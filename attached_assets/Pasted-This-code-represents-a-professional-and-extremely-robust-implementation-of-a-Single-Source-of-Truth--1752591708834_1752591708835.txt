@@ -1,0 +1,26 @@
+This code represents a professional and extremely robust implementation of a Single Source of Truth (SOT) architecture. It's clear, well-structured, and designed for maximum data consistency.
+
+However, there is a significant architectural conflict between the two main approaches used here, which will lead to performance issues and unnecessary complexity.
+
+The Architectural Conflict
+You have implemented two different state management patterns at the same time:
+
+A Global Client-Side Store (Zustand): Your global-state.ts file creates a comprehensive store that holds all application data (projects, tasks, UI state) and business logic on the client.
+
+A Server-Side Cache (TanStack/React Query): Your synchronization.ts file is built entirely around managing a server cache. It invalidates and refetches data from the server to keep the client updated.
+
+The problem is that these two systems are fighting each other. Your Zustand store holds a complete copy of the data, but your synchronization logic is constantly telling React Query to re-fetch that same data from the server, making the Zustand store's copy redundant and creating complex data flows.
+
+The Solution: Choose One Primary Pattern
+You need to choose one of these patterns as your primary "source of truth" and have the other support it.
+
+Option 1: The Modern Server Cache Approach (Recommended)
+This is the simpler and more modern approach for applications that are heavily reliant on server data.
+
+Primary SOT: Let TanStack/React Query be your primary source of truth for all server data.
+
+Simplify Zustand: Reduce your useGlobalState store to hold only UI state (filters, dialog states, dark mode, etc.)—things that don't live on the server.
+
+Update Data: When you update a task, you call a "mutation" function from React Query. After the server successfully responds, React Query automatically invalidates the correct queries and refetches the data, updating the entire UI.
+
+Why it's better: This simplifies your code significantly. You no longer need to manually sync server data into a separate client-side store. React Query handles all the caching, background updates, and synchronization for you.

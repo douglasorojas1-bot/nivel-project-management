@@ -24,35 +24,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bot, Play, Loader2, BarChart3, Zap, TestTube } from "lucide-react";
 
-// NEW: Import comprehensive SOT system
-import { 
-  useSOTProjectData, 
-  useSOTUIState, 
-  useSOTTaskData,
-  syncDataWithServer, 
-  testSOTIntegration 
-} from "@/lib/sot-integration";
+// NEW: Modern Server Cache Architecture
+import { useUIState } from "@/lib/ui-state";
+import { useProjectData } from "@/lib/server-data";
 
 export default function Dashboard() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
   const projectId = 1;
 
-  // NEW: Use comprehensive SOT system for ALL data and UI state
-  const {
-    projects,
-    currentProject,
-    tasks,
-    earnedValueMetrics,
-    scheduleMetrics,
-    reportsData,
-    ui,
-    isLoading,
-    lastUpdateTime,
-    syncData,
-    forceRefresh
-  } = useSOTProjectData();
-
+  // NEW: Modern Server Cache Architecture
+  const { data: projectData, isLoading, error } = useProjectData(projectId);
+  
   const {
     ui: uiState,
     setTaskFilter,
@@ -61,7 +44,14 @@ export default function Dashboard() {
     setDialogOpen,
     setCompactView,
     setDarkMode
-  } = useSOTUIState();
+  } = useUIState();
+
+  // Extract data from React Query response
+  const currentProject = projectData?.project || null;
+  const tasks = projectData?.tasks || [];
+  const earnedValueMetrics = projectData?.earnedValueMetrics;
+  const scheduleMetrics = projectData?.scheduleMetrics;
+  const reportsData = projectData?.reportsData;
   
   // Dialog state shortcuts using SOT system
   const showAddTaskDialog = uiState.showAddTaskDialog;
@@ -76,22 +66,14 @@ export default function Dashboard() {
   const setShowAIDialog = (open: boolean) => setDialogOpen('showAIDialog', open);
   const setShowAIChat = (open: boolean) => setDialogOpen('showAIChat', open);
 
-  const {
-    tasks: taskDataFromSOT,
-    selectedTaskId,
-    taskFilter,
-    tradeFilter
-  } = useSOTTaskData();
-
-  // Initialize with server data
-  useEffect(() => {
-    syncData(projectId);
-  }, [projectId]);
-
-  // Derived state from SOT
+  // UI state from React Query
+  const selectedTaskId = uiState.selectedTaskId;
+  const taskFilter = uiState.taskFilter;
+  const tradeFilter = uiState.tradeFilter;
+  
+  // Derived state from React Query
   const project = currentProject;
   const selectedTask = tasks.find(t => t.id === selectedTaskId);
-  const error = null; // TODO: Add error handling to SOT
 
   // Toast notifications
   const { toast } = useToast();
@@ -138,14 +120,14 @@ export default function Dashboard() {
 
   // AI Validation Function
   const runAIValidation = async () => {
-    if (!project || !tasks) return;
+    if (!projectData) return;
     
     setAiLoading(true);
     setShowAIDialog(true);
     setAiAnalysis("");
     
     // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
-    const payload = prepareDataForAnalysis(project, tasks);
+    const payload = prepareDataForAnalysis(currentProject, tasks);
     
     console.log('🔍 AI Validation - Prepared Data:', {
       projectName: payload.project.name,

@@ -1,0 +1,217 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from './queryClient';
+import { Task, Project, ProgressUpdate } from '../../shared/schema';
+import { 
+  calculateCompleteEarnedValueMetrics, 
+  EarnedValueMetrics 
+} from './earned-value';
+import { calculateCPM } from './cpm-calculations';
+
+// ============================================================================
+// SERVER DATA HOOKS - Primary source of truth for all server data
+// ============================================================================
+
+export interface DashboardData {
+  project: Project;
+  tasks: Task[];
+  progressUpdates: ProgressUpdate[];
+  earnedValueMetrics: EarnedValueMetrics;
+  scheduleMetrics: any;
+  reportsData: any;
+}
+
+// ============================================================================
+// QUERY HOOKS
+// ============================================================================
+
+export const useProjectData = (projectId: number) => {
+  return useQuery({
+    queryKey: ['projects', projectId, 'dashboard'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/projects/${projectId}/dashboard`);
+      return response as DashboardData;
+    },
+    staleTime: 30 * 1000, // Consider data fresh for 30 seconds
+    refetchOnWindowFocus: true,
+    select: (data) => ({
+      ...data,
+      // Calculate derived data on the client
+      earnedValueMetrics: calculateCompleteEarnedValueMetrics(data.tasks),
+      scheduleMetrics: calculateScheduleMetrics(data.tasks),
+      cpmTasks: calculateCPM(data.tasks)
+    })
+  });
+};
+
+export const useAllProjects = () => {
+  return useQuery({
+    queryKey: ['projects'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/projects');
+      return response as Project[];
+    },
+    staleTime: 2 * 60 * 1000, // Projects don't change often
+  });
+};
+
+export const useTasksByProject = (projectId: number) => {
+  return useQuery({
+    queryKey: ['projects', projectId, 'tasks'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/projects/${projectId}/tasks`);
+      return response as Task[];
+    },
+    staleTime: 30 * 1000,
+  });
+};
+
+// ============================================================================
+// MUTATION HOOKS
+// ============================================================================
+
+export const useUpdateTask = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
+      const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, updates);
+      return response as Task;
+    },
+    onSuccess: (data, { taskId }) => {
+      // Get the project ID from the updated task
+      const projectId = data.projectId;
+      
+      // Invalidate all related queries
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks', taskId] });
+    }
+  });
+};
+
+export const useUpdateTaskProgress = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ taskId, progress }: { taskId: number; progress: number }) => {
+      const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
+        progressPercent: progress 
+      });
+      return response as Task;
+    },
+    onSuccess: (data) => {
+      const projectId = data.projectId;
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+    }
+  });
+};
+
+export const useUpdateTaskCost = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ taskId, actualCost }: { taskId: number; actualCost: number }) => {
+      const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, { 
+        actualCost: actualCost.toString() 
+      });
+      return response as Task;
+    },
+    onSuccess: (data) => {
+      const projectId = data.projectId;
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+    }
+  });
+};
+
+export const useCreateTask = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (task: Omit<Task, 'id'>) => {
+      const response = await apiRequest('POST', '/api/tasks', task);
+      return response as Task;
+    },
+    onSuccess: (data) => {
+      const projectId = data.projectId;
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+    }
+  });
+};
+
+export const useDeleteTask = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (taskId: number) => {
+      await apiRequest('DELETE', `/api/tasks/${taskId}`);
+      return taskId;
+    },
+    onSuccess: (taskId, variables) => {
+      // We need to invalidate based on the project, but we don't have it
+      // So we'll invalidate all dashboard queries
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+    }
+  });
+};
+
+export const useCreateProgressUpdate = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (update: Omit<ProgressUpdate, 'id'>) => {
+      const response = await apiRequest('POST', '/api/progress-updates', update);
+      return response as ProgressUpdate;
+    },
+    onSuccess: (data) => {
+      // Invalidate task and project queries
+      queryClient.invalidateQueries({ queryKey: ['tasks', data.taskId] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+    }
+  });
+};
+
+// ============================================================================
+// CALCULATION HELPERS
+// ============================================================================
+
+const calculateScheduleMetrics = (tasks: Task[]) => {
+  const cpmTasks = calculateCPM(tasks);
+  const criticalTasks = tasks.filter(task => {
+    const cmpTask = cmpTasks.find(cpm => cpm.id === task.id);
+    return cmpTask?.float === 0;
+  });
+  
+  const totalFloat = tasks.reduce((sum, task) => {
+    const cmpTask = cmpTasks.find(cmp => cmp.id === task.id);
+    return sum + (cmpTask?.float || 0);
+  }, 0);
+  
+  const activeTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
+  const resourceEfficiency = tasks.length > 0 ? (activeTasks.length / tasks.length) * 100 : 0;
+  
+  return {
+    criticalPathLength: criticalTasks.length,
+    totalFloat,
+    resourceEfficiency,
+    scheduleCompression: totalFloat * 0.3,
+    parallelActivities: activeTasks.length,
+    riskScore: criticalTasks.length > 0 ? (criticalTasks.length / tasks.length) * 100 : 0,
+    criticalTasks,
+    scheduleEfficiency: criticalTasks.length > 0 ? (criticalTasks.length / tasks.length) * 100 : 100
+  };
+};
+
+// ============================================================================
+// FILTERED DATA HOOKS
+// ============================================================================
+
+export const useFilteredTasks = (tasks: Task[], taskFilter: string, tradeFilter: string | null) => {
+  return tasks.filter(task => {
+    if (taskFilter !== 'all' && task.status !== taskFilter) return false;
+    if (tradeFilter && !task.name.toLowerCase().includes(tradeFilter.toLowerCase())) return false;
+    return true;
+  });
+};

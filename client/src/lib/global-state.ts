@@ -121,52 +121,11 @@ interface UIState {
 }
 
 interface GlobalState {
-  // ========== CORE DATA ==========
-  // Projects data (all projects in system)
-  projects: Project[];
-  currentProject: Project | null;
-  
-  // Tasks data (all tasks for current project)
-  tasks: Task[];
-  
-  // Progress updates (all progress updates for current project)
-  progressUpdates: ProgressUpdate[];
-  
-  // ========== CALCULATED DATA ==========
-  // Earned Value Metrics (recalculated on every task change)
-  earnedValueMetrics: EarnedValueMetrics;
-  
-  // Schedule Metrics (recalculated on every task change)
-  scheduleMetrics: ScheduleMetrics;
-  
-  // CPM Data (recalculated on every task change)
-  cpmTasks: any[];
-  
-  // Reports Data (recalculated on every data change)
-  reportsData: ReportsData;
-  
-  // ========== UI STATE ==========
+  // ========== UI STATE ONLY ==========
+  // Server data is managed by React Query, not Zustand
   ui: UIState;
   
-  // ========== ACTIONS ==========
-  // Project actions
-  setProjects: (projects: Project[]) => void;
-  setCurrentProject: (project: Project) => void;
-  updateProject: (projectId: number, updates: Partial<Project>) => void;
-  
-  // Task actions
-  setTasks: (tasks: Task[]) => void;
-  updateTask: (taskId: number, updates: Partial<Task>) => void;
-  addTask: (task: Task) => void;
-  deleteTask: (taskId: number) => void;
-  updateTaskProgress: (taskId: number, progress: number) => void;
-  updateTaskCost: (taskId: number, actualCost: number) => void;
-  
-  // Progress update actions
-  setProgressUpdates: (updates: ProgressUpdate[]) => void;
-  addProgressUpdate: (update: ProgressUpdate) => void;
-  
-  // UI state actions
+  // ========== UI STATE ACTIONS ==========
   setTaskFilter: (filter: UIState['taskFilter']) => void;
   setTradeFilter: (filter: string | null) => void;
   setSelectedTask: (taskId: number | null) => void;
@@ -178,21 +137,9 @@ interface GlobalState {
   setLoading: (loading: boolean) => void;
   setUpdating: (updating: boolean) => void;
   
-  // Calculation triggers
-  recalculateAll: () => void;
-  forceRefresh: () => void;
-  
-  // Sync actions
-  syncWithServer: (data: { project: Project; tasks: Task[]; progressUpdates?: ProgressUpdate[] }) => void;
-  markLastUpdate: () => void;
-  
   // Error handling
   addError: (error: string) => void;
   clearErrors: () => void;
-  
-  // Validation
-  validateTaskCost: (cost: string) => boolean;
-  validateTaskProgress: (progress: number) => boolean;
 }
 
 // ============================================================================
@@ -431,16 +378,7 @@ const calculateReportsData = (tasks: Task[], project: Project | null): ReportsDa
 
 export const useGlobalState = create<GlobalState>()(
   subscribeWithSelector((set, get) => ({
-    // ========== INITIAL STATE ==========
-    projects: [],
-    currentProject: null,
-    tasks: [],
-    progressUpdates: [],
-    earnedValueMetrics: calculateCompleteEarnedValueMetrics([]),
-    scheduleMetrics: calculateScheduleMetrics([]),
-    cpmTasks: [],
-    reportsData: calculateReportsData([], null),
-    
+    // ========== UI STATE ONLY ==========
     ui: {
       taskFilter: 'all',
       tradeFilter: null,
