@@ -7,8 +7,11 @@ import {
 } from './earned-value';
 import { calculateCPM, CPMTask } from './cpm-calculations';
 import type { ScheduleMetrics } from '@/types/metrics';
+import { TaskUpdateSchema } from '@/types/metrics';
 import { QUERY_KEYS } from './constants';
 import { validateApiResponse } from './project-validation';
+import { z } from 'zod';
+import { useDebouncedCalculation } from './performance-utils';
 
 // ============================================================================
 // SERVER DATA HOOKS - Primary source of truth for all server data
@@ -48,24 +51,40 @@ export const useProjectData = (projectId: number) => {
         throw new Error('Invalid API response structure');
       }
       
-      // Cache data to localStorage for offline mode
+      // Cache data to localStorage for offline mode with expiration
       try {
-        localStorage.setItem(`project_${projectId}_dashboard`, JSON.stringify(data));
+        const cacheData = {
+          data,
+          timestamp: Date.now(),
+          expiresAt: Date.now() + (60 * 60 * 1000) // 1 hour expiration
+        };
+        localStorage.setItem(`project_${projectId}_dashboard`, JSON.stringify(cacheData));
       } catch (error) {
         console.warn('Failed to cache project data:', error);
       }
       
       return data as DashboardData;
     },
-    // Add offline mode support with placeholderData
+    // Add offline mode support with placeholderData and expiration check
     placeholderData: () => {
       try {
-        const cachedData = localStorage.getItem(`project_${projectId}_dashboard`);
-        if (cachedData) {
-          return JSON.parse(cachedData) as DashboardData;
+        const cachedItem = localStorage.getItem(`project_${projectId}_dashboard`);
+        if (cachedItem) {
+          const cache = JSON.parse(cachedItem);
+          
+          // Check if cache is expired
+          if (cache.expiresAt && Date.now() > cache.expiresAt) {
+            localStorage.removeItem(`project_${projectId}_dashboard`);
+            return undefined;
+          }
+          
+          // Return cached data if valid
+          return cache.data as DashboardData;
         }
       } catch (error) {
         console.warn('Failed to load cached project data:', error);
+        // Clean up corrupted cache
+        localStorage.removeItem(`project_${projectId}_dashboard`);
       }
       return undefined;
     },
@@ -149,7 +168,7 @@ export const useTasksByProject = (projectId: number) => {
 // ============================================================================
 
 /**
- * Hook to update a task
+ * Hook to update a task with runtime validation and optimistic updates
  * @returns {UseMutationResult} Mutation function to update task properties
  */
 export const useUpdateTask = () => {
@@ -157,25 +176,81 @@ export const useUpdateTask = () => {
   
   return useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
-      // Validate dates if provided using UTC conversion
-      if (updates.startDate && updates.endDate) {
-        const { validateDateRange } = await import('./date-utils');
-        if (!validateDateRange(updates.startDate, updates.endDate)) {
-          throw new Error('Task end date must be after or equal to start date');
+      // Runtime validation with Zod
+      try {
+        const validatedUpdates = TaskUpdateSchema.parse(updates);
+        
+        // Validate dates if provided using UTC conversion
+        if (validatedUpdates.startDate && validatedUpdates.endDate) {
+          const { validateDateRange } = await import('./date-utils');
+          if (!validateDateRange(validatedUpdates.startDate, validatedUpdates.endDate)) {
+            throw new Error('Task end date must be after or equal to start date');
+          }
         }
+        
+        const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, validatedUpdates);
+        const data = await response.json();
+        
+        // Validate response data
+        if (!data || typeof data !== 'object' || typeof data.id !== 'number') {
+          throw new Error('Invalid response from server');
+        }
+        
+        return data as Task;
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+        }
+        throw error;
       }
-      
-      const response = await apiRequest('PATCH', `/api/tasks/${taskId}`, updates);
-      const data = await response.json();
-      return data as Task;
     },
-    onSuccess: (data, { taskId }) => {
-      // Get the project ID from the updated task
-      const projectId = data.projectId;
+    onMutate: async ({ taskId, updates }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ 
+        predicate: (query) => 
+          query.queryKey.includes('projects') && 
+          (query.queryKey.includes('dashboard') || query.queryKey.includes('tasks'))
+      });
       
-      // Invalidate all related queries
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'tasks'] });
+      // Snapshot the previous values
+      const previousProjectData = queryClient.getQueriesData({
+        predicate: (query) => 
+          query.queryKey.includes('projects') && 
+          query.queryKey.includes('dashboard')
+      });
+      
+      // Optimistically update to the new value
+      queryClient.setQueriesData({
+        predicate: (query) => 
+          query.queryKey.includes('projects') && 
+          query.queryKey.includes('dashboard')
+      }, (old: any) => {
+        if (!old?.tasks) return old;
+        return {
+          ...old,
+          tasks: old.tasks.map((task: Task) =>
+            task.id === taskId ? { ...task, ...updates } : task
+          )
+        };
+      });
+      
+      return { previousProjectData };
+    },
+    onError: (error, variables, context) => {
+      // Rollback on error
+      if (context?.previousProjectData) {
+        context.previousProjectData.forEach(([queryKey, data]) => {
+          queryClient.setQueryData(queryKey, data);
+        });
+      }
+      console.error('Task update failed:', error);
+    },
+    onSettled: (data, error, { taskId }) => {
+      // Always refetch after error or success
+      if (data?.projectId) {
+        queryClient.invalidateQueries({ queryKey: ['projects', data.projectId, 'dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['projects', data.projectId, 'tasks'] });
+      }
       queryClient.invalidateQueries({ queryKey: ['tasks', taskId] });
     }
   });

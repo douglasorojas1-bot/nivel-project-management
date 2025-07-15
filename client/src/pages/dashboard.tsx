@@ -11,6 +11,7 @@ import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
+import { OfflineModeBanner, useOnlineStatus, useIsUsingPlaceholder } from "@/components/offline-mode-banner";
 import { 
   TaskListSkeleton, 
   EarnedValueSkeleton, 
@@ -59,7 +60,12 @@ export default function Dashboard() {
   }, [projectId, getStoredProjectId, saveProjectId]);
 
   // NEW: Modern Server Cache Architecture with validation
-  const { data: projectData, isLoading, error } = useProjectData(projectId);
+  const projectDataQuery = useProjectData(projectId);
+  const { data: projectData, isLoading, error } = projectDataQuery;
+  
+  // Check online status and placeholder data usage
+  const isOnline = useOnlineStatus();
+  const isUsingPlaceholder = useIsUsingPlaceholder(projectDataQuery);
   
   const {
     ui: uiState,
@@ -544,6 +550,11 @@ export default function Dashboard() {
           </div>
         </div>
       </header>
+
+      {/* Offline mode banner */}
+      <div className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-4">
+        <OfflineModeBanner isOffline={!isOnline} isUsingCache={isUsingPlaceholder} />
+      </div>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         {/* Project Header */}

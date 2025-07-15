@@ -38,7 +38,7 @@ export const safeParseDateString = (dateString: string): Date | null => {
 };
 
 /**
- * Validates that a date range is valid (end date is after start date)
+ * Validates that a date range is valid (end date is after start date) using UTC
  * @param startDate - Start date
  * @param endDate - End date
  * @returns {boolean} Whether the date range is valid
@@ -50,7 +50,11 @@ export const validateDateRange = (startDate: Date | string, endDate: Date | stri
     
     if (!start || !end) return false;
     
-    return !isAfter(start, end);
+    // Convert to UTC for consistent comparison
+    const startUTC = toUTC(start);
+    const endUTC = toUTC(end);
+    
+    return !isAfter(startUTC, endUTC);
   } catch (error) {
     console.warn('Date range validation failed:', error);
     return false;
@@ -96,7 +100,7 @@ export const calculateDurationInDays = (startDate: Date | string, endDate: Date 
 };
 
 /**
- * Calculates the percentage of time elapsed for a task
+ * Calculates the percentage of time elapsed for a task using UTC
  * @param startDate - Task start date
  * @param endDate - Task end date
  * @param currentDate - Current date (default: now)
@@ -113,15 +117,20 @@ export const calculateTimeElapsedPercentage = (
     
     if (!start || !end) return 0;
     
+    // Convert all dates to UTC for consistent comparison
+    const startUTC = toUTC(start);
+    const endUTC = toUTC(end);
+    const currentUTC = toUTC(currentDate);
+    
     // If task hasn't started yet
-    if (isBefore(currentDate, start)) return 0;
+    if (isBefore(currentUTC, startUTC)) return 0;
     
     // If task is complete
-    if (isAfter(currentDate, end)) return 100;
+    if (isAfter(currentUTC, endUTC)) return 100;
     
     // Calculate percentage
-    const totalDuration = differenceInDays(end, start);
-    const elapsedDuration = differenceInDays(currentDate, start);
+    const totalDuration = differenceInDays(endUTC, startUTC);
+    const elapsedDuration = differenceInDays(currentUTC, startUTC);
     
     return Math.min(100, Math.max(0, (elapsedDuration / totalDuration) * 100));
   } catch (error) {
