@@ -1011,12 +1011,18 @@ A comprehensive web application for real estate and construction project managem
 - **DIFFERENTIATED COLOR SCHEMES**: Blue/purple gradient for edit dialog, green/blue for create dialog
 - **ACTION BUTTON CARDS**: Professional button layout in dedicated card sections with enhanced styling
 - **ENHANCED QUICK ACTIONS**: Updated dashboard Quick Actions sidebar with sophisticated styling
-  - **Professional Header**: Blue/purple gradient background with Zap icon and "Executive Tools" badge
+  - **Professional Header**: Blue/purple gradient background with Zap icon (removed "Executive Tools" badge)
   - **Primary Action**: Gradient blue "Add New Task" button with hover effects and "Primary" badge
   - **Secondary Actions**: Color-coded buttons with icon backgrounds (green for expenses, orange for progress, purple for reports)
   - **Enhanced Information**: Added descriptive text below each action ("Track costs", "Track completion", "Export data")
   - **Hover Effects**: Smooth transitions, color changes, and shadow effects on interaction
   - **Visual Hierarchy**: Clear distinction between primary and secondary actions
+- **ENHANCED QUICK ACTION DIALOGS**: Updated all quick action dialogs to match sophisticated styling
+  - **Log Expense Dialog**: Green/blue gradient header with Receipt icon and "Cost Tracking" badge
+  - **Progress Update Dialog**: Orange/yellow gradient header with Calendar icon and "Progress Tracking" badge
+  - **Card-based Layout**: Professional sections for Task Selection, Expense Details, Progress Information, and Notes
+  - **Enhanced Form Fields**: Icons, currency formatting, percentage indicators, and descriptive text
+  - **Consistent Styling**: Wider dialogs (600px) with scrollable content and professional action buttons
 - **COMPLETE CONSISTENCY**: All project page dialogs and dashboard actions now match the sophisticated task detail interface design
 
 ### July 12, 2025 - STRATEGIC TASK COMPLETION PATTERN ANALYSIS: Executive Decision Support Enhancement

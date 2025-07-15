@@ -126,9 +126,6 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
               <Zap className="w-4 h-4 text-white" />
             </div>
             Quick Actions
-            <Badge variant="secondary" className="ml-auto text-xs">
-              Executive Tools
-            </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
