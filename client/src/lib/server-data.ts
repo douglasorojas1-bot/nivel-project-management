@@ -180,13 +180,13 @@ export const useCreateProgressUpdate = () => {
 const calculateScheduleMetrics = (tasks: Task[]) => {
   const cpmTasks = calculateCPM(tasks);
   const criticalTasks = tasks.filter(task => {
-    const cmpTask = cmpTasks.find(cpm => cpm.id === task.id);
-    return cmpTask?.float === 0;
+    const cpmTask = cpmTasks.find(cpm => cpm.id === task.id);
+    return cpmTask?.float === 0;
   });
   
   const totalFloat = tasks.reduce((sum, task) => {
-    const cmpTask = cmpTasks.find(cmp => cmp.id === task.id);
-    return sum + (cmpTask?.float || 0);
+    const cpmTask = cpmTasks.find(cpm => cpm.id === task.id);
+    return sum + (cpmTask?.float || 0);
   }, 0);
   
   const activeTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
