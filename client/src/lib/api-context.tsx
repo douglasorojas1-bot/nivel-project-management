@@ -1,4 +1,4 @@
-import React, { createContext, useContext, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode, useEffect, useState } from 'react';
 import { validateRequest, validateResponse } from './url-utils';
 import { clearExpiredCache, getCachedData, setCachedData } from './cache-utils';
 import { DEFAULT_VALUES, API_ENDPOINTS } from './constants';
@@ -26,27 +26,48 @@ interface ApiProviderProps {
 
 export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-  const isOnline = navigator.onLine;
+  const [isOnline, setIsOnline] = React.useState(navigator.onLine);
   
   // Initialize cache management
   useCacheManager();
   
-  // Queue Integration: Process offline queue when coming back online
+  // Improved Queue Integration: Better online/offline detection and queue processing
   useEffect(() => {
     const handleOnline = () => {
-      if (navigator.onLine) {
-        processOfflineQueue(apiRequest);
-      }
+      setIsOnline(true);
+      console.log('📶 Network restored - processing offline queue');
+      
+      // Dispatch restoration event
+      window.dispatchEvent(new CustomEvent('online-restore', {
+        detail: { type: 'default', message: 'Network restored' }
+      }));
+      
+      // Process queue with the correctly scoped apiRequest
+      processOfflineQueue(apiRequest);
+    };
+    
+    const handleOffline = () => {
+      setIsOnline(false);
+      console.log('📵 Network lost - entering offline mode');
+      
+      // Dispatch offline notification
+      window.dispatchEvent(new CustomEvent('offline-queue', {
+        detail: { type: 'default', message: 'Network lost' }
+      }));
     };
     
     window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     
     // Process queue immediately if we're already online
     if (navigator.onLine) {
       processOfflineQueue(apiRequest);
     }
     
-    return () => window.removeEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   const apiRequest = async (method: string, url: string, data?: any): Promise<Response> => {

@@ -9,6 +9,7 @@ export const CACHE_CONFIG = {
   EXPIRY_TIME: 60 * 60 * 1000, // 1 hour
   MAX_SIZE: 4 * 1024 * 1024, // 4MB
   CLEANUP_INTERVAL: 15 * 60 * 1000, // 15 minutes
+  MAX_QUEUE_SIZE: 50, // Maximum queued mutations
 };
 
 // Cache management hook for periodic cleanup
@@ -17,6 +18,9 @@ export function useCacheManager() {
     const interval = setInterval(() => {
       cleanupExpiredCache();
     }, CACHE_CONFIG.CLEANUP_INTERVAL);
+
+    // Run initial cleanup
+    cleanupExpiredCache();
 
     return () => clearInterval(interval);
   }, []);
@@ -54,22 +58,36 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
 
   try {
     const existingQueue = localStorage.getItem(MUTATION_QUEUE_KEY);
-    const queue: QueuedMutation[] = existingQueue ? JSON.parse(existingQueue) : [];
+    let queue: QueuedMutation[] = existingQueue ? JSON.parse(existingQueue) : [];
+    
+    // Queue Size Limit: Implement FIFO removal when queue is full
+    if (queue.length >= CACHE_CONFIG.MAX_QUEUE_SIZE) {
+      queue = queue.slice(-CACHE_CONFIG.MAX_QUEUE_SIZE + 1); // Keep last 49, add 1 new
+      console.warn(`Queue size limit reached (${CACHE_CONFIG.MAX_QUEUE_SIZE}), removing oldest mutations`);
+    }
+    
     queue.push(mutation);
     localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(queue));
     
-    // Dispatch event for successful offline queuing
+    // Dispatch event for successful offline queuing with proper variant
     window.dispatchEvent(new CustomEvent('offline-queue', {
-      detail: { queuedMutations: queue.length }
+      detail: { 
+        type: 'default', 
+        message: `Changes saved locally (${queue.length} queued)`,
+        queuedMutations: queue.length 
+      }
     }));
     
     return true;
   } catch (error) {
     console.warn('Failed to queue offline mutation:', error);
     
-    // Dispatch cache error event
+    // Dispatch cache error event with proper variant
     window.dispatchEvent(new CustomEvent('cache-error', {
-      detail: { message: `Failed to queue offline mutation: ${error.message}` }
+      detail: { 
+        type: 'destructive',
+        message: `Failed to queue offline mutation: ${error.message}` 
+      }
     }));
     
     return false;

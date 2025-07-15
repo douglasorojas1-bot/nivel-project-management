@@ -294,7 +294,17 @@ export function useUpdateTask() {
     },
     // Optimistic updates for instant UI feedback
     onMutate: async ({ taskId, data, projectId }) => {
-      if (!projectId) return;
+      // Fallback Safety: Never fallback to projectId=1, throw error instead
+      if (!projectId) {
+        // Dispatch error event for user feedback
+        window.dispatchEvent(new CustomEvent('cache-error', {
+          detail: { 
+            type: 'destructive',
+            message: 'Project ID is required for task updates. Please refresh the page.' 
+          }
+        }));
+        throw new Error('Project ID is required for task updates');
+      }
       
       // Cancel outgoing refetches so they don't overwrite our optimistic update
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });

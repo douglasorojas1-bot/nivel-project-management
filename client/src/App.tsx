@@ -31,28 +31,28 @@ function AppEventHandlers() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Event Handlers: Add cache-error event listener in App root
+    // Event Robustness: Enhanced event handlers with proper variant handling
     const handleCacheError = (event: CustomEvent) => {
       toast({
         title: "Cache Error",
-        description: event.detail.message,
-        variant: "destructive",
+        description: event.detail.message || "An error occurred with local storage",
+        variant: (event.detail.type as any) || "destructive",
       });
     };
 
     const handleOfflineQueue = (event: CustomEvent) => {
       toast({
         title: "Offline Mode",
-        description: "Changes saved locally. Will sync when online.",
-        variant: "default",
+        description: event.detail.message || "Changes saved locally. Will sync when online.",
+        variant: (event.detail.type as any) || "default",
       });
     };
 
     const handleOnlineRestore = (event: CustomEvent) => {
       toast({
         title: "Back Online",
-        description: "Syncing offline changes...",
-        variant: "default",
+        description: event.detail.message || "Syncing offline changes...",
+        variant: (event.detail.type as any) || "default",
       });
     };
 
