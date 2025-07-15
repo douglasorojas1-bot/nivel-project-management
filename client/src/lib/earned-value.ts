@@ -25,6 +25,36 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
   };
 }
 
+// Helper function to safely parse dates and convert to UTC
+function parseToUTC(dateStr: string): Date {
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) {
+    if (import.meta.env.DEV) {
+      console.warn(`Invalid date: ${dateStr}`);
+    }
+    return new Date(); // Fallback to current date
+  }
+  // Ensure UTC by parsing ISO string if needed
+  if (!dateStr.includes('Z') && !dateStr.includes('+') && !dateStr.includes('-')) {
+    // Assume local time, convert to UTC
+    return new Date(date.toISOString());
+  }
+  return date;
+}
+
+// Helper function to safely parse float with validation
+function safeParseFloat(value: string | undefined | null, defaultValue: number = 0): number {
+  if (!value) return defaultValue;
+  const parsed = parseFloat(value);
+  if (isNaN(parsed)) {
+    if (import.meta.env.DEV) {
+      console.warn(`Invalid number: ${value}`);
+    }
+    return defaultValue;
+  }
+  return parsed;
+}
+
 // STEP 1: Pure Calculation Functions - Single Source of Truth
 export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   // Use fixed date for consistency across multiple calculations
@@ -32,9 +62,17 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   let plannedValue = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
-    const startDate = new Date(task.startDate);
-    const endDate = new Date(task.endDate);
+    const estimatedCost = safeParseFloat(task.estimatedCost);
+    const startDate = parseToUTC(task.startDate);
+    const endDate = parseToUTC(task.endDate);
+    
+    // Validate dates
+    if (endDate < startDate) {
+      if (import.meta.env.DEV) {
+        console.warn(`Task ${task.id} has end date before start date`);
+      }
+      return; // Skip this task
+    }
     
     // Calculate time-based progress (how much time has elapsed)
     let timeProgress = 0;
@@ -49,7 +87,7 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
       // Task is in progress - calculate time elapsed
       const totalDuration = endDate.getTime() - startDate.getTime();
       const elapsedTime = currentDate.getTime() - startDate.getTime();
-      timeProgress = elapsedTime / totalDuration;
+      timeProgress = totalDuration > 0 ? elapsedTime / totalDuration : 0;
     }
     
     // PV = Sum of (Task's Estimated Cost × Time Progress)
@@ -67,7 +105,7 @@ export function calculateEarnedValue(tasks: Task[]): number {
   let earnedValue = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const estimatedCost = safeParseFloat(task.estimatedCost);
     const progress = (task.progressPercent ?? 0) / 100; // Convert to decimal
     
     // EV = Sum of (Task's Estimated Cost × Task's Progress as Decimal)
@@ -79,12 +117,10 @@ export function calculateEarnedValue(tasks: Task[]): number {
 }
 
 export function calculateActualCost(tasks: Task[]): number {
-
-  
   let actualCost = 0;
   
   tasks.forEach(task => {
-    const taskActualCost = parseFloat(task.actualCost ?? '0');
+    const taskActualCost = safeParseFloat(task.actualCost);
     actualCost += taskActualCost;
     
 
@@ -102,7 +138,7 @@ export function calculateWorkProgress(tasks: Task[]): number {
   let totalWeight = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = parseFloat(task.estimatedCost ?? '0');
+    const estimatedCost = safeParseFloat(task.estimatedCost);
     const progress = task.progressPercent ?? 0;
     
     totalWeightedProgress += progress * estimatedCost;
@@ -120,8 +156,8 @@ export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): numb
   const currentDate = fixedDate || new Date();
   
   // Find project start and end dates
-  const projectStart = new Date(Math.min(...tasks.map(t => new Date(t.startDate).getTime())));
-  const projectEnd = new Date(Math.max(...tasks.map(t => new Date(t.endDate).getTime())));
+  const projectStart = new Date(Math.min(...tasks.map(t => parseToUTC(t.startDate).getTime())));
+  const projectEnd = new Date(Math.max(...tasks.map(t => parseToUTC(t.endDate).getTime())));
   
   // Calculate timeline progress: (today - start) ÷ (finish - start) × 100
   const totalDuration = projectEnd.getTime() - projectStart.getTime();
@@ -151,14 +187,16 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
   const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
 
   // DEBUG: Log EVM calculations for verification
-  console.log('🔍 EVM Calculation Debug:');
-  console.log('  PV (Planned Value):', plannedValue);
-  console.log('  EV (Earned Value):', earnedValue);
-  console.log('  AC (Actual Cost):', actualCost);
-  console.log('  SV (Schedule Variance):', scheduleVariance, '= EV - PV =', earnedValue, '-', plannedValue);
-  console.log('  CV (Cost Variance):', costVariance, '= EV - AC =', earnedValue, '-', actualCost);
-  console.log('  SPI (Schedule Performance Index):', schedulePerformanceIndex, '= EV/PV =', earnedValue + '/' + plannedValue);
-  console.log('  CPI (Cost Performance Index):', costPerformanceIndex, '= EV/AC =', earnedValue + '/' + actualCost);
+  if (import.meta.env.DEV) {
+    console.log('🔍 EVM Calculation Debug:');
+    console.log('  PV (Planned Value):', plannedValue);
+    console.log('  EV (Earned Value):', earnedValue);
+    console.log('  AC (Actual Cost):', actualCost);
+    console.log('  SV (Schedule Variance):', scheduleVariance, '= EV - PV =', earnedValue, '-', plannedValue);
+    console.log('  CV (Cost Variance):', costVariance, '= EV - AC =', earnedValue, '-', actualCost);
+    console.log('  SPI (Schedule Performance Index):', schedulePerformanceIndex, '= EV/PV =', earnedValue + '/' + plannedValue);
+    console.log('  CPI (Cost Performance Index):', costPerformanceIndex, '= EV/AC =', earnedValue + '/' + actualCost);
+  }
 
   return {
     plannedValue: Math.round(plannedValue * 100) / 100,
@@ -203,9 +241,12 @@ interface StoredMetrics {
   percentComplete: number;
 }
 
+const STORAGE_VERSION = 'v2';
+const STORAGE_KEY = `earnedValueHistory_${STORAGE_VERSION}`;
+
 function getStoredMetrics(): StoredMetrics[] {
   try {
-    const stored = localStorage.getItem('earnedValueHistory');
+    const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return [];
     
     const parsed = JSON.parse(stored);
@@ -219,7 +260,7 @@ function getStoredMetrics(): StoredMetrics[] {
     }));
   } catch {
     // Clear corrupted data
-    localStorage.removeItem('earnedValueHistory');
+    localStorage.removeItem(STORAGE_KEY);
     return [];
   }
 }
@@ -231,7 +272,7 @@ function storeMetrics(metrics: StoredMetrics) {
     
     // Keep only last 10 entries per project
     const filtered = stored.slice(-10);
-    localStorage.setItem('earnedValueHistory', JSON.stringify(filtered));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
   } catch {
     // Ignore storage errors
   }
@@ -250,12 +291,11 @@ function calculateTrend(current: number, previous: number): MetricTrend {
   };
 }
 
-export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1): EarnedValueMetricsWithTrends {
+export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1, projectBudget: number = 875000): EarnedValueMetricsWithTrends {
   const metrics = calculateCompleteEarnedValueMetrics(tasks);
   
-  // Calculate industry-standard Percent Complete using actual project budget ($875,000)
-  const actualProjectBudget = 875000;
-  const percentComplete = actualProjectBudget > 0 ? (metrics.earnedValue / actualProjectBudget) * 100 : 0;
+  // Calculate industry-standard Percent Complete using actual project budget
+  const percentComplete = projectBudget > 0 ? (metrics.earnedValue / projectBudget) * 100 : 0;
   
   // Get historical data for trends
   const storedMetrics = getStoredMetrics().filter(m => m.projectId === projectId);

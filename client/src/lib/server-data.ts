@@ -5,7 +5,7 @@ import {
   calculateCompleteEarnedValueMetrics, 
   EarnedValueMetrics 
 } from './earned-value';
-import { calculateCPM } from './cpm-calculations';
+import { calculateCPM, CPMTask } from './cpm-calculations';
 import type { ScheduleMetrics } from '@/types/metrics';
 
 // ============================================================================
@@ -22,6 +22,7 @@ export interface DashboardData {
     monthlyMetrics: Array<{ month: string; planned: number; actual: number }>;
     budgetAnalysis: { totalBudget: number; spent: number; remaining: number };
   };
+  cpmTasks?: CPMTask[]; // Optional CPM tasks data
 }
 
 // ============================================================================

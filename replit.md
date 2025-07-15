@@ -939,6 +939,16 @@ A comprehensive web application for real estate and construction project managem
 
 ### July 15, 2025 - MODERN SERVER CACHE ARCHITECTURE IMPROVEMENTS: Implementing Feedback Recommendations
 - **CRITICAL BUG FIXES**: Fixed typos identified in user feedback
+- **EARNED VALUE BUDGET CALCULATION**: Fixed calculateEarnedValueWithTrends to receive project budget parameter
+  - Updated earned-value-dashboard.tsx to pass project.totalBudget to calculateEarnedValueWithTrends
+  - Ensures percent complete calculation uses actual project budget instead of hardcoded value
+- **TYPE SAFETY IMPROVEMENTS**: Added proper CPMTask type import and interface definition
+  - Added CPMTask import to server-data.ts
+  - Updated DashboardData interface to include optional cpmTasks array with proper typing
+  - Eliminated use of 'any' type for CPM calculations
+- **CODE CLEANUP**: Removed unused imports for cleaner codebase
+  - Removed unused useProjectStore import from earned-value-dashboard.tsx
+  - Maintained all necessary imports including TrendIndicator which is actively used
   - **Fixed Schedule Metrics Typo**: Corrected `cmpTasks` to `cpmTasks` in engineering-schedule-analysis-complete.tsx
   - **Fixed Variable References**: All instances of `cmpTask` now properly reference `cpmTasks`
 - **TYPE SAFETY IMPROVEMENTS**: Eliminated `any` types with proper interfaces

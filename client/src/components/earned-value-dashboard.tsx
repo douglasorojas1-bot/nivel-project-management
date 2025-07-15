@@ -7,7 +7,6 @@ import { MetricExplanationDialog } from "@/components/metric-explanation-dialog"
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
-import { useProjectStore } from "@/stores/projectStore";
 import { useProjectData } from "@/hooks/use-project-data";
 
 interface EarnedValueDashboardProps {
@@ -42,7 +41,7 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
     };
   }, [tasks]);
   
-  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
+  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1, parseFloat(project?.totalBudget || '875000')), [tasks, project?.totalBudget]);
   
 
   
