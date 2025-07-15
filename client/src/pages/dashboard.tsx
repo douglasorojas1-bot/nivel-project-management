@@ -1,4 +1,4 @@
-import { useState, Suspense, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
@@ -22,28 +22,43 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, TestTube } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, TestTube, Moon, Sun, Plus, FileText } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 // NEW: Modern Server Cache Architecture
 import { useUIState } from "@/lib/ui-state";
 import { useProjectData } from "@/lib/server-data";
+import { useProjectValidation, safeParseNumber, validateApiResponse } from "@/lib/project-validation";
+import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS } from "@/lib/constants";
 
 export default function Dashboard() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   
-  // Get projectId from localStorage or default to 1
-  const [projectId, setProjectId] = useState(() => {
-    const stored = localStorage.getItem('selectedProjectId');
-    return stored ? parseInt(stored, 10) : 1;
-  });
+  // Project validation with fallback handling
+  const { 
+    allProjects, 
+    projectsLoading, 
+    getStoredProjectId, 
+    saveProjectId, 
+    projectExists 
+  } = useProjectValidation();
   
-  // Update localStorage when projectId changes
+  // Get validated project ID
+  const [projectId, setProjectId] = useState(() => getStoredProjectId());
+  
+  // Update localStorage when projectId changes with validation
   useEffect(() => {
-    localStorage.setItem('selectedProjectId', projectId.toString());
-  }, [projectId]);
+    const validatedId = getStoredProjectId();
+    if (validatedId !== projectId) {
+      setProjectId(validatedId);
+    }
+    saveProjectId(projectId);
+  }, [projectId, getStoredProjectId, saveProjectId]);
 
-  // NEW: Modern Server Cache Architecture
+  // NEW: Modern Server Cache Architecture with validation
   const { data: projectData, isLoading, error } = useProjectData(projectId);
   
   const {
@@ -81,73 +96,89 @@ export default function Dashboard() {
   const taskFilter = uiState.taskFilter;
   const tradeFilter = uiState.tradeFilter;
   
-  // Derived state from React Query
+  // Derived state from React Query with performance optimization
   const project = currentProject;
-  const selectedTask = tasks.find(t => t.id === selectedTaskId);
+  
+  // PERFORMANCE FIX: Memoize selectedTask to prevent unnecessary re-renders
+  const selectedTask = useMemo(() => {
+    return tasks.find(t => t.id === selectedTaskId);
+  }, [tasks, selectedTaskId]);
 
   // Toast notifications
   const { toast } = useToast();
 
-  // Data Preparation Function - ensures all required fields are present and correctly named
-  const prepareDataForAnalysis = (project: any, tasks: any[]) => {
-    // Ensure the main project object has all required properties
-    const cleanProject = {
-      ...project,
-      budget: project.totalBudget || project.budget || 0, // Ensure budget is accessible
-      totalBudget: project.totalBudget || project.budget || 0, // Keep both properties
-      name: project.name || "Untitled Project",
-      startDate: project.startDate,
-      endDate: project.endDate,
-      location: project.location || "Unknown Location",
-      description: project.description || "No description",
+  // IMPROVED Data Preparation Function - handles both string and number inputs
+  const prepareDataForAnalysis = useMemo(() => {
+    return (project: any, tasks: any[]) => {
+      // Validate API response first
+      if (!validateApiResponse({ project, tasks })) {
+        throw new Error('Invalid API response structure');
+      }
+
+      // Ensure the main project object has all required properties
+      const cleanProject = {
+        ...project,
+        budget: safeParseNumber(project.totalBudget || project.budget, 0),
+        totalBudget: safeParseNumber(project.totalBudget || project.budget, 0),
+        name: project.name || "Untitled Project",
+        startDate: project.startDate,
+        endDate: project.endDate,
+        location: project.location || "Unknown Location",
+        description: project.description || "No description",
+      };
+
+      // Ensure every task has the required properties with correct names
+      const cleanTasks = tasks.map(task => ({
+        ...task,
+        // CRITICAL: Handle both string and number inputs for progress
+        progressPercent: safeParseNumber(task.progressPercent || task.progress, 0),
+        progress: safeParseNumber(task.progressPercent || task.progress, 0),
+        // CRITICAL: Handle both string and number inputs for costs
+        estimatedCost: safeParseNumber(task.estimatedCost, 0),
+        actualCost: safeParseNumber(task.actualCost, 0),
+        startDate: task.startDate,
+        endDate: task.endDate,
+        name: task.name || "Untitled Task",
+        description: task.description || "No description",
+        status: task.status || "scheduled",
+        dependencies: task.dependencies || "",
+        baselineStartDate: task.baselineStartDate,
+        baselineEndDate: task.baselineEndDate,
+      }));
+
+      // Return the complete, validated payload
+      return { 
+        project: cleanProject, 
+        tasks: cleanTasks,
+        currentPage: 'dashboard'
+      };
     };
+  }, []);
 
-    // Ensure every task has the required properties with correct names
-    const cleanTasks = tasks.map(task => ({
-      ...task,
-      // CRITICAL: Ensure progress property is correctly named and is a number
-      progressPercent: task.progressPercent || task.progress || 0,
-      progress: task.progressPercent || task.progress || 0, // Keep both for compatibility
-      estimatedCost: parseFloat(task.estimatedCost || "0"),
-      actualCost: parseFloat(task.actualCost || "0"),
-      startDate: task.startDate,
-      endDate: task.endDate,
-      name: task.name || "Untitled Task",
-      description: task.description || "No description",
-      status: task.status || "scheduled",
-      dependencies: task.dependencies || "",
-      baselineStartDate: task.baselineStartDate,
-      baselineEndDate: task.baselineEndDate,
-    }));
-
-    // Return the complete, validated payload
-    return { 
-      project: cleanProject, 
-      tasks: cleanTasks,
-      currentPage: 'dashboard'
-    };
-  };
-
-  // AI Validation Function
-  const runAIValidation = async () => {
-    if (!projectData) return;
+  // AI Validation Function with retry capability
+  const runAIValidation = async (retryCount = 0) => {
+    if (!projectData) {
+      setAiError("No project data available");
+      return;
+    }
     
     setAiLoading(true);
     setShowAIDialog(true);
     setAiAnalysis("");
-    
-    // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
-    const payload = prepareDataForAnalysis(currentProject, tasks);
-    
-    console.log('🔍 AI Validation - Prepared Data:', {
-      projectName: payload.project.name,
-      projectBudget: payload.project.totalBudget,
-      taskCount: payload.tasks.length,
-      sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
-    });
+    setAiError(null);
     
     try {
-      const response = await fetch('/api/ai/validate-dashboard', {
+      // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
+      const payload = prepareDataForAnalysis(currentProject, tasks);
+      
+      console.log('🔍 AI Validation - Prepared Data:', {
+        projectName: payload.project.name,
+        projectBudget: payload.project.totalBudget,
+        taskCount: payload.tasks.length,
+        sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
+      });
+      
+      const response = await fetch(API_ENDPOINTS.AI_VALIDATE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -156,25 +187,44 @@ export default function Dashboard() {
       });
       
       if (!response.ok) {
-        throw new Error('AI validation failed');
+        throw new Error(`AI validation failed: ${response.status} ${response.statusText}`);
       }
       
       const data = await response.json();
+      if (!data.analysis) {
+        throw new Error('Invalid response from AI service');
+      }
+      
       setAiAnalysis(data.analysis);
+      setAiError(null);
     } catch (error) {
       console.error('AI validation error:', error);
-      setAiAnalysis("AI validation failed. Please try again.");
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      setAiError(errorMessage);
+      
+      // Auto-retry up to 2 times with exponential backoff
+      if (retryCount < 2) {
+        setTimeout(() => {
+          runAIValidation(retryCount + 1);
+        }, Math.pow(2, retryCount) * 1000);
+      } else {
+        setAiAnalysis("AI validation failed after multiple attempts. Please check your connection and try again.");
+      }
     } finally {
       setAiLoading(false);
     }
-  }
+  };
 
-  const runCompleteApplicationAnalysis = async () => {
-    if (!project || !tasks) return;
+  const runCompleteApplicationAnalysis = async (retryCount = 0) => {
+    if (!project || !tasks) {
+      setAiError("No project or tasks data available");
+      return;
+    }
     
     setAiLoading(true);
     setShowAIDialog(true);
     setAiAnalysis("");
+    setAiError(null);
     
     console.log('🔍 Complete Application Analysis - Starting comprehensive analysis...');
     
@@ -191,14 +241,29 @@ export default function Dashboard() {
       });
       
       if (!response.ok) {
-        throw new Error('Complete application analysis failed');
+        throw new Error(`Complete application analysis failed: ${response.status} ${response.statusText}`);
       }
       
       const data = await response.json();
+      if (!data.analysis) {
+        throw new Error('Invalid response from complete application analysis');
+      }
+      
       setAiAnalysis(data.analysis);
+      setAiError(null);
     } catch (error) {
       console.error('Complete application analysis error:', error);
-      setAiAnalysis("Complete application analysis failed. Please try again.");
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      setAiError(errorMessage);
+      
+      // Auto-retry up to 2 times with exponential backoff
+      if (retryCount < 2) {
+        setTimeout(() => {
+          runCompleteApplicationAnalysis(retryCount + 1);
+        }, Math.pow(2, retryCount) * 1000);
+      } else {
+        setAiAnalysis("Complete application analysis failed after multiple attempts. Please check your connection and try again.");
+      }
     } finally {
       setAiLoading(false);
     }
@@ -268,11 +333,123 @@ export default function Dashboard() {
 
   if (error) {
     console.error('Dashboard error:', error);
-    return <div className="text-red-500">Error loading project data: {error.message}</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle>Error Loading Project</CardTitle>
+            <CardDescription>
+              There was an error loading your project data. Please check your connection and try again.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert>
+              <AlertDescription>
+                {error.message}
+              </AlertDescription>
+            </Alert>
+            <div className="mt-4 flex gap-2">
+              <Button onClick={() => window.location.reload()}>
+                Retry
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/projects">Go to Projects</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
+  // Empty state handling
   if (!project) {
-    return <div className="text-gray-500">No project found</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle>No Project Selected</CardTitle>
+            <CardDescription>
+              Please select a project to view the dashboard, or create a new one.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <Button asChild>
+                <Link href="/projects">
+                  <FileText className="h-4 w-4 mr-2" />
+                  View All Projects
+                </Link>
+              </Button>
+              <Button variant="outline" onClick={() => setShowAddTaskDialog(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create New Project
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Empty tasks state
+  if (tasks.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center">
+                <Link href="/">
+                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
+                </Link>
+                <Navigation currentPage="dashboard" projectId={projectId} />
+              </div>
+              <div className="flex items-center space-x-4">
+                <Button
+                  onClick={() => setDarkMode(!uiState.darkMode)}
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-9 p-0"
+                  title="Toggle Dark Mode"
+                >
+                  {uiState.darkMode ? (
+                    <Sun className="h-4 w-4" />
+                  ) : (
+                    <Moon className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </header>
+        
+        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+          <Card className="max-w-md">
+            <CardHeader>
+              <CardTitle>No Tasks Yet</CardTitle>
+              <CardDescription>
+                Get started by adding your first task to {project.name}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col gap-3">
+                <Button onClick={() => setShowAddTaskDialog(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Your First Task
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/projects">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Back to Projects
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -288,6 +465,21 @@ export default function Dashboard() {
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
+              {/* Dark Mode Toggle */}
+              <Button
+                onClick={() => setDarkMode(!uiState.darkMode)}
+                variant="ghost"
+                size="sm"
+                className="h-9 w-9 p-0"
+                title="Toggle Dark Mode"
+              >
+                {uiState.darkMode ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </Button>
+              
               <Button
                 onClick={() => {
                   const result = testSingleSourceOfTruth();
@@ -330,10 +522,10 @@ export default function Dashboard() {
           onAddTask={() => setShowAddTaskDialog(true)}
         />
 
-        {/* Dashboard Grid Layout - Adjusted for better balance */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Dashboard Grid Layout - Responsive mobile-friendly layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-8">
           {/* Left Column - Main Content (3fr) */}
-          <div className="lg:col-span-3 space-y-8">
+          <div className="lg:col-span-3 space-y-4 lg:space-y-8">
             {/* Health Cards */}
             <HealthCards 
               tasks={tasks} 
@@ -469,6 +661,26 @@ export default function Dashboard() {
               </div>
             ) : (
               <div className="prose prose-sm max-w-none">
+                {aiError && (
+                  <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center">
+                        <AlertCircle className="h-5 w-5 text-red-500 mr-2" />
+                        <span className="text-red-700 dark:text-red-300">AI Analysis Error</span>
+                      </div>
+                      <Button
+                        onClick={() => runAIValidation()}
+                        size="sm"
+                        variant="outline"
+                        className="text-red-600 border-red-300 hover:bg-red-50"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Retry
+                      </Button>
+                    </div>
+                    <p className="text-sm text-red-600 dark:text-red-400 mt-2">{aiError}</p>
+                  </div>
+                )}
                 <pre className="whitespace-pre-wrap text-sm bg-gray-50 dark:bg-gray-800 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium leading-relaxed">
                   {aiAnalysis || "Click an analysis button to start comprehensive project validation"}
                 </pre>

@@ -7,6 +7,8 @@ import {
 } from './earned-value';
 import { calculateCPM, CPMTask } from './cpm-calculations';
 import type { ScheduleMetrics } from '@/types/metrics';
+import { QUERY_KEYS } from './constants';
+import { validateApiResponse } from './project-validation';
 
 // ============================================================================
 // SERVER DATA HOOKS - Primary source of truth for all server data
@@ -36,19 +38,28 @@ export interface DashboardData {
  */
 export const useProjectData = (projectId: number) => {
   return useQuery({
-    queryKey: ['projects', projectId, 'dashboard'],
+    queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId),
     queryFn: async () => {
       const response = await apiRequest('GET', `/api/projects/${projectId}/dashboard`);
       const data = await response.json();
+      
+      // Validate API response structure
+      if (!validateApiResponse(data)) {
+        throw new Error('Invalid API response structure');
+      }
+      
       return data as DashboardData;
     },
     staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
     refetchInterval: false, // Disable automatic refetching since staleTime is 5 minutes
     refetchOnWindowFocus: true,
     refetchOnReconnect: true, // Refetch when network connection is restored
+    retry: 3,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
     select: (data): DashboardData => {
       // Validate data before calculations
       if (!data?.tasks || !Array.isArray(data.tasks)) {
+        console.warn('Invalid task data received:', data);
         return {
           ...data,
           earnedValueMetrics: {
