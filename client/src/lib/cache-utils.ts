@@ -11,6 +11,37 @@ interface CacheEntry {
 const CACHE_PREFIX = 'api_cache_';
 
 /**
+ * High Priority Fix: Date rehydration function to restore Date objects from JSON strings
+ */
+const rehydrateDates = (obj: any): any => {
+  if (obj === null || typeof obj !== 'object') return obj;
+  
+  if (Array.isArray(obj)) {
+    return obj.map(item => rehydrateDates(item));
+  }
+  
+  const result: any = {};
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      const value = obj[key];
+      
+      // Check if key suggests a date field and value is a string that looks like a date
+      if ((key.includes('Date') || key.includes('date') || key === 'createdAt' || key === 'updatedAt') && 
+          typeof value === 'string' && 
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) {
+        result[key] = new Date(value);
+      } else if (typeof value === 'object') {
+        result[key] = rehydrateDates(value);
+      } else {
+        result[key] = value;
+      }
+    }
+  }
+  
+  return result;
+};
+
+/**
  * Gets cached data for a URL
  * @param url - URL to get cached data for
  * @returns {any | null} Cached data or null if not found/expired
@@ -31,7 +62,8 @@ export const getCachedData = (url: string): any | null => {
       return null;
     }
     
-    return entry.data;
+    // High Priority Fix: Rehydrate dates from JSON strings back to Date objects
+    return rehydrateDates(entry.data);
   } catch (error) {
     console.warn('Failed to get cached data:', error);
     return null;

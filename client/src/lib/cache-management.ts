@@ -131,6 +131,11 @@ export function processOfflineQueue(apiRequest: Function) {
             await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
           }
 
+          // Low Priority Fix: Add delay between queue processes for batch processing
+          if (index > 0) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+
           await apiRequest(mutation.method, mutation.url, mutation.data);
           processedIds.push(mutation.id);
         } catch (error) {
