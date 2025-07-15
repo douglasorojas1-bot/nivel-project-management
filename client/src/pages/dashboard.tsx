@@ -30,7 +30,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useUIState } from "@/lib/ui-state";
 import { useProjectData } from "@/lib/server-data";
 import { useProjectValidation, safeParseNumber, validateApiResponse } from "@/lib/project-validation";
-import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS } from "@/lib/constants";
+import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
 export default function Dashboard() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
@@ -155,7 +155,7 @@ export default function Dashboard() {
     };
   }, []);
 
-  // AI Validation Function with retry capability
+  // AI Validation Function with retry capability and AbortController
   const runAIValidation = async (retryCount = 0) => {
     if (!projectData) {
       setAiError("No project data available");
@@ -166,6 +166,10 @@ export default function Dashboard() {
     setShowAIDialog(true);
     setAiAnalysis("");
     setAiError(null);
+    
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AI_CONFIG.TIMEOUT);
     
     try {
       // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
@@ -184,6 +188,7 @@ export default function Dashboard() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
+        signal: controller.signal
       });
       
       if (!response.ok) {
@@ -199,18 +204,28 @@ export default function Dashboard() {
       setAiError(null);
     } catch (error) {
       console.error('AI validation error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      setAiError(errorMessage);
       
-      // Auto-retry up to 2 times with exponential backoff
-      if (retryCount < 2) {
+      if (error.name === 'AbortError') {
+        setAiError('AI request timed out. Please try again.');
+      } else {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        setAiError(errorMessage);
+      }
+      
+      // Auto-retry up to AI_CONFIG.MAX_RETRIES times with exponential backoff
+      if (retryCount < AI_CONFIG.MAX_RETRIES && error.name !== 'AbortError') {
+        const delay = Math.min(
+          AI_CONFIG.RETRY_DELAY_BASE * Math.pow(2, retryCount),
+          AI_CONFIG.RETRY_DELAY_MAX
+        );
         setTimeout(() => {
           runAIValidation(retryCount + 1);
-        }, Math.pow(2, retryCount) * 1000);
+        }, delay);
       } else {
         setAiAnalysis("AI validation failed after multiple attempts. Please check your connection and try again.");
       }
     } finally {
+      clearTimeout(timeoutId);
       setAiLoading(false);
     }
   };
@@ -226,10 +241,14 @@ export default function Dashboard() {
     setAiAnalysis("");
     setAiError(null);
     
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AI_CONFIG.TIMEOUT);
+    
     console.log('🔍 Complete Application Analysis - Starting comprehensive analysis...');
     
     try {
-      const response = await fetch('/api/ai/validate-complete-application', {
+      const response = await fetch(API_ENDPOINTS.AI_COMPLETE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -238,6 +257,7 @@ export default function Dashboard() {
           projectId: projectId,
           currentPage: 'dashboard'
         }),
+        signal: controller.signal
       });
       
       if (!response.ok) {
@@ -253,18 +273,28 @@ export default function Dashboard() {
       setAiError(null);
     } catch (error) {
       console.error('Complete application analysis error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      setAiError(errorMessage);
       
-      // Auto-retry up to 2 times with exponential backoff
-      if (retryCount < 2) {
+      if (error.name === 'AbortError') {
+        setAiError('Complete application analysis timed out. Please try again.');
+      } else {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        setAiError(errorMessage);
+      }
+      
+      // Auto-retry up to AI_CONFIG.MAX_RETRIES times with exponential backoff
+      if (retryCount < AI_CONFIG.MAX_RETRIES && error.name !== 'AbortError') {
+        const delay = Math.min(
+          AI_CONFIG.RETRY_DELAY_BASE * Math.pow(2, retryCount),
+          AI_CONFIG.RETRY_DELAY_MAX
+        );
         setTimeout(() => {
           runCompleteApplicationAnalysis(retryCount + 1);
-        }, Math.pow(2, retryCount) * 1000);
+        }, delay);
       } else {
         setAiAnalysis("Complete application analysis failed after multiple attempts. Please check your connection and try again.");
       }
     } finally {
+      clearTimeout(timeoutId);
       setAiLoading(false);
     }
   };

@@ -2,6 +2,50 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from './queryClient';
 import { STORAGE_KEYS, DEFAULT_VALUES, QUERY_KEYS } from './constants';
 import { Project } from '../../shared/schema';
+import { z } from 'zod';
+
+// Zod schemas for API response validation
+const TaskSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  status: z.enum(['scheduled', 'active', 'complete', 'at-risk']),
+  progressPercent: z.number().min(0).max(100),
+  estimatedCost: z.number().min(0),
+  actualCost: z.number().min(0),
+  startDate: z.string(),
+  endDate: z.string(),
+  projectId: z.number(),
+  dependencies: z.string().optional(),
+  description: z.string().optional(),
+}).passthrough(); // Allow additional properties
+
+const ProjectSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  totalBudget: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  location: z.string().optional(),
+  description: z.string().optional(),
+}).passthrough();
+
+const DashboardDataSchema = z.object({
+  project: ProjectSchema,
+  tasks: z.array(TaskSchema),
+  progressUpdates: z.array(z.any()).optional(),
+  earnedValueMetrics: z.object({
+    plannedValue: z.number(),
+    earnedValue: z.number(),
+    actualCost: z.number(),
+    scheduleVariance: z.number(),
+    costVariance: z.number(),
+    schedulePerformanceIndex: z.number(),
+    costPerformanceIndex: z.number(),
+  }).optional(),
+  scheduleMetrics: z.any().optional(),
+  reportsData: z.any().optional(),
+  cpmTasks: z.array(z.any()).optional(),
+}).passthrough();
 
 /**
  * Validates and manages project selection with fallback handling
@@ -99,33 +143,27 @@ export const useProjectValidation = () => {
 };
 
 /**
- * Validates API response data structure
+ * Validates API response data structure using Zod schema
  * @param data - API response data
  * @returns {boolean} Whether data is valid
  */
 export const validateApiResponse = (data: any): boolean => {
-  // Check for required project structure
-  if (!data || typeof data !== 'object') {
+  try {
+    DashboardDataSchema.parse(data);
+    return true;
+  } catch (error) {
+    console.error('API response validation failed:', error);
     return false;
   }
+};
 
-  // Validate project object
-  if (!data.project || typeof data.project !== 'object') {
-    return false;
-  }
-
-  // Validate tasks array
-  if (!data.tasks || !Array.isArray(data.tasks)) {
-    return false;
-  }
-
-  // Basic project field validation
-  const project = data.project;
-  if (!project.id || !project.name) {
-    return false;
-  }
-
-  return true;
+/**
+ * Validates and parses API response data with full type safety
+ * @param data - API response data
+ * @returns {object} Parsed and validated data or throws error
+ */
+export const parseApiResponse = (data: any) => {
+  return DashboardDataSchema.parse(data);
 };
 
 /**

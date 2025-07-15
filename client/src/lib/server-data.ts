@@ -48,7 +48,26 @@ export const useProjectData = (projectId: number) => {
         throw new Error('Invalid API response structure');
       }
       
+      // Cache data to localStorage for offline mode
+      try {
+        localStorage.setItem(`project_${projectId}_dashboard`, JSON.stringify(data));
+      } catch (error) {
+        console.warn('Failed to cache project data:', error);
+      }
+      
       return data as DashboardData;
+    },
+    // Add offline mode support with placeholderData
+    placeholderData: () => {
+      try {
+        const cachedData = localStorage.getItem(`project_${projectId}_dashboard`);
+        if (cachedData) {
+          return JSON.parse(cachedData) as DashboardData;
+        }
+      } catch (error) {
+        console.warn('Failed to load cached project data:', error);
+      }
+      return undefined;
     },
     staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
     refetchInterval: false, // Disable automatic refetching since staleTime is 5 minutes

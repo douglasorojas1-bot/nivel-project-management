@@ -1,113 +1,167 @@
-import { parseISO, format } from 'date-fns';
-import { toZonedTime, fromZonedTime } from 'date-fns-tz';
+import { format, parseISO, isValid, isBefore, isAfter, differenceInDays, addDays } from 'date-fns';
+import { utcToZonedTime, zonedTimeToUtc } from 'date-fns-tz';
 
 /**
- * Parse a date string to UTC, handling timezone conversion
- * @param dateString - ISO date string or date string with timezone
- * @returns Date object in UTC
+ * Converts a date to UTC timezone
+ * @param date - Date to convert
+ * @returns {Date} UTC date
  */
-export function parseToUTC(dateString: string): Date {
+export const toUTC = (date: Date): Date => {
+  return zonedTimeToUtc(date, 'UTC');
+};
+
+/**
+ * Converts a UTC date to local timezone
+ * @param date - UTC date
+ * @returns {Date} Local date
+ */
+export const fromUTC = (date: Date): Date => {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return utcToZonedTime(date, timezone);
+};
+
+/**
+ * Safely parses a date string to Date object
+ * @param dateString - Date string to parse
+ * @returns {Date | null} Parsed date or null if invalid
+ */
+export const safeParseDateString = (dateString: string): Date | null => {
+  if (!dateString) return null;
+  
   try {
-    // If it's already an ISO string with timezone info, parse directly
-    if (dateString.includes('T') || dateString.includes('Z')) {
-      return parseISO(dateString);
-    }
-    
-    // Otherwise, assume it's a local date and convert to UTC
-    const date = parseISO(dateString);
-    return fromZonedTime(date, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const parsed = parseISO(dateString);
+    return isValid(parsed) ? parsed : null;
   } catch (error) {
-    console.error('Error parsing date to UTC:', error);
-    // Fallback to regular date parsing
-    return new Date(dateString);
+    console.warn('Failed to parse date string:', dateString, error);
+    return null;
   }
-}
+};
 
 /**
- * Format a UTC date to local timezone for display
- * @param date - Date object in UTC
- * @param formatStr - date-fns format string
- * @returns Formatted date string in local timezone
+ * Validates that a date range is valid (end date is after start date)
+ * @param startDate - Start date
+ * @param endDate - End date
+ * @returns {boolean} Whether the date range is valid
  */
-export function formatLocalDate(date: Date, formatStr: string = 'MMM dd, yyyy'): string {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const zonedDate = toZonedTime(date, timeZone);
-  return format(zonedDate, formatStr);
-}
-
-/**
- * Validate date format
- * @param dateString - Date string to validate
- * @returns true if valid ISO date format
- */
-export function isValidISODate(dateString: string): boolean {
+export const validateDateRange = (startDate: Date | string, endDate: Date | string): boolean => {
   try {
-    const date = parseISO(dateString);
-    return date instanceof Date && !isNaN(date.getTime());
-  } catch {
+    const start = typeof startDate === 'string' ? safeParseDateString(startDate) : startDate;
+    const end = typeof endDate === 'string' ? safeParseDateString(endDate) : endDate;
+    
+    if (!start || !end) return false;
+    
+    return !isAfter(start, end);
+  } catch (error) {
+    console.warn('Date range validation failed:', error);
     return false;
   }
-}
+};
 
 /**
- * Ensure dates are in correct order
- * @param startDate - Start date
- * @param endDate - End date
- * @returns true if start date is before or equal to end date
- */
-export function validateDateRange(startDate: Date | string, endDate: Date | string): boolean {
-  const start = typeof startDate === 'string' ? parseToUTC(startDate) : startDate;
-  const end = typeof endDate === 'string' ? parseToUTC(endDate) : endDate;
-  return start <= end;
-}
-
-/**
- * Format a date range for display
- * @param startDate - Start date
- * @param endDate - End date
- * @returns Formatted date range string
- */
-export function formatDateRange(startDate: Date | string, endDate: Date | string): string {
-  const start = typeof startDate === 'string' ? parseToUTC(startDate) : startDate;
-  const end = typeof endDate === 'string' ? parseToUTC(endDate) : endDate;
-  
-  const formatStr = 'MMM dd, yyyy';
-  const startFormatted = formatLocalDate(start, formatStr);
-  const endFormatted = formatLocalDate(end, formatStr);
-  
-  return `${startFormatted} - ${endFormatted}`;
-}
-
-/**
- * Get the number of days remaining from today to a given date
- * @param endDate - End date to calculate days remaining
- * @returns Number of days remaining (negative if past)
- */
-export function getDaysRemaining(endDate: Date | string): number {
-  const end = typeof endDate === 'string' ? parseToUTC(endDate) : endDate;
-  const today = new Date();
-  const diffTime = end.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
-}
-
-/**
- * Format a date for display
+ * Formats a date for display
  * @param date - Date to format
- * @param formatStr - date-fns format string
- * @returns Formatted date string
+ * @param formatStr - Format string (default: 'MMM d, yyyy')
+ * @returns {string} Formatted date string
  */
-export function formatDate(date: Date | string, formatStr: string = 'MMM dd, yyyy'): string {
-  const dateObj = typeof date === 'string' ? parseToUTC(date) : date;
-  return formatLocalDate(dateObj, formatStr);
-}
+export const formatDateForDisplay = (date: Date | string, formatStr: string = 'MMM d, yyyy'): string => {
+  try {
+    const dateObj = typeof date === 'string' ? safeParseDateString(date) : date;
+    if (!dateObj) return '';
+    
+    return format(dateObj, formatStr);
+  } catch (error) {
+    console.warn('Date formatting failed:', error);
+    return '';
+  }
+};
 
 /**
- * Get month abbreviation from a date
- * @param date - Date to get month from
- * @returns Three-letter month abbreviation
+ * Calculates the duration between two dates in days
+ * @param startDate - Start date
+ * @param endDate - End date
+ * @returns {number} Duration in days
  */
-export function getMonthAbbreviation(date: Date | string): string {
-  const dateObj = typeof date === 'string' ? parseToUTC(date) : date;
-  return formatLocalDate(dateObj, 'MMM');
-}
+export const calculateDurationInDays = (startDate: Date | string, endDate: Date | string): number => {
+  try {
+    const start = typeof startDate === 'string' ? safeParseDateString(startDate) : startDate;
+    const end = typeof endDate === 'string' ? safeParseDateString(endDate) : endDate;
+    
+    if (!start || !end) return 0;
+    
+    return differenceInDays(end, start);
+  } catch (error) {
+    console.warn('Duration calculation failed:', error);
+    return 0;
+  }
+};
+
+/**
+ * Calculates the percentage of time elapsed for a task
+ * @param startDate - Task start date
+ * @param endDate - Task end date
+ * @param currentDate - Current date (default: now)
+ * @returns {number} Percentage of time elapsed (0-100)
+ */
+export const calculateTimeElapsedPercentage = (
+  startDate: Date | string,
+  endDate: Date | string,
+  currentDate: Date = new Date()
+): number => {
+  try {
+    const start = typeof startDate === 'string' ? safeParseDateString(startDate) : startDate;
+    const end = typeof endDate === 'string' ? safeParseDateString(endDate) : endDate;
+    
+    if (!start || !end) return 0;
+    
+    // If task hasn't started yet
+    if (isBefore(currentDate, start)) return 0;
+    
+    // If task is complete
+    if (isAfter(currentDate, end)) return 100;
+    
+    // Calculate percentage
+    const totalDuration = differenceInDays(end, start);
+    const elapsedDuration = differenceInDays(currentDate, start);
+    
+    return Math.min(100, Math.max(0, (elapsedDuration / totalDuration) * 100));
+  } catch (error) {
+    console.warn('Time elapsed percentage calculation failed:', error);
+    return 0;
+  }
+};
+
+/**
+ * Checks if a date is today
+ * @param date - Date to check
+ * @returns {boolean} Whether the date is today
+ */
+export const isToday = (date: Date | string): boolean => {
+  try {
+    const dateObj = typeof date === 'string' ? safeParseDateString(date) : date;
+    if (!dateObj) return false;
+    
+    const today = new Date();
+    return format(dateObj, 'yyyy-MM-dd') === format(today, 'yyyy-MM-dd');
+  } catch (error) {
+    console.warn('Date comparison failed:', error);
+    return false;
+  }
+};
+
+/**
+ * Adds days to a date
+ * @param date - Base date
+ * @param days - Number of days to add
+ * @returns {Date} New date with added days
+ */
+export const addDaysToDate = (date: Date | string, days: number): Date => {
+  try {
+    const dateObj = typeof date === 'string' ? safeParseDateString(date) : date;
+    if (!dateObj) return new Date();
+    
+    return addDays(dateObj, days);
+  } catch (error) {
+    console.warn('Add days failed:', error);
+    return new Date();
+  }
+};

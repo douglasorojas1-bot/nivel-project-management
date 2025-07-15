@@ -23,7 +23,15 @@ export const API_ENDPOINTS = {
   TASKS: '/api/tasks',
   PROGRESS_UPDATES: '/api/progress-updates',
   AI_VALIDATE: '/api/ai/validate-dashboard',
+  AI_COMPLETE: '/api/ai/validate-complete-application',
   AI_ANALYZE: '/api/ai/analyze'
+} as const;
+
+export const AI_CONFIG = {
+  TIMEOUT: 30000, // 30 seconds timeout
+  MAX_RETRIES: 2,
+  RETRY_DELAY_BASE: 1000, // Base delay for exponential backoff
+  RETRY_DELAY_MAX: 30000 // Max delay for exponential backoff
 } as const;
 
 export const QUERY_KEYS = {
