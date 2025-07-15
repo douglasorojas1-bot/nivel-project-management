@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 
 // Cache configuration
-const CACHE_CONFIG = {
+export const CACHE_CONFIG = {
   EXPIRY_TIME: 60 * 60 * 1000, // 1 hour
   MAX_SIZE: 4 * 1024 * 1024, // 4MB
   CLEANUP_INTERVAL: 15 * 60 * 1000, // 15 minutes

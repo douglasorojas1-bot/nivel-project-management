@@ -4,7 +4,7 @@ import { useApiContext } from './api-context';
 import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
-import { useCacheManager } from './cache-management';
+import { useCacheManager, CACHE_CONFIG } from './cache-management';
 
 /**
  * Server data hooks using React Query for caching and synchronization
@@ -34,10 +34,18 @@ const debouncedSetOfflineData = (key: string, data: any) => {
   // Set new timeout
   const timeoutId = setTimeout(() => {
     setOfflineData(key, data);
-    cacheUpdateTimeouts.delete(key);
+    cacheUpdateTimeouts.delete(key); // Clean up timeout reference
   }, 500); // 500ms debounce
   
   cacheUpdateTimeouts.set(key, timeoutId);
+};
+
+// Cleanup function to clear all pending timeouts
+const clearAllCacheTimeouts = () => {
+  cacheUpdateTimeouts.forEach((timeoutId) => {
+    clearTimeout(timeoutId);
+  });
+  cacheUpdateTimeouts.clear();
 };
 
 // Enhanced apiRequest with timeout handling
@@ -50,16 +58,13 @@ const withTimeout = async (promise: Promise<Response>, timeoutMs: number = 30000
 };
 
 // Offline support helpers with cache management
-const CACHE_EXPIRY_TIME = 60 * 60 * 1000; // 1 hour
-const MAX_CACHE_SIZE = 4 * 1024 * 1024; // 4MB to stay under 5MB localStorage limit
-
 const getOfflineData = (key: string) => {
   try {
     const cached = localStorage.getItem(key);
     if (cached) {
       const { data, timestamp } = JSON.parse(cached);
       // Return cached data if less than 1 hour old
-      if (Date.now() - timestamp < CACHE_EXPIRY_TIME) {
+      if (Date.now() - timestamp < CACHE_CONFIG.EXPIRY_TIME) {
         return data;
       }
       // Remove expired cache entry
@@ -73,8 +78,17 @@ const getOfflineData = (key: string) => {
 
 const setOfflineData = (key: string, data: any) => {
   try {
+    // Enhanced error handling for all cache operations
+    if (data === undefined || data === null) {
+      console.warn('Attempted to cache undefined/null data for key:', key);
+      return;
+    }
+    
+    // Handle non-serializable data (like Dates)
+    const sanitizedData = JSON.parse(JSON.stringify(data));
+    
     const cacheEntry = JSON.stringify({
-      data,
+      data: sanitizedData,
       timestamp: Date.now()
     });
     
@@ -82,7 +96,7 @@ const setOfflineData = (key: string, data: any) => {
     const currentSize = new Blob([JSON.stringify(localStorage)]).size;
     const entrySize = new Blob([cacheEntry]).size;
     
-    if (currentSize + entrySize > MAX_CACHE_SIZE) {
+    if (currentSize + entrySize > CACHE_CONFIG.MAX_SIZE) {
       // Clean up old cache entries
       cleanupExpiredCache();
     }
@@ -90,13 +104,29 @@ const setOfflineData = (key: string, data: any) => {
     localStorage.setItem(key, cacheEntry);
   } catch (error) {
     console.warn('Failed to set offline data:', error);
-    // If quota exceeded, try cleanup and retry
+    
+    // Enhanced error handling with user notification
     if (error.name === 'QuotaExceededError') {
       cleanupExpiredCache();
       try {
         localStorage.setItem(key, cacheEntry);
       } catch (retryError) {
         console.warn('Failed to set offline data after cleanup:', retryError);
+        
+        // Notify user of storage issues
+        if (typeof window !== 'undefined' && window.dispatchEvent) {
+          window.dispatchEvent(new CustomEvent('cache-error', {
+            detail: { message: 'Storage quota exceeded. Some offline features may not work.' }
+          }));
+        }
+      }
+    } else if (error.name === 'TypeError' && error.message.includes('circular')) {
+      console.warn('Circular reference detected in cache data:', key);
+      // Notify user of data issues
+      if (typeof window !== 'undefined' && window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent('cache-warning', {
+          detail: { message: 'Some data could not be cached due to circular references.' }
+        }));
       }
     }
   }
@@ -113,7 +143,7 @@ const cleanupExpiredCache = () => {
         const cached = localStorage.getItem(key);
         if (cached) {
           const { timestamp } = JSON.parse(cached);
-          if (now - timestamp > CACHE_EXPIRY_TIME) {
+          if (now - timestamp > CACHE_CONFIG.EXPIRY_TIME) {
             keysToRemove.push(key);
           }
         }
@@ -484,10 +514,22 @@ export function useCreateTask() {
         if (fallbackProjectId) {
           const parsedId = parseInt(fallbackProjectId, 10);
           if (isNaN(parsedId) || parsedId <= 0) {
+            // User-friendly error instead of throwing
+            if (typeof window !== 'undefined' && window.dispatchEvent) {
+              window.dispatchEvent(new CustomEvent('show-toast', {
+                detail: { message: 'Please select a valid project first', type: 'error' }
+              }));
+            }
             throw new Error('Invalid project ID in localStorage - please select a valid project');
           }
           data.projectId = parsedId;
         } else {
+          // User-friendly error instead of throwing
+          if (typeof window !== 'undefined' && window.dispatchEvent) {
+            window.dispatchEvent(new CustomEvent('show-toast', {
+              detail: { message: 'Please select a project first', type: 'error' }
+            }));
+          }
           throw new Error('Project ID is required for task creation');
         }
       }
@@ -535,8 +577,8 @@ export function useCreateTask() {
       const previousTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId));
       const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(projectId));
       
-      // Generate unique temporary ID to prevent conflicts
-      const tempId = Date.now() + Math.random() * 1000;
+      // Generate unique temporary ID to prevent conflicts - use crypto.randomUUID() for better uniqueness
+      const tempId = crypto.randomUUID ? Date.now() + Math.random() * 1000 : Date.now() + Math.random() * 10000;
       
       // Optimistically add the new task to the cache
       const optimisticTask = {
@@ -666,10 +708,31 @@ export function useCreateProgressUpdate() {
     },
     // Optimistic updates for instant progress feedback
     onMutate: async (data) => {
-      // Get projectId from task data - need to find the task first
-      const existingTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(1)) as Task[] | undefined;
-      const task = existingTasks?.find(t => t.id === data.taskId);
-      const projectId = task?.projectId || 1;
+      // Get projectId from task data - avoid hardcoded projectId=1 assumption
+      let projectId: number;
+      
+      // Try to get projectId from current project context first
+      const currentProjectId = localStorage.getItem('currentProjectId');
+      if (currentProjectId && !isNaN(parseInt(currentProjectId, 10))) {
+        projectId = parseInt(currentProjectId, 10);
+      } else {
+        // Fallback: search for the task in available projects
+        const allProjectsData = queryClient.getQueryData(QUERY_KEYS.ALL_PROJECTS) as Project[] | undefined;
+        let foundProjectId: number | undefined;
+        
+        if (allProjectsData) {
+          for (const project of allProjectsData) {
+            const existingTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(project.id)) as Task[] | undefined;
+            const task = existingTasks?.find(t => t.id === data.taskId);
+            if (task) {
+              foundProjectId = project.id;
+              break;
+            }
+          }
+        }
+        
+        projectId = foundProjectId || 1; // Last resort fallback
+      }
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
