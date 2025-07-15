@@ -1,0 +1,28 @@
+Strengths (Project-Wide)
+Synchronization/Reliability: App-wide sync via targeted invalidations (e.g., projectId-specific); optimism in mutations for instant UI; queue/process for offline edits (sync on online).
+Validation/Safety: Zod schemas catch bad data (e.g., progress 0-100, costs >=0); fallbacks (projectId from storage) with toasts prevent crashes.
+Performance/Offline: Debounced caching reduces writes; cleanup on load/interval guards quotas; placeholders for disconnected viewing (e.g., cached dashboard).
+UX/Features: WhatIfDialog innovative (slider, impacts, summary); TrendIndicator visual (green up/red down); toasts/events proactive (e.g., quota warnings).
+Clean/Maintainable: DRY (central EVM/timezone), types strong (Zod parse), unused removed (e.g., setProgressUpdates). Tests aid debugging.
+EVM Accuracy: Handles empties/futures correctly; July 15, 2025 PV example: for Jan 1-30 task, ~50% if mid-month, summed across tasks.
+Potential Issues/Bugs (Project-Wide)
+Timezone Edges: EVM uses local new Date()—PV could skew if user timezone != API (e.g., task end July 15 UTC calculated finished in EST but not PST). parseTaskDateToUtc good, but currentDate needs full UTC.
+Queue/Offline: processOfflineQueue not auto-called on reconnect (add useEffect in provider for navigator.onLine change). Queue no retry delay/backoff—rapid fails on flaky net.
+ID/Cache Risks: TempId fallback (Date.now() + random) could collide in high-concurrency (rare); crypto preferred but not forced. Caching sanitizes to strings—Dates become strings, may need rehydrate in getOfflineData.
+Fallbacks: projectId=1 hardcode in onMutate if all fails—breaks if no project 1. Queue size 50 arbitrary—no warning on overflow.
+Events: detail.type in events not used in toast variant (e.g., 'error' for destructive)—fix for consistency. No listener for 'show-toast' in App.
+WhatIfDialog: Hardcoded 875000 budget—dynamic from project.totalBudget. No validation (e.g., adjust makes end < start). Slider ±30 limits arbitrary.
+Minor: Blob size calc approximate (overhead); cleanupExpiredCache slow on many keys. No timeout wrapper in apiRequest calls (use withTimeout).
+Suggestions for Improvement (Prioritized)
+Use this table to focus—high first (must for deploy), low optional.
+
+
+Improvement	Priority	Effort	Why
+Full UTC in EVM (currentDate = new Date(Date.UTC(...)); rehydrate Dates in getOfflineData)	High	Low	Fix timezone desyncs for global use.
+Auto processOfflineQueue on reconnect (useEffect in provider: if (onLine) process...)	High	Low	Ensure queued edits sync automatically.
+Force crypto.randomUUID if available in tempId; add retry backoff (e.g., 1s * attempt) in processOfflineQueue	Medium	Low	Minimize ID collisions; prevent rapid fail loops on flaky net.
+Use detail.type in toast variant (e.g., variant=detail.type		'default')	Medium
+Dynamic budget in WhatIfDialog (pass project.budget as prop)	Medium	Low	Support varying projects.
+Queue warning on overflow (toast if >50); validate adjust in WhatIf (end >= start)	Low	Low	Better UX on limits.
+Tests for queue (mock offline/online, assert api called)	Low	Medium	Verify offline flow.
+Implement high/medium for a bulletproof app—total effort ~1-2 hours. Run runAllProductionTests() in console to validate. This ends the iterations—your code is outstanding! If questions, ask.

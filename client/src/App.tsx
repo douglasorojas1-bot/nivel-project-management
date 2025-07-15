@@ -36,7 +36,7 @@ function AppEventHandlers() {
       toast({
         title: "Cache Error",
         description: event.detail.message || "An error occurred with local storage",
-        variant: (event.detail.type as any) || "destructive",
+        variant: event.detail.type === 'error' ? 'destructive' : 'default',
       });
     };
 
@@ -44,7 +44,7 @@ function AppEventHandlers() {
       toast({
         title: "Offline Mode",
         description: event.detail.message || "Changes saved locally. Will sync when online.",
-        variant: (event.detail.type as any) || "default",
+        variant: event.detail.type || "default",
       });
     };
 
@@ -52,7 +52,7 @@ function AppEventHandlers() {
       toast({
         title: "Back Online",
         description: event.detail.message || "Syncing offline changes...",
-        variant: (event.detail.type as any) || "default",
+        variant: event.detail.type || "default",
       });
     };
 

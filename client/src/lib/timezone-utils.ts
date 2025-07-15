@@ -5,8 +5,16 @@ import { zonedTimeToUtc, utcToZonedTime } from 'date-fns-tz';
  */
 
 export const getCurrentUtcDate = (): Date => {
-  // Fixed timezone issue: convert current time to UTC for consistent EVM calculations
-  return new Date(); // Already in UTC for calculations
+  // High Priority Fix: Full UTC in EVM - use Date.UTC for true UTC consistency
+  const now = new Date();
+  return new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    now.getUTCMinutes(),
+    now.getUTCSeconds()
+  ));
 };
 
 export const parseTaskDateToUtc = (dateString: string): Date => {

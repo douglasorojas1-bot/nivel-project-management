@@ -40,12 +40,13 @@ const MUTATION_QUEUE_KEY = 'offline-mutation-queue';
 export function queueOfflineMutation(method: string, url: string, data: any) {
   if (navigator.onLine) return false; // Don't queue if online
 
-  // ID Safety: Use crypto.randomUUID() with fallback
+  // Medium Priority Fix: Force crypto.randomUUID if available
   const generateId = () => {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) {
       return crypto.randomUUID();
     }
-    return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+    // Enhanced fallback for high-concurrency scenarios
+    return Date.now().toString() + '-' + Math.random().toString(36).substr(2, 12) + '-' + performance.now().toString(36);
   };
 
   const mutation: QueuedMutation = {
@@ -64,6 +65,14 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
     if (queue.length >= CACHE_CONFIG.MAX_QUEUE_SIZE) {
       queue = queue.slice(-CACHE_CONFIG.MAX_QUEUE_SIZE + 1); // Keep last 49, add 1 new
       console.warn(`Queue size limit reached (${CACHE_CONFIG.MAX_QUEUE_SIZE}), removing oldest mutations`);
+      
+      // Low Priority Fix: Queue warning on overflow
+      window.dispatchEvent(new CustomEvent('cache-error', {
+        detail: { 
+          type: 'default',
+          message: `Queue full (${CACHE_CONFIG.MAX_QUEUE_SIZE} items), removing oldest changes`
+        }
+      }));
     }
     
     queue.push(mutation);
@@ -108,13 +117,18 @@ export function processOfflineQueue(apiRequest: Function) {
     queue = queue.filter(mutation => mutation.timestamp > oneHourAgo);
 
     Promise.all(
-      queue.map(async (mutation) => {
+      queue.map(async (mutation, index) => {
         try {
           const retryCount = failedAttempts.get(mutation.id) || 0;
           if (retryCount >= 3) {
             console.warn(`Max retries exceeded for queued mutation ${mutation.id}`);
             processedIds.push(mutation.id); // Remove from queue
             return;
+          }
+
+          // Medium Priority Fix: Add retry backoff (1s * attempt)
+          if (retryCount > 0) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
           }
 
           await apiRequest(mutation.method, mutation.url, mutation.data);

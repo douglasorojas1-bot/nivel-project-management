@@ -38,9 +38,10 @@ interface RiskAlertsDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFilterByTrade?: (trade: string) => void;
+  projectBudget?: number; // Medium Priority Fix: Dynamic budget support
 }
 
-export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, onFilterByTrade }: RiskAlertsDrawerProps) {
+export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, onFilterByTrade, projectBudget = 875000 }: RiskAlertsDrawerProps) {
   const [whatIfDialogOpen, setWhatIfDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
@@ -641,6 +642,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
           allTasks={tasks}
           open={whatIfDialogOpen}
           onOpenChange={setWhatIfDialogOpen}
+          projectBudget={projectBudget}
         />
       )}
     </Drawer>

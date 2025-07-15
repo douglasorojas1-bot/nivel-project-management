@@ -29,15 +29,16 @@ interface WhatIfDialogProps {
   allTasks: Task[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  projectBudget?: number; // Medium Priority Fix: Dynamic budget support
 }
 
-export function WhatIfDialog({ task, allTasks, open, onOpenChange }: WhatIfDialogProps) {
+export function WhatIfDialog({ task, allTasks, open, onOpenChange, projectBudget = 875000 }: WhatIfDialogProps) {
   const [dayAdjustment, setDayAdjustment] = useState(0);
   
   // Calculate original metrics
   const originalMetrics = useMemo(() => {
-    return calculateCompleteEarnedValueMetrics(allTasks, 875000);
-  }, [allTasks]);
+    return calculateCompleteEarnedValueMetrics(allTasks, projectBudget);
+  }, [allTasks, projectBudget]);
   
   // Calculate adjusted metrics with modified task
   const adjustedMetrics = useMemo(() => {
@@ -47,6 +48,17 @@ export function WhatIfDialog({ task, allTasks, open, onOpenChange }: WhatIfDialo
       if (t.id === task.id) {
         const originalEndDate = new Date(t.endDate);
         const adjustedEndDate = new Date(originalEndDate.getTime() + (dayAdjustment * 24 * 60 * 60 * 1000));
+        
+        // Low Priority Fix: Validate adjust (end >= start)
+        const startDate = new Date(t.startDate);
+        if (adjustedEndDate < startDate) {
+          console.warn('Adjusted end date would be before start date, using start date');
+          return {
+            ...t,
+            endDate: startDate.toISOString().split('T')[0]
+          };
+        }
+        
         return {
           ...t,
           endDate: adjustedEndDate.toISOString().split('T')[0]
@@ -55,8 +67,8 @@ export function WhatIfDialog({ task, allTasks, open, onOpenChange }: WhatIfDialo
       return t;
     });
     
-    return calculateCompleteEarnedValueMetrics(adjustedTasks, 875000);
-  }, [allTasks, task.id, dayAdjustment, originalMetrics]);
+    return calculateCompleteEarnedValueMetrics(adjustedTasks, projectBudget);
+  }, [allTasks, task.id, dayAdjustment, originalMetrics, projectBudget]);
   
   const originalEndDate = new Date(task.endDate);
   const adjustedEndDate = new Date(originalEndDate.getTime() + (dayAdjustment * 24 * 60 * 60 * 1000));

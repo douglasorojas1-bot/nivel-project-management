@@ -65,7 +65,8 @@ const getOfflineData = (key: string) => {
       const { data, timestamp } = JSON.parse(cached);
       // Return cached data if less than 1 hour old
       if (Date.now() - timestamp < CACHE_CONFIG.EXPIRY_TIME) {
-        return data;
+        // High Priority Fix: Rehydrate Dates from JSON strings
+        return rehydrateDates(data);
       }
       // Remove expired cache entry
       localStorage.removeItem(key);
@@ -74,6 +75,37 @@ const getOfflineData = (key: string) => {
     console.warn('Failed to get offline data:', error);
   }
   return null;
+}
+
+// Helper function to rehydrate Date objects from JSON strings
+const rehydrateDates = (data: any): any => {
+  if (!data) return data;
+  
+  if (Array.isArray(data)) {
+    return data.map(item => rehydrateDates(item));
+  }
+  
+  if (typeof data === 'object') {
+    const rehydrated = { ...data };
+    
+    // Rehydrate common date fields
+    ['startDate', 'endDate', 'createdAt', 'updatedAt', 'timestamp'].forEach(field => {
+      if (rehydrated[field] && typeof rehydrated[field] === 'string') {
+        try {
+          const date = new Date(rehydrated[field]);
+          if (!isNaN(date.getTime())) {
+            rehydrated[field] = date;
+          }
+        } catch (error) {
+          console.warn(`Failed to rehydrate date field ${field}:`, error);
+        }
+      }
+    });
+    
+    return rehydrated;
+  }
+  
+  return data;
 };
 
 const setOfflineData = (key: string, data: any) => {
