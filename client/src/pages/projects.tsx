@@ -71,7 +71,7 @@ export default function Projects() {
   // AI Analysis Functions
   const runAIValidation = async () => {
     setAiLoading(true);
-    setShowAIDialog(true);
+    setDialogOpen('showAIDialog', true);
     setAiAnalysis("");
     
     try {
@@ -112,7 +112,7 @@ export default function Projects() {
 
   const runCompleteApplicationAnalysis = async () => {
     setAiLoading(true);
-    setShowAIDialog(true);
+    setDialogOpen('showAIDialog', true);
     setAiAnalysis("");
     
     console.log('🔍 Complete Application Analysis - Starting from Projects page...');
@@ -142,6 +142,11 @@ export default function Projects() {
       setAiLoading(false);
     }
   };
+
+  // Add loading state check at the beginning of render
+  if (isLoading) {
+    return <SkeletonLoader />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -187,7 +192,7 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Button onClick={() => setShowAddProjectDialog(true)} className="shadow-soft">
+            <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="shadow-soft">
               <Plus className="mr-2 h-4 w-4" />
               New Project
             </Button>
@@ -260,7 +265,7 @@ export default function Projects() {
       
       <AddProjectDialog 
         open={showAddProjectDialog}
-        onOpenChange={setShowAddProjectDialog}
+        onOpenChange={(open) => setDialogOpen('showAddTaskDialog', open)}
       />
       
       <EditProjectDialog 
@@ -270,7 +275,7 @@ export default function Projects() {
       />
 
       {/* AI Analysis Dialog */}
-      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+      <Dialog open={showAIDialog} onOpenChange={(open) => setDialogOpen('showAIDialog', open)}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center">

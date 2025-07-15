@@ -71,7 +71,7 @@ export default function Reports() {
   // AI Analysis Functions
   const runAIValidation = async () => {
     setAiLoading(true);
-    setShowAIDialog(true);
+    setDialogOpen('showAIDialog', true);
     setAiAnalysis("");
     
     try {
@@ -110,7 +110,7 @@ export default function Reports() {
 
   const runCompleteApplicationAnalysis = async () => {
     setAiLoading(true);
-    setShowAIDialog(true);
+    setDialogOpen('showAIDialog', true);
     setAiAnalysis("");
     
     console.log('🔍 Complete Application Analysis - Starting from Reports page...');
@@ -141,11 +141,7 @@ export default function Reports() {
     }
   };
 
-  if (projectsLoading) {
-    return <SkeletonLoader />;
-  }
-
-  if (dashboardLoading) {
+  if (isLoading) {
     return <SkeletonLoader />;
   }
 
@@ -283,7 +279,7 @@ export default function Reports() {
       </main>
 
       {/* AI Analysis Dialog */}
-      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
+      <Dialog open={showAIDialog} onOpenChange={(open) => setDialogOpen('showAIDialog', open)}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center">
