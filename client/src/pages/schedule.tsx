@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,9 +24,26 @@ export default function Schedule() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiLoading, setAiLoading] = useState(false);
 
+  // Debug logging
+  console.log('📅 Schedule Page - URL Params:', { 
+    params, 
+    projectId, 
+    selectedProjectId,
+    pathname: window.location.pathname 
+  });
+
+  // Force refresh if no project data after 2 seconds
+  React.useEffect(() => {
+    if (!isLoading && !projectsLoading && !project && !error) {
+      console.log('🔄 Schedule Page - No project data, forcing refresh...');
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
+    }
+  }, [isLoading, projectsLoading, project, error]);
 
   // Fetch all projects for the dropdown
-  const { data: projects = [] } = useAllProjects();
+  const { data: projects = [], isLoading: projectsLoading } = useAllProjects();
 
   // Fetch project data for the selected project
   const { data: projectData, isLoading, error } = useProjectData(selectedProjectId);
@@ -44,7 +61,10 @@ export default function Schedule() {
     projectId: selectedProjectId,
     projectName: project?.name,
     tasksCount: tasks.length,
-    projectBudget: parseFloat(project?.totalBudget || '0')
+    projectBudget: parseFloat(project?.totalBudget || '0'),
+    isLoading,
+    projectsLoading,
+    projectsCount: projects.length
   });
 
 
@@ -134,7 +154,7 @@ export default function Schedule() {
 
 
 
-  if (isLoading) {
+  if (isLoading || projectsLoading) {
     return (
       <div className="min-h-screen bg-background">
         <header className="bg-card shadow-medium border-b border-border">
@@ -145,13 +165,38 @@ export default function Schedule() {
           </div>
         </header>
         <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-          <div className="text-center text-muted-foreground">Loading...</div>
+          <div className="text-center text-muted-foreground">Loading schedule data...</div>
         </main>
       </div>
     );
   }
 
   // Don't show "Project not found" immediately, let it load
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-soft border-b">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center space-x-4">
+                <Button variant="outline" size="sm" onClick={() => window.location.href = `/`}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Dashboard
+                </Button>
+                <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+          <div className="text-center text-destructive">
+            Error loading project data: {error.message}
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (!project) {
     return (
@@ -170,7 +215,9 @@ export default function Schedule() {
           </div>
         </header>
         <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-          <div className="text-center text-muted-foreground">Loading project...</div>
+          <div className="text-center text-muted-foreground">
+            Project not found. Please select a valid project.
+          </div>
         </main>
       </div>
     );

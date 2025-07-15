@@ -166,7 +166,7 @@ export function useProjectData(projectId: number) {
   useCacheManager();
   
   return useQuery({
-    queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId),
+    queryKey: [`/api/projects/${projectId}/dashboard`],
     queryFn: async () => {
       const response = await apiRequest('GET', `${API_ENDPOINTS.PROJECTS}/${projectId}/dashboard`);
       const data = await response.json();
@@ -193,7 +193,7 @@ export function useAllProjects() {
   const { apiRequest } = useApiContext();
   
   return useQuery({
-    queryKey: QUERY_KEYS.ALL_PROJECTS,
+    queryKey: ['/api/projects'],
     queryFn: async () => {
       const response = await apiRequest('GET', API_ENDPOINTS.PROJECTS);
       const data = await response.json();
