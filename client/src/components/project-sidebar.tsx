@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TriangleAlert, Info, Plus, Receipt, Calendar, FileText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { TriangleAlert, Info, Plus, Receipt, Calendar, FileText, Zap, TrendingUp, Settings, CheckCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { TaskListEfficient } from "./task-list-efficient";
@@ -119,27 +120,105 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
 
       {/* Quick Actions */}
       <Card className="card-depth">
-        <CardHeader>
-          <CardTitle className="text-lg text-hierarchy-primary">Quick Actions</CardTitle>
+        <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-t-lg">
+          <CardTitle className="text-lg text-hierarchy-primary flex items-center gap-2">
+            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+              <Zap className="w-4 h-4 text-white" />
+            </div>
+            Quick Actions
+            <Badge variant="secondary" className="ml-auto text-xs">
+              Executive Tools
+            </Badge>
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <Button onClick={onAddTask} className="w-full">
-              <Plus className="mr-2 h-4 w-4" />
-              Add New Task
-            </Button>
-            <Button onClick={onLogExpense} variant="outline" className="w-full">
-              <Receipt className="mr-2 h-4 w-4" />
-              Log Expense
-            </Button>
-            <Button onClick={onUpdateProgress} variant="outline" className="w-full">
-              <Calendar className="mr-2 h-4 w-4" />
-              Update Progress
-            </Button>
-            <Button onClick={onGenerateReport} variant="outline" className="w-full">
-              <FileText className="mr-2 h-4 w-4" />
-              Generate Report
-            </Button>
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            {/* Primary Action */}
+            <div className="relative">
+              <Button 
+                onClick={onAddTask} 
+                className="w-full h-12 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center">
+                    <Plus className="mr-3 h-5 w-5" />
+                    Add New Task
+                  </div>
+                  <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                    Primary
+                  </Badge>
+                </div>
+              </Button>
+            </div>
+            
+            {/* Secondary Actions */}
+            <div className="grid grid-cols-1 gap-3">
+              {/* Log Expense */}
+              <div className="relative group">
+                <Button 
+                  onClick={onLogExpense} 
+                  variant="outline" 
+                  className="w-full h-11 justify-start border-2 hover:border-green-200 hover:bg-green-50 dark:hover:bg-green-900/20 transition-all duration-200 group-hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center">
+                      <div className="w-8 h-8 bg-green-100 dark:bg-green-900/40 rounded-lg flex items-center justify-center mr-3">
+                        <Receipt className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      </div>
+                      <div className="text-left">
+                        <div className="font-medium">Log Expense</div>
+                        <div className="text-xs text-muted-foreground">Track costs</div>
+                      </div>
+                    </div>
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </Button>
+              </div>
+
+              {/* Update Progress */}
+              <div className="relative group">
+                <Button 
+                  onClick={onUpdateProgress} 
+                  variant="outline" 
+                  className="w-full h-11 justify-start border-2 hover:border-orange-200 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-all duration-200 group-hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center">
+                      <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900/40 rounded-lg flex items-center justify-center mr-3">
+                        <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                      </div>
+                      <div className="text-left">
+                        <div className="font-medium">Update Progress</div>
+                        <div className="text-xs text-muted-foreground">Track completion</div>
+                      </div>
+                    </div>
+                    <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </Button>
+              </div>
+
+              {/* Generate Report */}
+              <div className="relative group">
+                <Button 
+                  onClick={onGenerateReport} 
+                  variant="outline" 
+                  className="w-full h-11 justify-start border-2 hover:border-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200 group-hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center">
+                      <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/40 rounded-lg flex items-center justify-center mr-3">
+                        <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                      </div>
+                      <div className="text-left">
+                        <div className="font-medium">Generate Report</div>
+                        <div className="text-xs text-muted-foreground">Export data</div>
+                      </div>
+                    </div>
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </Button>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
