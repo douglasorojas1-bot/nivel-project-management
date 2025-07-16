@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, TestTube, Moon, Sun, Plus, FileText } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, TestTube, Moon, Sun, Plus, FileText, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
