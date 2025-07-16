@@ -35,6 +35,10 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
     setAiError(null);
 
     try {
+      // Add timeout to prevent hanging requests
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
       const response = await fetch('/api/ai/validate-dashboard', {
         method: 'POST',
         headers: {
@@ -47,7 +51,10 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
           tasks: projectData.tasks,
           earnedValueMetrics: projectData.earnedValueMetrics
         }),
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error('AI validation failed');
@@ -64,12 +71,21 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
 
     } catch (error) {
       console.error('AI validation error:', error);
-      setAiError("AI validation failed. Please try again.");
-      toast({
-        title: "Validation Error",
-        description: "Failed to get AI analysis. Please try again.",
-        variant: "destructive",
-      });
+      if (error.name === 'AbortError') {
+        setAiError("AI request timed out. Please try again.");
+        toast({
+          title: "Request Timeout",
+          description: "AI analysis took too long. Please try again.",
+          variant: "destructive",
+        });
+      } else {
+        setAiError("AI validation failed. Please try again.");
+        toast({
+          title: "Validation Error",
+          description: "Failed to get AI analysis. Please try again.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -90,7 +106,11 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
     setAiError(null);
 
     try {
-      const response = await fetch('/api/ai/analyze-complete', {
+      // Add timeout to prevent hanging requests
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
+      const response = await fetch('/api/ai/validate-complete-application', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -102,7 +122,10 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
           tasks: projectData.tasks,
           earnedValueMetrics: projectData.earnedValueMetrics
         }),
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error('Complete analysis failed');
@@ -119,12 +142,21 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
 
     } catch (error) {
       console.error('Complete analysis error:', error);
-      setAiError("Complete analysis failed. Please try again.");
-      toast({
-        title: "Analysis Error",
-        description: "Failed to get complete analysis. Please try again.",
-        variant: "destructive",
-      });
+      if (error.name === 'AbortError') {
+        setAiError("AI request timed out. Please try again.");
+        toast({
+          title: "Request Timeout",
+          description: "Complete analysis took too long. Please try again.",
+          variant: "destructive",
+        });
+      } else {
+        setAiError("Complete analysis failed. Please try again.");
+        toast({
+          title: "Analysis Error",
+          description: "Failed to get complete analysis. Please try again.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
