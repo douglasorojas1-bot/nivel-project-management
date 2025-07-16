@@ -196,10 +196,10 @@ Model: ${data.model}
 Response: ${data.response}
 Status: ${data.message}
 
-The Claude AI API is working correctly. You can now use the analysis features.`);
+The Grok AI API is working correctly. You can now use the analysis features.`);
         toast({
           title: "API Test Success",
-          description: "Claude AI connection is working properly",
+          description: "Grok AI connection is working properly",
           variant: "default"
         });
       } else {

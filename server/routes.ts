@@ -336,17 +336,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const apiCall = openai.chat.completions.create({
         model: DEFAULT_MODEL_STR,
-        max_tokens: 50,
-        messages: [{ role: 'user', content: 'Hello, just testing the API connection. Please respond with "Connection successful".' }]
+        max_tokens: 100,
+        temperature: 0.7,
+        messages: [{ role: 'user', content: 'Test message. Please respond with exactly: "API connection successful"' }]
       });
 
       const response = await Promise.race([apiCall, timeoutPromise]);
       
       console.log('✅ Grok API test successful');
+      console.log('🔍 Response type:', typeof response);
+      console.log('🔍 Response keys:', Object.keys(response || {}));
+      console.log('🔍 Choices length:', response?.choices?.length || 0);
+      
+      // More robust response handling
+      let responseContent = 'No response received';
+      if (response && response.choices && response.choices.length > 0) {
+        const choice = response.choices[0];
+        if (choice.message && choice.message.content) {
+          responseContent = choice.message.content;
+        } else if (choice.text) {
+          responseContent = choice.text;
+        }
+        console.log('🔍 Found response content:', responseContent);
+      }
+      
       res.json({ 
         success: true, 
         model: DEFAULT_MODEL_STR,
-        response: response.choices[0].message.content || 'No response received',
+        response: responseContent,
         message: 'API connection successful' 
       });
     } catch (error) {
