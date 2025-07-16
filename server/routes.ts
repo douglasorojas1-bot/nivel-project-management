@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
+import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -364,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Page-specific Analysis endpoint
-  app.post('/api/ai/validate-page', async (req, res) => {
+  app.post('/api/ai/analyze', async (req, res) => {
     try {
       const { pageType, project, tasks, earnedValueMetrics, currentPage } = req.body;
       

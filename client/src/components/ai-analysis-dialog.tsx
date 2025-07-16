@@ -75,7 +75,7 @@ export function AiAnalysisDialog({
 
   // Debounced analysis function
   const debouncedAnalysis = useCallback(
-    (type: 'page' | 'complete' | 'validation') => {
+    (type: 'page' | 'validation') => {
       const now = Date.now();
       if (now - lastAnalysisTime < DEBOUNCE_DELAY) {
         toast({
@@ -92,7 +92,7 @@ export function AiAnalysisDialog({
   );
 
   // Main analysis function with caching
-  const runAnalysis = async (type: 'page' | 'complete' | 'validation') => {
+  const runAnalysis = async (type: 'page' | 'validation') => {
     // Check cache first
     const cached = getCachedResponse(type);
     if (cached) {
@@ -117,9 +117,7 @@ export function AiAnalysisDialog({
 
       let endpoint;
       if (type === 'page') {
-        endpoint = '/api/ai/validate-page';
-      } else if (type === 'complete') {
-        endpoint = '/api/ai/validate-complete-application';
+        endpoint = '/api/ai/analyze';
       } else if (type === 'validation') {
         endpoint = '/api/ai/validate-dashboard';
       }
@@ -227,7 +225,7 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
 
   // Clear all cached responses for current page
   const clearCache = () => {
-    ['page', 'complete'].forEach(type => {
+    ['page', 'validation'].forEach(type => {
       localStorage.removeItem(getCacheKey(pageType, type));
     });
     toast({
@@ -277,15 +275,6 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
               {buttonText}
             </Button>
             <Button
-              onClick={() => debouncedAnalysis('complete')}
-              disabled={aiLoading}
-              size="sm"
-              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              <Zap className="w-4 h-4" />
-              Complete App Analysis
-            </Button>
-            <Button
               onClick={() => debouncedAnalysis('validation')}
               disabled={aiLoading}
               size="sm"
@@ -304,17 +293,6 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
               <TestTube className="w-4 h-4" />
               Test API
             </Button>
-            {onOpenChat && (
-              <Button
-                onClick={onOpenChat}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
-              >
-                <MessageSquare className="w-4 h-4" />
-                Chat with AI
-              </Button>
-            )}
           </div>
         </DialogHeader>
         
