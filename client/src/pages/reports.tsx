@@ -34,12 +34,7 @@ export default function Reports() {
     setDialogOpen
   } = useUIState();
 
-  // Extract data from hooks
-  const currentProject = project || null;
-  
   const isLoading = projectLoading || projectsLoading;
-
-  // No need for manual initialization - React Query handles it
 
   // Debug log for projects data
   useEffect(() => {
@@ -47,19 +42,16 @@ export default function Reports() {
       projects: projects || [],
       projectCount: projects?.length || 0,
       selectedProject,
-      currentProject: currentProject?.name || 'None',
+      currentProject: project?.name || 'None',
       isLoading,
       timestamp: new Date()
     });
-  }, [projects, selectedProject, currentProject, isLoading]);
-
-  // Derived state from hooks
-  const currentProjectData = currentProject;
+  }, [projects, selectedProject, project, isLoading]);
   const showAIDialog = uiState.showAIDialog;
   
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {
-    projectBudget: parseFloat(currentProjectData?.totalBudget || '0'),
+    projectBudget: parseFloat(project?.totalBudget || '0'),
     tasksCount: tasks?.length || 0,
     earnedValueMetrics: earnedValueMetrics
   });
@@ -91,15 +83,10 @@ export default function Reports() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={runCompleteApplicationAnalysis}
+                onClick={() => setDialogOpen('showAIDialog', true)}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-                disabled={aiLoading}
               >
-                {aiLoading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Bot className="h-4 w-4 mr-2" />
-                )}
+                <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
               </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">

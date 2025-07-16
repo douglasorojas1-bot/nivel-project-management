@@ -77,15 +77,10 @@ export default function Projects() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={runCompleteApplicationAnalysis}
+                onClick={() => setDialogOpen('showAIDialog', true)}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-                disabled={aiLoading}
               >
-                {aiLoading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Bot className="h-4 w-4 mr-2" />
-                )}
+                <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
               </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">

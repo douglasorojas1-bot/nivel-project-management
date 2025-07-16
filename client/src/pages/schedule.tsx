@@ -30,7 +30,7 @@ export default function Schedule() {
   });
 
   // Fetch project data for the selected project
-  const { project, tasks, isLoading, error } = useProjectData(selectedProjectId);
+  const { project, tasks, earnedValueMetrics, isLoading, error } = useProjectData(selectedProjectId);
 
   // Debug logging
   console.log('📅 Schedule Page - URL Params:', { 
@@ -163,15 +163,10 @@ export default function Schedule() {
             {/* Project Selector */}
             <div className="flex items-center space-x-4">
               <Button
-                onClick={runCompleteApplicationAnalysis}
+                onClick={() => setShowAIDialog(true)}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-                disabled={aiLoading}
               >
-                {aiLoading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Bot className="h-4 w-4 mr-2" />
-                )}
+                <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
               </Button>
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
@@ -266,7 +261,7 @@ export default function Schedule() {
         projectData={{
           project: project,
           tasks: tasks,
-          earnedValueMetrics: projectData?.earnedValueMetrics
+          earnedValueMetrics: earnedValueMetrics
         }}
       />
     </div>
