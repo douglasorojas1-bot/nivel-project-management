@@ -13,6 +13,7 @@ import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useProjectData, useAllProjects } from "@/lib/server-data";
 
 
@@ -21,8 +22,6 @@ export default function Schedule() {
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
   const [showAIDialog, setShowAIDialog] = useState(false);
-  const [aiAnalysis, setAiAnalysis] = useState<string>("");
-  const [aiLoading, setAiLoading] = useState(false);
 
   // Fetch all projects for the dropdown
   const { data: projects = [], isLoading: projectsLoading } = useAllProjects();
@@ -69,78 +68,7 @@ export default function Schedule() {
     }
   };
 
-  // AI Analysis Functions
-  const runAIValidation = async () => {
-    setAiLoading(true);
-    setShowAIDialog(true);
-    setAiAnalysis("");
-    
-    try {
-      // Use the already fetched project data
-      if (!projectData) {
-        throw new Error('Project data not available');
-      }
-      
-      const response = await fetch('/api/ai/validate-dashboard', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: selectedProjectId,
-          currentPage: 'schedule',
-          project: projectData.project,
-          tasks: projectData.tasks,
-          earnedValueMetrics: projectData.earnedValueMetrics
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('AI validation failed');
-      }
-      
-      const data = await response.json();
-      setAiAnalysis(data.analysis);
-    } catch (error) {
-      console.error('AI validation error:', error);
-      setAiAnalysis("AI validation failed. Please try again.");
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const runCompleteApplicationAnalysis = async () => {
-    setAiLoading(true);
-    setShowAIDialog(true);
-    setAiAnalysis("");
-    
-    console.log('🔍 Complete Application Analysis - Starting from Schedule page...');
-    
-    try {
-      const response = await fetch('/api/ai/validate-complete-application', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: selectedProjectId,
-          currentPage: 'schedule'
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('Complete application analysis failed');
-      }
-      
-      const data = await response.json();
-      setAiAnalysis(data.analysis);
-    } catch (error) {
-      console.error('Complete application analysis error:', error);
-      setAiAnalysis("Complete application analysis failed. Please try again.");
-    } finally {
-      setAiLoading(false);
-    }
-  };
+  // AI Analysis handled by centralized dialog
 
 
 
@@ -328,52 +256,17 @@ export default function Schedule() {
 
       </main>
 
-      {/* AI Analysis Dialog */}
-      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <Bot className="h-5 w-5 mr-2 text-purple-600" />
-              AI Schedule Analysis
-            </DialogTitle>
-            <div className="flex gap-3 mt-3">
-              <Button
-                onClick={runAIValidation}
-                disabled={aiLoading}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
-              >
-                <BarChart3 className="w-4 h-4" />
-                Schedule Analysis
-              </Button>
-              <Button
-                onClick={runCompleteApplicationAnalysis}
-                disabled={aiLoading}
-                size="sm"
-                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
-              >
-                <Zap className="w-4 h-4" />
-                Complete App Analysis
-              </Button>
-            </div>
-          </DialogHeader>
-          <div className="p-6">
-            {aiLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-                <span className="ml-3 text-lg">Claude AI is analyzing your schedule...</span>
-              </div>
-            ) : (
-              <div className="prose prose-sm max-w-none">
-                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium">
-                  {aiAnalysis || "Click an analysis button to start comprehensive schedule validation"}
-                </pre>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* AI Analysis Dialog - Centralized Component */}
+      <AiAnalysisDialog
+        open={showAIDialog}
+        onOpenChange={setShowAIDialog}
+        pageType="schedule"
+        projectData={{
+          project: project,
+          tasks: tasks,
+          earnedValueMetrics: projectData?.earnedValueMetrics
+        }}
+      />
     </div>
   );
 }

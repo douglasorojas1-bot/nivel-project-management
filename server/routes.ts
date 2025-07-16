@@ -363,6 +363,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Page-specific Analysis endpoint
+  app.post('/api/ai/validate-page', async (req, res) => {
+    try {
+      const { pageType, project, tasks, earnedValueMetrics, currentPage } = req.body;
+      
+      if (!pageType || !project || !tasks) {
+        return res.status(400).json({ error: 'Missing required data: pageType, project, or tasks' });
+      }
+
+      console.log('🤖 Page-specific AI Analysis Request:', { 
+        pageType, 
+        project: project.name, 
+        tasks: tasks.length,
+        currentPage 
+      });
+
+      // Create page-specific enriched data
+      const enrichedData = {
+        project: {
+          name: project.name,
+          totalBudget: project.totalBudget,
+          startDate: project.startDate,
+          endDate: project.endDate,
+          location: project.location,
+          description: project.description
+        },
+        tasks: tasks.map(task => ({
+          name: task.name,
+          progressPercent: task.progressPercent || 0,
+          estimatedCost: task.estimatedCost || 0,
+          actualCost: task.actualCost || 0,
+          status: task.status,
+          startDate: task.startDate,
+          endDate: task.endDate,
+          dependencies: task.dependencies
+        })),
+        earnedValueMetrics: earnedValueMetrics || calculateEarnedValueMetrics(tasks),
+        pageType,
+        currentPage: currentPage || pageType
+      };
+
+      // Use existing dashboard validation with page context
+      const analysis = await validateDashboard(enrichedData);
+      res.json({ analysis });
+
+    } catch (error) {
+      console.error('Page-specific AI analysis error:', error);
+      res.status(500).json({ error: 'Page-specific analysis failed', details: error.message });
+    }
+  });
+
+  // AI Complete App Analysis endpoint
+  app.post('/api/ai/validate-complete-application', async (req, res) => {
+    try {
+      const { projectId, currentPage } = req.body;
+      
+      if (!projectId) {
+        return res.status(400).json({ error: 'Missing projectId' });
+      }
+
+      console.log('🤖 Complete Application Analysis Request:', { 
+        projectId, 
+        currentPage 
+      });
+
+      // Fetch complete project data
+      const projectData = await storage.getProject(projectId);
+      const tasksData = await storage.getTasksByProject(projectId);
+      
+      if (!projectData || !tasksData) {
+        return res.status(400).json({ error: 'Project or tasks not found' });
+      }
+
+      // Create comprehensive data structure
+      const comprehensiveData = {
+        project: projectData,
+        tasks: tasksData,
+        earnedValueMetrics: calculateEarnedValueMetrics(tasksData),
+        currentPage: currentPage || 'unknown'
+      };
+
+      // Use complete application validation
+      const analysis = await validateCompleteApplication(comprehensiveData);
+      res.json({ analysis });
+
+    } catch (error) {
+      console.error('Complete application analysis error:', error);
+      res.status(500).json({ error: 'Complete application analysis failed', details: error.message });
+    }
+  });
+
   // AI Chat endpoint
   app.post('/api/ai/chat', async (req, res) => {
     try {

@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 // NEW: Modern Server Cache Architecture
 import { useProjectData, useAllProjects } from "@/lib/server-data";
@@ -19,8 +20,6 @@ import { useUIState } from "@/lib/ui-state";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
-  const [aiAnalysis, setAiAnalysis] = useState<string>("");
-  const [aiLoading, setAiLoading] = useState(false);
   
   // NEW: Modern Server Cache Architecture
   const { data: projectData, isLoading: projectLoading } = useProjectData(selectedProject);
@@ -69,78 +68,7 @@ export default function Reports() {
     // This would integrate with a report generation service
   };
 
-  // AI Analysis Functions
-  const runAIValidation = async () => {
-    setAiLoading(true);
-    setDialogOpen('showAIDialog', true);
-    setAiAnalysis("");
-    
-    try {
-      // Use the already available project data
-      if (!project || !tasks) {
-        throw new Error('Project data not available');
-      }
-      
-      const response = await fetch('/api/ai/validate-dashboard', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: selectedProject,
-          currentPage: 'reports',
-          project: project,
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('AI validation failed');
-      }
-      
-      const data = await response.json();
-      setAiAnalysis(data.analysis);
-    } catch (error) {
-      console.error('AI validation error:', error);
-      setAiAnalysis("AI validation failed. Please try again.");
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const runCompleteApplicationAnalysis = async () => {
-    setAiLoading(true);
-    setDialogOpen('showAIDialog', true);
-    setAiAnalysis("");
-    
-    console.log('🔍 Complete Application Analysis - Starting from Reports page...');
-    
-    try {
-      const response = await fetch('/api/ai/validate-complete-application', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: selectedProject,
-          currentPage: 'reports'
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('Complete application analysis failed');
-      }
-      
-      const data = await response.json();
-      setAiAnalysis(data.analysis);
-    } catch (error) {
-      console.error('Complete application analysis error:', error);
-      setAiAnalysis("Complete application analysis failed. Please try again.");
-    } finally {
-      setAiLoading(false);
-    }
-  };
+  // AI Analysis handled by centralized dialog
 
   if (isLoading) {
     return <SkeletonLoader />;
@@ -279,52 +207,17 @@ export default function Reports() {
         ) : null}
       </main>
 
-      {/* AI Analysis Dialog */}
-      <Dialog open={showAIDialog} onOpenChange={(open) => setDialogOpen('showAIDialog', open)}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <Bot className="h-5 w-5 mr-2 text-purple-600" />
-              AI Reports Analysis
-            </DialogTitle>
-            <div className="flex gap-3 mt-3">
-              <Button
-                onClick={runAIValidation}
-                disabled={aiLoading}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
-              >
-                <BarChart3 className="w-4 h-4" />
-                Reports Analysis
-              </Button>
-              <Button
-                onClick={runCompleteApplicationAnalysis}
-                disabled={aiLoading}
-                size="sm"
-                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
-              >
-                <Zap className="w-4 h-4" />
-                Complete App Analysis
-              </Button>
-            </div>
-          </DialogHeader>
-          <div className="p-6">
-            {aiLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-                <span className="ml-3 text-lg">Claude AI is analyzing your reports...</span>
-              </div>
-            ) : (
-              <div className="prose prose-sm max-w-none">
-                <pre className="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium">
-                  {aiAnalysis || "Click an analysis button to start comprehensive reports validation"}
-                </pre>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* AI Analysis Dialog - Centralized Component */}
+      <AiAnalysisDialog
+        open={showAIDialog}
+        onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
+        pageType="reports"
+        projectData={{
+          project: project,
+          tasks: tasks,
+          earnedValueMetrics: earnedValueMetrics
+        }}
+      />
     </div>
   );
 }

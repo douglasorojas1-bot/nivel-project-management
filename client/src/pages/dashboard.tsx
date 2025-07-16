@@ -10,6 +10,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
+import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner, useOnlineStatus, useIsUsingPlaceholder } from "@/components/offline-mode-banner";
 import { 
@@ -34,9 +35,6 @@ import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredPr
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
 export default function Dashboard() {
-  const [aiAnalysis, setAiAnalysis] = useState<string>("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
   
   // Get validated project ID
   const [projectId, setProjectId] = useState(() => getStoredProjectId());
@@ -164,149 +162,9 @@ export default function Dashboard() {
     };
   }, []);
 
-  // AI Validation Function with retry capability and AbortController
-  const runAIValidation = async (retryCount = 0) => {
-    if (!projectData) {
-      setAiError("No project data available");
-      return;
-    }
-    
-    setAiLoading(true);
-    setShowAIDialog(true);
-    setAiAnalysis("");
-    setAiError(null);
-    
-    // Create AbortController for timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), AI_CONFIG.TIMEOUT);
-    
-    try {
-      // PREPARE THE DATA BEFORE SENDING - This ensures complete, validated data
-      const payload = prepareDataForAnalysis(currentProject, tasks);
-      
-      console.log('🔍 AI Validation - Prepared Data:', {
-        projectName: payload.project.name,
-        projectBudget: payload.project.totalBudget,
-        taskCount: payload.tasks.length,
-        sampleTaskProgress: payload.tasks.map(t => ({ name: t.name, progress: t.progressPercent })).slice(0, 3)
-      });
-      
-      const response = await fetch(API_ENDPOINTS.AI_VALIDATE, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-      
-      if (!response.ok) {
-        throw new Error(`AI validation failed: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      if (!data.analysis) {
-        throw new Error('Invalid response from AI service');
-      }
-      
-      setAiAnalysis(data.analysis);
-      setAiError(null);
-    } catch (error) {
-      console.error('AI validation error:', error);
-      
-      if (error.name === 'AbortError') {
-        setAiError('AI request timed out. Please try again.');
-      } else {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-        setAiError(errorMessage);
-      }
-      
-      // Auto-retry up to AI_CONFIG.MAX_RETRIES times with exponential backoff
-      if (retryCount < AI_CONFIG.MAX_RETRIES && error.name !== 'AbortError') {
-        const delay = Math.min(
-          AI_CONFIG.RETRY_DELAY_BASE * Math.pow(2, retryCount),
-          AI_CONFIG.RETRY_DELAY_MAX
-        );
-        setTimeout(() => {
-          runAIValidation(retryCount + 1);
-        }, delay);
-      } else {
-        setAiAnalysis("AI validation failed after multiple attempts. Please check your connection and try again.");
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      setAiLoading(false);
-    }
-  };
+  // AI Analysis - handled by centralized dialog component
 
-  const runCompleteApplicationAnalysis = async (retryCount = 0) => {
-    if (!project || !tasks) {
-      setAiError("No project or tasks data available");
-      return;
-    }
-    
-    setAiLoading(true);
-    setShowAIDialog(true);
-    setAiAnalysis("");
-    setAiError(null);
-    
-    // Create AbortController for timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), AI_CONFIG.TIMEOUT);
-    
-    console.log('🔍 Complete Application Analysis - Starting comprehensive analysis...');
-    
-    try {
-      const response = await fetch(API_ENDPOINTS.AI_COMPLETE, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: projectId,
-          currentPage: 'dashboard'
-        }),
-        signal: controller.signal
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Complete application analysis failed: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      if (!data.analysis) {
-        throw new Error('Invalid response from complete application analysis');
-      }
-      
-      setAiAnalysis(data.analysis);
-      setAiError(null);
-    } catch (error) {
-      console.error('Complete application analysis error:', error);
-      
-      if (error.name === 'AbortError') {
-        setAiError('Complete application analysis timed out. Please try again.');
-      } else {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-        setAiError(errorMessage);
-      }
-      
-      // Auto-retry up to AI_CONFIG.MAX_RETRIES times with exponential backoff
-      if (retryCount < AI_CONFIG.MAX_RETRIES && error.name !== 'AbortError') {
-        const delay = Math.min(
-          AI_CONFIG.RETRY_DELAY_BASE * Math.pow(2, retryCount),
-          AI_CONFIG.RETRY_DELAY_MAX
-        );
-        setTimeout(() => {
-          runCompleteApplicationAnalysis(retryCount + 1);
-        }, delay);
-      } else {
-        setAiAnalysis("Complete application analysis failed after multiple attempts. Please check your connection and try again.");
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      setAiLoading(false);
-    }
-  };
+
 
   const handleExportReport = () => {
     toast({
@@ -535,15 +393,10 @@ export default function Dashboard() {
                 Test SOT
               </Button>
               <Button
-                onClick={runAIValidation}
+                onClick={() => setShowAIDialog(true)}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-                disabled={aiLoading}
               >
-                {aiLoading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Bot className="h-4 w-4 mr-2" />
-                )}
+                <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
               </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
@@ -658,81 +511,18 @@ export default function Dashboard() {
         onOpenChange={setShowExpenseDialog}
       />
 
-      {/* AI Analysis Dialog */}
-      <Dialog open={showAIDialog} onOpenChange={setShowAIDialog}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <Bot className="h-5 w-5 mr-2 text-purple-600" />
-              AI Project Analysis
-            </DialogTitle>
-            <div className="flex gap-3 mt-3">
-              <Button
-                onClick={runAIValidation}
-                disabled={aiLoading}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
-              >
-                <BarChart3 className="w-4 h-4" />
-                Dashboard Analysis
-              </Button>
-              <Button
-                onClick={runCompleteApplicationAnalysis}
-                disabled={aiLoading}
-                size="sm"
-                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
-              >
-                <Zap className="w-4 h-4" />
-                Complete App Analysis
-              </Button>
-              <Button
-                onClick={() => setShowAIChat(true)}
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
-              >
-                <Bot className="w-4 h-4" />
-                Chat with AI
-              </Button>
-            </div>
-          </DialogHeader>
-          <div className="p-6">
-            {aiLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-                <span className="ml-3 text-lg">Claude AI is analyzing your project...</span>
-              </div>
-            ) : (
-              <div className="prose prose-sm max-w-none">
-                {aiError && (
-                  <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <AlertCircle className="h-5 w-5 text-red-500 mr-2" />
-                        <span className="text-red-700 dark:text-red-300">AI Analysis Error</span>
-                      </div>
-                      <Button
-                        onClick={() => runAIValidation()}
-                        size="sm"
-                        variant="outline"
-                        className="text-red-600 border-red-300 hover:bg-red-50"
-                      >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Retry
-                      </Button>
-                    </div>
-                    <p className="text-sm text-red-600 dark:text-red-400 mt-2">{aiError}</p>
-                  </div>
-                )}
-                <pre className="whitespace-pre-wrap text-sm bg-gray-50 dark:bg-gray-800 p-4 rounded-lg text-gray-900 dark:text-gray-100 font-medium leading-relaxed">
-                  {aiAnalysis || "Click an analysis button to start comprehensive project validation"}
-                </pre>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* AI Analysis Dialog - Centralized Component */}
+      <AiAnalysisDialog
+        open={showAIDialog}
+        onOpenChange={setShowAIDialog}
+        pageType="dashboard"
+        projectData={{
+          project: currentProject,
+          tasks: tasks,
+          earnedValueMetrics
+        }}
+        onOpenChat={() => setShowAIChat(true)}
+      />
 
       {/* AI Chat Interface */}
       <AiChatInterface
