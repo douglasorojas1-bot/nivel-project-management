@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ApiProvider } from "@/lib/api-context";
-import { SyncStatusIndicator } from "@/components/sync-status-indicator";
+// Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 
@@ -81,7 +81,6 @@ function App() {
               <Toaster />
               <AppEventHandlers />
               <Router />
-              <SyncStatusIndicator />
             </div>
           </TooltipProvider>
         </ThemeProvider>

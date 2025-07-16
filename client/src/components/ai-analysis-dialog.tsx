@@ -75,7 +75,7 @@ export function AiAnalysisDialog({
 
   // Debounced analysis function
   const debouncedAnalysis = useCallback(
-    (type: 'page' | 'complete') => {
+    (type: 'page' | 'complete' | 'validation') => {
       const now = Date.now();
       if (now - lastAnalysisTime < DEBOUNCE_DELAY) {
         toast({
@@ -92,7 +92,7 @@ export function AiAnalysisDialog({
   );
 
   // Main analysis function with caching
-  const runAnalysis = async (type: 'page' | 'complete') => {
+  const runAnalysis = async (type: 'page' | 'complete' | 'validation') => {
     // Check cache first
     const cached = getCachedResponse(type);
     if (cached) {
@@ -115,9 +115,14 @@ export function AiAnalysisDialog({
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const endpoint = type === 'page' 
-        ? '/api/ai/validate-page' 
-        : '/api/ai/validate-complete-application';
+      let endpoint;
+      if (type === 'page') {
+        endpoint = '/api/ai/validate-page';
+      } else if (type === 'complete') {
+        endpoint = '/api/ai/validate-complete-application';
+      } else if (type === 'validation') {
+        endpoint = '/api/ai/validate-dashboard';
+      }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -279,6 +284,15 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
             >
               <Zap className="w-4 h-4" />
               Complete App Analysis
+            </Button>
+            <Button
+              onClick={() => debouncedAnalysis('validation')}
+              disabled={aiLoading}
+              size="sm"
+              className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              <TestTube className="w-4 h-4" />
+              System Validation
             </Button>
             <Button
               onClick={testAPIConnection}
