@@ -317,6 +317,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI API Test endpoint
+  app.post('/api/ai/test', async (req, res) => {
+    try {
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(500).json({ error: 'ANTHROPIC_API_KEY is not configured' });
+      }
+
+      console.log('🧪 Testing Claude API connection...');
+      
+      const { default: anthropic, DEFAULT_MODEL_STR } = await import('./lib/anthropic-client');
+      
+      // Simple test with timeout
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('API test timeout')), 15000);
+      });
+
+      const apiCall = anthropic.messages.create({
+        model: DEFAULT_MODEL_STR,
+        max_tokens: 50,
+        messages: [{ role: 'user', content: 'Hello, just testing the API connection. Please respond with "Connection successful".' }]
+      });
+
+      const response = await Promise.race([apiCall, timeoutPromise]);
+      
+      console.log('✅ Claude API test successful');
+      const content = response.content[0];
+      if ('text' in content) {
+        res.json({ 
+          success: true, 
+          model: DEFAULT_MODEL_STR,
+          response: content.text,
+          message: 'API connection successful' 
+        });
+      } else {
+        res.json({ success: false, error: 'Unexpected response format' });
+      }
+    } catch (error) {
+      console.error('❌ Claude API test failed:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: error.message,
+        message: 'API connection failed' 
+      });
+    }
+  });
+
   // AI Chat endpoint
   app.post('/api/ai/chat', async (req, res) => {
     try {

@@ -25,19 +25,32 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
   messages.push({ role: 'user', content: prompt });
 
   try {
-    const response = await anthropic.messages.create({
+    console.log('🤖 Calling Claude API for question analysis with model:', DEFAULT_MODEL_STR);
+    
+    // Add timeout to Claude API call
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Claude API timeout')), 25000); // 25 seconds
+    });
+
+    const apiCall = anthropic.messages.create({
       model: DEFAULT_MODEL_STR,
       max_tokens: 1024,
       messages: messages
     });
 
+    const response = await Promise.race([apiCall, timeoutPromise]);
+
     const content = response.content[0];
     if ('text' in content) {
+      console.log('✅ Claude API response received successfully');
       return content.text;
     }
     throw new Error('Unexpected response format from AI service');
   } catch (error) {
     console.error('Error calling Anthropic API:', error);
+    if (error.message.includes('timeout')) {
+      throw new Error('AI analysis timed out. Please try again.');
+    }
     throw new Error('Failed to analyze project data. Please try again.');
   }
 }
@@ -50,19 +63,32 @@ export async function validateDashboard(enrichedData: any): Promise<string> {
   const prompt = createDashboardValidationPrompt(enrichedData);
 
   try {
-    const response = await anthropic.messages.create({
+    console.log('🤖 Calling Claude API with model:', DEFAULT_MODEL_STR);
+    
+    // Add timeout to Claude API call
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Claude API timeout')), 25000); // 25 seconds
+    });
+
+    const apiCall = anthropic.messages.create({
       model: DEFAULT_MODEL_STR,
       max_tokens: 2000,
       messages: [{ role: 'user', content: prompt }]
     });
 
+    const response = await Promise.race([apiCall, timeoutPromise]);
+
     const content = response.content[0];
     if ('text' in content) {
+      console.log('✅ Claude API response received successfully');
       return content.text;
     }
     throw new Error('Unexpected response format from AI service');
   } catch (error) {
     console.error('Claude AI Analysis Error:', error);
+    if (error.message.includes('timeout')) {
+      throw new Error('AI analysis timed out. Please try again.');
+    }
     throw new Error(`AI Analysis Error: ${error.message}. Please check your API configuration and try again.`);
   }
 }

@@ -9,7 +9,7 @@ When copying code from this code snippet, ensure you also include this informati
 */
 
 // <important_do_not_delete>
-export const DEFAULT_MODEL_STR = "claude-sonnet-4-20250514";
+export const DEFAULT_MODEL_STR = "claude-3-5-sonnet-20241022";
 // </important_do_not_delete>
 
 // This is the one and only place the Anthropic client is created.

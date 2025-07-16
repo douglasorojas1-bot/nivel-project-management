@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Bot, CheckCircle, XCircle, AlertCircle, Loader2, BarChart3, Zap } from 'lucide-react';
+import { Bot, CheckCircle, XCircle, AlertCircle, Loader2, BarChart3, Zap, TestTube } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface SyncValidationDialogProps {
@@ -169,6 +169,56 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
     }
   }, [open, projectData?.project]);
 
+  const testAPIConnection = async () => {
+    setIsLoading(true);
+    setAiAnalysis("");
+    setAiError(null);
+
+    try {
+      const response = await fetch('/api/ai/test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setAiAnalysis(`✅ API Connection Test: SUCCESS
+
+Model: ${data.model}
+Response: ${data.response}
+Status: ${data.message}
+
+The Claude AI API is working correctly. You can now use the analysis features.`);
+        toast({
+          title: "API Test Success",
+          description: "Claude AI connection is working properly",
+          variant: "default",
+        });
+      } else {
+        setAiError(`API Test failed: ${data.error}`);
+        toast({
+          title: "API Test Failed",
+          description: data.error || "API connection test failed",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('API test error:', error);
+      setAiError("API test failed. Please check your connection and try again.");
+      toast({
+        title: "Test Error",
+        description: "Failed to test API connection",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
@@ -196,6 +246,16 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
             >
               <Zap className="w-4 h-4" />
               Complete App Analysis
+            </Button>
+            <Button
+              onClick={testAPIConnection}
+              disabled={isLoading}
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2 border-green-200 hover:border-green-300"
+            >
+              <TestTube className="w-4 h-4" />
+              Test API
             </Button>
           </div>
         </DialogHeader>
