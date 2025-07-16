@@ -321,20 +321,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI API Test endpoint
   app.post('/api/ai/test', async (req, res) => {
     try {
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return res.status(500).json({ error: 'ANTHROPIC_API_KEY is not configured' });
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured' });
       }
 
-      console.log('🧪 Testing Claude API connection...');
+      console.log('🧪 Testing Grok API connection...');
       
-      const { default: anthropic, DEFAULT_MODEL_STR } = await import('./lib/anthropic-client');
+      const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
       
       // Simple test with timeout
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('API test timeout')), 15000);
       });
 
-      const apiCall = anthropic.messages.create({
+      const apiCall = openai.chat.completions.create({
         model: DEFAULT_MODEL_STR,
         max_tokens: 50,
         messages: [{ role: 'user', content: 'Hello, just testing the API connection. Please respond with "Connection successful".' }]
@@ -342,20 +342,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const response = await Promise.race([apiCall, timeoutPromise]);
       
-      console.log('✅ Claude API test successful');
-      const content = response.content[0];
-      if ('text' in content) {
-        res.json({ 
-          success: true, 
-          model: DEFAULT_MODEL_STR,
-          response: content.text,
-          message: 'API connection successful' 
-        });
-      } else {
-        res.json({ success: false, error: 'Unexpected response format' });
-      }
+      console.log('✅ Grok API test successful');
+      res.json({ 
+        success: true, 
+        model: DEFAULT_MODEL_STR,
+        response: response.choices[0].message.content || 'No response received',
+        message: 'API connection successful' 
+      });
     } catch (error) {
-      console.error('❌ Claude API test failed:', error);
+      console.error('❌ Grok API test failed:', error);
       res.status(500).json({ 
         success: false, 
         error: error.message,
@@ -470,8 +465,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Question and project data are required' });
       }
 
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return res.status(500).json({ error: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI chat.' });
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable AI chat.' });
       }
 
       // Use AI service for conversational analysis
@@ -494,8 +489,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing project data or question" });
       }
 
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return res.status(500).json({ message: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.' });
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ message: 'XAI_API_KEY is not configured. Please add your API key to enable AI analysis.' });
       }
 
       // Calculate metrics using centralized server-side calculation
@@ -529,11 +524,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required project or task data" });
       }
 
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return res.status(500).json({ message: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.' });
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ message: 'XAI_API_KEY is not configured. Please add your API key to enable AI analysis.' });
       }
 
-      console.log('🤖 Claude AI Validation Request:', {
+      console.log('🤖 Grok AI Validation Request:', {
         project: project.name,
         tasks: tasks.length,
         currentPage: currentPage || 'dashboard'
