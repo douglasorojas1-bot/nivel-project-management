@@ -14,7 +14,7 @@ import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
-import { useProjectData, useAllProjects } from "@/lib/server-data";
+import { useProjectData } from "@/hooks/use-project-data";
 
 
 export default function Schedule() {
@@ -24,10 +24,13 @@ export default function Schedule() {
   const [showAIDialog, setShowAIDialog] = useState(false);
 
   // Fetch all projects for the dropdown
-  const { data: projects = [], isLoading: projectsLoading } = useAllProjects();
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+    queryKey: ['/api/projects'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   // Fetch project data for the selected project
-  const { data: projectData, isLoading, error } = useProjectData(selectedProjectId);
+  const { project, tasks, isLoading, error } = useProjectData(selectedProjectId);
 
   // Debug logging
   console.log('📅 Schedule Page - URL Params:', { 
@@ -42,8 +45,7 @@ export default function Schedule() {
     console.error('❌ Schedule Page Error:', error);
   }
 
-  const project = projectData?.project;
-  const tasks = projectData?.tasks || [];
+  // Project and tasks already extracted from useProjectData hook
   
   // Log schedule page data for verification
   console.log('📅 Schedule Page - Data Sync:', {

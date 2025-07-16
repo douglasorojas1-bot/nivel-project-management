@@ -1,5 +1,6 @@
 import { useState, Suspense, useEffect } from "react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,27 +16,26 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 // NEW: Modern Server Cache Architecture
-import { useProjectData, useAllProjects } from "@/lib/server-data";
+import { useProjectData } from "@/hooks/use-project-data";
 import { useUIState } from "@/lib/ui-state";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
   
   // NEW: Modern Server Cache Architecture
-  const { data: projectData, isLoading: projectLoading } = useProjectData(selectedProject);
-  const { data: projects, isLoading: projectsLoading } = useAllProjects();
+  const { project, tasks, earnedValueMetrics, isLoading: projectLoading } = useProjectData(selectedProject);
+  const { data: projects, isLoading: projectsLoading } = useQuery({
+    queryKey: ['/api/projects'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
   
   const {
     ui: uiState,
     setDialogOpen
   } = useUIState();
 
-  // Extract data from React Query response
-  const currentProject = projectData?.project || null;
-  const tasks = projectData?.tasks || [];
-  const earnedValueMetrics = projectData?.earnedValueMetrics;
-  const scheduleMetrics = projectData?.scheduleMetrics;
-  const reportsData = projectData?.reportsData;
+  // Extract data from hooks
+  const currentProject = project || null;
   
   const isLoading = projectLoading || projectsLoading;
 
@@ -53,14 +53,14 @@ export default function Reports() {
     });
   }, [projects, selectedProject, currentProject, isLoading]);
 
-  // Derived state from React Query
-  const project = currentProject;
+  // Derived state from hooks
+  const currentProjectData = currentProject;
   const showAIDialog = uiState.showAIDialog;
   
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {
-    projectBudget: parseFloat(project?.totalBudget || '0'),
-    tasksCount: tasks.length,
+    projectBudget: parseFloat(currentProjectData?.totalBudget || '0'),
+    tasksCount: tasks?.length || 0,
     earnedValueMetrics: earnedValueMetrics
   });
 

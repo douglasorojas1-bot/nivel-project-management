@@ -16,14 +16,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 // NEW: Modern Server Cache Architecture
-import { useAllProjects } from "@/lib/server-data";
+import { useQuery } from "@tanstack/react-query";
 import { useUIState } from "@/lib/ui-state";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   
   // NEW: Modern Server Cache Architecture
-  const { data: projects, isLoading } = useAllProjects();
+  const { data: projects, isLoading } = useQuery({
+    queryKey: ['/api/projects'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
   
   const { ui, setDialogOpen } = useUIState();
 
