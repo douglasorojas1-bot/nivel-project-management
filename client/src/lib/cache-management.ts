@@ -9,7 +9,8 @@ export const CACHE_CONFIG = {
   EXPIRY_TIME: 60 * 60 * 1000, // 1 hour
   MAX_SIZE: 4 * 1024 * 1024, // 4MB
   CLEANUP_INTERVAL: 15 * 60 * 1000, // 15 minutes
-  MAX_QUEUE_SIZE: 50, // Maximum queued mutations
+  // Low Priority Fix: Configurable queue size via environment variable
+  MAX_QUEUE_SIZE: parseInt(import.meta.env.VITE_MAX_QUEUE_SIZE || "50", 10),
 };
 
 // Cache management hook for periodic cleanup

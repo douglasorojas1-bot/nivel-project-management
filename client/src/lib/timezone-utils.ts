@@ -18,13 +18,20 @@ export const getCurrentUtcDate = (): Date => {
 };
 
 export const parseTaskDateToUtc = (dateString: string): Date => {
-  // Parse task dates as UTC for consistent timezone handling
+  // Medium Priority Fix: Enhanced timezone parsing to handle edge cases
   const parsedDate = new Date(dateString);
+  
   // If the date string ends with 'Z', it's already UTC
   if (dateString.endsWith('Z')) {
     return parsedDate;
   }
-  // Otherwise, treat it as UTC
+  
+  // If date string includes timezone offset (e.g., +00:00, -05:00), let Date handle it
+  if (dateString.includes('+') || dateString.match(/-\d{2}:\d{2}$/)) {
+    return parsedDate;
+  }
+  
+  // Otherwise, treat it as local time and convert to UTC
   return new Date(parsedDate.getTime() + parsedDate.getTimezoneOffset() * 60000);
 };
 

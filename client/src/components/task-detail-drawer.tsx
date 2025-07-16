@@ -439,8 +439,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       )}
                     />
 
-                    {/* Responsive grid: 2 columns on mobile, 4 columns on larger screens */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {/* Low Priority Fix: Responsive grid with better mobile experience */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <FormField
                         control={form.control}
                         name="startDate"
