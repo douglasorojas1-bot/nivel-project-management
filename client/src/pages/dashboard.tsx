@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Moon, Sun, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
+import { Play, Loader2, BarChart3, Zap, Moon, Sun, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -377,13 +377,6 @@ export default function Dashboard() {
                 )}
               </Button>
               
-              <Button
-                onClick={() => setShowAIDialog(true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                AI Analysis
-              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
