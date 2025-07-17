@@ -40,8 +40,12 @@ A comprehensive web application for real estate and construction project managem
   - Removed entire "Single Source of Truth Test Results" section
   - Deleted `client/src/components/sync-status-indicator.tsx` component file
   - Cleaned up TestTube import from lucide-react icons
+- **COMBINED FUNCTIONALITY**: Moved AI Analysis functionality into dropdown menu with dark mode toggle
+  - Single dropdown button replaces separate dark mode and AI Analysis buttons
+  - Dropdown contains "Dark Mode" and "AI Analysis" options
+  - Maintains all original functionality in cleaner, more compact interface
 - **STREAMLINED HEADER**: Dashboard header now shows only essential elements
-  - Dark mode toggle button (Moon/Sun icon)
+  - Combined dropdown button (Moon/Sun icon) with Dark Mode toggle and AI Analysis options
   - "JD" user avatar circle
   - Clean, minimal interface focused on core functionality
 - **CONSISTENT LAYOUT**: All test/validation functionality removed while maintaining professional appearance
