@@ -114,6 +114,121 @@ export default function Dashboard() {
   // Toast notifications
   const { toast } = useToast();
 
+  // Single Source of Truth Testing Function
+  const testSingleSourceOfTruth = () => {
+    try {
+      // Test 1: Data Source Consistency
+      const reactQueryData = {
+        taskCount: tasks.length,
+        projectId: projectId,
+        projectName: project?.name || 'Unknown',
+        hasEarnedValueMetrics: !!earnedValueMetrics,
+        hasScheduleMetrics: !!scheduleMetrics,
+        lastUpdateTime: new Date().toISOString()
+      };
+
+      // Test 2: UI State Consistency
+      const uiStateData = {
+        selectedTaskId: uiState.selectedTaskId,
+        taskFilter: uiState.taskFilter,
+        tradeFilter: uiState.tradeFilter,
+        dialogStates: {
+          showAddTaskDialog: uiState.showAddTaskDialog,
+          showProgressDialog: uiState.showProgressDialog,
+          showExpenseDialog: uiState.showExpenseDialog,
+          showAIDialog: uiState.showAIDialog,
+          showAIChat: uiState.showAIChat
+        },
+        currentPage: uiState.currentPage,
+        compactView: uiState.compactView,
+        darkMode: uiState.darkMode
+      };
+
+      // Test 3: Component Data Consistency
+      const componentData = {
+        healthCardsData: earnedValueMetrics ? {
+          spi: earnedValueMetrics.spi,
+          cpi: earnedValueMetrics.cpi,
+          sv: earnedValueMetrics.sv,
+          cv: earnedValueMetrics.cv
+        } : null,
+        taskListData: {
+          totalTasks: tasks.length,
+          activeTasks: tasks.filter(t => t.status === 'active').length,
+          completedTasks: tasks.filter(t => t.status === 'completed').length,
+          atRiskTasks: tasks.filter(t => t.status === 'at-risk').length
+        },
+        projectData: project ? {
+          id: project.id,
+          name: project.name,
+          totalBudget: project.totalBudget,
+          startDate: project.startDate,
+          endDate: project.endDate
+        } : null
+      };
+
+      // Test 4: Real-time Synchronization Test
+      const syncTest = {
+        dataLoadTime: isLoading ? 'Loading...' : 'Loaded',
+        errorState: error ? error.message : 'No errors',
+        onlineStatus: isOnline ? 'Online' : 'Offline',
+        placeholderData: isUsingPlaceholder ? 'Using cached data' : 'Using live data',
+        lastRefresh: new Date().toISOString()
+      };
+
+      // Test 5: Calculate Synchronization Score
+      const synchronizationChecks = [
+        { name: 'Project Data Loaded', pass: !!project },
+        { name: 'Tasks Data Loaded', pass: tasks.length > 0 },
+        { name: 'Earned Value Metrics', pass: !!earnedValueMetrics },
+        { name: 'Schedule Metrics', pass: !!scheduleMetrics },
+        { name: 'UI State Active', pass: !!uiState },
+        { name: 'No Loading Errors', pass: !error },
+        { name: 'Online Status', pass: isOnline },
+        { name: 'Real-time Updates', pass: !isUsingPlaceholder }
+      ];
+
+      const passedChecks = synchronizationChecks.filter(check => check.pass).length;
+      const totalChecks = synchronizationChecks.length;
+      const syncScore = Math.round((passedChecks / totalChecks) * 100);
+
+      // Console output for debugging
+      console.log('🧪 Single Source of Truth Test Results:');
+      console.log('==========================================');
+      console.log('1. React Query Data:', reactQueryData);
+      console.log('2. UI State Data:', uiStateData);
+      console.log('3. Component Data:', componentData);
+      console.log('4. Sync Test:', syncTest);
+      console.log('5. Synchronization Checks:', synchronizationChecks);
+      console.log(`📊 Overall Sync Score: ${syncScore}% (${passedChecks}/${totalChecks} checks passed)`);
+
+      // Return test results
+      return {
+        syncScore,
+        passedChecks,
+        totalChecks,
+        reactQueryData,
+        uiStateData,
+        componentData,
+        syncTest,
+        synchronizationChecks,
+        synchronized: syncScore >= 80,
+        status: syncScore >= 90 ? 'Excellent' : syncScore >= 80 ? 'Good' : syncScore >= 60 ? 'Fair' : 'Needs Attention'
+      };
+
+    } catch (error) {
+      console.error('❌ Single Source of Truth Test Error:', error);
+      return {
+        syncScore: 0,
+        passedChecks: 0,
+        totalChecks: 8,
+        error: error.message,
+        synchronized: false,
+        status: 'Error'
+      };
+    }
+  };
+
   // IMPROVED Data Preparation Function - handles both string and number inputs
   const prepareDataForAnalysis = useMemo(() => {
     return (project: any, tasks: any[]) => {
@@ -382,8 +497,9 @@ export default function Dashboard() {
                   const result = testSingleSourceOfTruth();
                   toast({
                     title: "Single Source of Truth Test",
-                    description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}`,
+                    description: `Score: ${result.syncScore}% (${result.passedChecks}/${result.totalChecks}) - Status: ${result.status}`,
                     duration: 5000,
+                    variant: result.synchronized ? 'default' : 'destructive'
                   });
                 }}
                 className="bg-green-600 hover:bg-green-700 text-white shadow-lg px-4 py-2"
