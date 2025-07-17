@@ -24,8 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Play, Loader2, BarChart3, Zap, Moon, Sun, Plus, FileText, AlertCircle, RefreshCw, Bot, ChevronDown } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, TestTube, Moon, Sun, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -363,43 +362,43 @@ export default function Dashboard() {
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
-              {/* Combined Dark Mode Toggle & AI Analysis */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 w-9 p-0"
-                    title="Dark Mode & AI Analysis"
-                  >
-                    {uiState.darkMode ? (
-                      <Sun className="h-4 w-4" />
-                    ) : (
-                      <Moon className="h-4 w-4" />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setDarkMode(!uiState.darkMode)}>
-                    {uiState.darkMode ? (
-                      <>
-                        <Sun className="h-4 w-4 mr-2" />
-                        Light Mode
-                      </>
-                    ) : (
-                      <>
-                        <Moon className="h-4 w-4 mr-2" />
-                        Dark Mode
-                      </>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowAIDialog(true)}>
-                    <Bot className="h-4 w-4 mr-2" />
-                    AI Analysis
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* Dark Mode Toggle */}
+              <Button
+                onClick={() => setDarkMode(!uiState.darkMode)}
+                variant="ghost"
+                size="sm"
+                className="h-9 w-9 p-0"
+                title="Toggle Dark Mode"
+              >
+                {uiState.darkMode ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </Button>
               
+              <Button
+                onClick={() => {
+                  const result = testSingleSourceOfTruth();
+                  toast({
+                    title: "Single Source of Truth Test",
+                    description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}`,
+                    duration: 5000,
+                  });
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white shadow-lg px-4 py-2"
+                title="Test Single Source of Truth Integration"
+              >
+                <TestTube className="h-4 w-4 mr-2" />
+                Test SOT
+              </Button>
+              <Button
+                onClick={() => setShowAIDialog(true)}
+                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+              >
+                <Bot className="h-4 w-4 mr-2" />
+                AI Analysis
+              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -446,7 +445,33 @@ export default function Dashboard() {
               />
             </div>
             
-
+            {/* Single Source of Truth Test Results */}
+            <div className="bg-card rounded-lg shadow-soft border p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-foreground">
+                  Single Source of Truth Test
+                </h3>
+                <Button
+                  onClick={() => {
+                    const result = testSingleSourceOfTruth();
+                    toast({
+                      title: "Single Source of Truth Test Results",
+                      description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}. Check console for detailed results.`,
+                      duration: 5000,
+                    });
+                  }}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                  size="sm"
+                >
+                  <TestTube className="h-4 w-4 mr-2" />
+                  Test Integration
+                </Button>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Click the "Test Integration" button or check the browser console when using quick action dialogs 
+                to verify that both Dashboard State and Zustand Store are properly synchronized.
+              </div>
+            </div>
           </div>
 
           {/* Right Column - Sidebar (1fr) */}
