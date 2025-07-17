@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, TestTube, Moon, Sun, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -114,120 +114,7 @@ export default function Dashboard() {
   // Toast notifications
   const { toast } = useToast();
 
-  // Single Source of Truth Testing Function
-  const testSingleSourceOfTruth = () => {
-    try {
-      // Test 1: Data Source Consistency
-      const reactQueryData = {
-        taskCount: tasks.length,
-        projectId: projectId,
-        projectName: project?.name || 'Unknown',
-        hasEarnedValueMetrics: !!earnedValueMetrics,
-        hasScheduleMetrics: !!scheduleMetrics,
-        lastUpdateTime: new Date().toISOString()
-      };
 
-      // Test 2: UI State Consistency
-      const uiStateData = {
-        selectedTaskId: uiState.selectedTaskId,
-        taskFilter: uiState.taskFilter,
-        tradeFilter: uiState.tradeFilter,
-        dialogStates: {
-          showAddTaskDialog: uiState.showAddTaskDialog,
-          showProgressDialog: uiState.showProgressDialog,
-          showExpenseDialog: uiState.showExpenseDialog,
-          showAIDialog: uiState.showAIDialog,
-          showAIChat: uiState.showAIChat
-        },
-        currentPage: uiState.currentPage,
-        compactView: uiState.compactView,
-        darkMode: uiState.darkMode
-      };
-
-      // Test 3: Component Data Consistency
-      const componentData = {
-        healthCardsData: earnedValueMetrics ? {
-          spi: earnedValueMetrics.spi,
-          cpi: earnedValueMetrics.cpi,
-          sv: earnedValueMetrics.sv,
-          cv: earnedValueMetrics.cv
-        } : null,
-        taskListData: {
-          totalTasks: tasks.length,
-          activeTasks: tasks.filter(t => t.status === 'active').length,
-          completedTasks: tasks.filter(t => t.status === 'completed').length,
-          atRiskTasks: tasks.filter(t => t.status === 'at-risk').length
-        },
-        projectData: project ? {
-          id: project.id,
-          name: project.name,
-          totalBudget: project.totalBudget,
-          startDate: project.startDate,
-          endDate: project.endDate
-        } : null
-      };
-
-      // Test 4: Real-time Synchronization Test
-      const syncTest = {
-        dataLoadTime: isLoading ? 'Loading...' : 'Loaded',
-        errorState: error ? error.message : 'No errors',
-        onlineStatus: isOnline ? 'Online' : 'Offline',
-        placeholderData: isUsingPlaceholder ? 'Using cached data' : 'Using live data',
-        lastRefresh: new Date().toISOString()
-      };
-
-      // Test 5: Calculate Synchronization Score
-      const synchronizationChecks = [
-        { name: 'Project Data Loaded', pass: !!project },
-        { name: 'Tasks Data Loaded', pass: tasks.length > 0 },
-        { name: 'Earned Value Metrics', pass: !!earnedValueMetrics },
-        { name: 'Schedule Metrics', pass: !!scheduleMetrics },
-        { name: 'UI State Active', pass: !!uiState },
-        { name: 'No Loading Errors', pass: !error },
-        { name: 'Online Status', pass: isOnline },
-        { name: 'Real-time Updates', pass: !isUsingPlaceholder }
-      ];
-
-      const passedChecks = synchronizationChecks.filter(check => check.pass).length;
-      const totalChecks = synchronizationChecks.length;
-      const syncScore = Math.round((passedChecks / totalChecks) * 100);
-
-      // Console output for debugging
-      console.log('🧪 Single Source of Truth Test Results:');
-      console.log('==========================================');
-      console.log('1. React Query Data:', reactQueryData);
-      console.log('2. UI State Data:', uiStateData);
-      console.log('3. Component Data:', componentData);
-      console.log('4. Sync Test:', syncTest);
-      console.log('5. Synchronization Checks:', synchronizationChecks);
-      console.log(`📊 Overall Sync Score: ${syncScore}% (${passedChecks}/${totalChecks} checks passed)`);
-
-      // Return test results
-      return {
-        syncScore,
-        passedChecks,
-        totalChecks,
-        reactQueryData,
-        uiStateData,
-        componentData,
-        syncTest,
-        synchronizationChecks,
-        synchronized: syncScore >= 80,
-        status: syncScore >= 90 ? 'Excellent' : syncScore >= 80 ? 'Good' : syncScore >= 60 ? 'Fair' : 'Needs Attention'
-      };
-
-    } catch (error) {
-      console.error('❌ Single Source of Truth Test Error:', error);
-      return {
-        syncScore: 0,
-        passedChecks: 0,
-        totalChecks: 8,
-        error: error.message,
-        synchronized: false,
-        status: 'Error'
-      };
-    }
-  };
 
   // IMPROVED Data Preparation Function - handles both string and number inputs
   const prepareDataForAnalysis = useMemo(() => {
@@ -419,18 +306,15 @@ export default function Dashboard() {
               </div>
               <div className="flex items-center space-x-4">
                 <Button
-                  onClick={() => setDarkMode(!uiState.darkMode)}
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 w-9 p-0"
-                  title="Toggle Dark Mode"
+                  onClick={() => setShowAIDialog(true)}
+                  className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
                 >
-                  {uiState.darkMode ? (
-                    <Sun className="h-4 w-4" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )}
+                  <Bot className="h-4 w-4 mr-2" />
+                  AI Analysis
                 </Button>
+                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                  <span className="text-primary-foreground text-sm font-medium">JD</span>
+                </div>
               </div>
             </div>
           </div>
@@ -477,37 +361,6 @@ export default function Dashboard() {
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
-              {/* Dark Mode Toggle */}
-              <Button
-                onClick={() => setDarkMode(!uiState.darkMode)}
-                variant="ghost"
-                size="sm"
-                className="h-9 w-9 p-0"
-                title="Toggle Dark Mode"
-              >
-                {uiState.darkMode ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </Button>
-              
-              <Button
-                onClick={() => {
-                  const result = testSingleSourceOfTruth();
-                  toast({
-                    title: "Single Source of Truth Test",
-                    description: `Score: ${result.syncScore}% (${result.passedChecks}/${result.totalChecks}) - Status: ${result.status}`,
-                    duration: 5000,
-                    variant: result.synchronized ? 'default' : 'destructive'
-                  });
-                }}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-lg px-4 py-2"
-                title="Test Single Source of Truth Integration"
-              >
-                <TestTube className="h-4 w-4 mr-2" />
-                Test SOT
-              </Button>
               <Button
                 onClick={() => setShowAIDialog(true)}
                 className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
@@ -561,33 +414,7 @@ export default function Dashboard() {
               />
             </div>
             
-            {/* Single Source of Truth Test Results */}
-            <div className="bg-card rounded-lg shadow-soft border p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">
-                  Single Source of Truth Test
-                </h3>
-                <Button
-                  onClick={() => {
-                    const result = testSingleSourceOfTruth();
-                    toast({
-                      title: "Single Source of Truth Test Results",
-                      description: `Dashboard: ${result.dashboardState.taskCount} tasks, Store: ${result.storeState.taskCount} tasks, Synchronized: ${result.synchronized ? 'Yes' : 'No'}. Check console for detailed results.`,
-                      duration: 5000,
-                    });
-                  }}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                  size="sm"
-                >
-                  <TestTube className="h-4 w-4 mr-2" />
-                  Test Integration
-                </Button>
-              </div>
-              <div className="text-sm text-muted-foreground">
-                Click the "Test Integration" button or check the browser console when using quick action dialogs 
-                to verify that both Dashboard State and Zustand Store are properly synchronized.
-              </div>
-            </div>
+
           </div>
 
           {/* Right Column - Sidebar (1fr) */}
