@@ -800,24 +800,37 @@ Provide actionable insights for executive leadership.`
       });
 
       if (!projectId || !name || !project) {
+        console.log('❌ Missing required fields:', { projectId, name, project });
         return res.status(400).json({ error: 'Missing required fields: projectId, name, project' });
       }
 
       // Get current project data to create baseline
-      const projectData = await storage.getProjectDashboard(projectId);
+      const projectData = await storage.getProjectDashboard(parseInt(projectId));
       if (!projectData) {
+        console.log('❌ Project not found:', projectId);
         return res.status(404).json({ error: 'Project not found' });
       }
+
+      console.log('📊 Project data retrieved:', {
+        projectName: projectData.project.name,
+        tasksCount: projectData.tasks.length
+      });
 
       // Calculate current EVM metrics for baseline
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
       const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
 
+      console.log('📊 EVM Metrics calculated:', {
+        spi: earnedValueMetrics.spi,
+        cpi: earnedValueMetrics.cpi,
+        progress: earnedValueMetrics.progress
+      });
+
       // Create baseline snapshot
       const baseline = {
         id: `baseline_${projectId}_${Date.now()}`,
         name,
-        projectId,
+        projectId: parseInt(projectId),
         createdAt: new Date().toISOString(),
         scheduleVariance: Math.round((earnedValueMetrics.spi - 1.0) * 100), // Convert to days equivalent
         costVariance: Math.round(earnedValueMetrics.cv || 0),
@@ -832,6 +845,12 @@ Provide actionable insights for executive leadership.`
           earnedValueMetrics
         }
       };
+
+      console.log('📸 Baseline object created:', {
+        id: baseline.id,
+        projectId: baseline.projectId,
+        name: baseline.name
+      });
 
       // Store baseline (in-memory for now)
       if (!storage.baselines) storage.baselines = [];
