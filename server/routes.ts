@@ -449,15 +449,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Project or tasks not found' });
       }
 
+      // Calculate metrics using centralized server-side calculation
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(tasksData);
+
       // Create comprehensive data structure
       const comprehensiveData = {
         project: projectData,
         tasks: tasksData,
-        earnedValueMetrics: calculateEarnedValueMetrics(tasksData),
+        earnedValueMetrics,
         currentPage: currentPage || 'unknown'
       };
 
       // Use complete application validation
+      const { validateCompleteApplication } = await import('./lib/ai-services');
       const analysis = await validateCompleteApplication(comprehensiveData);
       res.json({ analysis });
 
@@ -559,28 +564,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Analysis Route
   app.post("/api/ai/analyze", async (req, res) => {
     try {
-      const { projectData, question } = req.body;
+      const { projectData, question, pageType, project, tasks } = req.body;
       
-      if (!projectData || !question) {
-        return res.status(400).json({ message: "Missing project data or question" });
+      // Support both old format (projectData + question) and new format (pageType + project + tasks)
+      if (!projectData && (!project || !tasks)) {
+        return res.status(400).json({ message: "Missing required data: projectData or (project + tasks)" });
       }
 
       if (!process.env.XAI_API_KEY) {
         return res.status(500).json({ message: 'XAI_API_KEY is not configured. Please add your API key to enable AI analysis.' });
       }
 
-      // Calculate metrics using centralized server-side calculation
-      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
-      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
-
-      const analysisData = {
-        ...projectData,
-        earnedValueMetrics,
-      };
+      // Handle both data formats
+      let analysisData;
+      if (projectData) {
+        // Old format with projectData
+        const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+        const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
+        analysisData = {
+          ...projectData,
+          earnedValueMetrics,
+        };
+      } else {
+        // New format with separate project and tasks
+        const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+        const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
+        analysisData = {
+          project,
+          tasks,
+          earnedValueMetrics,
+          pageType: pageType || 'dashboard'
+        };
+      }
 
       // Use centralized AI service
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const analysis = await analyzeProjectWithQuestion(analysisData, question);
+      const finalQuestion = question || `Analyze this ${pageType || 'dashboard'} data`;
+      const analysis = await analyzeProjectWithQuestion(analysisData, finalQuestion);
       
       res.json({ analysis });
     } catch (error: any) {
