@@ -356,7 +356,7 @@ export default function Dashboard() {
               <div className="flex items-center space-x-4">
                 <Button
                   onClick={() => setShowAIDialog(true)}
-                  className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                  className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
                 >
                   <Bot className="h-4 w-4 mr-2" />
                   AI Analysis
@@ -412,7 +412,7 @@ export default function Dashboard() {
             <div className="flex items-center space-x-4">
               <Button
                 onClick={() => setShowAIDialog(true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
