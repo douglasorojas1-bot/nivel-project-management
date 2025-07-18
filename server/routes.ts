@@ -430,20 +430,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Complete App Analysis endpoint
   app.post('/api/ai/validate-complete-application', async (req, res) => {
     try {
-      const { projectId, currentPage } = req.body;
+      const { projectId, currentPage, project, tasks } = req.body;
       
-      if (!projectId) {
-        return res.status(400).json({ error: 'Missing projectId' });
+      // Check if we have either format: projectId OR (project + tasks)
+      const hasProjectId = projectId !== undefined && projectId !== null;
+      const hasDirectData = project && tasks;
+      
+      if (!hasProjectId && !hasDirectData) {
+        return res.status(400).json({ error: 'Missing required data: provide either projectId or (project + tasks)' });
       }
 
       console.log('🤖 Complete Application Analysis Request:', { 
         projectId, 
-        currentPage 
+        currentPage,
+        hasDirectData: !!(project && tasks)
       });
 
-      // Fetch complete project data
-      const projectData = await storage.getProject(projectId);
-      const tasksData = await storage.getTasksByProject(projectId);
+      // Use direct data if provided, otherwise fetch from storage
+      let projectData, tasksData;
+      if (hasDirectData) {
+        projectData = project;
+        tasksData = tasks;
+        console.log('📊 Using direct project data:', { projectName: project.name, taskCount: tasks.length });
+      } else {
+        projectData = await storage.getProject(projectId);
+        tasksData = await storage.getTasksByProject(projectId);
+        console.log('📊 Fetched project data from storage:', { projectName: projectData?.name, taskCount: tasksData?.length });
+      }
       
       if (!projectData || !tasksData) {
         return res.status(400).json({ error: 'Project or tasks not found' });
