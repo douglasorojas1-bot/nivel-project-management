@@ -9,6 +9,7 @@ import { getDaysRemaining } from "@/lib/date-utils";
 import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
 import { PortfolioTeaser } from "./portfolio-teaser";
+import { AIAnalysisDialog } from "./ai-analysis-dialog";
 
 interface ProjectSidebarProps {
   project: Project;
@@ -22,6 +23,7 @@ interface ProjectSidebarProps {
 
 export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport, onFilterByTrade }: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
+  const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
   const [portfolioMetrics, setPortfolioMetrics] = useState({
     totalProjects: 2,
     activeProjects: 2,
@@ -289,14 +291,13 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         averageCPI={portfolioMetrics.averageCPI}
         averageProgress={Math.round(((portfolioMetrics.averageSPI + portfolioMetrics.averageCPI) / 2) * 100)}
         onAIInsights={() => {
-          // Navigate to portfolio page with AI insights
-          window.location.href = '/projects';
+          // Open AI analysis dialog for portfolio insights
+          setIsAIDialogOpen(true);
         }}
         onQuickSim={(simType) => {
-          // Handle quick simulation - could open what-if modal
+          // Open AI analysis dialog with simulation focus
           console.log('🚀 Quick Simulation:', simType);
-          // For now, navigate to projects page
-          window.location.href = '/projects';
+          setIsAIDialogOpen(true);
         }}
       />
       
@@ -307,6 +308,49 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         open={isRiskDrawerOpen}
         onOpenChange={setIsRiskDrawerOpen}
         onFilterByTrade={onFilterByTrade}
+      />
+
+      {/* AI Analysis Dialog for Portfolio Insights */}
+      <AIAnalysisDialog
+        title="Portfolio AI Analysis"
+        open={isAIDialogOpen}
+        onOpenChange={setIsAIDialogOpen}
+        analysisButtonText="Portfolio Analysis"
+        showChatButton={true}
+        runAIValidation={async () => {
+          const response = await fetch('/api/ai/analyze-portfolio', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              portfolioMetrics,
+              projects: [
+                { id: 1, name: 'Brooklyn Heights Renovation', spi: portfolioMetrics.averageSPI, cpi: portfolioMetrics.averageCPI },
+                { id: 2, name: 'Manhattan Office Complex', spi: 1.1, cpi: 1.05 }
+              ]
+            })
+          });
+          if (!response.ok) throw new Error('Portfolio analysis failed');
+          const data = await response.json();
+          return data.analysis || 'Analysis completed successfully';
+        }}
+        runCompleteApplicationAnalysis={async () => {
+          const response = await fetch('/api/ai/generate-portfolio-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              portfolioMetrics,
+              includeWhatIfScenarios: true,
+              focusArea: 'performance-improvement'
+            })
+          });
+          if (!response.ok) throw new Error('Portfolio report generation failed');
+          const data = await response.json();
+          return data.report || 'Portfolio report generated successfully';
+        }}
+        onChatClick={() => {
+          // Could implement AI chat functionality here
+          console.log('AI Chat clicked for portfolio insights');
+        }}
       />
     </div>
   );
