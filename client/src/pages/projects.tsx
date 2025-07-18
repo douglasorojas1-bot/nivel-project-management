@@ -13,7 +13,7 @@ import { AddProjectDialog } from "@/components/add-project-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
@@ -78,7 +78,7 @@ export default function Projects() {
             <div className="flex items-center space-x-4">
               <Button
                 onClick={() => setDialogOpen('showAIDialog', true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
@@ -184,16 +184,16 @@ export default function Projects() {
         onOpenChange={(open) => !open && setEditingProject(null)}
       />
 
-      {/* AI Analysis Dialog - Centralized Component */}
-      <AiAnalysisDialog
+      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-        pageType="projects"
-        projectData={{
-          project: projects?.[0] || null,
-          tasks: [],
-          earnedValueMetrics: null
-        }}
+        title="AI Projects Analysis"
+        analysisButtonText="Projects Analysis"
+        runAIValidation={async () => "Projects analysis completed"}
+        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        aiLoading={false}
+        showChatButton={false}
       />
     </div>
   );

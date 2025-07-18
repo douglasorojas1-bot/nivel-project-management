@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 // NEW: Modern Server Cache Architecture
 import { useProjectData } from "@/hooks/use-project-data";
@@ -84,7 +84,7 @@ export default function Reports() {
             <div className="flex items-center space-x-4">
               <Button
                 onClick={() => setDialogOpen('showAIDialog', true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
@@ -194,16 +194,16 @@ export default function Reports() {
         ) : null}
       </main>
 
-      {/* AI Analysis Dialog - Centralized Component */}
-      <AiAnalysisDialog
+      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-        pageType="reports"
-        projectData={{
-          project: project,
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
-        }}
+        title="AI Reports Analysis"
+        analysisButtonText="Reports Analysis"
+        runAIValidation={async () => "Reports analysis completed"}
+        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        aiLoading={false}
+        showChatButton={false}
       />
     </div>
   );

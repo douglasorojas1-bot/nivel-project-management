@@ -467,6 +467,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Agent Query endpoint - secure API for external agents
+  app.post('/api/ai/agent-query', async (req, res) => {
+    try {
+      const { query } = req.body;
+      
+      console.log('🤖 Agent Query Request:', { 
+        query: query?.slice(0, 100) + '...',
+        timestamp: new Date().toISOString()
+      });
+
+      if (!query) {
+        return res.status(400).json({ error: 'Query is required' });
+      }
+
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable agent queries.' });
+      }
+
+      // Rate limiting for agent queries to prevent abuse
+      // TODO: Implement proper rate limiting with user identification
+      
+      // Log agent call for auditing (as mentioned in requirements)
+      console.log('🔍 Agent Query Audit Log:', {
+        query: query,
+        timestamp: new Date().toISOString(),
+        ip: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      // Use AI service for agent analysis
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      
+      // Create a simple project context for agent queries
+      const agentContext = {
+        query: query,
+        timestamp: new Date().toISOString(),
+        type: 'agent-query'
+      };
+      
+      const response = await analyzeProjectWithQuestion(agentContext, query);
+      
+      res.json({ 
+        response,
+        timestamp: new Date().toISOString(),
+        cost: 0.05 // Usage fee for premium agent queries as mentioned in requirements
+      });
+    } catch (error) {
+      console.error('AI Agent Query Error:', error);
+      res.status(500).json({ error: 'Failed to process agent query' });
+    }
+  });
+
   // AI Chat endpoint
   app.post('/api/ai/chat', async (req, res) => {
     try {

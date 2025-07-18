@@ -10,7 +10,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
-import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner, useOnlineStatus, useIsUsingPlaceholder } from "@/components/offline-mode-banner";
 import { 
@@ -164,7 +164,56 @@ export default function Dashboard() {
     };
   }, []);
 
-  // AI Analysis - handled by centralized dialog component
+  // AI Analysis Functions for New Reusable Dialog
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const runDashboardAnalysis = async (): Promise<string> => {
+    if (!currentProject || !tasks) {
+      throw new Error('Project data not available');
+    }
+
+    const prepared = prepareDataForAnalysis(currentProject, tasks);
+    
+    const response = await fetch('/api/ai/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        ...prepared,
+        pageType: 'dashboard'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Dashboard analysis failed');
+    }
+
+    const data = await response.json();
+    return data.analysis || 'Analysis completed successfully';
+  };
+
+  const runCompleteAppAnalysis = async (): Promise<string> => {
+    if (!currentProject || !tasks) {
+      throw new Error('Project data not available');
+    }
+
+    const prepared = prepareDataForAnalysis(currentProject, tasks);
+    
+    const response = await fetch('/api/ai/validate-complete-application', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        ...prepared,
+        currentPage: 'dashboard'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Complete application analysis failed');
+    }
+
+    const data = await response.json();
+    return data.analysis || 'Complete analysis completed successfully';
+  };
 
 
 
@@ -454,17 +503,17 @@ export default function Dashboard() {
         onOpenChange={setShowExpenseDialog}
       />
 
-      {/* AI Analysis Dialog - Centralized Component */}
-      <AiAnalysisDialog
+      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        pageType="dashboard"
-        projectData={{
-          project: currentProject,
-          tasks: tasks,
-          earnedValueMetrics
-        }}
-        onOpenChat={() => setShowAIChat(true)}
+        title="AI Dashboard Analysis"
+        analysisButtonText="Dashboard Analysis"
+        runAIValidation={runDashboardAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+        aiLoading={aiLoading}
+        showChatButton={true}
+        onChatClick={() => setShowAIChat(true)}
       />
 
       {/* AI Chat Interface */}

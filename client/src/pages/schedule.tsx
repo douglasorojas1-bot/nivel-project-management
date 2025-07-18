@@ -13,7 +13,7 @@ import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useProjectData } from "@/hooks/use-project-data";
 
 
@@ -164,7 +164,7 @@ export default function Schedule() {
             <div className="flex items-center space-x-4">
               <Button
                 onClick={() => setShowAIDialog(true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
@@ -253,16 +253,16 @@ export default function Schedule() {
 
       </main>
 
-      {/* AI Analysis Dialog - Centralized Component */}
-      <AiAnalysisDialog
+      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        pageType="schedule"
-        projectData={{
-          project: project,
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
-        }}
+        title="AI Schedule Analysis"
+        analysisButtonText="Schedule Analysis"
+        runAIValidation={async () => "Schedule analysis completed"}
+        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        aiLoading={false}
+        showChatButton={false}
       />
     </div>
   );

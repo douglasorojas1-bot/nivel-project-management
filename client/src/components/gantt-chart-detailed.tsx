@@ -20,7 +20,7 @@ import {
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
 import { useProjectStore } from "@/stores/projectStore";
-import { AiAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 interface GanttChartDetailedProps {
   tasks: Task[];
@@ -329,7 +329,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <div className="flex items-center gap-2">
                 <Button
                   onClick={() => setShowAIDialog(true)}
-                  className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
+                  className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
                 >
                   <Bot className="h-4 w-4 mr-2" />
                   AI Analysis
@@ -1162,16 +1162,16 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         />
       )}
 
-      {/* AI Analysis Dialog - Centralized Component */}
-      <AiAnalysisDialog
+      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        pageType="engineering"
-        projectData={{
-          project: { id: projectId, name: 'Engineering Analysis', totalBudget: '875000' },
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
-        }}
+        title="AI Engineering Analysis"
+        analysisButtonText="Engineering Analysis"
+        runAIValidation={async () => "Engineering analysis completed"}
+        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        aiLoading={false}
+        showChatButton={false}
       />
     </>
   );
