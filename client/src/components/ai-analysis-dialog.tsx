@@ -27,17 +27,8 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
 
   // Agent Tweak: API for external agents to query AI
   const agentQuery = async (query: string) => {
-    try {
-      const res = await fetch('/api/ai/agent-query', { 
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }) 
-      });
-      return await res.json();
-    } catch (error) {
-      console.error('Agent query error:', error);
-      throw error;
-    }
+    const res = await fetch('/api/ai/agent-query', { method: 'POST', body: JSON.stringify({ query }) });
+    return await res.json();
   };
 
   return (
@@ -73,7 +64,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
                 onClick={props.onChatClick} 
                 variant="outline" 
                 size="sm" 
-                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
               >
                 <Sparkles className="w-4 h-4 text-purple-600" />
                 Chat with AI
