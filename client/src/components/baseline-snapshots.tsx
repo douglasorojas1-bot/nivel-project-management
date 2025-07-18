@@ -64,7 +64,7 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
                                    Math.abs(latestBaseline.costVariance) > 50000;
       
       if (hasSignificantVariance) {
-        setAiSuggestion('Consider creating a new baseline after this significant variance to track recovery progress.');
+        setAiSuggestion('Consider creating a new baseline after this significant delay/variance to track recovery progress. Create new after delay?');
       }
     };
 
