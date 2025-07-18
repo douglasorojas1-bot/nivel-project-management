@@ -556,6 +556,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Portfolio risk summarization endpoint for external agents
+  app.get('/api/ai/portfolio-risks', async (req, res) => {
+    try {
+      const projects = storage.getProjects();
+      
+      const risks = projects
+        .filter(p => p.riskLevel === 'high' || (p.spi && p.spi < 0.8) || (p.cpi && p.cpi < 0.8))
+        .map(p => ({
+          projectName: p.name,
+          spi: p.spi || 1.0,
+          cpi: p.cpi || 1.0,
+          progressPercent: p.progressPercent || 0,
+          riskLevel: p.riskLevel,
+          scheduleHealth: p.scheduleHealth,
+          budgetHealth: p.budgetHealth,
+          riskFactors: [
+            ...((p.spi && p.spi < 0.8) ? ['Schedule delays'] : []),
+            ...((p.cpi && p.cpi < 0.8) ? ['Budget overruns'] : []),
+            ...((p.progressPercent < 30 && p.status === 'Active') ? ['Low progress'] : [])
+          ]
+        }));
+
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      const summary = await analyzeProjectWithQuestion(
+        `Summarize the key risks across these projects and provide executive recommendations:
+        
+        High-Risk Projects:
+        ${risks.map(r => `
+        - ${r.projectName}: SPI ${r.spi.toFixed(2)}, CPI ${r.cpi.toFixed(2)}, ${r.progressPercent}% complete
+          Risk factors: ${r.riskFactors.join(', ')}
+        `).join('')}
+        
+        Please provide a concise executive summary with top 3 recommendations.`,
+        { risks }
+      );
+
+      res.json({
+        riskCount: risks.length,
+        risks,
+        summary,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Portfolio risk analysis error:', error);
+      res.status(500).json({ 
+        error: 'Failed to analyze portfolio risks',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // AI Portfolio Report Generation endpoint
   app.post('/api/ai/generate-portfolio-report', async (req, res) => {
     try {

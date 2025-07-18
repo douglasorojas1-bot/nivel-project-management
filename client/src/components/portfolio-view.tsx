@@ -259,34 +259,52 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
               <div className="flex justify-between items-center pt-2 border-t">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Schedule:</span>
-                  <VarianceModal
-                    projectName={project.name}
-                    healthType="schedule"
-                    healthStatus={project.scheduleHealth}
-                    spi={project.spi}
-                    cpi={project.cpi}
-                    budget={project.budget}
-                    progressPercent={project.progressPercent}
-                  >
-                    <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.scheduleHealth)}`} 
-                         title={`Click for schedule variance analysis - SPI: ${project.spi.toFixed(2)}`} />
-                  </VarianceModal>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <VarianceModal
+                          projectName={project.name}
+                          healthType="schedule"
+                          healthStatus={project.scheduleHealth}
+                          spi={project.spi}
+                          cpi={project.cpi}
+                          budget={project.budget}
+                          progressPercent={project.progressPercent}
+                        >
+                          <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.scheduleHealth)}`} />
+                        </VarianceModal>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>SPI: {project.spi.toFixed(2)} = {project.spi >= 1.0 ? 'On/ahead of schedule' : 'Behind schedule'}</p>
+                        <p className="text-xs opacity-75">Click for detailed variance analysis</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                   <span className="text-xs text-gray-500">SPI: {project.spi.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Budget:</span>
-                  <VarianceModal
-                    projectName={project.name}
-                    healthType="budget"
-                    healthStatus={project.budgetHealth}
-                    spi={project.spi}
-                    cpi={project.cpi}
-                    budget={project.budget}
-                    progressPercent={project.progressPercent}
-                  >
-                    <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.budgetHealth)}`}
-                         title={`Click for budget variance analysis - CPI: ${project.cpi.toFixed(2)}`} />
-                  </VarianceModal>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <VarianceModal
+                          projectName={project.name}
+                          healthType="budget"
+                          healthStatus={project.budgetHealth}
+                          spi={project.spi}
+                          cpi={project.cpi}
+                          budget={project.budget}
+                          progressPercent={project.progressPercent}
+                        >
+                          <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.budgetHealth)}`} />
+                        </VarianceModal>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>CPI: {project.cpi.toFixed(2)} = {project.cpi >= 1.0 ? 'Under/on budget' : 'Over budget'}</p>
+                        <p className="text-xs opacity-75">Click for detailed variance analysis</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                   <span className="text-xs text-gray-500">CPI: {project.cpi.toFixed(2)}</span>
                 </div>
               </div>
