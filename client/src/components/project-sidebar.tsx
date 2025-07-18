@@ -75,7 +75,8 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           console.log('📊 Portfolio Metrics - Real-time Update:', {
             project1: { spi: project1SPI, cpi: project1CPI },
             project2: { spi: project2SPI, cpi: project2CPI },
-            portfolio: { spi: portfolioSPI, cpi: portfolioCPI, highRisk: highRiskCount }
+            portfolio: { spi: portfolioSPI, cpi: portfolioCPI, highRisk: highRiskCount },
+            avgProgress: Math.round(((portfolioSPI + portfolioCPI) / 2) * 100)
           });
         }
       } catch (error) {
@@ -279,15 +280,22 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         </CardContent>
       </Card>
 
-      {/* Portfolio Teaser - Dynamic Real-time Metrics */}
+      {/* Portfolio Teaser - Enhanced Interactive Metrics */}
       <PortfolioTeaser 
         totalProjects={portfolioMetrics.totalProjects}
         activeProjects={portfolioMetrics.activeProjects}
         highRiskCount={portfolioMetrics.highRiskCount}
         averageSPI={portfolioMetrics.averageSPI}
         averageCPI={portfolioMetrics.averageCPI}
+        averageProgress={Math.round(((portfolioMetrics.averageSPI + portfolioMetrics.averageCPI) / 2) * 100)}
         onAIInsights={() => {
           // Navigate to portfolio page with AI insights
+          window.location.href = '/projects';
+        }}
+        onQuickSim={(simType) => {
+          // Handle quick simulation - could open what-if modal
+          console.log('🚀 Quick Simulation:', simType);
+          // For now, navigate to projects page
           window.location.href = '/projects';
         }}
       />

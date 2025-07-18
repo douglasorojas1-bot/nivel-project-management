@@ -12,7 +12,9 @@ interface PortfolioTeaserProps {
   highRiskCount: number;
   averageSPI: number;
   averageCPI: number;
+  averageProgress?: number;
   onAIInsights?: () => void;
+  onQuickSim?: (simType: string) => void;
 }
 
 export function PortfolioTeaser({ 
@@ -21,17 +23,30 @@ export function PortfolioTeaser({
   highRiskCount, 
   averageSPI, 
   averageCPI,
-  onAIInsights
+  averageProgress = 53,
+  onAIInsights,
+  onQuickSim
 }: PortfolioTeaserProps) {
-  // Generate AI insight based on portfolio health
+  // Generate dynamic AI insight with predictive elements
   const generateAIInsight = () => {
+    const currentMonth = new Date().getMonth();
+    const seasonalRisk = currentMonth >= 5 && currentMonth <= 8; // Summer months
+    
     if (highRiskCount > 0) {
-      return `${highRiskCount} high-risk—potential delay impact. AI suggest: Accelerate critical tasks`;
+      const baseInsight = `${highRiskCount} high-risk—potential delay impact.`;
+      const seasonalNote = seasonalRisk ? " Heat risk: +3 days delay?" : "";
+      return `${baseInsight}${seasonalNote} AI suggest: Accelerate critical tasks`;
     }
     if (averageSPI < 0.8 || averageCPI < 0.8) {
       return "Portfolio performance concerns detected. AI suggest: Resource reallocation";
     }
     return "Portfolio health stable. AI suggest: Maintain current resource allocation";
+  };
+
+  const handleAIInsightClick = () => {
+    if (onQuickSim) {
+      onQuickSim('accelerate');
+    }
   };
 
   return (
@@ -43,14 +58,34 @@ export function PortfolioTeaser({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Stats Row with Badges */}
+        {/* Stats Row with Enhanced Badges */}
         <div className="flex gap-2 flex-wrap">
-          <Badge variant="secondary" className="bg-blue-100 text-blue-900 border-blue-200">
-            Total: {totalProjects}
-          </Badge>
-          <Badge variant="secondary" className="bg-green-100 text-green-900 border-green-200">
-            Active: {activeProjects}
-          </Badge>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-900 border-blue-200 cursor-help">
+                  Total: {totalProjects}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Active portfolio tracking {totalProjects} projects</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="bg-green-100 text-green-900 border-green-200 cursor-help">
+                  Active: {activeProjects}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Projects currently in progress</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -59,13 +94,13 @@ export function PortfolioTeaser({
                 </Badge>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{highRiskCount} project{highRiskCount !== 1 ? 's' : ''} at risk—simulate fixes</p>
+                <p>{highRiskCount} project{highRiskCount !== 1 ? 's' : ''} at risk—run what-if simulations</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
 
-        {/* Performance Bars */}
+        {/* Enhanced Performance Bars */}
         <div className="space-y-3">
           <TooltipProvider>
             <Tooltip>
@@ -88,7 +123,7 @@ export function PortfolioTeaser({
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{averageSPI >= 0.9 ? 'On track' : 'Behind—run what-if?'}</p>
+                <p>{averageSPI.toFixed(2)} = {averageSPI >= 0.9 ? 'On track' : 'Behind schedule—run what-if sim?'}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -114,17 +149,47 @@ export function PortfolioTeaser({
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{averageCPI >= 0.9 ? 'Under budget' : 'Overrun—check baselines'}</p>
+                <p>{averageCPI.toFixed(2)} = {averageCPI >= 0.9 ? 'Under budget' : 'Over budget—check baselines'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="cursor-help">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm font-medium text-gray-700">Avg Progress</span>
+                    <span className="text-sm font-bold text-blue-900">{averageProgress}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className={`h-2 rounded-full transition-all ${
+                        averageProgress >= 50 ? 'bg-green-500' : 'bg-yellow-500'
+                      }`}
+                      style={{ width: `${Math.min(averageProgress, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Overall portfolio completion: {averageProgress >= 50 ? 'Good progress' : 'Needs acceleration'}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
 
-        {/* AI Insight Box */}
-        <div className="p-3 bg-gray-100 rounded-lg border">
+        {/* Interactive AI Insight Box */}
+        <div 
+          className="p-3 bg-blue-50 rounded-lg border border-blue-200 cursor-pointer hover:bg-blue-100 transition-colors"
+          onClick={handleAIInsightClick}
+        >
           <div className="flex items-start gap-2">
             <Sparkles className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-gray-700">{generateAIInsight()}</p>
+            <div>
+              <p className="text-sm text-gray-700">{generateAIInsight()}</p>
+              <p className="text-xs text-blue-600 mt-1">↗ Click for what-if simulation</p>
+            </div>
           </div>
         </div>
 
