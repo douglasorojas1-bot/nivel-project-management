@@ -286,6 +286,10 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         highRiskCount={portfolioMetrics.highRiskCount}
         averageSPI={portfolioMetrics.averageSPI}
         averageCPI={portfolioMetrics.averageCPI}
+        onAIInsights={() => {
+          // Navigate to portfolio page with AI insights
+          window.location.href = '/projects';
+        }}
       />
       
       {/* Risk Alerts Drawer */}
