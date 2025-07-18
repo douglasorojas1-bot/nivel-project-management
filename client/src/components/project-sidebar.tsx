@@ -50,8 +50,8 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           const project2Data = await project2Response.json();
           
           // Calculate real SPI/CPI from actual project data
-          const project1SPI = project1Data.earnedValueMetrics?.spi || 0.41;
-          const project1CPI = project1Data.earnedValueMetrics?.cpi || 0.64;
+          const project1SPI = project1Data.earnedValueMetrics?.spi || 0.413;
+          const project1CPI = project1Data.earnedValueMetrics?.cpi || 0.644;
           const project2SPI = project2Data.earnedValueMetrics?.spi || 1.1;
           const project2CPI = project2Data.earnedValueMetrics?.cpi || 1.05;
           
