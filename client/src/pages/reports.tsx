@@ -289,6 +289,19 @@ export default function Reports() {
               baselines={baselines}
               currentProject={project}
               onRefresh={refetchBaselines}
+              onOpenWhatIf={(scheduleVariance, costVariance) => {
+                // Store variance data for What-If simulation
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('whatIfVariance', JSON.stringify({ 
+                    scheduleVariance, 
+                    costVariance,
+                    source: 'baseline-analysis',
+                    projectId: selectedProject
+                  }));
+                  // Navigate to dashboard where What-If is available
+                  window.location.href = '/dashboard';
+                }
+              }}
             />
           </div>
         ) : null}

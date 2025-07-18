@@ -11,7 +11,7 @@ export interface EarnedValueMetrics {
   costPerformanceIndex: number;
 }
 
-export function calculateEarnedValueMetrics(tasks: any[]): EarnedValueMetrics {
+export function calculateEarnedValueMetrics(tasks: any[]): any {
   if (!tasks || tasks.length === 0) {
     return {
       plannedValue: 0,
@@ -21,6 +21,12 @@ export function calculateEarnedValueMetrics(tasks: any[]): EarnedValueMetrics {
       costVariance: 0,
       schedulePerformanceIndex: 1.0, // PMI/AACE compliant neutral fallback
       costPerformanceIndex: 1.0,     // PMI/AACE compliant neutral fallback
+      // Additional properties for baseline compatibility
+      spi: 1.0,
+      cpi: 1.0,
+      sv: 0,
+      cv: 0,
+      progress: 0
     };
   }
 

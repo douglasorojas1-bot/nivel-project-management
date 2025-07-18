@@ -23,15 +23,33 @@ interface BaselineSnapshotsProps {
   baselines: Baseline[];
   currentProject: any;
   onRefresh?: () => void;
+  onOpenWhatIf?: (scheduleVariance: number, costVariance: number) => void;
 }
 
-export function BaselineSnapshots({ baselines, currentProject, onRefresh }: BaselineSnapshotsProps) {
+export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpenWhatIf }: BaselineSnapshotsProps) {
   const [selectedId, setSelectedId] = useState(baselines[0]?.id || '');
   const [summary, setSummary] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState('');
   const { toast } = useToast();
+
+  // What-If Integration Function
+  const openWhatIfWithVariance = (scheduleVariance: number, costVariance: number) => {
+    if (onOpenWhatIf) {
+      onOpenWhatIf(scheduleVariance, costVariance);
+    } else {
+      // Fallback: Store variance data and navigate to dashboard (where What-If is available)
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('whatIfVariance', JSON.stringify({ 
+          scheduleVariance, 
+          costVariance,
+          source: 'baseline-analysis' 
+        }));
+        window.location.href = '/dashboard';
+      }
+    }
+  };
 
   // Auto-suggest new baseline creation via AI
   useEffect(() => {
@@ -346,6 +364,23 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh }: Base
                 <CardContent className="p-4">
                   <h4 className="font-semibold text-blue-900 mb-2">AI Variance Analysis</h4>
                   <p className="text-sm text-blue-800 leading-relaxed">{summary}</p>
+                  
+                  {/* Critical Integration: What-If Simulation Link */}
+                  {selected && (Math.abs(selected.scheduleVariance) > 5 || Math.abs(selected.costVariance) > 10000) && (
+                    <div className="mt-4 pt-4 border-t border-blue-200">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => openWhatIfWithVariance(selected.scheduleVariance, selected.costVariance)}
+                        className="border-purple-200 hover:border-purple-300 text-purple-700 hover:text-purple-900"
+                      >
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Sim fix for this variance
+                      </Button>
+                      <p className="text-xs text-blue-600 mt-1">
+                        Test scenarios to recover from {Math.abs(selected.scheduleVariance)} day delay and ${Math.abs(selected.costVariance).toLocaleString()} variance
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}
