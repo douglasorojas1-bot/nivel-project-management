@@ -26,6 +26,9 @@ export class MemStorage implements IStorage {
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
+  
+  // Add baselines property for in-memory storage
+  public baselines: any[] = [];
 
   constructor() {
     this.projects = new Map();

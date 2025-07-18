@@ -787,6 +787,201 @@ Provide actionable insights for executive leadership.`
     }
   });
 
+  // Baseline Snapshots API endpoints
+  app.post('/api/baselines/create', async (req, res) => {
+    try {
+      const { projectId, name, project } = req.body;
+      
+      console.log('📸 Creating Baseline Snapshot:', { 
+        projectId,
+        name,
+        projectName: project?.name,
+        timestamp: new Date().toISOString()
+      });
+
+      if (!projectId || !name || !project) {
+        return res.status(400).json({ error: 'Missing required fields: projectId, name, project' });
+      }
+
+      // Get current project data to create baseline
+      const projectData = await storage.getProjectDashboard(projectId);
+      if (!projectData) {
+        return res.status(404).json({ error: 'Project not found' });
+      }
+
+      // Calculate current EVM metrics for baseline
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
+
+      // Create baseline snapshot
+      const baseline = {
+        id: `baseline_${projectId}_${Date.now()}`,
+        name,
+        projectId,
+        createdAt: new Date().toISOString(),
+        scheduleVariance: Math.round((earnedValueMetrics.spi - 1.0) * 100), // Convert to days equivalent
+        costVariance: Math.round(earnedValueMetrics.cv || 0),
+        spi: earnedValueMetrics.spi,
+        cpi: earnedValueMetrics.cpi,
+        progressPercent: Math.round(earnedValueMetrics.progress || 0),
+        totalBudget: parseFloat(project.totalBudget || '0'),
+        isActive: true, // New baselines are active
+        snapshot: {
+          project: projectData.project,
+          tasks: projectData.tasks,
+          earnedValueMetrics
+        }
+      };
+
+      // Store baseline (in-memory for now)
+      if (!storage.baselines) storage.baselines = [];
+      
+      // Mark previous baselines as inactive
+      storage.baselines.forEach(b => {
+        if (b.projectId === projectId) b.isActive = false;
+      });
+      
+      storage.baselines.push(baseline);
+
+      res.json({ 
+        success: true, 
+        baseline: {
+          id: baseline.id,
+          name: baseline.name,
+          createdAt: baseline.createdAt,
+          scheduleVariance: baseline.scheduleVariance,
+          costVariance: baseline.costVariance
+        }
+      });
+    } catch (error) {
+      console.error('Baseline creation error:', error);
+      res.status(500).json({ error: 'Failed to create baseline snapshot' });
+    }
+  });
+
+  app.get('/api/baselines/:projectId', async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      // Get baselines for project (in-memory storage)
+      const projectBaselines = (storage.baselines || []).filter(b => 
+        b.projectId === parseInt(projectId)
+      ).map(b => ({
+        id: b.id,
+        name: b.name,
+        createdAt: b.createdAt,
+        scheduleVariance: b.scheduleVariance,
+        costVariance: b.costVariance,
+        spi: b.spi,
+        cpi: b.cpi,
+        progressPercent: b.progressPercent,
+        totalBudget: b.totalBudget,
+        isActive: b.isActive
+      }));
+
+      // If no baselines exist, create a default one
+      if (projectBaselines.length === 0) {
+        const projectData = await storage.getProjectDashboard(parseInt(projectId));
+        if (projectData) {
+          const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+          const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
+          
+          const defaultBaseline = {
+            id: `baseline_${projectId}_initial`,
+            name: 'Initial Baseline',
+            projectId: parseInt(projectId),
+            createdAt: projectData.project.startDate,
+            scheduleVariance: 0,
+            costVariance: 0,
+            spi: 1.0,
+            cpi: 1.0,
+            progressPercent: 0,
+            totalBudget: parseFloat(projectData.project.totalBudget || '0'),
+            isActive: false
+          };
+
+          if (!storage.baselines) storage.baselines = [];
+          storage.baselines.push(defaultBaseline);
+          projectBaselines.push(defaultBaseline);
+        }
+      }
+
+      res.json(projectBaselines);
+    } catch (error) {
+      console.error('Baseline fetch error:', error);
+      res.status(500).json({ error: 'Failed to fetch baselines' });
+    }
+  });
+
+  app.post('/api/ai/analyze-variance', async (req, res) => {
+    try {
+      const { baselineId, project, currentBaseline } = req.body;
+      
+      console.log('🤖 Variance Analysis Request:', { 
+        baselineId,
+        projectName: project?.name,
+        timestamp: new Date().toISOString()
+      });
+
+      if (!baselineId || !project || !currentBaseline) {
+        return res.status(400).json({ error: 'Missing required fields for variance analysis' });
+      }
+
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable variance analysis.' });
+      }
+
+      // Use AI client for variance analysis
+      const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
+      
+      const response = await openai.chat.completions.create({
+        model: DEFAULT_MODEL_STR,
+        messages: [
+          {
+            role: "system",
+            content: "You are a construction project analyst specializing in baseline variance analysis. Provide actionable insights on schedule and cost variances."
+          },
+          {
+            role: "user", 
+            content: `Analyze the variance between current project state and baseline:
+
+Project: ${project.name}
+Current Budget: $${project.totalBudget?.toLocaleString() || 'Unknown'}
+
+Baseline: ${currentBaseline.name}
+Created: ${new Date(currentBaseline.createdAt).toLocaleDateString()}
+
+Variance Analysis:
+- Schedule Variance: ${currentBaseline.scheduleVariance} days
+- Cost Variance: $${currentBaseline.costVariance.toLocaleString()}
+- SPI: ${currentBaseline.spi.toFixed(2)}
+- CPI: ${currentBaseline.cpi.toFixed(2)}
+
+Please provide:
+1. Root cause analysis of variances
+2. Impact assessment on project delivery
+3. Recommended corrective actions
+4. Risk mitigation strategies
+5. Timeline recovery options
+
+Format as executive-friendly analysis with specific actionable recommendations.`
+          }
+        ],
+        max_tokens: 800,
+        temperature: 0.7
+      });
+      
+      res.json({ 
+        summary: response.choices[0].message.content,
+        timestamp: new Date().toISOString(),
+        baselineId
+      });
+    } catch (error) {
+      console.error('Variance Analysis Error:', error);
+      res.status(500).json({ error: 'Failed to analyze variance' });
+    }
+  });
+
   // AI Chat endpoint
   app.post('/api/ai/chat', async (req, res) => {
     try {

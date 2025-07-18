@@ -1,0 +1,353 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Sparkles, Plus, TrendingUp, TrendingDown, AlertTriangle, Clock } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface Baseline {
+  id: string;
+  name: string;
+  createdAt: string;
+  scheduleVariance: number;
+  costVariance: number;
+  spi: number;
+  cpi: number;
+  progressPercent: number;
+  totalBudget: number;
+  isActive: boolean;
+}
+
+interface BaselineSnapshotsProps {
+  baselines: Baseline[];
+  currentProject: any;
+  onRefresh?: () => void;
+}
+
+export function BaselineSnapshots({ baselines, currentProject, onRefresh }: BaselineSnapshotsProps) {
+  const [selectedId, setSelectedId] = useState(baselines[0]?.id || '');
+  const [summary, setSummary] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState('');
+  const { toast } = useToast();
+
+  // Auto-suggest new baseline creation via AI
+  useEffect(() => {
+    const checkAutoSuggest = async () => {
+      if (!currentProject || !baselines.length) return;
+      
+      const latestBaseline = baselines.find(b => b.isActive);
+      if (!latestBaseline) return;
+
+      // Check if significant variance exists
+      const hasSignificantVariance = Math.abs(latestBaseline.scheduleVariance) > 15 || 
+                                   Math.abs(latestBaseline.costVariance) > 50000;
+      
+      if (hasSignificantVariance) {
+        setAiSuggestion('Consider creating a new baseline after this significant variance to track recovery progress.');
+      }
+    };
+
+    checkAutoSuggest();
+  }, [baselines, currentProject]);
+
+  const analyzeVariance = async () => {
+    if (!selectedId || !currentProject) return;
+
+    setIsAnalyzing(true);
+    try {
+      const response = await fetch('/api/ai/analyze-variance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          baselineId: selectedId, 
+          project: currentProject,
+          currentBaseline: baselines.find(b => b.id === selectedId)
+        })
+      });
+      
+      if (!response.ok) throw new Error('Analysis failed');
+      
+      const data = await response.json();
+      setSummary(data.summary);
+      toast({
+        title: "Analysis Complete",
+        description: "Variance analysis has been generated successfully."
+      });
+    } catch (error) {
+      console.error('Variance analysis error:', error);
+      toast({
+        title: "Analysis Failed",
+        description: "Unable to analyze variance. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const createNewBaseline = async () => {
+    if (!currentProject) return;
+
+    setIsCreating(true);
+    try {
+      const response = await fetch('/api/baselines/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: currentProject.id,
+          name: `Baseline ${new Date().toLocaleDateString()}`,
+          project: currentProject
+        })
+      });
+      
+      if (!response.ok) throw new Error('Baseline creation failed');
+      
+      toast({
+        title: "Baseline Created",
+        description: "New baseline snapshot has been saved successfully."
+      });
+      
+      // Refresh baselines list
+      if (onRefresh) onRefresh();
+      setAiSuggestion(''); // Clear suggestion after creation
+    } catch (error) {
+      console.error('Baseline creation error:', error);
+      toast({
+        title: "Creation Failed",
+        description: "Unable to create baseline. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const selected = baselines.find(b => b.id === selectedId) || {
+    scheduleVariance: 0,
+    costVariance: 0,
+    spi: 1.0,
+    cpi: 1.0,
+    progressPercent: 0,
+    name: 'No Baseline Selected',
+    createdAt: new Date().toISOString()
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  const getVarianceColor = (variance: number, isSchedule: boolean = false) => {
+    if (isSchedule) {
+      return variance > 5 ? 'text-green-600' : variance < -5 ? 'text-red-600' : 'text-yellow-600';
+    }
+    return variance > 10000 ? 'text-green-600' : variance < -10000 ? 'text-red-600' : 'text-yellow-600';
+  };
+
+  const getVarianceIcon = (variance: number) => {
+    if (variance > 0) return <TrendingUp className="h-4 w-4" />;
+    if (variance < 0) return <TrendingDown className="h-4 w-4" />;
+    return <AlertTriangle className="h-4 w-4" />;
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-blue-950">Baseline Snapshots</h2>
+          <p className="text-sm text-gray-600 mt-1">
+            Compare current project performance against historical baselines
+          </p>
+        </div>
+        <Badge variant="outline" className="bg-blue-50 border-blue-200">
+          {baselines.length} Baseline{baselines.length !== 1 ? 's' : ''}
+        </Badge>
+      </div>
+
+      {/* AI Auto-Suggestion */}
+      {aiSuggestion && (
+        <Card className="border-blue-200 bg-blue-50">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <Sparkles className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-blue-900">AI Suggestion</p>
+                <p className="text-sm text-blue-700 mt-1">{aiSuggestion}</p>
+              </div>
+              <Button 
+                size="sm" 
+                onClick={createNewBaseline}
+                disabled={isCreating}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isCreating ? 'Creating...' : 'Create Baseline'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-blue-600" />
+            Historical Variance Analysis
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Baseline Selection */}
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-medium text-gray-700">Comparing Against:</span>
+              <Select value={selectedId} onValueChange={setSelectedId}>
+                <SelectTrigger className="w-[280px]">
+                  <SelectValue placeholder="Select Baseline" />
+                </SelectTrigger>
+                <SelectContent>
+                  {baselines.map(b => (
+                    <SelectItem key={b.id} value={b.id}>
+                      <div className="flex items-center justify-between w-full">
+                        <span>{b.name}</span>
+                        <span className="text-xs text-gray-500 ml-2">
+                          {formatDate(b.createdAt)}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button 
+              onClick={createNewBaseline}
+              disabled={isCreating}
+              className="bg-blue-900 hover:bg-blue-800"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {isCreating ? 'Creating...' : 'Set as New Baseline'}
+            </Button>
+          </div>
+
+          {/* Variance Comparison Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-4 border-l-4 border-l-blue-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">Schedule Variance</p>
+                  <p className={`text-2xl font-bold ${getVarianceColor(selected.scheduleVariance, true)}`}>
+                    {selected.scheduleVariance > 0 ? '+' : ''}{selected.scheduleVariance} days
+                  </p>
+                </div>
+                <div className={getVarianceColor(selected.scheduleVariance, true)}>
+                  {getVarianceIcon(selected.scheduleVariance)}
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-4 border-l-4 border-l-green-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">Cost Variance</p>
+                  <p className={`text-2xl font-bold ${getVarianceColor(selected.costVariance)}`}>
+                    {selected.costVariance > 0 ? '+' : ''}${selected.costVariance.toLocaleString()}
+                  </p>
+                </div>
+                <div className={getVarianceColor(selected.costVariance)}>
+                  {getVarianceIcon(selected.costVariance)}
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-4 border-l-4 border-l-purple-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">SPI vs Baseline</p>
+                  <p className={`text-2xl font-bold ${selected.spi >= 1.0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {selected.spi.toFixed(2)}
+                  </p>
+                </div>
+                <div className={selected.spi >= 1.0 ? 'text-green-600' : 'text-red-600'}>
+                  {selected.spi >= 1.0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-4 border-l-4 border-l-orange-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">CPI vs Baseline</p>
+                  <p className={`text-2xl font-bold ${selected.cpi >= 1.0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {selected.cpi.toFixed(2)}
+                  </p>
+                </div>
+                <div className={selected.cpi >= 1.0 ? 'text-green-600' : 'text-red-600'}>
+                  {selected.cpi >= 1.0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {/* AI Analysis */}
+          <div className="space-y-4">
+            <Button 
+              variant="outline" 
+              onClick={analyzeVariance}
+              disabled={isAnalyzing || !selectedId}
+              className="border-blue-200 hover:border-blue-300"
+            >
+              <Sparkles className="mr-2 h-4 w-4 text-blue-950" />
+              {isAnalyzing ? 'Analyzing...' : 'Analyze Variance with AI'}
+            </Button>
+
+            {summary && (
+              <Card className="bg-blue-50 border-blue-200">
+                <CardContent className="p-4">
+                  <h4 className="font-semibold text-blue-900 mb-2">AI Variance Analysis</h4>
+                  <p className="text-sm text-blue-800 leading-relaxed">{summary}</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Baseline Details */}
+          {selected && (
+            <Card className="bg-gray-50">
+              <CardContent className="p-4">
+                <h4 className="font-semibold text-gray-900 mb-3">Baseline Details: {selected.name}</h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600">Created:</span>
+                    <div className="font-medium">{formatDate(selected.createdAt)}</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Progress:</span>
+                    <div className="font-medium">{selected.progressPercent}%</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Budget:</span>
+                    <div className="font-medium">${selected.totalBudget.toLocaleString()}</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Status:</span>
+                    <div className="font-medium">
+                      {selected.isActive ? (
+                        <Badge className="bg-green-100 text-green-800">Active</Badge>
+                      ) : (
+                        <Badge variant="secondary">Historical</Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}

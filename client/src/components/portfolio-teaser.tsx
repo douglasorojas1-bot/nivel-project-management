@@ -217,15 +217,26 @@ export function PortfolioTeaser({
               <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           </Link>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50"
-            onClick={onAIInsights}
-          >
-            <Sparkles className="mr-1 h-4 w-4" />
-            AI Insights
-          </Button>
+          <div className="flex gap-2">
+            <Link href="/reports">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-xs"
+              >
+                Baseline History
+              </Button>
+            </Link>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50"
+              onClick={onAIInsights}
+            >
+              <Sparkles className="mr-1 h-4 w-4" />
+              AI Insights
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -14,6 +14,7 @@ import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { BaselineSnapshots } from "@/components/baseline-snapshots";
 
 // NEW: Modern Server Cache Architecture
 import { useProjectData } from "@/hooks/use-project-data";
@@ -29,12 +30,18 @@ export default function Reports() {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
   
+  // Baseline snapshots data
+  const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines } = useQuery({
+    queryKey: ['/api/baselines', selectedProject],
+    staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+  
   const {
     ui: uiState,
     setDialogOpen
   } = useUIState();
 
-  const isLoading = projectLoading || projectsLoading;
+  const isLoading = projectLoading || projectsLoading || baselinesLoading;
 
   // Debug log for projects data
   useEffect(() => {
@@ -43,10 +50,12 @@ export default function Reports() {
       projectCount: projects?.length || 0,
       selectedProject,
       currentProject: project?.name || 'None',
+      baselines: baselines || [],
+      baselinesCount: baselines?.length || 0,
       isLoading,
       timestamp: new Date()
     });
-  }, [projects, selectedProject, project, isLoading]);
+  }, [projects, selectedProject, project, baselines, isLoading]);
   const showAIDialog = uiState.showAIDialog;
   
   // Log reports page data synchronization
@@ -271,6 +280,17 @@ export default function Reports() {
               </div>
             </CardContent>
           </Card>
+        ) : null}
+
+        {/* Baseline Snapshots - Step 3 Implementation */}
+        {project && baselines ? (
+          <div className="mt-8">
+            <BaselineSnapshots 
+              baselines={baselines}
+              currentProject={project}
+              onRefresh={refetchBaselines}
+            />
+          </div>
         ) : null}
 
         {/* Cash Flow Forecast */}

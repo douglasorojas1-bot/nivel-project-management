@@ -253,6 +253,15 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
                     <span className="font-medium">{project.location}</span>
                   </div>
                 )}
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Baseline:</span>
+                  <a 
+                    href={`/reports?project=${project.id}`}
+                    className="text-blue-600 hover:text-blue-800 text-sm underline"
+                  >
+                    View History
+                  </a>
+                </div>
               </div>
 
               {/* Health Indicators with Clickable Variance Modals */}
