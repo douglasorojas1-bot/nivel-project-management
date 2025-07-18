@@ -56,7 +56,7 @@ export function SyncStatusIndicator() {
           disabled={isValidating || !projectData?.project}
           className={cn(
             "rounded-full w-12 h-12 p-0 shadow-lg transition-all duration-200 hover:scale-110",
-            "bg-purple-600 hover:bg-purple-700 text-white border-2 border-purple-400"
+            "bg-blue-900 hover:bg-blue-950 text-white border-2 border-blue-400"
           )}
           title="Run AI Validation"
         >

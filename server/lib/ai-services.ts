@@ -11,12 +11,14 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
   const messages: any[] = [];
   
   // Add conversation history if provided
-  if (conversationHistory && conversationHistory.length > 0) {
+  if (conversationHistory && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
     conversationHistory.forEach(msg => {
-      messages.push({
-        role: msg.role === 'assistant' ? 'assistant' : 'user',
-        content: msg.content
-      });
+      if (msg && msg.content) {
+        messages.push({
+          role: msg.role === 'assistant' ? 'assistant' : 'user',
+          content: msg.content
+        });
+      }
     });
   }
   

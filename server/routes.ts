@@ -503,8 +503,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable agent queries.' });
       }
 
-      // Rate limiting for agent queries to prevent abuse
-      // TODO: Implement proper rate limiting with user identification
+      // Rate limiting for agent queries to prevent abuse ($0.05 per request)
+      const { agentRateLimiter } = await import('./lib/rate-limiter');
+      const ip = req.ip || req.connection.remoteAddress || 'unknown';
+      const limitCheck = agentRateLimiter.checkLimit(ip);
+      
+      if (!limitCheck.allowed) {
+        return res.status(429).json({
+          error: 'Rate limit exceeded',
+          remaining: limitCheck.remaining,
+          resetTime: limitCheck.resetTime,
+          cost: limitCheck.cost
+        });
+      }
       
       // Log agent call for auditing (as mentioned in requirements)
       console.log('🔍 Agent Query Audit Log:', {
@@ -536,7 +547,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         response: response.choices[0].message.content,
         timestamp: new Date().toISOString(),
-        cost: 0.05 // Usage fee for premium agent queries as mentioned in requirements
+        cost: 0.05, // Usage fee for premium agent queries as mentioned in requirements
+        remaining: limitCheck.remaining
       });
     } catch (error) {
       console.error('AI Agent Query Error:', error);

@@ -503,7 +503,7 @@ export default function Dashboard() {
         onOpenChange={setShowExpenseDialog}
       />
 
-      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      {/* AI Analysis Dialog - Executive Navy Theme */}
       <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
@@ -511,10 +511,16 @@ export default function Dashboard() {
         analysisButtonText="Dashboard Analysis"
         runAIValidation={runDashboardAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-
         showChatButton={true}
         onChatClick={() => setShowAIChat(true)}
-      />
+      >
+        <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+          <p className="text-sm text-blue-700">
+            <strong>Executive Analysis:</strong> Get comprehensive insights on project health, 
+            earned value metrics, schedule performance, and risk assessment.
+          </p>
+        </div>
+      </AIAnalysisDialog>
 
       {/* AI Chat Interface */}
       <AiChatInterface

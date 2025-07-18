@@ -345,16 +345,16 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
             {/* Engineering Metrics Dashboard */}
             <div className="grid grid-cols-6 gap-4 mb-6">
               <Card 
-                className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/20 dark:to-purple-900/20 border-purple-200 dark:border-purple-800 cursor-pointer hover:shadow-lg transition-shadow"
+                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800 cursor-pointer hover:shadow-lg transition-shadow"
                 onClick={() => setScheduleMetricDialog('critical-path')}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">Critical Path Length</p>
-                      <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</p>
+                      <p className="text-xs text-blue-950 dark:text-blue-400 font-medium">Critical Path Length</p>
+                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</p>
                     </div>
-                    <GitBranch className="h-8 w-8 text-purple-500 opacity-50" />
+                    <GitBranch className="h-8 w-8 text-blue-500 opacity-50" />
                   </div>
                 </CardContent>
               </Card>
@@ -625,7 +625,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
                             {/* Float indicator */}
                             {float < 999 && float < 10 && (
-                              <div className="absolute -top-1 right-0 bg-purple-500 text-white text-xs px-1.5 py-0.5 rounded-full">
+                              <div className="absolute -top-1 right-0 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded-full">
                                 {float}d float
                               </div>
                             )}
@@ -842,7 +842,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                           {/* Advanced Metrics */}
                           <div className="mt-6">
                             <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                              <Activity className="h-4 w-4 text-purple-500" />
+                              <Activity className="h-4 w-4 text-blue-500" />
                               Advanced Schedule Metrics
                             </h4>
                             <div className="grid grid-cols-3 gap-4">
@@ -933,7 +933,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
             {scheduleMetricDialog === 'critical-path' && (
               <>
                 <div className="flex items-center gap-2">
-                  <GitBranch className="h-5 w-5 text-purple-500" />
+                  <GitBranch className="h-5 w-5 text-blue-500" />
                   <span className="text-2xl font-bold">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</span>
                 </div>
                 <p className="text-sm text-muted-foreground">

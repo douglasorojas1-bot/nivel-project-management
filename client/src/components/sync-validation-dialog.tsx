@@ -224,7 +224,7 @@ The Grok AI API is working correctly. You can now use the analysis features.`);
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center">
-            <Bot className="h-5 w-5 mr-2 text-purple-600" />
+            <Bot className="h-5 w-5 mr-2 text-blue-950" />
             AI Project Validation
           </DialogTitle>
           <div className="flex gap-3 mt-3">
@@ -233,7 +233,7 @@ The Grok AI API is working correctly. You can now use the analysis features.`);
               disabled={isLoading}
               variant="outline"
               size="sm"
-              className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
+              className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
             >
               <BarChart3 className="w-4 h-4" />
               Dashboard Analysis
@@ -242,7 +242,7 @@ The Grok AI API is working correctly. You can now use the analysis features.`);
               onClick={runCompleteApplicationAnalysis}
               disabled={isLoading}
               size="sm"
-              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              className="flex items-center gap-2 bg-blue-900 hover:bg-blue-950 text-white"
             >
               <Zap className="w-4 h-4" />
               Complete App Analysis
@@ -263,7 +263,7 @@ The Grok AI API is working correctly. You can now use the analysis features.`);
         <div className="p-6">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
               <span className="ml-3 text-lg">Grok AI is analyzing your project...</span>
             </div>
           ) : aiError ? (

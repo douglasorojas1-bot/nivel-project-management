@@ -199,12 +199,12 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
                 <Button 
                   onClick={onGenerateReport} 
                   variant="outline" 
-                  className="w-full h-11 justify-start border-2 hover:border-purple-200 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-200 group-hover:shadow-md"
+                  className="w-full h-11 justify-start border-2 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-200 group-hover:shadow-md"
                 >
                   <div className="flex items-center justify-between w-full">
                     <div className="flex items-center">
-                      <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/40 rounded-lg flex items-center justify-center mr-3">
-                        <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                      <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/40 rounded-lg flex items-center justify-center mr-3">
+                        <FileText className="h-4 w-4 text-blue-950 dark:text-blue-400" />
                       </div>
                       <div className="text-left">
                         <div className="font-medium">Generate Report</div>
