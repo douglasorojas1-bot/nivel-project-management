@@ -25,10 +25,19 @@ export default function Projects() {
   const [viewMode, setViewMode] = useState<'portfolio' | 'cards'>(() => {
     // Check localStorage for saved view mode preference, default to portfolio
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem('portfolioViewMode') as 'portfolio' | 'cards') || 'portfolio';
+      const saved = localStorage.getItem('portfolioViewMode') as 'portfolio' | 'cards';
+      return saved || 'portfolio';
     }
     return 'portfolio';
   });
+
+  // Save view mode preference when it changes
+  const handleViewModeChange = (mode: 'portfolio' | 'cards') => {
+    setViewMode(mode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('portfolioViewMode', mode);
+    }
+  };
   
   // NEW: Modern Server Cache Architecture
   const { data: projects, isLoading } = useQuery({
@@ -197,7 +206,7 @@ export default function Projects() {
               <Button
                 variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
                 size="sm"
-                onClick={() => setViewMode('portfolio')}
+                onClick={() => handleViewModeChange('portfolio')}
                 className="text-xs"
               >
                 <Building2 className="mr-1 h-3 w-3" />
@@ -206,7 +215,7 @@ export default function Projects() {
               <Button
                 variant={viewMode === 'cards' ? 'default' : 'ghost'}
                 size="sm"
-                onClick={() => setViewMode('cards')}
+                onClick={() => handleViewModeChange('cards')}
                 className="text-xs"
               >
                 <Eye className="mr-1 h-3 w-3" />

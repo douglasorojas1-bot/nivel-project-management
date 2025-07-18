@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sparkles, TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AIAnalysisDialog } from './ai-analysis-dialog';
@@ -56,12 +57,10 @@ const getRiskIcon = (riskLevel: 'low' | 'medium' | 'high') => {
 };
 
 export function PortfolioView({ projects, loading = false }: PortfolioViewProps) {
-  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const [showAIDialog, setShowAIDialog] = useState(false);
   const { toast } = useToast();
 
-  const generatePortfolioReport = async () => {
-    setIsGeneratingReport(true);
+  const generatePortfolioReport = async (): Promise<string> => {
     try {
       const response = await fetch('/api/ai/generate-portfolio-report', {
         method: 'POST',
@@ -78,8 +77,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
         description: "AI analysis completed with what-if scenarios, risk insights, and strategic recommendations",
       });
       
-      // Show results in dialog or download
-      console.log('Portfolio Report:', data);
+      return data.summary || 'Portfolio report generated successfully';
       
     } catch (error) {
       console.error('Portfolio report error:', error);
@@ -88,8 +86,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
         description: error instanceof Error ? error.message : 'Failed to generate portfolio report',
         variant: "destructive",
       });
-    } finally {
-      setIsGeneratingReport(false);
+      throw error;
     }
   };
 
@@ -167,29 +164,22 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
             Executive overview of {projects.length} projects with health indicators
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button 
-            variant="outline" 
-            className="border-blue-200 hover:border-blue-300 text-blue-950"
-            onClick={() => setShowAIDialog(true)}
-          >
-            <Sparkles className="mr-2 h-4 w-4" /> 
-            AI Portfolio Analysis
-          </Button>
-          <Button 
-            variant="outline" 
-            className="border-blue-200 hover:border-blue-300 text-blue-950"
-            onClick={generatePortfolioReport}
-            disabled={isGeneratingReport}
-          >
-            {isGeneratingReport ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="mr-2 h-4 w-4" />
-            )}
-            {isGeneratingReport ? 'Generating...' : 'Generate Portfolio Report'}
-          </Button>
-        </div>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={() => setShowAIDialog(true)}
+                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-6"
+              >
+                <Sparkles className="mr-2 h-4 w-4" />
+                AI Insights & Report
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Get AI analysis or generate comprehensive reports for your portfolio</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {/* Portfolio Metrics Summary */}
@@ -305,21 +295,21 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
         ))}
       </div>
 
-      {/* AI Analysis Dialog */}
+      {/* AI Analysis Dialog - Enhanced for Portfolio Insights & Reports */}
       <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        title="AI Portfolio Analysis"
+        title="AI Portfolio Insights & Report"
         analysisButtonText="Portfolio Analysis"
         runAIValidation={runPortfolioAnalysis}
-        runCompleteApplicationAnalysis={runCompletePortfolioAnalysis}
+        runCompleteApplicationAnalysis={generatePortfolioReport}
         showChatButton={false}
       >
         <div className="mt-4 p-3 bg-blue-50 rounded-lg">
           <p className="text-sm text-blue-700">
-            <strong>Portfolio Intelligence:</strong> AI analysis of {projects.length} projects 
-            including risk assessment, budget variance analysis, and strategic recommendations 
-            for portfolio optimization.
+            <strong>Portfolio Intelligence:</strong> Get AI analysis of {projects.length} projects 
+            or generate comprehensive executive reports with what-if scenarios, budget variance analysis, 
+            and strategic recommendations for portfolio optimization.
           </p>
         </div>
       </AIAnalysisDialog>

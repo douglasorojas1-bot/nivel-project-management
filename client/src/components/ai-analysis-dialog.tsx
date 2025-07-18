@@ -87,7 +87,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
               className="flex items-center gap-2 bg-blue-900 hover:bg-blue-950 text-white"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4" />}
-              {isLoading ? 'Analyzing...' : 'Complete App Analysis'}
+              {isLoading ? 'Generating...' : 'Generate Report'}
             </Button>
             {props.showChatButton && (
               <Button 
