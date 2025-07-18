@@ -511,7 +511,7 @@ export default function Dashboard() {
         analysisButtonText="Dashboard Analysis"
         runAIValidation={runDashboardAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        aiLoading={aiLoading}
+        aiLoading={false}
         showChatButton={true}
         onChatClick={() => setShowAIChat(true)}
       />

@@ -8,7 +8,7 @@ When copying code from this code snippet, ensure you also include this informati
 */
 
 // <important_do_not_delete>
-export const DEFAULT_MODEL_STR = "grok-2-1212"; // Fallback to stable model due to grok-4-0709 timeout issues
+export const DEFAULT_MODEL_STR = "grok-4-0709"; // User specifically requested grok-4-0709 model
 // </important_do_not_delete>
 
 const openai = new OpenAI({ 
