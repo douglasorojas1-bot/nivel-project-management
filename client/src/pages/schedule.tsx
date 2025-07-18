@@ -70,7 +70,55 @@ export default function Schedule() {
     }
   };
 
-  // AI Analysis handled by centralized dialog
+  // AI Analysis functions - proper API integration
+  const runScheduleAnalysis = async (): Promise<string> => {
+    try {
+      if (!project || !tasks) {
+        return 'No project data available for analysis';
+      }
+      
+      const response = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageType: 'schedule',
+          project: project,
+          tasks: tasks
+        })
+      });
+      
+      if (!response.ok) throw new Error('Schedule analysis failed');
+      const data = await response.json();
+      return data.analysis;
+    } catch (error) {
+      console.error('Schedule analysis error:', error);
+      return 'Schedule analysis failed. Please try again.';
+    }
+  };
+
+  const runCompleteAppAnalysis = async (): Promise<string> => {
+    try {
+      if (!project || !tasks) {
+        return 'No project data available for complete analysis';
+      }
+      
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project: project,
+          tasks: tasks
+        })
+      });
+      
+      if (!response.ok) throw new Error('Complete analysis failed');
+      const data = await response.json();
+      return data.analysis;
+    } catch (error) {
+      console.error('Complete analysis error:', error);
+      return 'Complete application analysis failed. Please try again.';
+    }
+  };
 
 
 
@@ -259,8 +307,8 @@ export default function Schedule() {
         onOpenChange={setShowAIDialog}
         title="AI Schedule Analysis"
         analysisButtonText="Schedule Analysis"
-        runAIValidation={async () => "Schedule analysis completed"}
-        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        runAIValidation={runScheduleAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         aiLoading={false}
         showChatButton={false}
       />

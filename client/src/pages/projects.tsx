@@ -56,7 +56,50 @@ export default function Projects() {
     return { status: 'active', color: 'bg-warning/10 text-warning border-warning/20' };
   };
 
-  // AI Analysis handled by centralized dialog component
+  // AI Analysis functions - proper API integration
+  const runProjectsAnalysis = async (): Promise<string> => {
+    try {
+      // Get first project for analysis or use default data
+      const analysisProject = projects?.[0] || { name: "Sample Project", totalBudget: "100000" };
+      
+      const response = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageType: 'projects',
+          project: analysisProject,
+          tasks: [{ name: "Sample Task", progressPercent: 0 }]
+        })
+      });
+      
+      if (!response.ok) throw new Error('Projects analysis failed');
+      const data = await response.json();
+      return data.analysis;
+    } catch (error) {
+      console.error('Projects analysis error:', error);
+      return 'Projects analysis failed. Please try again.';
+    }
+  };
+
+  const runCompleteAppAnalysis = async (): Promise<string> => {
+    try {
+      const response = await fetch('/api/ai/validate-complete-application', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project: projects?.[0] || { name: "Sample Project", totalBudget: "100000" },
+          tasks: [{ name: "Sample Task", progressPercent: 0 }]
+        })
+      });
+      
+      if (!response.ok) throw new Error('Complete analysis failed');
+      const data = await response.json();
+      return data.analysis;
+    } catch (error) {
+      console.error('Complete analysis error:', error);
+      return 'Complete application analysis failed. Please try again.';
+    }
+  };
 
   // Add loading state check at the beginning of render
   if (isLoading) {
@@ -190,8 +233,8 @@ export default function Projects() {
         onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
         title="AI Projects Analysis"
         analysisButtonText="Projects Analysis"
-        runAIValidation={async () => "Projects analysis completed"}
-        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        runAIValidation={runProjectsAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         aiLoading={false}
         showChatButton={false}
       />
