@@ -76,6 +76,12 @@ export function PortfolioTeaser({
           <Button 
             variant="outline" 
             className="w-full mt-4 border-blue-200 hover:border-blue-300 text-blue-950"
+            onClick={() => {
+              // Set portfolio view mode when navigating
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('portfolioViewMode', 'portfolio');
+              }
+            }}
           >
             View Full Portfolio
             <ArrowRight className="ml-2 h-4 w-4" />

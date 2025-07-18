@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Sparkles, TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AIAnalysisDialog } from './ai-analysis-dialog';
+import { VarianceModal } from './variance-modal';
 
 interface ProjectHealth {
   id: number;
@@ -264,18 +265,38 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
                 )}
               </div>
 
-              {/* Health Indicators */}
+              {/* Health Indicators with Clickable Variance Modals */}
               <div className="flex justify-between items-center pt-2 border-t">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Schedule:</span>
-                  <div className={`w-3 h-3 rounded-full ${getHealthColor(project.scheduleHealth)}`} 
-                       title={`Schedule Health: ${project.scheduleHealth}`} />
+                  <VarianceModal
+                    projectName={project.name}
+                    healthType="schedule"
+                    healthStatus={project.scheduleHealth}
+                    spi={project.spi}
+                    cpi={project.cpi}
+                    budget={project.budget}
+                    progressPercent={project.progressPercent}
+                  >
+                    <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.scheduleHealth)}`} 
+                         title={`Click for schedule variance analysis - SPI: ${project.spi.toFixed(2)}`} />
+                  </VarianceModal>
                   <span className="text-xs text-gray-500">SPI: {project.spi.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Budget:</span>
-                  <div className={`w-3 h-3 rounded-full ${getHealthColor(project.budgetHealth)}`}
-                       title={`Budget Health: ${project.budgetHealth}`} />
+                  <VarianceModal
+                    projectName={project.name}
+                    healthType="budget"
+                    healthStatus={project.budgetHealth}
+                    spi={project.spi}
+                    cpi={project.cpi}
+                    budget={project.budget}
+                    progressPercent={project.progressPercent}
+                  >
+                    <div className={`w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform ${getHealthColor(project.budgetHealth)}`}
+                         title={`Click for budget variance analysis - CPI: ${project.cpi.toFixed(2)}`} />
+                  </VarianceModal>
                   <span className="text-xs text-gray-500">CPI: {project.cpi.toFixed(2)}</span>
                 </div>
               </div>
