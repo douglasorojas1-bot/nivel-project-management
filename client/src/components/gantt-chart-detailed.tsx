@@ -1170,7 +1170,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         analysisButtonText="Engineering Analysis"
         runAIValidation={async () => "Engineering analysis completed"}
         runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
-        aiLoading={false}
+
         showChatButton={false}
       />
     </>

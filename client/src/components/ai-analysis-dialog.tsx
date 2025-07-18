@@ -10,7 +10,7 @@ interface AIAnalysisDialogProps {
   analysisButtonText: string;
   runAIValidation: () => Promise<string>; // Returns AI result
   runCompleteApplicationAnalysis: () => Promise<string>;
-  aiLoading?: boolean; // Optional since we use internal loading state
+  // Loading state managed internally - no external props needed
   showChatButton?: boolean;
   onChatClick?: () => void;
   children?: React.ReactNode;

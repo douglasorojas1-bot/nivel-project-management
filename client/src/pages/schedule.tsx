@@ -309,7 +309,7 @@ export default function Schedule() {
         analysisButtonText="Schedule Analysis"
         runAIValidation={runScheduleAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        aiLoading={false}
+
         showChatButton={false}
       />
     </div>

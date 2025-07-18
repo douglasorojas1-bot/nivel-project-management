@@ -294,7 +294,7 @@ export default function Reports() {
         analysisButtonText="Reports Analysis"
         runAIValidation={runReportsAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        aiLoading={false}
+
         showChatButton={false}
       />
     </div>

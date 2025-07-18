@@ -165,7 +165,7 @@ export default function Dashboard() {
   }, []);
 
   // AI Analysis Functions for New Reusable Dialog
-  const [aiLoading, setAiLoading] = useState(false);
+  // Removed unused aiLoading state - AIAnalysisDialog has internal loading state
 
   const runDashboardAnalysis = async (): Promise<string> => {
     if (!currentProject || !tasks) {
@@ -511,7 +511,7 @@ export default function Dashboard() {
         analysisButtonText="Dashboard Analysis"
         runAIValidation={runDashboardAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        aiLoading={false}
+
         showChatButton={true}
         onChatClick={() => setShowAIChat(true)}
       />

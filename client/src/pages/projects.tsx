@@ -235,7 +235,7 @@ export default function Projects() {
         analysisButtonText="Projects Analysis"
         runAIValidation={runProjectsAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        aiLoading={false}
+
         showChatButton={false}
       />
     </div>
