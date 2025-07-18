@@ -60,7 +60,99 @@ export default function Reports() {
     // This would integrate with a report generation service
   };
 
-  // AI Analysis handled by centralized dialog
+  // AI Analysis functions
+  const runReportsAnalysis = async (): Promise<string> => {
+    if (!project || !tasks) {
+      throw new Error('Project data not available');
+    }
+
+    // Clean and prepare project data
+    const cleanProject = {
+      ...project,
+      name: project.name || 'Unknown Project',
+      totalBudget: project.totalBudget || project.budget || '0',
+      budget: project.totalBudget || project.budget || '0',
+      startDate: project.startDate,
+      endDate: project.endDate,
+      location: project.location || 'Unknown Location',
+      description: project.description || 'No description available'
+    };
+    
+    // Clean and prepare tasks data
+    const cleanTasks = tasks.map(task => ({
+      ...task,
+      progressPercent: task.progressPercent || 0,
+      progress: task.progressPercent || 0,
+      estimatedCost: task.estimatedCost || '0',
+      actualCost: task.actualCost || '0',
+      status: task.status || 'scheduled',
+      dependencies: task.dependencies || ''
+    }));
+    
+    const response = await fetch('/api/ai/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        project: cleanProject,
+        tasks: cleanTasks,
+        pageType: 'reports',
+        currentPage: 'reports'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Reports analysis failed');
+    }
+
+    const data = await response.json();
+    return data.analysis || 'Reports analysis completed successfully';
+  };
+
+  const runCompleteAppAnalysis = async (): Promise<string> => {
+    if (!project || !tasks) {
+      throw new Error('Project data not available');
+    }
+
+    // Clean and prepare project data
+    const cleanProject = {
+      ...project,
+      name: project.name || 'Unknown Project',
+      totalBudget: project.totalBudget || project.budget || '0',
+      budget: project.totalBudget || project.budget || '0',
+      startDate: project.startDate,
+      endDate: project.endDate,
+      location: project.location || 'Unknown Location',
+      description: project.description || 'No description available'
+    };
+    
+    // Clean and prepare tasks data
+    const cleanTasks = tasks.map(task => ({
+      ...task,
+      progressPercent: task.progressPercent || 0,
+      progress: task.progressPercent || 0,
+      estimatedCost: task.estimatedCost || '0',
+      actualCost: task.actualCost || '0',
+      status: task.status || 'scheduled',
+      dependencies: task.dependencies || ''
+    }));
+    
+    const response = await fetch('/api/ai/validate-complete-application', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        project: cleanProject,
+        tasks: cleanTasks,
+        currentPage: 'reports'
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Complete application analysis failed');
+    }
+
+    const data = await response.json();
+    return data.analysis || 'Complete analysis completed successfully';
+  };
 
   if (isLoading) {
     return <SkeletonLoader />;
@@ -200,8 +292,8 @@ export default function Reports() {
         onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
         title="AI Reports Analysis"
         analysisButtonText="Reports Analysis"
-        runAIValidation={async () => "Reports analysis completed"}
-        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        runAIValidation={runReportsAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         aiLoading={false}
         showChatButton={false}
       />
