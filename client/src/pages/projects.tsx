@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot, Loader2, BarChart3, Zap } from "lucide-react";
+import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot, Loader2, BarChart3, Zap, Building2 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
@@ -14,6 +14,7 @@ import { EditProjectDialog } from "@/components/edit-project-dialog";
 import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { PortfolioView } from "@/components/portfolio-view";
 
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import { useUIState } from "@/lib/ui-state";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [viewMode, setViewMode] = useState<'portfolio' | 'cards'>('portfolio');
   
   // NEW: Modern Server Cache Architecture
   const { data: projects, isLoading } = useQuery({
@@ -101,6 +103,42 @@ export default function Projects() {
     }
   };
 
+  // Transform project data for portfolio view
+  const transformToPortfolioProject = (project: Project) => {
+    const now = new Date();
+    const start = new Date(project.startDate);
+    const end = new Date(project.endDate);
+    const totalDuration = end.getTime() - start.getTime();
+    const elapsed = Math.max(0, Math.min(now.getTime() - start.getTime(), totalDuration));
+    const progressPercent = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0;
+    
+    // Calculate health indicators based on project metrics
+    const budget = parseFloat(project.totalBudget);
+    const spi = progressPercent > 0 ? Math.min(progressPercent / 58, 2.0) : 1.0; // Mock SPI based on timeline
+    const cpi = budget > 1000000 ? 0.85 : 1.1; // Mock CPI based on budget size
+    
+    const scheduleHealth = spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red';
+    const budgetHealth = cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red';
+    const riskLevel = (scheduleHealth === 'red' || budgetHealth === 'red') ? 'high' : 
+                     (scheduleHealth === 'yellow' || budgetHealth === 'yellow') ? 'medium' : 'low';
+
+    return {
+      id: project.id,
+      name: project.name,
+      description: project.description || `${project.name} development project`,
+      budget,
+      timeline: `${formatDate(project.startDate)} - ${formatDate(project.endDate)}`,
+      status: now < start ? 'Planning' : now > end ? 'Complete' : 'Active',
+      scheduleHealth,
+      budgetHealth,
+      location: project.location,
+      progressPercent: Math.round(progressPercent),
+      spi: Math.round(spi * 100) / 100,
+      cpi: Math.round(cpi * 100) / 100,
+      riskLevel
+    };
+  };
+
   // Add loading state check at the beginning of render
   if (isLoading) {
     return <SkeletonLoader />;
@@ -144,7 +182,27 @@ export default function Projects() {
               Manage your construction and real estate projects
             </p>
           </div>
-          <div className="mt-4 flex md:mt-0 md:ml-4">
+          <div className="mt-4 flex gap-3 md:mt-0 md:ml-4">
+            <div className="flex border rounded-lg p-1 bg-muted">
+              <Button
+                variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('portfolio')}
+                className="text-xs"
+              >
+                <Building2 className="mr-1 h-3 w-3" />
+                Portfolio
+              </Button>
+              <Button
+                variant={viewMode === 'cards' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('cards')}
+                className="text-xs"
+              >
+                <Eye className="mr-1 h-3 w-3" />
+                Cards
+              </Button>
+            </div>
             <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="shadow-soft">
               <Plus className="mr-2 h-4 w-4" />
               New Project
@@ -154,6 +212,11 @@ export default function Projects() {
 
         {isLoading ? (
           <SkeletonLoader />
+        ) : viewMode === 'portfolio' ? (
+          <PortfolioView 
+            projects={projects?.map(transformToPortfolioProject) || []} 
+            loading={isLoading}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects?.map((project: Project) => {

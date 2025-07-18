@@ -556,6 +556,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Portfolio Report Generation endpoint
+  app.post('/api/ai/generate-portfolio-report', async (req, res) => {
+    try {
+      const { projects } = req.body;
+      
+      console.log('🤖 Portfolio Report Request:', { 
+        projectCount: projects?.length || 0,
+        timestamp: new Date().toISOString()
+      });
+
+      if (!projects || !Array.isArray(projects)) {
+        return res.status(400).json({ error: 'Projects array is required' });
+      }
+
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable portfolio reports.' });
+      }
+
+      // Use AI client for portfolio analysis
+      const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
+      
+      const response = await openai.chat.completions.create({
+        model: DEFAULT_MODEL_STR,
+        messages: [
+          {
+            role: "system",
+            content: "You are an executive construction portfolio analyst. Generate comprehensive portfolio reports with risk assessments, budget variance analysis, and strategic recommendations."
+          },
+          {
+            role: "user", 
+            content: `Generate an executive portfolio report for ${projects.length} construction projects:
+
+${projects.map(p => `
+Project: ${p.name}
+Budget: $${p.budget?.toLocaleString() || 'Unknown'}
+Status: ${p.status || 'Unknown'}
+Schedule Health: ${p.scheduleHealth || 'Unknown'}
+Budget Health: ${p.budgetHealth || 'Unknown'}
+Progress: ${p.progressPercent || 0}%
+SPI: ${p.spi || 'N/A'}
+CPI: ${p.cpi || 'N/A'}
+Risk Level: ${p.riskLevel || 'Unknown'}
+`).join('\n')}
+
+Please provide:
+1. Executive Summary with key portfolio metrics
+2. Risk Assessment with specific project concerns  
+3. Budget Analysis with variance highlights
+4. Schedule Performance evaluation
+5. Strategic Recommendations for portfolio optimization
+6. What-if scenarios for addressing delays/overruns
+
+Format as a professional executive report.`
+          }
+        ],
+        max_tokens: 1500,
+        temperature: 0.7
+      });
+      
+      res.json({ 
+        summary: response.choices[0].message.content,
+        timestamp: new Date().toISOString(),
+        projectCount: projects.length
+      });
+    } catch (error) {
+      console.error('Portfolio Report Error:', error);
+      res.status(500).json({ error: 'Failed to generate portfolio report' });
+    }
+  });
+
+  // AI Portfolio Analysis endpoint
+  app.post('/api/ai/analyze-portfolio', async (req, res) => {
+    try {
+      const { projects, pageType } = req.body;
+      
+      console.log('🤖 Portfolio Analysis Request:', { 
+        projectCount: projects?.length || 0,
+        pageType,
+        timestamp: new Date().toISOString()
+      });
+
+      if (!projects || !Array.isArray(projects)) {
+        return res.status(400).json({ error: 'Projects array is required' });
+      }
+
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable portfolio analysis.' });
+      }
+
+      // Direct AI analysis for portfolio without using standard project analysis
+      const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
+      
+      const response = await openai.chat.completions.create({
+        model: DEFAULT_MODEL_STR,
+        messages: [
+          {
+            role: "system",
+            content: "You are an executive construction portfolio analyst providing strategic insights for multi-project construction portfolios."
+          },
+          {
+            role: "user", 
+            content: `Analyze this construction portfolio of ${projects.length} projects:
+
+${projects.map(p => `
+Project: ${p.name || 'Unknown'}
+Budget: $${p.budget?.toLocaleString() || 'Unknown'}
+Status: ${p.status || 'Unknown'}  
+Progress: ${p.progressPercent || 0}%
+Schedule Health: ${p.scheduleHealth || 'Unknown'}
+Budget Health: ${p.budgetHealth || 'Unknown'}
+SPI: ${p.spi || 'N/A'}
+CPI: ${p.cpi || 'N/A'}
+Risk Level: ${p.riskLevel || 'Unknown'}
+`).join('\n')}
+
+Focus on: portfolio health indicators, cross-project risk patterns, resource allocation efficiency, budget performance trends, and strategic recommendations for executive decision-making.
+
+Provide actionable insights for executive leadership.`
+          }
+        ],
+        max_tokens: 1200,
+        temperature: 0.7
+      });
+      
+      const analysis = response.choices[0].message.content;
+      
+      res.json({ analysis });
+    } catch (error) {
+      console.error('Portfolio Analysis Error:', error);
+      res.status(500).json({ error: 'Failed to analyze portfolio' });
+    }
+  });
+
   // AI Chat endpoint
   app.post('/api/ai/chat', async (req, res) => {
     try {

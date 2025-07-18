@@ -1,0 +1,80 @@
+Step 2: Multi-Project Roll-Up (Portfolio View)
+Overview & Essence: Cards for project overviews with health dots—simple for executives to scan risks/budgets across sites.
+
+Innovations/Edges Incorporated: AI-generated reports now include what-if previews (e.g., "Sim impacts on all delays").
+
+Placement: Projects page; dashboard teaser widget with aggregate dots linking here.
+
+Security/Monetization: Gated APIs for agent portfolio pulls; free for basics, sub for unlimited projects.
+
+Code Implementation: client/src/components/portfolio-view.tsx (as before, with AI report refinement).
+
+tsx
+
+Collapse
+
+Wrap
+
+Copy
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Sparkles } from 'lucide-react';
+
+interface Project {
+  id: string;
+  name: string;
+  description: string;
+  budget: number;
+  timeline: string;
+  status: 'Active' | 'Complete';
+  scheduleHealth: 'red' | 'yellow' | 'green';
+  budgetHealth: 'red' | 'yellow' | 'green';
+}
+
+export function PortfolioView({ projects }: { projects: Project[] }) {
+  const generateReport = async () => {
+    const response = await fetch('/api/ai/generate-portfolio-report', {
+      method: 'POST',
+      body: JSON.stringify({ projects }),
+    });
+    const data = await response.json();
+    // Handle PDF/display
+    alert('Report Generated: ' + data.summary); // Placeholder
+  };
+
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-bold">Multi-Project Roll-Up (Portfolio View)</h2>
+      <Button variant="outline" className="mb-4 text-blue-950 border-blue-200" onClick={generateReport}>
+        <Sparkles className="mr-2 h-4 w-4" /> Generate Portfolio Risk Report
+      </Button>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {projects.map((project) => (
+          <Card key={project.id} className="hover:shadow-md">
+            <CardHeader className="flex justify-between items-center">
+              <CardTitle className="text-lg">{project.name}</CardTitle>
+              <Badge variant={project.status === 'Active' ? 'default' : 'secondary'}>{project.status}</Badge>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="text-sm text-gray-600">{project.description}</p>
+              <p>Budget: ${project.budget.toLocaleString()}</p>
+              <p>Timeline: {project.timeline}</p>
+              <div className="flex gap-4">
+                <div className="flex items-center gap-1">
+                  <span className="font-medium">Schedule:</span>
+                  <div className={`w-3 h-3 rounded-full bg-${project.scheduleHealth}-500`} />
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="font-medium">Budget:</span>
+                  <div className={`w-3 h-3 rounded-full bg-${project.budgetHealth}-500`} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+Dependencies/Notes: Integrate with baselines (click dot → variance modal). Test: Generate report—check AI summary includes sim suggestions.

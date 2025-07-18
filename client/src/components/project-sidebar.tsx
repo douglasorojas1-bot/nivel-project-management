@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
+import { PortfolioTeaser } from "./portfolio-teaser";
 
 interface ProjectSidebarProps {
   project: Project;
@@ -219,6 +220,15 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
           </div>
         </CardContent>
       </Card>
+
+      {/* Portfolio Teaser */}
+      <PortfolioTeaser 
+        totalProjects={2}
+        activeProjects={2}
+        highRiskCount={1}
+        averageSPI={0.75}
+        averageCPI={0.85}
+      />
       
       {/* Risk Alerts Drawer */}
       <RiskAlertsDrawer 

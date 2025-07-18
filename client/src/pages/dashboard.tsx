@@ -11,6 +11,7 @@ import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner, useOnlineStatus, useIsUsingPlaceholder } from "@/components/offline-mode-banner";
 import { 
