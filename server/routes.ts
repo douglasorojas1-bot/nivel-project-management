@@ -496,20 +496,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userAgent: req.get('User-Agent')
       });
 
-      // Use AI service for agent analysis
-      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      // Use AI client directly for agent queries (no project context needed)
+      const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
       
-      // Create a simple project context for agent queries
-      const agentContext = {
-        query: query,
-        timestamp: new Date().toISOString(),
-        type: 'agent-query'
-      };
-      
-      const response = await analyzeProjectWithQuestion(agentContext, query);
+      const response = await openai.chat.completions.create({
+        model: DEFAULT_MODEL_STR,
+        messages: [
+          {
+            role: "system",
+            content: "You are a construction project management AI assistant. Provide helpful analysis and recommendations for construction and real estate projects."
+          },
+          {
+            role: "user", 
+            content: query
+          }
+        ],
+        max_tokens: 1000,
+        temperature: 0.7
+      });
       
       res.json({ 
-        response,
+        response: response.choices[0].message.content,
         timestamp: new Date().toISOString(),
         cost: 0.05 // Usage fee for premium agent queries as mentioned in requirements
       });
