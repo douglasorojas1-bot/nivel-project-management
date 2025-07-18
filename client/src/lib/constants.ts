@@ -30,7 +30,7 @@ export const API_ENDPOINTS = {
 } as const;
 
 export const AI_CONFIG = {
-  MODEL: 'claude-sonnet-4-20250514',
+  MODEL: 'grok-4-0709',
   MAX_TOKENS: 4000,
   TEMPERATURE: 0.1,
   TIMEOUT: 30000,

@@ -65,7 +65,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
       
       toast({
         title: "AI Validation Complete",
-        description: "Claude AI has analyzed your project data",
+        description: "Grok AI has analyzed your project data",
         variant: "default",
       });
 
@@ -136,7 +136,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
       
       toast({
         title: "Complete Analysis Done",
-        description: "Claude AI has analyzed your entire application",
+        description: "Grok AI has analyzed your entire application",
         variant: "default",
       });
 
@@ -192,10 +192,10 @@ Model: ${data.model}
 Response: ${data.response}
 Status: ${data.message}
 
-The Claude AI API is working correctly. You can now use the analysis features.`);
+The Grok AI API is working correctly. You can now use the analysis features.`);
         toast({
           title: "API Test Success",
-          description: "Claude AI connection is working properly",
+          description: "Grok AI connection is working properly",
           variant: "default",
         });
       } else {
@@ -264,7 +264,7 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-              <span className="ml-3 text-lg">Claude AI is analyzing your project...</span>
+              <span className="ml-3 text-lg">Grok AI is analyzing your project...</span>
             </div>
           ) : aiError ? (
             <div className="flex items-center justify-center py-8">
@@ -279,7 +279,7 @@ The Claude AI API is working correctly. You can now use the analysis features.`)
                   AI Analysis Results
                 </CardTitle>
                 <CardDescription>
-                  Claude AI analysis of your project data and calculations
+                  Grok AI analysis of your project data and calculations
                 </CardDescription>
               </CardHeader>
               <CardContent>
