@@ -17,6 +17,9 @@ export interface IStorage {
   getProgressUpdate(id: number): Promise<ProgressUpdate | undefined>;
   getProgressUpdatesByTask(taskId: number): Promise<ProgressUpdate[]>;
   createProgressUpdate(update: InsertProgressUpdate): Promise<ProgressUpdate>;
+
+  // Dashboard Data
+  getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[] } | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -288,6 +291,15 @@ export class MemStorage implements IStorage {
     }
 
     return update;
+  }
+
+  // Dashboard Data
+  async getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[] } | undefined> {
+    const project = await this.getProject(projectId);
+    if (!project) return undefined;
+    
+    const tasks = await this.getTasksByProject(projectId);
+    return { project, tasks };
   }
 }
 

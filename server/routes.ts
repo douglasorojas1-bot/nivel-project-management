@@ -879,8 +879,16 @@ Provide actionable insights for executive leadership.`
         }
       });
     } catch (error) {
-      console.error('Baseline creation error:', error);
-      res.status(500).json({ error: 'Failed to create baseline snapshot' });
+      console.error('❌ Baseline creation error details:', {
+        message: error.message,
+        stack: error.stack,
+        projectId: req.body?.projectId,
+        name: req.body?.name
+      });
+      res.status(500).json({ 
+        error: 'Failed to create baseline snapshot',
+        details: error.message
+      });
     }
   });
 
