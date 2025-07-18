@@ -15,6 +15,7 @@ interface PortfolioTeaserProps {
   averageProgress?: number;
   onAIInsights?: () => void;
   onQuickSim?: (simType: string) => void;
+  onVarianceModal?: (varianceType: 'schedule' | 'budget') => void;
 }
 
 export function PortfolioTeaser({ 
@@ -25,7 +26,8 @@ export function PortfolioTeaser({
   averageCPI,
   averageProgress = 53,
   onAIInsights,
-  onQuickSim
+  onQuickSim,
+  onVarianceModal
 }: PortfolioTeaserProps) {
   // Generate dynamic AI insight with predictive elements
   const generateAIInsight = () => {
@@ -100,83 +102,88 @@ export function PortfolioTeaser({
           </TooltipProvider>
         </div>
 
-        {/* Enhanced Performance Bars */}
+        {/* Executive Health Dots - Step 2 Specification */}
         <div className="space-y-3">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="cursor-help">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-medium text-gray-700">Schedule (SPI)</span>
-                    <span className="text-sm font-bold text-blue-900">{averageSPI.toFixed(2)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className={`h-2 rounded-full transition-all ${
+          <div className="flex justify-between items-center">
+            <span className="text-sm font-medium text-gray-700">Schedule Health</span>
+            <div className="flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`w-4 h-4 rounded-full cursor-pointer hover:scale-110 transition-transform ${
                         averageSPI >= 0.9 ? 'bg-green-500' : 
                         averageSPI >= 0.7 ? 'bg-yellow-500' : 
                         'bg-red-500'
                       }`}
-                      style={{ width: `${Math.min(averageSPI * 100, 100)}%` }}
+                      onClick={() => {
+                        // Open variance modal - Step 2 specification
+                        if (onQuickSim) onQuickSim('schedule-variance');
+                      }}
                     />
-                  </div>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{averageSPI.toFixed(2)} = {averageSPI >= 0.9 ? 'On track' : 'Behind schedule—run what-if sim?'}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>SPI {averageSPI.toFixed(2)} - {averageSPI >= 0.9 ? 'On track' : 'Behind schedule—run what-if sim?'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <span className="text-sm font-bold text-blue-900">{averageSPI.toFixed(2)}</span>
+            </div>
+          </div>
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="cursor-help">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-medium text-gray-700">Cost (CPI)</span>
-                    <span className="text-sm font-bold text-blue-900">{averageCPI.toFixed(2)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className={`h-2 rounded-full transition-all ${
+          <div className="flex justify-between items-center">
+            <span className="text-sm font-medium text-gray-700">Budget Health</span>
+            <div className="flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`w-4 h-4 rounded-full cursor-pointer hover:scale-110 transition-transform ${
                         averageCPI >= 0.9 ? 'bg-green-500' : 
                         averageCPI >= 0.7 ? 'bg-yellow-500' : 
                         'bg-red-500'
                       }`}
-                      style={{ width: `${Math.min(averageCPI * 100, 100)}%` }}
+                      onClick={() => {
+                        // Open variance modal - Step 2 specification
+                        if (onQuickSim) onQuickSim('budget-variance');
+                      }}
                     />
-                  </div>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{averageCPI.toFixed(2)} = {averageCPI >= 0.9 ? 'Under budget' : 'Over budget—check baselines'}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>CPI {averageCPI.toFixed(2)} - {averageCPI >= 0.9 ? 'Under budget' : 'Over budget—check baselines'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <span className="text-sm font-bold text-blue-900">{averageCPI.toFixed(2)}</span>
+            </div>
+          </div>
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="cursor-help">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-medium text-gray-700">Avg Progress</span>
-                    <span className="text-sm font-bold text-blue-900">{averageProgress}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className={`h-2 rounded-full transition-all ${
-                        averageProgress >= 50 ? 'bg-green-500' : 'bg-yellow-500'
+          <div className="flex justify-between items-center">
+            <span className="text-sm font-medium text-gray-700">Avg Progress</span>
+            <div className="flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`w-4 h-4 rounded-full cursor-pointer hover:scale-110 transition-transform ${
+                        averageProgress >= 75 ? 'bg-green-500' : 
+                        averageProgress >= 50 ? 'bg-yellow-500' : 
+                        'bg-red-500'
                       }`}
-                      style={{ width: `${Math.min(averageProgress, 100)}%` }}
+                      onClick={() => {
+                        // Navigate to full portfolio view
+                        window.location.href = '/projects';
+                      }}
                     />
-                  </div>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Overall portfolio completion: {averageProgress >= 50 ? 'Good progress' : 'Needs acceleration'}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Portfolio completion: {averageProgress >= 50 ? 'Good progress' : 'Needs acceleration'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <span className="text-sm font-bold text-blue-900">{averageProgress}%</span>
+            </div>
+          </div>
         </div>
 
         {/* Interactive AI Insight Box */}
@@ -185,7 +192,7 @@ export function PortfolioTeaser({
           onClick={handleAIInsightClick}
         >
           <div className="flex items-start gap-2">
-            <span className="text-purple-600 text-lg mt-0.5 flex-shrink-0">★</span>
+            <Sparkles className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
             <div>
               <p className="text-sm text-gray-700 font-medium">{generateAIInsight()}</p>
               <p className="text-xs text-blue-600 mt-1">↗ Click for what-if simulation</p>
