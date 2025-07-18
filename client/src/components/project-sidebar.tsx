@@ -289,7 +289,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
         highRiskCount={portfolioMetrics.highRiskCount}
         averageSPI={portfolioMetrics.averageSPI}
         averageCPI={portfolioMetrics.averageCPI}
-        averageProgress={Math.round(((portfolioMetrics.averageSPI + portfolioMetrics.averageCPI) / 2) * 100)}
+        averageProgress={Math.round((portfolioMetrics.averageSPI + portfolioMetrics.averageCPI) / 2 * 100)}
         onAIInsights={() => {
           // Open AI analysis dialog for portfolio insights
           setIsAIDialogOpen(true);

@@ -76,7 +76,7 @@ export function PortfolioTeaser({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="secondary" className="bg-green-100 text-green-900 border-green-200 cursor-help">
+                <Badge className="bg-green-100 text-green-900 border-green-200 cursor-help">
                   Active: {activeProjects}
                 </Badge>
               </TooltipTrigger>
@@ -89,7 +89,7 @@ export function PortfolioTeaser({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="secondary" className="bg-orange-100 text-orange-900 border-orange-200 cursor-help">
+                <Badge className="bg-orange-100 text-orange-900 border-orange-200 cursor-help">
                   High Risk: {highRiskCount}
                 </Badge>
               </TooltipTrigger>
@@ -181,13 +181,13 @@ export function PortfolioTeaser({
 
         {/* Interactive AI Insight Box */}
         <div 
-          className="p-3 bg-blue-50 rounded-lg border border-blue-200 cursor-pointer hover:bg-blue-100 transition-colors"
+          className="p-3 bg-blue-100 rounded-lg border border-blue-200 cursor-pointer hover:bg-blue-200 transition-colors"
           onClick={handleAIInsightClick}
         >
           <div className="flex items-start gap-2">
-            <Sparkles className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
+            <span className="text-purple-600 text-lg mt-0.5 flex-shrink-0">★</span>
             <div>
-              <p className="text-sm text-gray-700">{generateAIInsight()}</p>
+              <p className="text-sm text-gray-700 font-medium">{generateAIInsight()}</p>
               <p className="text-xs text-blue-600 mt-1">↗ Click for what-if simulation</p>
             </div>
           </div>
