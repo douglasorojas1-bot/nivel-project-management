@@ -842,6 +842,12 @@ Provide actionable insights for executive leadership.`
       });
       
       storage.baselines.push(baseline);
+      
+      console.log('📸 Baseline created successfully:', {
+        id: baseline.id,
+        projectId: baseline.projectId,
+        totalBaselines: storage.baselines.length
+      });
 
       res.json({ 
         success: true, 
@@ -863,8 +869,19 @@ Provide actionable insights for executive leadership.`
     try {
       const { projectId } = req.params;
       
+      console.log('📸 Fetching Baselines for Project:', { 
+        projectId,
+        hasBaselines: !!storage.baselines,
+        baselinesCount: storage.baselines?.length || 0
+      });
+
+      // Initialize baselines array if not exists
+      if (!storage.baselines) {
+        storage.baselines = [];
+      }
+      
       // Get baselines for project (in-memory storage)
-      const projectBaselines = (storage.baselines || []).filter(b => 
+      const projectBaselines = storage.baselines.filter(b => 
         b.projectId === parseInt(projectId)
       ).map(b => ({
         id: b.id,
@@ -881,30 +898,49 @@ Provide actionable insights for executive leadership.`
 
       // If no baselines exist, create a default one
       if (projectBaselines.length === 0) {
-        const projectData = await storage.getProjectDashboard(parseInt(projectId));
-        if (projectData) {
-          const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
-          const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
-          
-          const defaultBaseline = {
-            id: `baseline_${projectId}_initial`,
-            name: 'Initial Baseline',
-            projectId: parseInt(projectId),
-            createdAt: projectData.project.startDate,
-            scheduleVariance: 0,
-            costVariance: 0,
-            spi: 1.0,
-            cpi: 1.0,
-            progressPercent: 0,
-            totalBudget: parseFloat(projectData.project.totalBudget || '0'),
-            isActive: false
-          };
+        try {
+          const projectData = await storage.getProjectDashboard(parseInt(projectId));
+          if (projectData) {
+            const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+            const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
+            
+            const defaultBaseline = {
+              id: `baseline_${projectId}_initial`,
+              name: 'Initial Baseline',
+              projectId: parseInt(projectId),
+              createdAt: projectData.project.startDate?.toISOString() || new Date().toISOString(),
+              scheduleVariance: 0,
+              costVariance: 0,
+              spi: 1.0,
+              cpi: 1.0,
+              progressPercent: 0,
+              totalBudget: parseFloat(projectData.project.totalBudget || '0'),
+              isActive: false
+            };
 
-          if (!storage.baselines) storage.baselines = [];
-          storage.baselines.push(defaultBaseline);
-          projectBaselines.push(defaultBaseline);
+            storage.baselines.push(defaultBaseline);
+            projectBaselines.push({
+              id: defaultBaseline.id,
+              name: defaultBaseline.name,
+              createdAt: defaultBaseline.createdAt,
+              scheduleVariance: defaultBaseline.scheduleVariance,
+              costVariance: defaultBaseline.costVariance,
+              spi: defaultBaseline.spi,
+              cpi: defaultBaseline.cpi,
+              progressPercent: defaultBaseline.progressPercent,
+              totalBudget: defaultBaseline.totalBudget,
+              isActive: defaultBaseline.isActive
+            });
+          }
+        } catch (projectError) {
+          console.error('Error creating default baseline:', projectError);
         }
       }
+
+      console.log('📸 Returning baselines:', { 
+        count: projectBaselines.length,
+        baselines: projectBaselines.map(b => ({ name: b.name, id: b.id }))
+      });
 
       res.json(projectBaselines);
     } catch (error) {

@@ -156,6 +156,43 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh }: Base
     return <AlertTriangle className="h-4 w-4" />;
   };
 
+  // Handle empty baselines with fallback message
+  if (!baselines || baselines.length === 0) {
+    return (
+      <section className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-blue-950">Baseline Snapshots</h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Compare current project performance against historical baselines
+            </p>
+          </div>
+          <Badge variant="outline" className="bg-blue-50 border-blue-200">
+            0 Baselines
+          </Badge>
+        </div>
+
+        <Card>
+          <CardContent className="p-8 text-center">
+            <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Baseline Snapshots Yet</h3>
+            <p className="text-gray-600 mb-6">
+              Create your first baseline to track project performance over time and compare variance against historical plans.
+            </p>
+            <Button 
+              onClick={createNewBaseline}
+              disabled={isCreating}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {isCreating ? 'Creating...' : 'Create First Baseline'}
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
