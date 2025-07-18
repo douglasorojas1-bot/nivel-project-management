@@ -64,7 +64,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center">
-            <Bot className="h-5 w-5 mr-2 text-blue-950" />
+            <Bot className="h-5 w-5 mr-2 text-purple-600" />
             {props.title}
           </DialogTitle>
           <div className="flex gap-3 mt-3">
@@ -73,7 +73,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
               disabled={props.aiLoading || isLoading} 
               variant="outline" 
               size="sm" 
-              className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
+              className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
             >
               {(props.aiLoading || isLoading) ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -86,7 +86,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
               onClick={() => handleAnalysis(props.runCompleteApplicationAnalysis)} 
               disabled={props.aiLoading || isLoading} 
               size="sm" 
-              className="flex items-center gap-2 bg-blue-900 hover:bg-blue-800 text-white"
+              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
             >
               {(props.aiLoading || isLoading) ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -100,9 +100,9 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
                 onClick={props.onChatClick} 
                 variant="outline" 
                 size="sm" 
-                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
+                className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
               >
-                <Sparkles className="w-4 h-4 text-blue-950" />
+                <Sparkles className="w-4 h-4 text-purple-600" />
                 Chat with AI
               </Button>
             )}
@@ -111,13 +111,13 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
         
         {(props.aiLoading || isLoading) && (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-950" />
+            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
             <span className="ml-3 text-lg">Grok AI is analyzing your project...</span>
           </div>
         )}
         
         {result && (
-          <div className="p-4 bg-blue-50 rounded-lg mx-6 mb-4">
+          <div className="p-4 bg-purple-50 rounded-lg mx-6 mb-4">
             <pre className="whitespace-pre-wrap text-sm text-gray-900 font-medium leading-relaxed">
               {result}
             </pre>
