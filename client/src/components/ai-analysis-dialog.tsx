@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Bot, BarChart3, Zap, Sparkles, Loader2 } from 'lucide-react';
+import { Bot, BarChart3, Zap, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
 
 interface AIAnalysisDialogProps {
   open: boolean;
@@ -19,29 +18,11 @@ interface AIAnalysisDialogProps {
 
 export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
   const [result, setResult] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-  
   const handleAnalysis = async (runFn: () => Promise<string>) => {
-    setIsLoading(true);
-    try {
-      const data = await runFn();
-      setResult(data);
-      toast({
-        title: "Analysis Complete",
-        description: "AI analysis finished successfully",
-        variant: "default"
-      });
-    } catch (error) {
-      console.error('Analysis error:', error);
-      toast({
-        title: "Analysis Error",
-        description: "AI analysis failed. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    props.aiLoading = true; // Simulate loading
+    const data = await runFn();
+    setResult(data);
+    props.aiLoading = false;
   };
 
   // Agent Tweak: API for external agents to query AI
@@ -70,29 +51,21 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
           <div className="flex gap-3 mt-3">
             <Button 
               onClick={() => handleAnalysis(props.runAIValidation)} 
-              disabled={props.aiLoading || isLoading} 
+              disabled={props.aiLoading} 
               variant="outline" 
               size="sm" 
               className="flex items-center gap-2 border-purple-200 hover:border-purple-300"
             >
-              {(props.aiLoading || isLoading) ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <BarChart3 className="w-4 h-4" />
-              )}
+              <BarChart3 className="w-4 h-4" />
               {props.analysisButtonText}
             </Button>
             <Button 
               onClick={() => handleAnalysis(props.runCompleteApplicationAnalysis)} 
-              disabled={props.aiLoading || isLoading} 
+              disabled={props.aiLoading} 
               size="sm" 
               className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
             >
-              {(props.aiLoading || isLoading) ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Zap className="w-4 h-4" />
-              )}
+              <Zap className="w-4 h-4" />
               Complete App Analysis
             </Button>
             {props.showChatButton && (
@@ -109,20 +82,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
           </div>
         </DialogHeader>
         
-        {(props.aiLoading || isLoading) && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-            <span className="ml-3 text-lg">Grok AI is analyzing your project...</span>
-          </div>
-        )}
-        
-        {result && (
-          <div className="p-4 bg-purple-50 rounded-lg mx-6 mb-4">
-            <pre className="whitespace-pre-wrap text-sm text-gray-900 font-medium leading-relaxed">
-              {result}
-            </pre>
-          </div>
-        )}
+        {result && <p className="p-4 bg-purple-50 rounded">{result}</p>}
         
         {props.children}
       </DialogContent>
