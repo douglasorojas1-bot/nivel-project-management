@@ -605,8 +605,15 @@ Please provide:
 2. Risk Assessment with specific project concerns  
 3. Budget Analysis with variance highlights
 4. Schedule Performance evaluation
-5. Strategic Recommendations for portfolio optimization
-6. What-if scenarios for addressing delays/overruns
+5. **What-If Scenario Simulations** (CRITICAL - Include detailed scenarios):
+   - Scenario A: What if delays continue for 30/60/90 additional days?
+   - Scenario B: What if budget overruns reach 25%/50%?
+   - Scenario C: What if additional resources are allocated (impact on timeline/costs)?
+   - Scenario D: What if project scope is reduced by 10-20%?
+   - Include specific dollar amounts and timeline impacts for each scenario
+6. Strategic Recommendations for portfolio optimization
+
+**REQUIREMENT**: Must include specific simulation scenarios with quantified impacts as requested.
 
 Format as a professional executive report.`
           }

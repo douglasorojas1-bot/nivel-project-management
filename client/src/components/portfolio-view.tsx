@@ -75,7 +75,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
       
       toast({
         title: "Portfolio Report Generated",
-        description: "AI analysis completed with risk insights and recommendations",
+        description: "AI analysis completed with what-if scenarios, risk insights, and strategic recommendations",
       });
       
       // Show results in dialog or download
