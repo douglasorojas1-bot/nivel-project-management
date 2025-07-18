@@ -27,7 +27,11 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
 
   // Agent Tweak: API for external agents to query AI
   const agentQuery = async (query: string) => {
-    const res = await fetch('/api/ai/agent-query', { method: 'POST', body: JSON.stringify({ query }) });
+    const res = await fetch('/api/ai/agent-query', { 
+      method: 'POST', 
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }) 
+    });
     return await res.json();
   };
 

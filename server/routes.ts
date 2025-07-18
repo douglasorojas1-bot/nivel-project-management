@@ -706,7 +706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         validationResults: []
       };
 
-      console.log('🔍 Debug: Sending to Claude AI:', {
+      console.log('🔍 Debug: Sending to Grok AI:', {
         projectName: cleanProject.name,
         projectBudget: cleanProject.totalBudget,
         taskCount: cleanTasks.length,
@@ -738,11 +738,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required project ID" });
       }
 
-      if (!process.env.ANTHROPIC_API_KEY) {
-        return res.status(500).json({ message: 'ANTHROPIC_API_KEY is not configured. Please add your API key to enable AI analysis.' });
+      if (!process.env.XAI_API_KEY) {
+        return res.status(500).json({ message: 'XAI_API_KEY is not configured. Please add your API key to enable AI analysis.' });
       }
 
-      console.log('🤖 Claude AI Complete Application Analysis Request:', {
+      console.log('🤖 Grok AI Complete Application Analysis Request:', {
         projectId,
         currentPage: currentPage || 'dashboard'
       });
