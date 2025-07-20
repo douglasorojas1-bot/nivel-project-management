@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from "@/hooks/use-toast";
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Target, Calendar, DollarSign, 
   Activity, Zap, BarChart3, LineChart, PieChart, Clock, CheckCircle2,
-  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus
+  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2
 } from 'lucide-react';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
 
@@ -43,6 +44,8 @@ export function BaselinePerformanceDashboard({
   const [activeTab, setActiveTab] = useState('overview');
   const [aiInsights, setAiInsights] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
+  const { toast } = useToast();
 
   // Set initial baseline
   useEffect(() => {
@@ -50,6 +53,60 @@ export function BaselinePerformanceDashboard({
       setSelectedBaseline(baselines[0].id);
     }
   }, [baselines, selectedBaseline]);
+
+  // Create new baseline function
+  const createBaseline = async () => {
+    if (!currentProject) {
+      toast({
+        title: "Error",
+        description: "No project data available to create baseline",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingBaseline(true);
+    try {
+      console.log('🚀 Creating baseline for project:', currentProject.name);
+      
+      const baselineName = `Baseline ${new Date().toLocaleDateString()}`;
+      
+      const response = await fetch('/api/baselines/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: currentProject.id,
+          name: baselineName,
+          project: currentProject
+        }),
+      });
+
+      const result = await response.json();
+      
+      if (response.ok && result.success) {
+        toast({
+          title: "Baseline Created",
+          description: `Successfully created "${baselineName}"`,
+        });
+        console.log('✅ Baseline created successfully:', result.baseline);
+        // Refresh the baselines list
+        onRefresh();
+      } else {
+        throw new Error(result.error || 'Failed to create baseline');
+      }
+    } catch (error) {
+      console.error('❌ Baseline creation failed:', error);
+      toast({
+        title: "Creation Failed",
+        description: error instanceof Error ? error.message : "Failed to create baseline",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingBaseline(false);
+    }
+  };
 
   // Advanced baseline analytics
   const analytics = useMemo(() => {
@@ -175,8 +232,19 @@ export function BaselinePerformanceDashboard({
           <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No Performance Data</h3>
           <p className="text-gray-600 mb-6">Create baselines to enable advanced performance analytics</p>
-          <Button onClick={onRefresh} className="bg-blue-600 hover:bg-blue-700">
-            Create Baseline
+          <Button 
+            onClick={createBaseline} 
+            disabled={isCreatingBaseline}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {isCreatingBaseline ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              'Create Baseline'
+            )}
           </Button>
         </CardContent>
       </Card>
@@ -314,10 +382,18 @@ export function BaselinePerformanceDashboard({
                     </SelectContent>
                   </Select>
                   <Button 
-                    onClick={onRefresh} 
+                    onClick={createBaseline}
+                    disabled={isCreatingBaseline}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
-                    New Baseline
+                    {isCreatingBaseline ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'New Baseline'
+                    )}
                   </Button>
                 </div>
               </div>
