@@ -34,7 +34,9 @@ export default function Reports() {
   // Baseline snapshots data
   const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
+    queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(res => res.json()),
     staleTime: 2 * 60 * 1000, // 2 minutes
+    enabled: !!selectedProject,
   });
   
   const {

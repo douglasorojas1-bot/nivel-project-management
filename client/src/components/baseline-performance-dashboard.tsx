@@ -49,10 +49,21 @@ export function BaselinePerformanceDashboard({
 
   // Set initial baseline
   useEffect(() => {
-    if (baselines.length > 0 && !selectedBaseline) {
-      setSelectedBaseline(baselines[0].id);
+    console.log('🔄 Baseline selection effect:', {
+      baselinesLength: baselines.length,
+      selectedBaseline,
+      firstBaseline: baselines[0]?.id,
+      allBaselines: baselines.map(b => ({ id: b.id, name: b.name, spi: b.spi, cpi: b.cpi }))
+    });
+    
+    if (baselines.length > 0) {
+      const targetBaseline = baselines.find(b => b.isActive) || baselines[0];
+      if (!selectedBaseline || !baselines.find(b => b.id === selectedBaseline)) {
+        console.log('🎯 Setting baseline to:', targetBaseline.id);
+        setSelectedBaseline(targetBaseline.id);
+      }
     }
-  }, [baselines, selectedBaseline]);
+  }, [baselines]);
 
   // Create new baseline function
   const createBaseline = async () => {
@@ -114,6 +125,15 @@ export function BaselinePerformanceDashboard({
     if (!baselines.length) return null;
 
     const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
+    
+    console.log('📊 Baseline Analytics Debug:', {
+      selectedBaseline,
+      selectedId: selected?.id,
+      selectedSPI: selected?.spi,
+      selectedCPI: selected?.cpi,
+      selectedData: selected,
+      allBaselines: baselines
+    });
     
     // Performance trend analysis
     const sortedBaselines = [...baselines].sort((a, b) => 
@@ -227,6 +247,12 @@ export function BaselinePerformanceDashboard({
   };
 
   if (!analytics) {
+    console.log('❌ No analytics available:', {
+      baselines: baselines || [],
+      selectedBaseline,
+      analyticsIsNull: !analytics,
+      baselinesLength: baselines?.length || 0
+    });
     return (
       <Card>
         <CardContent className="p-8 text-center">
