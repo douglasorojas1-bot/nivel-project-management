@@ -1007,10 +1007,10 @@ Baseline: ${currentBaseline.name}
 Created: ${new Date(currentBaseline.createdAt).toLocaleDateString()}
 
 Variance Analysis:
-- Schedule Variance: ${currentBaseline.scheduleVariance} days
-- Cost Variance: $${currentBaseline.costVariance.toLocaleString()}
-- SPI: ${currentBaseline.spi.toFixed(2)}
-- CPI: ${currentBaseline.cpi.toFixed(2)}
+- Schedule Variance: ${currentBaseline.scheduleVariance || 0} days
+- Cost Variance: $${(currentBaseline.costVariance || 0).toLocaleString()}
+- SPI: ${(currentBaseline.spi || 1.0).toFixed(2)}
+- CPI: ${(currentBaseline.cpi || 1.0).toFixed(2)}
 
 Please provide:
 1. Root cause analysis of variances

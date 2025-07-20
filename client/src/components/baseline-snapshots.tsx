@@ -144,13 +144,16 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
   };
 
   const selected = baselines.find(b => b.id === selectedId) || {
+    id: 'default',
     scheduleVariance: 0,
     costVariance: 0,
     spi: 1.0,
     cpi: 1.0,
     progressPercent: 0,
     name: 'No Baseline Selected',
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    totalBudget: parseFloat(currentProject?.totalBudget || "0"),
+    isActive: false
   };
 
   const formatDate = (dateString: string) => {
