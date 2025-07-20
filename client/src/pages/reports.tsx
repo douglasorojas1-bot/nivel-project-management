@@ -15,6 +15,7 @@ import { Navigation } from "@/components/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
+import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
 
 // NEW: Modern Server Cache Architecture
 import { useProjectData } from "@/hooks/use-project-data";
@@ -282,10 +283,10 @@ export default function Reports() {
           </Card>
         ) : null}
 
-        {/* Baseline Snapshots - Step 3 Implementation */}
+        {/* Advanced Baseline Performance Dashboard */}
         {!isLoading && project && (
           <div className="mt-8">
-            <BaselineSnapshots 
+            <BaselinePerformanceDashboard 
               baselines={baselines || []}
               currentProject={project}
               onRefresh={refetchBaselines}

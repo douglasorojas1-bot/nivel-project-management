@@ -5,6 +5,7 @@ import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } fro
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
 import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services";
+import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -1430,6 +1431,9 @@ Format as executive-friendly analysis with specific actionable recommendations.`
       });
     }
   });
+
+  // Setup advanced baseline routes
+  setupAdvancedBaselineRoutes(app);
 
   // Add error handler middleware at the end
   app.use(errorHandler);

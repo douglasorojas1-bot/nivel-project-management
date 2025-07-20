@@ -1,0 +1,560 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { 
+  TrendingUp, TrendingDown, AlertTriangle, Target, Calendar, DollarSign, 
+  Activity, Zap, BarChart3, LineChart, PieChart, Clock, CheckCircle2,
+  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus
+} from 'lucide-react';
+import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
+
+interface Baseline {
+  id: string;
+  name: string;
+  createdAt: string;
+  scheduleVariance: number;
+  costVariance: number;
+  spi: number;
+  cpi: number;
+  progressPercent: number;
+  totalBudget: number;
+  isActive: boolean;
+}
+
+interface BaselinePerformanceDashboardProps {
+  baselines: Baseline[];
+  currentProject: any;
+  onRefresh: () => void;
+  onOpenWhatIf: (scheduleVariance: number, costVariance: number) => void;
+}
+
+export function BaselinePerformanceDashboard({ 
+  baselines, 
+  currentProject, 
+  onRefresh, 
+  onOpenWhatIf 
+}: BaselinePerformanceDashboardProps) {
+  const [selectedBaseline, setSelectedBaseline] = useState<string>('');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [aiInsights, setAiInsights] = useState<string>('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // Set initial baseline
+  useEffect(() => {
+    if (baselines.length > 0 && !selectedBaseline) {
+      setSelectedBaseline(baselines[0].id);
+    }
+  }, [baselines, selectedBaseline]);
+
+  // Advanced baseline analytics
+  const analytics = useMemo(() => {
+    if (!baselines.length) return null;
+
+    const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
+    
+    // Performance trend analysis
+    const sortedBaselines = [...baselines].sort((a, b) => 
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+
+    const trendData = sortedBaselines.map((baseline, index) => ({
+      name: `Baseline ${index + 1}`,
+      date: new Date(baseline.createdAt).toLocaleDateString(),
+      spi: baseline.spi || 1.0,
+      cpi: baseline.cpi || 1.0,
+      progress: baseline.progressPercent || 0,
+      scheduleVariance: baseline.scheduleVariance || 0,
+      costVariance: (baseline.costVariance || 0) / 1000 // Convert to thousands
+    }));
+
+    // Predictive analytics
+    const latestSPI = selected.spi || 1.0;
+    const latestCPI = selected.cpi || 1.0;
+    const projectedCompletion = calculateProjectedCompletion(selected, currentProject);
+    const riskLevel = calculateRiskLevel(selected);
+    const recoveryTime = calculateRecoveryTime(selected);
+
+    return {
+      selected,
+      trendData,
+      projectedCompletion,
+      riskLevel,
+      recoveryTime,
+      performanceScore: (latestSPI + latestCPI) / 2 * 100,
+      varianceImpact: calculateVarianceImpact(selected)
+    };
+  }, [baselines, selectedBaseline, currentProject]);
+
+  const calculateProjectedCompletion = (baseline: Baseline, project: any) => {
+    const currentSPI = baseline.spi || 1.0;
+    const projectStart = new Date(project.startDate);
+    const projectEnd = new Date(project.endDate);
+    const originalDuration = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+    const adjustedDuration = originalDuration / currentSPI;
+    const newEndDate = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
+    
+    return {
+      originalEnd: projectEnd,
+      projectedEnd: newEndDate,
+      delayDays: Math.round((newEndDate.getTime() - projectEnd.getTime()) / (1000 * 60 * 60 * 24))
+    };
+  };
+
+  const calculateRiskLevel = (baseline: Baseline) => {
+    const spi = baseline.spi || 1.0;
+    const cpi = baseline.cpi || 1.0;
+    const riskScore = (2 - spi - cpi) * 100;
+    
+    if (riskScore > 80) return { level: 'CRITICAL', color: 'text-red-600', bgColor: 'bg-red-100' };
+    if (riskScore > 50) return { level: 'HIGH', color: 'text-orange-600', bgColor: 'bg-orange-100' };
+    if (riskScore > 20) return { level: 'MEDIUM', color: 'text-yellow-600', bgColor: 'bg-yellow-100' };
+    return { level: 'LOW', color: 'text-green-600', bgColor: 'bg-green-100' };
+  };
+
+  const calculateRecoveryTime = (baseline: Baseline) => {
+    const scheduleDelay = Math.abs(baseline.scheduleVariance);
+    const spi = baseline.spi || 1.0;
+    
+    if (spi >= 1.0) return 0;
+    
+    // Estimate recovery time based on current performance
+    const recoveryMultiplier = 1.5; // Assume 50% additional efficiency needed
+    return Math.round(scheduleDelay * recoveryMultiplier);
+  };
+
+  const calculateVarianceImpact = (baseline: Baseline) => {
+    const scheduleImpact = Math.abs(baseline.scheduleVariance) * 1000; // Assume $1k per day impact
+    const costImpact = Math.abs(baseline.costVariance);
+    return {
+      total: scheduleImpact + costImpact,
+      schedule: scheduleImpact,
+      cost: costImpact
+    };
+  };
+
+  const generateAIInsights = async () => {
+    if (!analytics?.selected) return;
+    
+    setIsAnalyzing(true);
+    try {
+      const response = await fetch('/api/ai/analyze-variance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          baselineId: analytics.selected.id,
+          project: currentProject,
+          currentBaseline: analytics.selected,
+          analytics: {
+            trendData: analytics.trendData,
+            projectedCompletion: analytics.projectedCompletion,
+            riskLevel: analytics.riskLevel,
+            performanceScore: analytics.performanceScore
+          }
+        })
+      });
+      
+      const data = await response.json();
+      setAiInsights(data.summary);
+    } catch (error) {
+      console.error('AI insights error:', error);
+      setAiInsights('Unable to generate insights at this time.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  if (!analytics) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center">
+          <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">No Performance Data</h3>
+          <p className="text-gray-600 mb-6">Create baselines to enable advanced performance analytics</p>
+          <Button onClick={onRefresh} className="bg-blue-600 hover:bg-blue-700">
+            Create Baseline
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const { selected, trendData, projectedCompletion, riskLevel, performanceScore, varianceImpact } = analytics;
+
+  return (
+    <div className="space-y-6">
+      {/* Executive Summary Header */}
+      <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl text-blue-950 flex items-center gap-2">
+                <Activity className="h-6 w-6" />
+                Performance Intelligence Dashboard
+              </CardTitle>
+              <p className="text-blue-700 mt-1">Advanced baseline analytics and predictive insights</p>
+            </div>
+            <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
+              {riskLevel.level} RISK
+            </Badge>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Key Performance Indicators */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Performance Score</p>
+                <p className="text-2xl font-bold text-blue-600">
+                  {Math.round(performanceScore)}%
+                </p>
+              </div>
+              <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <BarChart3 className="h-6 w-6 text-blue-600" />
+              </div>
+            </div>
+            <Progress value={performanceScore} className="mt-2" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Projected Delay</p>
+                <p className="text-2xl font-bold text-orange-600">
+                  {projectedCompletion.delayDays} days
+                </p>
+              </div>
+              <div className="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                <Clock className="h-6 w-6 text-orange-600" />
+              </div>
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              New completion: {projectedCompletion.projectedEnd.toLocaleDateString()}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Variance Impact</p>
+                <p className="text-2xl font-bold text-red-600">
+                  ${Math.round(varianceImpact.total / 1000)}k
+                </p>
+              </div>
+              <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertTriangle className="h-6 w-6 text-red-600" />
+              </div>
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              Combined schedule + cost impact
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Recovery Time</p>
+                <p className="text-2xl font-bold text-green-600">
+                  {analytics.recoveryTime} days
+                </p>
+              </div>
+              <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
+                <Target className="h-6 w-6 text-green-600" />
+              </div>
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              Estimated recovery timeline
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Dashboard Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="trends">Trends</TabsTrigger>
+          <TabsTrigger value="forecasting">Forecasting</TabsTrigger>
+          <TabsTrigger value="insights">AI Insights</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          {/* Baseline Selector */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Baseline Comparison
+                </CardTitle>
+                <div className="flex items-center gap-4">
+                  <Select value={selectedBaseline} onValueChange={setSelectedBaseline}>
+                    <SelectTrigger className="w-[250px]">
+                      <SelectValue placeholder="Select baseline" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {baselines.map(baseline => (
+                        <SelectItem key={baseline.id} value={baseline.id}>
+                          {baseline.name} - {new Date(baseline.createdAt).toLocaleDateString()}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button 
+                    onClick={onRefresh} 
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    New Baseline
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Schedule Performance */}
+                <Card className="border-l-4 border-l-blue-500">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900">Schedule Performance</h4>
+                      <Badge variant="outline" className="text-xs">
+                        SPI: {selected.spi.toFixed(2)}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {selected.scheduleVariance > 0 ? (
+                        <ArrowUp className="h-4 w-4 text-green-600" />
+                      ) : selected.scheduleVariance < 0 ? (
+                        <ArrowDown className="h-4 w-4 text-red-600" />
+                      ) : (
+                        <Minus className="h-4 w-4 text-gray-600" />
+                      )}
+                      <span className={`text-lg font-bold ${
+                        selected.scheduleVariance > 0 ? 'text-green-600' : 
+                        selected.scheduleVariance < 0 ? 'text-red-600' : 'text-gray-600'
+                      }`}>
+                        {Math.abs(selected.scheduleVariance)} days
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        {selected.scheduleVariance > 0 ? 'ahead' : 
+                         selected.scheduleVariance < 0 ? 'behind' : 'on track'}
+                      </span>
+                    </div>
+                    <Progress 
+                      value={Math.min(100, Math.max(0, (selected.spi * 100)))} 
+                      className="mt-2"
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* Cost Performance */}
+                <Card className="border-l-4 border-l-green-500">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900">Cost Performance</h4>
+                      <Badge variant="outline" className="text-xs">
+                        CPI: {selected.cpi.toFixed(2)}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {selected.costVariance > 0 ? (
+                        <ArrowUp className="h-4 w-4 text-green-600" />
+                      ) : selected.costVariance < 0 ? (
+                        <ArrowDown className="h-4 w-4 text-red-600" />
+                      ) : (
+                        <Minus className="h-4 w-4 text-gray-600" />
+                      )}
+                      <span className={`text-lg font-bold ${
+                        selected.costVariance > 0 ? 'text-green-600' : 
+                        selected.costVariance < 0 ? 'text-red-600' : 'text-gray-600'
+                      }`}>
+                        ${Math.abs(selected.costVariance).toLocaleString()}
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        {selected.costVariance > 0 ? 'under' : 
+                         selected.costVariance < 0 ? 'over' : 'on budget'}
+                      </span>
+                    </div>
+                    <Progress 
+                      value={Math.min(100, Math.max(0, (selected.cpi * 100)))} 
+                      className="mt-2"
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* Progress Performance */}
+                <Card className="border-l-4 border-l-purple-500">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900">Progress Status</h4>
+                      <Badge variant="outline" className="text-xs">
+                        {selected.progressPercent}%
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-blue-600" />
+                      <span className="text-lg font-bold text-blue-600">
+                        {selected.progressPercent}%
+                      </span>
+                      <span className="text-sm text-gray-500">complete</span>
+                    </div>
+                    <Progress value={selected.progressPercent} className="mt-2" />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-4 mt-6">
+                <Button 
+                  onClick={() => onOpenWhatIf(selected.scheduleVariance, selected.costVariance)}
+                  variant="outline"
+                  className="border-purple-200 hover:border-purple-300 text-purple-700"
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Simulate Recovery
+                </Button>
+                <Button 
+                  onClick={generateAIInsights}
+                  disabled={isAnalyzing}
+                  variant="outline"
+                  className="border-blue-200 hover:border-blue-300 text-blue-700"
+                >
+                  <Zap className="mr-2 h-4 w-4" />
+                  {isAnalyzing ? 'Analyzing...' : 'Generate Insights'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="trends" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <LineChart className="h-5 w-5" />
+                Performance Trends
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RechartsLineChart data={trendData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Line 
+                      type="monotone" 
+                      dataKey="spi" 
+                      stroke="#2563eb" 
+                      strokeWidth={3}
+                      name="Schedule Performance"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="cpi" 
+                      stroke="#16a34a" 
+                      strokeWidth={3}
+                      name="Cost Performance"
+                    />
+                  </RechartsLineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="forecasting" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="h-5 w-5" />
+                Project Completion Forecast
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="bg-blue-50">
+                  <CardContent className="p-4">
+                    <h4 className="font-semibold text-blue-900 mb-3">Original Plan</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Completion Date:</span>
+                        <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Budget:</span>
+                        <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-orange-50">
+                  <CardContent className="p-4">
+                    <h4 className="font-semibold text-orange-900 mb-3">Current Projection</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-orange-700">Completion Date:</span>
+                        <span className="font-medium">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-orange-700">Delay:</span>
+                        <span className="font-medium text-red-600">+{projectedCompletion.delayDays} days</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="insights" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                AI-Powered Insights
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {aiInsights ? (
+                <div className="bg-purple-50 p-4 rounded-lg">
+                  <div className="prose prose-sm max-w-none">
+                    <div className="whitespace-pre-wrap text-purple-900">{aiInsights}</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600 mb-4">Click "Generate Insights" to get AI-powered analysis</p>
+                  <Button 
+                    onClick={generateAIInsights}
+                    disabled={isAnalyzing}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights'}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
