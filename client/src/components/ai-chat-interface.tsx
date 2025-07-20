@@ -36,12 +36,33 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
 
   const chatMutation = useMutation({
     mutationFn: async (question: string) => {
-      const response = await apiRequest('POST', '/api/ai/chat', {
-        question,
-        projectData,
-        conversationHistory: messages.slice(-5), // Last 5 messages for context
-      });
-      return response;
+      console.log('🚀 Chat mutation starting...');
+      try {
+        const response = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            question,
+            projectData,
+            conversationHistory: messages.slice(-5), // Last 5 messages for context
+          }),
+        });
+        
+        console.log('🌐 Raw fetch response:', response);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('📦 Parsed JSON data:', data);
+        return data;
+      } catch (error) {
+        console.error('❌ Chat mutation error:', error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       console.log('💬 Chat success - Raw data:', data);
