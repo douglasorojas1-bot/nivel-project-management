@@ -29,9 +29,9 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
   try {
     console.log('🤖 Calling Grok API for question analysis with model:', DEFAULT_MODEL_STR);
     
-    // Add timeout to Grok API call
+    // Add timeout to Grok API call (longer for chat responses)
     const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Grok API timeout')), 15000); // 15 seconds
+      setTimeout(() => reject(new Error('Grok API timeout')), 30000); // 30 seconds for chat
     });
 
     const apiCall = openai.chat.completions.create({
@@ -47,9 +47,9 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
   } catch (error) {
     console.error('Error calling Grok API:', error);
     if (error.message.includes('timeout')) {
-      throw new Error('AI analysis timed out. Please try again.');
+      throw new Error('AI response is taking longer than expected. The analysis may be very detailed. Please try asking a simpler question or try again.');
     }
-    throw new Error('Failed to analyze project data. Please try again.');
+    throw new Error('Failed to analyze project data. Please check your connection and try again.');
   }
 }
 

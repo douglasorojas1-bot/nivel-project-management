@@ -52,13 +52,23 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
       };
       setMessages(prev => [...prev, assistantMessage]);
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to get AI response. Please try again.";
       toast({
         title: "Chat Error",
-        description: "Failed to get AI response. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
       console.error('Chat error:', error);
+      
+      // Add error message to chat
+      const errorChatMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: `I apologize, but I encountered an error: ${errorMessage}`,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, errorChatMessage]);
     },
   });
 
