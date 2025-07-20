@@ -92,6 +92,10 @@ Provide specific recommendations for improving the visual consistency and data p
 }
 
 export function createGeneralQuestionPrompt(projectData: any, userQuestion: string): string {
+  console.log('🔍 Prompt Debug:', { 
+    hasEVM: !!projectData.earnedValueMetrics,
+    evmKeys: projectData.earnedValueMetrics ? Object.keys(projectData.earnedValueMetrics) : []
+  });
   const systemPrompt = `You are a construction project management AI assistant. You help analyze project data, budgets, schedules, and earned value metrics to provide insights and recommendations.
 
 You will receive project data and answer questions about:
@@ -111,18 +115,18 @@ Budget: $${projectData.project.totalBudget}
 Timeline: ${projectData.project.startDate} to ${projectData.project.endDate}
 
 Tasks:
-${projectData.tasks.map(task => 
+${projectData.tasks.map((task: any) => 
   `- ${task.name}: ${task.progressPercent}% complete, $${task.actualCost}/$${task.estimatedCost}, Status: ${task.status}`
 ).join('\n')}
 
 Earned Value Metrics:
-- Planned Value (PV): $${projectData.earnedValueMetrics.plannedValue}
-- Earned Value (EV): $${projectData.earnedValueMetrics.earnedValue}
-- Actual Cost (AC): $${projectData.earnedValueMetrics.actualCost}
-- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics.schedulePerformanceIndex}
-- Cost Performance Index (CPI): ${projectData.earnedValueMetrics.costPerformanceIndex}
-- Schedule Variance: $${projectData.earnedValueMetrics.scheduleVariance}
-- Cost Variance: $${projectData.earnedValueMetrics.costVariance}
+- Planned Value (PV): $${projectData.earnedValueMetrics?.plannedValue || 0}
+- Earned Value (EV): $${projectData.earnedValueMetrics?.earnedValue || projectData.earnedValueMetrics?.ev || 0}
+- Actual Cost (AC): $${projectData.earnedValueMetrics?.actualCost || projectData.earnedValueMetrics?.ac || 0}
+- Schedule Performance Index (SPI): ${projectData.earnedValueMetrics?.schedulePerformanceIndex || projectData.earnedValueMetrics?.spi || 1.0}
+- Cost Performance Index (CPI): ${projectData.earnedValueMetrics?.costPerformanceIndex || projectData.earnedValueMetrics?.cpi || 1.0}
+- Schedule Variance: $${projectData.earnedValueMetrics?.scheduleVariance || projectData.earnedValueMetrics?.sv || 0}
+- Cost Variance: $${projectData.earnedValueMetrics?.costVariance || projectData.earnedValueMetrics?.cv || 0}
 `;
 
   return `${systemPrompt}\n\n${projectSummary}\n\nQuestion: ${userQuestion}`;

@@ -1064,9 +1064,25 @@ Format as executive-friendly analysis with specific actionable recommendations.`
         return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable AI chat.' });
       }
 
+      // Calculate earned value metrics for chat context
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks || []);
+      
+      console.log('🔍 Chat EVM Debug:', { 
+        hasEVM: !!earnedValueMetrics,
+        pv: earnedValueMetrics?.plannedValue,
+        ev: earnedValueMetrics?.earnedValue,
+        tasksCount: projectData.tasks?.length || 0
+      });
+      
+      const enrichedProjectData = {
+        ...projectData,
+        earnedValueMetrics
+      };
+
       // Use AI service for conversational analysis
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const response = await analyzeProjectWithQuestion(projectData, question, conversationHistory);
+      const response = await analyzeProjectWithQuestion(enrichedProjectData, question, conversationHistory);
       
       res.json({ response });
     } catch (error) {
