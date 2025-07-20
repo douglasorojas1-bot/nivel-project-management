@@ -283,10 +283,10 @@ export default function Reports() {
         ) : null}
 
         {/* Baseline Snapshots - Step 3 Implementation */}
-        {project && baselines ? (
+        {!isLoading && project && (
           <div className="mt-8">
             <BaselineSnapshots 
-              baselines={baselines}
+              baselines={baselines || []}
               currentProject={project}
               onRefresh={refetchBaselines}
               onOpenWhatIf={(scheduleVariance, costVariance) => {
@@ -304,7 +304,7 @@ export default function Reports() {
               }}
             />
           </div>
-        ) : null}
+        )}
 
         {/* Cash Flow Forecast */}
         {project && tasks ? (
