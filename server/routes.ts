@@ -665,53 +665,42 @@ Recommendations:
         return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable portfolio reports.' });
       }
 
-      // Use AI client for portfolio analysis
+      // Use AI client for portfolio analysis with timeout handling
       const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
       
-      const response = await openai.chat.completions.create({
+      // Add timeout to prevent long waits
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Portfolio report generation timeout')), 45000); // 45 seconds
+      });
+
+      const apiCall = openai.chat.completions.create({
         model: DEFAULT_MODEL_STR,
         messages: [
           {
             role: "system",
-            content: "You are an executive construction portfolio analyst. Generate comprehensive portfolio reports with risk assessments, budget variance analysis, and strategic recommendations."
+            content: "You are an executive construction portfolio analyst. Generate concise portfolio reports with key insights and actionable recommendations."
           },
           {
             role: "user", 
-            content: `Generate an executive portfolio report for ${projects.length} construction projects:
+            content: `Generate executive portfolio report for ${projects.length} projects:
 
-${projects.map(p => `
-Project: ${p.name}
-Budget: $${p.budget?.toLocaleString() || 'Unknown'}
-Status: ${p.status || 'Unknown'}
-Schedule Health: ${p.scheduleHealth || 'Unknown'}
-Budget Health: ${p.budgetHealth || 'Unknown'}
-Progress: ${p.progressPercent || 0}%
-SPI: ${p.spi || 'N/A'}
-CPI: ${p.cpi || 'N/A'}
-Risk Level: ${p.riskLevel || 'Unknown'}
-`).join('\n')}
+${projects.map(p => `${p.name}: ${p.progressPercent || 0}% complete, Budget: $${p.budget?.toLocaleString() || 'Unknown'}, SPI: ${p.spi || 'N/A'}, CPI: ${p.cpi || 'N/A'}, Risk: ${p.riskLevel || 'Unknown'}`).join('\n')}
 
-Please provide:
-1. Executive Summary with key portfolio metrics
-2. Risk Assessment with specific project concerns  
-3. Budget Analysis with variance highlights
-4. Schedule Performance evaluation
-5. **What-If Scenario Simulations** (CRITICAL - Include detailed scenarios):
-   - Scenario A: What if delays continue for 30/60/90 additional days?
-   - Scenario B: What if budget overruns reach 25%/50%?
-   - Scenario C: What if additional resources are allocated (impact on timeline/costs)?
-   - Scenario D: What if project scope is reduced by 10-20%?
-   - Include specific dollar amounts and timeline impacts for each scenario
-6. Strategic Recommendations for portfolio optimization
+Include:
+1. Executive Summary
+2. Risk Assessment 
+3. Budget Analysis
+4. What-If Scenarios (30/60/90 day delays, 25%/50% overruns)
+5. Strategic Recommendations
 
-**REQUIREMENT**: Must include specific simulation scenarios with quantified impacts as requested.
-
-Format as a professional executive report.`
+Be concise and actionable.`
           }
         ],
-        max_tokens: 1500,
+        max_tokens: 800, // Reduced for faster response
         temperature: 0.7
       });
+
+      const response = await Promise.race([apiCall, timeoutPromise]);
       
       res.json({ 
         summary: response.choices[0].message.content,
@@ -720,7 +709,11 @@ Format as a professional executive report.`
       });
     } catch (error) {
       console.error('Portfolio Report Error:', error);
-      res.status(500).json({ error: 'Failed to generate portfolio report' });
+      if (error.message?.includes('timeout')) {
+        res.status(408).json({ error: 'Portfolio report generation timed out. Try with fewer projects or request a simpler report.' });
+      } else {
+        res.status(500).json({ error: 'Failed to generate portfolio report' });
+      }
     }
   });
 
@@ -743,47 +736,46 @@ Format as a professional executive report.`
         return res.status(500).json({ error: 'XAI_API_KEY is not configured. Please add your API key to enable portfolio analysis.' });
       }
 
-      // Direct AI analysis for portfolio without using standard project analysis
+      // Direct AI analysis for portfolio with timeout handling
       const { default: openai, DEFAULT_MODEL_STR } = await import('./lib/xai-client');
       
-      const response = await openai.chat.completions.create({
+      // Add timeout to prevent long waits
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Portfolio analysis timeout')), 45000); // 45 seconds
+      });
+
+      const apiCall = openai.chat.completions.create({
         model: DEFAULT_MODEL_STR,
         messages: [
           {
             role: "system",
-            content: "You are an executive construction portfolio analyst providing strategic insights for multi-project construction portfolios."
+            content: "You are an executive construction portfolio analyst. Provide concise strategic insights for multi-project portfolios."
           },
           {
             role: "user", 
-            content: `Analyze this construction portfolio of ${projects.length} projects:
+            content: `Analyze ${projects.length} construction projects:
 
-${projects.map(p => `
-Project: ${p.name || 'Unknown'}
-Budget: $${p.budget?.toLocaleString() || 'Unknown'}
-Status: ${p.status || 'Unknown'}  
-Progress: ${p.progressPercent || 0}%
-Schedule Health: ${p.scheduleHealth || 'Unknown'}
-Budget Health: ${p.budgetHealth || 'Unknown'}
-SPI: ${p.spi || 'N/A'}
-CPI: ${p.cpi || 'N/A'}
-Risk Level: ${p.riskLevel || 'Unknown'}
-`).join('\n')}
+${projects.map(p => `${p.name || 'Unknown'}: ${p.progressPercent || 0}% complete, SPI: ${p.spi || 'N/A'}, CPI: ${p.cpi || 'N/A'}, Risk: ${p.riskLevel || 'Unknown'}`).join('\n')}
 
-Focus on: portfolio health indicators, cross-project risk patterns, resource allocation efficiency, budget performance trends, and strategic recommendations for executive decision-making.
-
-Provide actionable insights for executive leadership.`
+Provide concise executive insights on portfolio health, risks, and strategic recommendations.`
           }
         ],
-        max_tokens: 1200,
+        max_tokens: 600, // Reduced for faster response
         temperature: 0.7
       });
+
+      const response = await Promise.race([apiCall, timeoutPromise]);
       
       const analysis = response.choices[0].message.content;
       
       res.json({ analysis });
     } catch (error) {
       console.error('Portfolio Analysis Error:', error);
-      res.status(500).json({ error: 'Failed to analyze portfolio' });
+      if (error.message?.includes('timeout')) {
+        res.status(408).json({ error: 'Portfolio analysis timed out. Try with fewer projects or a simpler analysis.' });
+      } else {
+        res.status(500).json({ error: 'Failed to analyze portfolio' });
+      }
     }
   });
 
