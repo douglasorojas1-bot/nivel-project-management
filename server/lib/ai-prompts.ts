@@ -96,17 +96,9 @@ export function createGeneralQuestionPrompt(projectData: any, userQuestion: stri
     hasEVM: !!projectData.earnedValueMetrics,
     evmKeys: projectData.earnedValueMetrics ? Object.keys(projectData.earnedValueMetrics) : []
   });
-  const systemPrompt = `You are a construction project management AI assistant. You help analyze project data, budgets, schedules, and earned value metrics to provide insights and recommendations.
+  const systemPrompt = `You are a construction project management AI assistant. Provide concise, actionable answers about project status, budget, schedule, and risks.
 
-You will receive project data and answer questions about:
-- Project health and performance
-- Budget analysis and cost overruns
-- Schedule performance and delays
-- Earned value metrics (PV, EV, AC, SPI, CPI)
-- Risk assessment and recommendations
-- Task status and progress
-
-Provide actionable insights and recommendations specific to construction and real estate projects. Be concise but thorough in your analysis.`;
+IMPORTANT: Keep responses brief and focused on the specific question. Avoid lengthy analysis unless specifically requested.`;
 
   const projectSummary = `
 Project: ${projectData.project.name}

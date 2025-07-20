@@ -53,19 +53,35 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
       setMessages(prev => [...prev, assistantMessage]);
     },
     onError: (error: any) => {
-      const errorMessage = error?.message || "Failed to get AI response. Please try again.";
+      console.error('Chat error details:', error);
+      
+      // Extract meaningful error message
+      let errorMessage = "I'm having trouble processing your request.";
+      
+      if (error?.message?.includes('timeout')) {
+        errorMessage = "Your question is taking longer than expected to process. Try asking a simpler or more specific question.";
+      } else if (error?.message?.includes('AI analysis timed out')) {
+        errorMessage = "The AI analysis timed out. Please try asking a more specific question.";
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Chat Error",
         description: errorMessage,
         variant: "destructive",
       });
-      console.error('Chat error:', error);
       
       // Add error message to chat
       const errorChatMessage: Message = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `I apologize, but I encountered an error: ${errorMessage}`,
+        content: `I apologize, but I encountered an issue: ${errorMessage}
+
+Try asking:
+• "What's the project budget status?"
+• "How is the schedule performance?"
+• "What are the main risks?"`,
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorChatMessage]);

@@ -31,12 +31,13 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
     
     // Add timeout to Grok API call (longer for chat responses)
     const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Grok API timeout')), 30000); // 30 seconds for chat
+      setTimeout(() => reject(new Error('Grok API timeout')), 45000); // 45 seconds for chat
     });
 
     const apiCall = openai.chat.completions.create({
       model: DEFAULT_MODEL_STR,
-      max_tokens: 1024,
+      max_tokens: 512, // Shorter responses to prevent timeouts
+      temperature: 0.7,
       messages: messages
     });
 
