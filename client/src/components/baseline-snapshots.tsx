@@ -248,27 +248,21 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-blue-600" />
-            Historical Variance Analysis
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Baseline Selection */}
+      {/* Baseline Selection Card */}
+      <Card className="bg-white shadow-sm">
+        <CardContent className="p-6">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
-              <span className="text-sm font-medium text-gray-700">Comparing Against:</span>
+              <span className="text-sm font-medium text-gray-700">Baseline Comparison:</span>
               <Select value={selectedId} onValueChange={setSelectedId}>
-                <SelectTrigger className="w-[280px]">
-                  <SelectValue placeholder="Select Baseline" />
+                <SelectTrigger className="w-[300px]">
+                  <SelectValue placeholder="Select Baseline (e.g., Baseline #1 - Original Plan)" />
                 </SelectTrigger>
                 <SelectContent>
-                  {baselines.map(b => (
+                  {baselines.map((b, index) => (
                     <SelectItem key={b.id} value={b.id}>
                       <div className="flex items-center justify-between w-full">
-                        <span>{b.name}</span>
+                        <span>Baseline #{index + 1} ({b.name})</span>
                         <span className="text-xs text-gray-500 ml-2">
                           {formatDate(b.createdAt)}
                         </span>
@@ -281,13 +275,23 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
             <Button 
               onClick={createNewBaseline}
               disabled={isCreating}
-              className="bg-blue-900 hover:bg-blue-800"
+              className="bg-blue-900 hover:bg-blue-800 text-white"
             >
               <Plus className="mr-2 h-4 w-4" />
               {isCreating ? 'Creating...' : 'Set as New Baseline'}
             </Button>
           </div>
+        </CardContent>
+      </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-blue-600" />
+            Historical Variance Analysis
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
           {/* Variance Comparison Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="p-4 border-l-4 border-l-blue-500">

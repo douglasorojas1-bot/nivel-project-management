@@ -44,6 +44,7 @@ A comprehensive web application for real estate and construction project managem
   - **Automatic Default Baseline**: System creates initial baseline for projects without existing baselines
   - **In-Memory Storage**: Baseline data stored in memory with proper project association
 - **COMPREHENSIVE UI IMPLEMENTATION**: Professional baseline snapshots interface integrated into Reports page
+  - **Baseline Selection Card**: Dedicated white card with dropdown ("Baseline #1 - Original Plan") and navy blue "Set as New Baseline" button
   - **Baseline Snapshots Component**: Complete UI with variance cards, AI analysis, and historical comparison
   - **Empty State Handling**: Professional empty state with "Create First Baseline" functionality
   - **Visual Variance Indicators**: Schedule/cost variance cards with trend indicators and color-coded health status
