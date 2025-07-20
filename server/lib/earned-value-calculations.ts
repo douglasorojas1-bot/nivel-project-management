@@ -97,5 +97,11 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
     costVariance,
     schedulePerformanceIndex,
     costPerformanceIndex,
+    // Add shorthand properties for baseline compatibility
+    spi: schedulePerformanceIndex,
+    cpi: costPerformanceIndex,
+    sv: scheduleVariance,
+    cv: costVariance,
+    progress: tasks.length > 0 ? (earnedValue / tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || "0"), 0)) * 100 : 0
   };
 }

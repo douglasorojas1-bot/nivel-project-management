@@ -289,7 +289,10 @@ export default function Reports() {
             <BaselinePerformanceDashboard 
               baselines={baselines || []}
               currentProject={project}
-              onRefresh={refetchBaselines}
+              onRefresh={() => {
+                console.log('🔄 Refreshing baselines after creation');
+                refetchBaselines();
+              }}
               onOpenWhatIf={(scheduleVariance, costVariance) => {
                 // Store variance data for What-If simulation
                 if (typeof window !== 'undefined') {

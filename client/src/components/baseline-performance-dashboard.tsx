@@ -91,8 +91,9 @@ export function BaselinePerformanceDashboard({
           description: `Successfully created "${baselineName}"`,
         });
         console.log('✅ Baseline created successfully:', result.baseline);
-        // Refresh the baselines list
-        onRefresh();
+        // Refresh the baselines list and set as selected
+        await onRefresh();
+        setSelectedBaseline(result.baseline.id);
       } else {
         throw new Error(result.error || 'Failed to create baseline');
       }

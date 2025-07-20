@@ -816,7 +816,12 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
       console.log('📊 EVM Metrics calculated:', {
         spi: earnedValueMetrics.spi,
         cpi: earnedValueMetrics.cpi,
-        progress: earnedValueMetrics.progress
+        progress: earnedValueMetrics.progress,
+        scheduleVariance: earnedValueMetrics.sv,
+        costVariance: earnedValueMetrics.cv,
+        plannedValue: earnedValueMetrics.plannedValue,
+        earnedValue: earnedValueMetrics.earnedValue,
+        actualCost: earnedValueMetrics.actualCost
       });
 
       // Create baseline snapshot
@@ -825,8 +830,8 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
         name,
         projectId: parseInt(projectId),
         createdAt: new Date().toISOString(),
-        scheduleVariance: Math.round((earnedValueMetrics.spi - 1.0) * 100), // Convert to days equivalent
-        costVariance: Math.round(earnedValueMetrics.cv || 0),
+        scheduleVariance: earnedValueMetrics.sv || 0, // Use actual schedule variance in dollars
+        costVariance: earnedValueMetrics.cv || 0,
         spi: earnedValueMetrics.spi,
         cpi: earnedValueMetrics.cpi,
         progressPercent: Math.round(earnedValueMetrics.progress || 0),
