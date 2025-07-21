@@ -186,6 +186,9 @@ export function PermissionsManager() {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingUserRoleId, setEditingUserRoleId] = useState<string>("");
   const { toast } = useToast();
+  
+  // Debug state changes
+  console.log("PermissionsManager state - editingUserId:", editingUserId, "editingUserRoleId:", editingUserRoleId);
 
   const handleAddUser = () => {
     if (!newUserData.name || !newUserData.email) {
@@ -245,9 +248,14 @@ export function PermissionsManager() {
   };
 
   const handleManageRole = (userId: string) => {
+    console.log("Manage role clicked for user:", userId);
     const user = users.find(u => u.id === userId);
-    if (!user) return;
+    if (!user) {
+      console.error("User not found:", userId);
+      return;
+    }
     
+    console.log("Setting editing user:", userId, "with role:", user.role.id);
     setEditingUserId(userId);
     setEditingUserRoleId(user.role.id);
   };
@@ -256,7 +264,22 @@ export function PermissionsManager() {
     if (!editingUserId) return;
     
     const newRole = roles.find(r => r.id === editingUserRoleId);
-    if (!newRole) return;
+    const oldUser = users.find(u => u.id === editingUserId);
+    if (!newRole || !oldUser) return;
+    
+    // Log to audit trail
+    const auditEntry = {
+      id: Date.now().toString(),
+      timestamp: new Date().toISOString(),
+      user: "John Doe",
+      action: "Role Changed",
+      details: `Changed ${oldUser.name}'s role from ${oldUser.role.name} to ${newRole.name}`,
+      category: "permissions" as const
+    };
+    
+    // Get existing audit logs
+    const existingLogs = JSON.parse(localStorage.getItem('auditLogs') || '[]');
+    localStorage.setItem('auditLogs', JSON.stringify([auditEntry, ...existingLogs]));
     
     setUsers(users.map(user => {
       if (user.id === editingUserId) {
@@ -372,6 +395,7 @@ export function PermissionsManager() {
             
             {/* Manage Role Dialog */}
             <Dialog open={!!editingUserId} onOpenChange={(open) => {
+              console.log("Dialog open state changed:", open, "editingUserId:", editingUserId);
               if (!open) {
                 setEditingUserId(null);
                 setEditingUserRoleId("");
@@ -441,7 +465,12 @@ export function PermissionsManager() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleManageRole(user.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      console.log("Button clicked for user:", user.id);
+                      handleManageRole(user.id);
+                    }}
                     className="gap-1"
                   >
                     <Settings className="h-3 w-3" />
