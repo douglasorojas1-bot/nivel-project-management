@@ -1,6 +1,5 @@
 // Enhanced with multi-sliders, generative AI, predictive (weather API stub), mini-visual.
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +38,7 @@ interface ScenarioImpacts {
   totalCostImpact: number;
 }
 
-export function ScenarioBuilder({ open, onClose, task, earnedValueMetrics }: ScenarioBuilderProps) {
+export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuilderProps, 'open' | 'onClose'>) {
   const [durationAdj, setDurationAdj] = useState(0);
   const [costAdj, setCostAdj] = useState(0);
   const [weatherImpact, setWeatherImpact] = useState(0); // Predictive tweak
@@ -52,17 +51,15 @@ export function ScenarioBuilder({ open, onClose, task, earnedValueMetrics }: Sce
   
   const { toast } = useToast();
 
-  // Reset values when dialog opens/closes
+  // Reset values when task changes
   useEffect(() => {
-    if (open) {
-      setDurationAdj(0);
-      setCostAdj(0);
-      setWeatherImpact(0);
-      setSummary('');
-      setGenOptions([]);
-      setPromptValue('');
-    }
-  }, [open]);
+    setDurationAdj(0);
+    setCostAdj(0);
+    setWeatherImpact(0);
+    setSummary('');
+    setGenOptions([]);
+    setPromptValue('');
+  }, [task.id]);
 
   // Mock metrics; replace with EVM calcs
   const calculateImpacts = (): ScenarioImpacts => {
@@ -256,20 +253,12 @@ export function ScenarioBuilder({ open, onClose, task, earnedValueMetrics }: Sce
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center">
-            <Sparkles className="mr-2 h-5 w-5 text-blue-950" /> 
-            What-If Analysis: Scenario Builder
-          </DialogTitle>
-          <p className="text-sm text-gray-600">
-            Test adjustments for: <strong>{task.name}</strong>
-          </p>
-          <p className="text-xs text-gray-500">{task.description}</p>
-        </DialogHeader>
-        
-        <div className="space-y-6">
+    <div className="space-y-4">
+      <div className="text-sm text-gray-600">
+        Test adjustments for: <strong>{task.name}</strong>
+      </div>
+      
+      <div className="space-y-6">
           {/* Current Status */}
           <Card>
             <CardContent className="pt-4">
@@ -505,7 +494,6 @@ export function ScenarioBuilder({ open, onClose, task, earnedValueMetrics }: Sce
             )}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 }

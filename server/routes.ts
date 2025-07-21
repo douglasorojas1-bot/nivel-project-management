@@ -347,12 +347,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('✅ Grok API test successful');
       console.log('🔍 Response type:', typeof response);
       console.log('🔍 Response keys:', Object.keys(response || {}));
-      console.log('🔍 Choices length:', response?.choices?.length || 0);
+      console.log('🔍 Choices length:', (response as any)?.choices?.length || 0);
       
       // More robust response handling
       let responseContent = 'No response received';
-      if (response && response.choices && response.choices.length > 0) {
-        const choice = response.choices[0];
+      if (response && (response as any).choices && (response as any).choices.length > 0) {
+        const choice = (response as any).choices[0];
         if (choice.message && choice.message.content) {
           responseContent = choice.message.content;
         } else if (choice.text) {
@@ -367,7 +367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         response: responseContent,
         message: 'API connection successful' 
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Grok API test failed:', error);
       res.status(500).json({ 
         success: false, 
@@ -1492,11 +1492,8 @@ Provide a comprehensive executive analysis in 3-4 paragraphs covering:
 Focus on actionable insights for executive decision-making.`;
 
       // Call AI service for impact explanation
-      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt, {
-        project: { name: task.name, description: task.description },
-        tasks: [task],
-        earnedValueMetrics: currentMetrics
-      });
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt);
 
       res.json({ 
         explanation,
@@ -1566,11 +1563,8 @@ Return ONLY a JSON object in this exact format:
 }`;
 
       // Call AI service for scenario generation
-      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt, {
-        project: { name: task.name, description: task.description },
-        tasks: [task],
-        earnedValueMetrics: currentMetrics
-      });
+      const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
+      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt);
 
       // Parse AI response to extract JSON
       let scenarios;

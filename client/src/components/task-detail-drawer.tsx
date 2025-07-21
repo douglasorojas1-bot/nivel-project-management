@@ -844,12 +844,17 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Sparkles className="h-4 w-4" />
+                    <Sparkles className="h-4 w-4 text-purple-600" />
                     What-If Analysis
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ScenarioBuilder task={task} />
+                  <ScenarioBuilder 
+                    open={false} 
+                    onClose={() => {}} 
+                    task={task} 
+                    earnedValueMetrics={dashboardData?.earnedValueMetrics}
+                  />
                 </CardContent>
               </Card>
 
