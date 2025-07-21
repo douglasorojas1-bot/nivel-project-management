@@ -132,59 +132,63 @@ export default function Dashboard() {
     
     const now = new Date();
     
-    return tasks.filter((task: any) => {
-      if (task.status === 'complete') return false;
-      
-      const taskEnd = new Date(task.endDate);
-      const taskStart = new Date(task.startDate);
-      const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
-      const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
-      const actualProgress = task.progressPercent || 0;
-      const progressGap = expectedProgress - actualProgress;
-      
-      // Calculate budget risk
-      const budgetAllocated = parseFloat(task.estimatedCost || '0');
-      const budgetUsed = parseFloat(task.actualCost || '0');
-      const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
-      
-      // Task is at risk if:
-      // - Critical schedule delay (>30% behind)
-      // - High schedule delay (>15% behind)
-      // - Critical budget overrun (>50% over budget)
-      // - High budget overrun (>20% over budget)
-      return progressGap > 15 || budgetOverrunPercent > 20;
-    }).map((task: any) => {
-      const taskEnd = new Date(task.endDate);
-      const taskStart = new Date(task.startDate);
-      const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
-      const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
-      const actualProgress = task.progressPercent || 0;
-      const progressGap = expectedProgress - actualProgress;
-      
-      const budgetAllocated = parseFloat(task.estimatedCost || '0');
-      const budgetUsed = parseFloat(task.actualCost || '0');
-      const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
-      
-      // Determine risk level
-      let riskLevel = 'Medium';
-      if (progressGap > 30 || budgetOverrunPercent > 50) {
-        riskLevel = 'Critical';
-      } else if (progressGap > 20 || budgetOverrunPercent > 30) {
-        riskLevel = 'High';
-      }
-      
-      return {
-        ...task,
-        progressGap: Math.round(progressGap),
-        expectedProgress: Math.round(expectedProgress),
-        budgetOverrunPercent: Math.round(budgetOverrunPercent),
-        riskLevel
-      };
-    }).sort((a: any, b: any) => {
-      // Sort by risk level (Critical first)
-      const riskOrder = { Critical: 0, High: 1, Medium: 2 };
-      return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
-    });
+    return tasks
+      .map((task: any) => {
+        if (task.status === 'complete') return null;
+        
+        const taskEnd = new Date(task.endDate);
+        const taskStart = new Date(task.startDate);
+        
+        // Handle edge cases for time calculation
+        const taskDuration = taskEnd.getTime() - taskStart.getTime();
+        const elapsedTime = now.getTime() - taskStart.getTime();
+        
+        // Prevent division by zero and handle same-day tasks
+        let timeElapsed = 0;
+        if (taskDuration > 0) {
+          timeElapsed = elapsedTime / taskDuration;
+        } else if (taskDuration === 0 && now >= taskStart) {
+          // Same day task - consider it 100% elapsed if we're past the start time
+          timeElapsed = 1;
+        }
+        
+        // Handle future tasks (negative elapsed time)
+        const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
+        const actualProgress = task.progressPercent || 0;
+        const progressGap = expectedProgress - actualProgress;
+        
+        // Calculate budget risk
+        const budgetAllocated = parseFloat(task.estimatedCost || '0');
+        const budgetUsed = parseFloat(task.actualCost || '0');
+        const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
+        
+        // Task is at risk if behind schedule or over budget
+        const isAtRisk = progressGap > 15 || budgetOverrunPercent > 20;
+        
+        if (!isAtRisk) return null;
+        
+        // Determine risk level
+        let riskLevel = 'Medium';
+        if (progressGap > 30 || budgetOverrunPercent > 50) {
+          riskLevel = 'Critical';
+        } else if (progressGap > 20 || budgetOverrunPercent > 30) {
+          riskLevel = 'High';
+        }
+        
+        return {
+          ...task,
+          progressGap: Math.round(progressGap),
+          expectedProgress: Math.round(expectedProgress),
+          budgetOverrunPercent: Math.round(budgetOverrunPercent),
+          riskLevel
+        };
+      })
+      .filter((task): task is any => task !== null) // Type-safe filter
+      .sort((a: any, b: any) => {
+        // Sort by risk level (Critical first)
+        const riskOrder = { Critical: 0, High: 1, Medium: 2 };
+        return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
+      });
   }, [tasks]);
 
   // Count risks by level
@@ -702,7 +706,10 @@ export default function Dashboard() {
             <div className="task-list-section">
               <TaskListEfficient 
                 tasks={tasks} 
-                onEditTask={() => {}} 
+                onEditTask={(task) => {
+                  setDetailTask(task);
+                  setShowTaskDetailDrawer(true);
+                }} 
                 initialFilter={taskFilter}
                 onFilterChange={setTaskFilter}
                 tradeFilter={tradeFilter || undefined}
