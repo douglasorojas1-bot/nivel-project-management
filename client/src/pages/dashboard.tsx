@@ -586,7 +586,7 @@ export default function Dashboard() {
                                     'bg-yellow-600 text-white'
                                   }
                                 >
-                                  {task.riskLevel} -{task.progressGap}%
+                                  {task.riskLevel} - {task.progressGap}%
                                 </Badge>
                               </div>
                               
