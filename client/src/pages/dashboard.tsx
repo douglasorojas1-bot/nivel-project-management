@@ -122,9 +122,9 @@ export default function Dashboard() {
 
   // State for Risk Management Center
   const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
-  const [scenarioTask, setScenarioTask] = useState<any>(null);
+  const [scenarioTask, setScenarioTask] = useState<Task | null>(null);
   const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
-  const [detailTask, setDetailTask] = useState<any>(null);
+  const [detailTask, setDetailTask] = useState<Task | null>(null);
 
   // Calculate at-risk tasks
   const atRiskTasks = useMemo(() => {
@@ -133,7 +133,7 @@ export default function Dashboard() {
     const now = new Date();
     
     return tasks
-      .map((task: any) => {
+      .map((task: Task) => {
         if (task.status === 'complete') return null;
         
         const taskEnd = new Date(task.endDate);
@@ -183,8 +183,8 @@ export default function Dashboard() {
           riskLevel
         };
       })
-      .filter((task): task is any => task !== null) // Type-safe filter
-      .sort((a: any, b: any) => {
+      .filter((task): task is NonNullable<typeof task> => task !== null) // Type-safe filter
+      .sort((a, b) => {
         // Sort by risk level (Critical first)
         const riskOrder = { Critical: 0, High: 1, Medium: 2 };
         return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
@@ -194,8 +194,10 @@ export default function Dashboard() {
   // Count risks by level
   const riskCounts = useMemo(() => {
     const counts = { Critical: 0, High: 0, Medium: 0 };
-    atRiskTasks.forEach((task: any) => {
-      counts[task.riskLevel as keyof typeof counts]++;
+    atRiskTasks.forEach((task) => {
+      if (task.riskLevel && task.riskLevel in counts) {
+        counts[task.riskLevel as keyof typeof counts]++;
+      }
     });
     return counts;
   }, [atRiskTasks]);
@@ -647,7 +649,8 @@ export default function Dashboard() {
                                   size="sm" 
                                   variant="outline"
                                   className="flex-1 border-gray-300 hover:border-blue-300"
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setDetailTask(task);
                                     setShowTaskDetailDrawer(true);
                                   }}
@@ -659,7 +662,8 @@ export default function Dashboard() {
                                   size="sm" 
                                   variant="outline"
                                   className="flex-1 border-gray-300 hover:border-blue-300"
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setSelectedTask(task);
                                     setShowProgressDialog(true);
                                   }}
@@ -671,7 +675,8 @@ export default function Dashboard() {
                                   size="sm" 
                                   variant="outline"
                                   className="flex-1 border-purple-300 hover:border-purple-400 text-purple-700 hover:text-purple-800"
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setScenarioTask(task);
                                     setShowScenarioBuilder(true);
                                   }}
@@ -787,12 +792,23 @@ export default function Dashboard() {
       <TaskDetailDrawer
         task={detailTask}
         open={showTaskDetailDrawer}
-        onOpenChange={setShowTaskDetailDrawer}
+        onOpenChange={(open) => {
+          setShowTaskDetailDrawer(open);
+          // Clear task reference when dialog closes to prevent memory leaks
+          if (!open) setDetailTask(null);
+        }}
       />
 
       {/* Scenario Builder Modal */}
       {showScenarioBuilder && scenarioTask && (
-        <Dialog open={showScenarioBuilder} onOpenChange={setShowScenarioBuilder}>
+        <Dialog 
+          open={showScenarioBuilder} 
+          onOpenChange={(open) => {
+            setShowScenarioBuilder(open);
+            // Clear task reference when dialog closes to prevent memory leaks
+            if (!open) setScenarioTask(null);
+          }}
+        >
           <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
