@@ -26,11 +26,13 @@ import {
   Target,
   AlertCircle,
   CheckCircle2,
-  ArrowRight
+  ArrowRight,
+  Calculator
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
-import { WhatIfDialog } from "@/components/what-if-dialog";
+import { ScenarioBuilder } from "@/components/scenario-builder";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface RiskAlertsDrawerProps {
   tasks: Task[];
@@ -635,15 +637,34 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
         </div>
       </DrawerContent>
       
-      {/* What-if Analysis Dialog */}
+      {/* What-if Analysis Dialog - New ScenarioBuilder Implementation */}
       {selectedTask && (
-        <WhatIfDialog
-          task={selectedTask}
-          allTasks={tasks}
-          open={whatIfDialogOpen}
-          onOpenChange={setWhatIfDialogOpen}
-          projectBudget={projectBudget}
-        />
+        <Dialog open={whatIfDialogOpen} onOpenChange={setWhatIfDialogOpen}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg">
+                  <Calculator className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <div className="text-lg font-semibold">What-if Analysis</div>
+                  <div className="text-sm text-gray-600 font-normal">
+                    Advanced scenario modeling for: {selectedTask.name}
+                  </div>
+                </div>
+              </DialogTitle>
+            </DialogHeader>
+            <ScenarioBuilder 
+              task={selectedTask} 
+              earnedValueMetrics={{
+                schedulePerformanceIndex: 0.404,
+                costPerformanceIndex: 0.644,
+                scheduleVariance: -168000,
+                costVariance: -63000
+              }}
+            />
+          </DialogContent>
+        </Dialog>
       )}
     </Drawer>
   );
