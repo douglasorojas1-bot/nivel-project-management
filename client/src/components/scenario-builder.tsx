@@ -356,7 +356,8 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                 </div>
               </div>
 
-              {/* Weather Impact */}
+              {/* Weather Impact - Hidden for now */}
+              {false && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Button 
@@ -385,6 +386,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                   </p>
                 )}
               </div>
+              )}
 
               {/* Digital Twin Preview */}
               <div>
