@@ -181,6 +181,7 @@ export default function Permissions() {
                 targetId="system"
                 logs={auditLogs}
                 showPermissions={true}
+                onSwitchToPermissions={() => setActiveTab("permissions")}
               />
             </CardContent>
           </Card>

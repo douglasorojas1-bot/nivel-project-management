@@ -32,9 +32,10 @@ interface AuditTrailProps {
   logs: LogEntry[];
   showPermissions?: boolean;
   compact?: boolean;
+  onSwitchToPermissions?: () => void;
 }
 
-export function AuditTrail({ targetName, targetType, targetId, logs, showPermissions = false, compact = false }: AuditTrailProps) {
+export function AuditTrail({ targetName, targetType, targetId, logs, showPermissions = false, compact = false, onSwitchToPermissions }: AuditTrailProps) {
   const [summary, setSummary] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -156,31 +157,23 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
           Permissions & Audit Trail
         </h2>
         {showPermissions && (
-          <button
-            type="button"
-            className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-blue-200 rounded-md hover:bg-gray-50"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-blue-200 hover:border-blue-300"
+            onClick={() => {
               console.log("🔴 MANAGE ROLES BUTTON CLICKED!");
-              alert("Manage Roles button clicked! This should work now.");
-              
-              // Try to get the current page element and find the tabs
-              const tabsContainer = document.querySelector('[role="tablist"]');
-              console.log("Found tabs container:", tabsContainer);
-              
-              if (tabsContainer) {
-                const permissionsTab = tabsContainer.querySelector('[value="permissions"]');
-                console.log("Found permissions tab:", permissionsTab);
-                if (permissionsTab) {
-                  (permissionsTab as HTMLElement).click();
-                }
+              if (onSwitchToPermissions) {
+                onSwitchToPermissions();
+                console.log("✅ Switched to permissions tab successfully!");
+              } else {
+                console.log("❌ No callback function provided");
               }
             }}
           >
             <User className="mr-2 h-4 w-4" />
             Manage Roles
-          </button>
+          </Button>
         )}
       </div>
       
