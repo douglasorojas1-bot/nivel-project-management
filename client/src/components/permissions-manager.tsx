@@ -337,7 +337,7 @@ export function PermissionsManager() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="permissions-manager">
       {/* Test Button for Debugging */}
       <Card>
         <CardHeader>

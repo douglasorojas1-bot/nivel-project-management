@@ -156,7 +156,28 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
           Permissions & Audit Trail
         </h2>
         {showPermissions && (
-          <Button variant="outline" size="sm" className="border-blue-200">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-blue-200"
+            onClick={() => {
+              console.log("🔴 MANAGE ROLES BUTTON CLICKED!");
+              
+              // Switch to permissions tab
+              const permissionsTab = document.querySelector('[value="permissions"]');
+              if (permissionsTab) {
+                (permissionsTab as HTMLElement).click();
+              }
+              
+              // Scroll to permissions manager after tab switch
+              setTimeout(() => {
+                const permissionsElement = document.querySelector('[data-testid="permissions-manager"]');
+                if (permissionsElement) {
+                  permissionsElement.scrollIntoView({ behavior: 'smooth' });
+                }
+              }, 200);
+            }}
+          >
             <User className="mr-2 h-4 w-4" />
             Manage Roles
           </Button>
