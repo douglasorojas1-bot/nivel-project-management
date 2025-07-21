@@ -1179,11 +1179,11 @@ Format as executive-friendly analysis with specific actionable recommendations.`
         description: project.description || "No description",
       };
 
-      const cleanTasks = tasks.map(task => ({
+      const cleanTasks = tasks.map((task: any) => ({
         ...task,
         // CRITICAL: Ensure progress properties are correctly defined
-        progressPercent: task.progressPercent || task.progress || 0,
-        progress: task.progressPercent || task.progress || 0,
+        progressPercent: task.progressPercent || 0,
+        progress: task.progressPercent || 0,
         estimatedCost: task.estimatedCost || "0",
         actualCost: task.actualCost || "0",
         name: task.name || "Untitled Task",
@@ -1292,11 +1292,11 @@ Format as executive-friendly analysis with specific actionable recommendations.`
         description: project.description || "No description",
       };
 
-      const cleanTasks = tasks.map(task => ({
+      const cleanTasks = tasks.map((task: any) => ({
         ...task,
         // CRITICAL: Ensure progress properties are correctly defined
-        progressPercent: task.progressPercent || task.progress || 0,
-        progress: task.progressPercent || task.progress || 0,
+        progressPercent: task.progressPercent || 0,
+        progress: task.progressPercent || 0,
         estimatedCost: task.estimatedCost || "0",
         actualCost: task.actualCost || "0",
         name: task.name || "Untitled Task",
@@ -1493,7 +1493,7 @@ Focus on actionable insights for executive decision-making.`;
 
       // Call AI service for impact explanation
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt, null);
+      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt, '');
 
       res.json({ 
         explanation,
@@ -1564,7 +1564,7 @@ Return ONLY a JSON object in this exact format:
 
       // Call AI service for scenario generation
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt, null);
+      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt, '');
 
       // Parse AI response to extract JSON
       let scenarios;

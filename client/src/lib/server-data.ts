@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Task, Project, ProgressUpdate, insertTaskSchema, insertProjectSchema } from '../../shared/schema';
+import { Task, Project, ProgressUpdate, insertTaskSchema, insertProjectSchema } from '@shared/schema';
 import { useApiContext } from './api-context';
 import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
@@ -134,15 +134,19 @@ const setOfflineData = (key: string, data: any) => {
     }
     
     localStorage.setItem(key, cacheEntry);
-  } catch (error) {
+  } catch (error: any) {
     console.warn('Failed to set offline data:', error);
     
     // Enhanced error handling with user notification
-    if (error.name === 'QuotaExceededError') {
+    if (error?.name === 'QuotaExceededError') {
       cleanupExpiredCache();
       try {
+        const cacheEntry = JSON.stringify({
+          data: JSON.parse(JSON.stringify(data)),
+          timestamp: Date.now()
+        });
         localStorage.setItem(key, cacheEntry);
-      } catch (retryError) {
+      } catch (retryError: any) {
         console.warn('Failed to set offline data after cleanup:', retryError);
         
         // Notify user of storage issues
@@ -152,7 +156,7 @@ const setOfflineData = (key: string, data: any) => {
           }));
         }
       }
-    } else if (error.name === 'TypeError' && error.message.includes('circular')) {
+    } else if (error?.name === 'TypeError' && error?.message?.includes('circular')) {
       console.warn('Circular reference detected in cache data:', key);
       // Notify user of data issues
       if (typeof window !== 'undefined' && window.dispatchEvent) {
@@ -215,7 +219,7 @@ export function useProjectData(projectId: number) {
     },
     enabled: !!projectId,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    cacheTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
     placeholderData: () => getOfflineData(`project-${projectId}-dashboard`), // Offline support
   });
@@ -241,7 +245,7 @@ export function useAllProjects() {
       return data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
-    cacheTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
     placeholderData: () => getOfflineData('all-projects'), // Offline support
   });
@@ -278,13 +282,13 @@ export function useTasksByProject(projectId: number) {
         debouncedSetOfflineData(`tasks-project-${projectId}`, validatedTasks);
         
         return validatedTasks;
-      } catch (error) {
-        throw new Error('Invalid tasks response format: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid tasks response format: ' + error?.message);
       }
     },
     enabled: !!projectId,
     staleTime: 2 * 60 * 1000, // 2 minutes
-    cacheTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 5 * 60 * 1000, // 5 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
     placeholderData: () => getOfflineData(`tasks-project-${projectId}`), // Offline support
   });
@@ -320,8 +324,8 @@ export function useUpdateTask() {
         });
         
         return taskSchema.parse(responseData);
-      } catch (error) {
-        throw new Error('Invalid task data received from server: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
     // Optimistic updates for instant UI feedback
@@ -409,8 +413,8 @@ export function useUpdateTaskProgress() {
         });
         
         return taskSchema.parse(responseData);
-      } catch (error) {
-        throw new Error('Invalid task data received from server: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
     // Optimistic updates for instant progress feedback
@@ -490,8 +494,8 @@ export function useUpdateTaskCost() {
         });
         
         return taskSchema.parse(responseData);
-      } catch (error) {
-        throw new Error('Invalid task data received from server: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
     // Optimistic updates for instant cost feedback
@@ -596,8 +600,8 @@ export function useCreateTask() {
         });
         
         return taskSchema.parse(responseData);
-      } catch (error) {
-        throw new Error('Invalid task data received from server: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
     // Optimistic updates with enhanced ID collision prevention
@@ -620,7 +624,7 @@ export function useCreateTask() {
       const previousDashboard = queryClient.getQueryData(QUERY_KEYS.PROJECT_DASHBOARD(projectId));
       
       // Generate unique temporary ID to prevent conflicts - use crypto.randomUUID() for better uniqueness
-      const tempId = crypto.randomUUID ? Date.now() + Math.random() * 1000 : Date.now() + Math.random() * 10000;
+      const tempId = crypto.randomUUID?.() ? crypto.randomUUID() : Date.now() + Math.random() * 10000;
       
       // Optimistically add the new task to the cache
       const optimisticTask = {
@@ -744,8 +748,8 @@ export function useCreateProgressUpdate() {
         });
         
         return progressUpdateSchema.parse(responseData);
-      } catch (error) {
-        throw new Error('Invalid progress update data received from server: ' + error.message);
+      } catch (error: any) {
+        throw new Error('Invalid progress update data received from server: ' + error?.message);
       }
     },
     // Optimistic updates for instant progress feedback
@@ -808,7 +812,7 @@ export function useCreateProgressUpdate() {
       if (data.taskId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
         // Also invalidate project data to update dashboard metrics
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId || 1) });
       }
     },
   });
