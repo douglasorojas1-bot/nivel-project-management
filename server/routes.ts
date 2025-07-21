@@ -403,7 +403,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           location: project.location,
           description: project.description
         },
-        tasks: tasks.map(task => ({
+        tasks: tasks.map((task: any) => ({
           name: task.name,
           progressPercent: task.progressPercent || 0,
           estimatedCost: task.estimatedCost || 0,
@@ -422,7 +422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const analysis = await validateDashboard(enrichedData);
       res.json({ analysis });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Page-specific AI analysis error:', error);
       res.status(500).json({ error: 'Page-specific analysis failed', details: error.message });
     }
@@ -480,7 +480,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const analysis = await validateCompleteApplication(comprehensiveData);
       res.json({ analysis });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Complete application analysis error:', error);
       res.status(500).json({ error: 'Complete application analysis failed', details: error.message });
     }
@@ -701,14 +701,14 @@ Be concise and actionable.`
         temperature: 0.7
       });
 
-      const response = await Promise.race([apiCall, timeoutPromise]);
+      const response = await Promise.race([apiCall, timeoutPromise]) as any;
       
       res.json({ 
         summary: response.choices[0].message.content,
         timestamp: new Date().toISOString(),
         projectCount: projects.length
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Portfolio Report Error:', error);
       if (error.message?.includes('timeout')) {
         res.status(408).json({ error: 'Portfolio report generation timed out. Try with fewer projects or request a simpler report.' });
@@ -765,12 +765,12 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
         temperature: 0.7
       });
 
-      const response = await Promise.race([apiCall, timeoutPromise]);
+      const response = await Promise.race([apiCall, timeoutPromise]) as any;
       
       const analysis = response.choices[0].message.content;
       
       res.json({ analysis });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Portfolio Analysis Error:', error);
       if (error.message?.includes('timeout')) {
         res.status(408).json({ error: 'Portfolio analysis timed out. Try with fewer projects or a simpler analysis.' });
@@ -876,7 +876,7 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
           costVariance: baseline.costVariance
         }
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Baseline creation error details:', {
         message: error.message,
         stack: error.stack,
@@ -885,7 +885,7 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
       });
       res.status(500).json({ 
         error: 'Failed to create baseline snapshot',
-        details: error.message
+        details: error?.message || 'Unknown error'
       });
     }
   });
@@ -1213,7 +1213,7 @@ Format as executive-friendly analysis with specific actionable recommendations.`
           costVariance: earnedValueMetrics.costVariance
         },
         scheduleMetrics: {
-          criticalPathTasks: tasks.filter(t => (t.progressPercent || 0) < 100).length,
+          criticalPathTasks: tasks.filter((t: any) => (t.progressPercent || 0) < 100).length,
           totalFloat: calculateTotalFloat(tasks),
           resourceEfficiency: calculateResourceEfficiency(tasks),
           taskCompletionAnalysis: calculateTaskCompletionPatternAnalysis(tasks)
@@ -1225,7 +1225,7 @@ Format as executive-friendly analysis with specific actionable recommendations.`
         projectName: cleanProject.name,
         projectBudget: cleanProject.totalBudget,
         taskCount: cleanTasks.length,
-        sampleTaskProgress: cleanTasks.slice(0, 3).map(t => ({ name: t.name, progress: t.progressPercent })),
+        sampleTaskProgress: cleanTasks.slice(0, 3).map((t: any) => ({ name: t.name, progress: t.progressPercent })),
         spi: earnedValueMetrics.schedulePerformanceIndex.toFixed(3),
         cpi: earnedValueMetrics.costPerformanceIndex.toFixed(3),
         budgetUtilization: budgetUtilization.toFixed(1) + '%'
@@ -1309,7 +1309,7 @@ Format as executive-friendly analysis with specific actionable recommendations.`
         projectName: cleanProject.name,
         projectBudget: cleanProject.totalBudget,
         taskCount: cleanTasks.length,
-        sampleTaskProgress: cleanTasks.slice(0, 3).map(t => ({ name: t.name, progress: t.progressPercent })),
+        sampleTaskProgress: cleanTasks.slice(0, 3).map((t: any) => ({ name: t.name, progress: t.progressPercent })),
         analysisScope: 'complete-application'
       });
 
@@ -1317,7 +1317,7 @@ Format as executive-friendly analysis with specific actionable recommendations.`
       let updatedEarnedValueMetrics = calculateEarnedValueMetrics(cleanTasks);
 
       // Individual task analysis
-      const taskAnalysis = cleanTasks.map(task => ({
+      const taskAnalysis = cleanTasks.map((task: any) => ({
         id: task.id,
         name: task.name,
         progressPercent: task.progressPercent || 0,
@@ -1493,7 +1493,7 @@ Focus on actionable insights for executive decision-making.`;
 
       // Call AI service for impact explanation
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt);
+      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt, null);
 
       res.json({ 
         explanation,
@@ -1564,7 +1564,7 @@ Return ONLY a JSON object in this exact format:
 
       // Call AI service for scenario generation
       const { analyzeProjectWithQuestion } = await import('./lib/ai-services');
-      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt);
+      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt, null);
 
       // Parse AI response to extract JSON
       let scenarios;
