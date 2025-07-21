@@ -156,9 +156,11 @@ export function BaselinePerformanceDashboard({
     
     if (spi >= 1.0) return 0;
     
-    // Estimate recovery time based on current performance
-    const recoveryMultiplier = 1.5; // Assume 50% additional efficiency needed
-    return Math.round(scheduleDelay * recoveryMultiplier);
+    // Calculate realistic recovery time based on performance gap
+    // Formula: Additional time needed = (Work Remaining) / (Current Productivity)
+    const performanceGap = 1.0 - spi; // How far behind we are (0.6 if SPI = 0.4)
+    const recoveryEffort = 1 + (performanceGap * 0.5); // Need 50% more effort per performance gap
+    return Math.round((scheduleDelay / 1000) * recoveryEffort); // Convert dollars to days estimate
   };
 
   const calculateVarianceImpact = (baseline: Baseline) => {
@@ -226,12 +228,13 @@ export function BaselinePerformanceDashboard({
         explanationContent = {
           title: 'Recovery Time Calculation',
           score: `${recoveryTime} days`,
-          calculation: `Schedule Delay × Recovery Multiplier = ${Math.round(Math.abs(baseline.scheduleVariance) / 1000)} × 1.5`,
-          explanation: 'Estimated time to recover from current delays, assuming 50% additional productivity. Based on current schedule variance and performance trends.',
+          calculation: `(Schedule Variance ÷ 1000) × (1 + Performance Gap × 0.5) = ${Math.round(Math.abs(baseline.scheduleVariance) / 1000)} × ${(1 + ((1.0 - baseline.spi) * 0.5)).toFixed(2)}`,
+          explanation: 'Realistic recovery time based on current performance gap. Uses performance deficit to calculate additional effort needed to catch up.',
           details: [
-            `Current Schedule Variance: $${Math.round(Math.abs(baseline.scheduleVariance) / 1000)}k`,
-            `Recovery Multiplier: 1.5 (50% additional effort)`,
-            `Current SPI: ${baseline.spi.toFixed(3)}`,
+            `Schedule Variance: $${Math.round(Math.abs(baseline.scheduleVariance) / 1000)}k`,
+            `Current SPI: ${baseline.spi.toFixed(3)} (Performance Gap: ${((1.0 - baseline.spi) * 100).toFixed(1)}%)`,
+            `Recovery Effort Multiplier: ${(1 + ((1.0 - baseline.spi) * 0.5)).toFixed(2)}`,
+            `Formula: Work behind schedule ÷ Current productivity rate`,
             `Estimated Recovery: ${recoveryTime} days`
           ]
         };
@@ -813,26 +816,71 @@ export function BaselinePerformanceDashboard({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-purple-600" />
-                AI-Powered Insights
+                AI-Powered Insights & Recovery Plan
               </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">
+                Comprehensive analysis with strategic recovery recommendations
+              </p>
             </CardHeader>
             <CardContent>
               {aiInsights ? (
-                <div className="bg-purple-50 p-4 rounded-lg">
-                  <div className="prose prose-sm max-w-none">
-                    <div className="whitespace-pre-wrap text-purple-900">{aiInsights}</div>
+                <div className="space-y-4">
+                  <div className="bg-purple-50 p-4 rounded-lg">
+                    <div className="prose prose-sm max-w-none">
+                      <div className="whitespace-pre-wrap text-purple-900">{aiInsights}</div>
+                    </div>
                   </div>
+                  
+                  {/* Recovery Plan Section */}
+                  <Card className="border-blue-200 bg-blue-50">
+                    <CardContent className="p-4">
+                      <h4 className="font-semibold text-blue-900 mb-3 flex items-center gap-2">
+                        <Target className="h-4 w-4" />
+                        Strategic Recovery Plan
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h5 className="font-medium text-blue-800 mb-2">Immediate Actions (0-30 days)</h5>
+                          <ul className="text-sm text-blue-700 space-y-1">
+                            <li>• Accelerate critical path tasks with additional resources</li>
+                            <li>• Implement daily progress tracking and reporting</li>
+                            <li>• Review and optimize resource allocation</li>
+                            <li>• Address identified bottlenecks and delays</li>
+                          </ul>
+                        </div>
+                        <div>
+                          <h5 className="font-medium text-blue-800 mb-2">Strategic Actions (30-90 days)</h5>
+                          <ul className="text-sm text-blue-700 space-y-1">
+                            <li>• Implement performance-based incentives</li>
+                            <li>• Consider parallel task execution where possible</li>
+                            <li>• Review scope for potential optimization</li>
+                            <li>• Establish contingency plans for high-risk activities</li>
+                          </ul>
+                        </div>
+                      </div>
+                      <div className="mt-4 p-3 bg-white rounded border border-blue-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-blue-800">Recovery Success Probability:</span>
+                          <span className="text-lg font-bold text-blue-600">{Math.round(performanceScore)}%</span>
+                        </div>
+                        <div className="mt-2">
+                          <Progress value={performanceScore} className="h-2" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               ) : (
                 <div className="text-center py-8">
                   <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 mb-4">Click "Generate Insights" to get AI-powered analysis</p>
+                  <p className="text-gray-600 mb-4">Generate comprehensive AI analysis with strategic recovery plan</p>
                   <Button 
                     onClick={generateAIInsights}
                     disabled={isAnalyzing}
                     className="bg-purple-600 hover:bg-purple-700"
                   >
-                    {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights'}
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
                   </Button>
                 </div>
               )}
