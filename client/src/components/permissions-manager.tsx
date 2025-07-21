@@ -183,6 +183,8 @@ export function PermissionsManager() {
     email: "",
     roleId: roles[2].id // Default to Contributor
   });
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editingUserRoleId, setEditingUserRoleId] = useState<string>("");
   const { toast } = useToast();
 
   const handleAddUser = () => {
@@ -240,6 +242,35 @@ export function PermissionsManager() {
       title: "User Removed",
       description: `${user.name} has been removed from the system`
     });
+  };
+
+  const handleManageRole = (userId: string) => {
+    const user = users.find(u => u.id === userId);
+    if (!user) return;
+    
+    setEditingUserId(userId);
+    setEditingUserRoleId(user.role.id);
+  };
+
+  const handleUpdateUserRole = () => {
+    if (!editingUserId) return;
+    
+    const newRole = roles.find(r => r.id === editingUserRoleId);
+    if (!newRole) return;
+    
+    setUsers(users.map(user => {
+      if (user.id === editingUserId) {
+        toast({
+          title: "Role Updated",
+          description: `${user.name}'s role changed to ${newRole.name}`
+        });
+        return { ...user, role: newRole };
+      }
+      return user;
+    }));
+    
+    setEditingUserId(null);
+    setEditingUserRoleId("");
   };
 
   const handlePermissionToggle = (roleId: string, permissionId: string) => {
@@ -338,6 +369,57 @@ export function PermissionsManager() {
                 </div>
               </DialogContent>
             </Dialog>
+            
+            {/* Manage Role Dialog */}
+            <Dialog open={!!editingUserId} onOpenChange={(open) => {
+              if (!open) {
+                setEditingUserId(null);
+                setEditingUserRoleId("");
+              }
+            }}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Manage User Role</DialogTitle>
+                  <DialogDescription>
+                    Change the role for {users.find(u => u.id === editingUserId)?.name}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 pt-4">
+                  <div>
+                    <Label htmlFor="role-select">Select New Role</Label>
+                    <Select 
+                      value={editingUserRoleId} 
+                      onValueChange={setEditingUserRoleId}
+                    >
+                      <SelectTrigger id="role-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roles.map(role => (
+                          <SelectItem key={role.id} value={role.id}>
+                            {role.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-4">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        setEditingUserId(null);
+                        setEditingUserRoleId("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button onClick={handleUpdateUserRole}>
+                      Update Role
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </CardHeader>
         <CardContent>
@@ -356,6 +438,15 @@ export function PermissionsManager() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge className={user.role.color}>{user.role.name}</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleManageRole(user.id)}
+                    className="gap-1"
+                  >
+                    <Settings className="h-3 w-3" />
+                    Manage Role
+                  </Button>
                   <Switch
                     checked={user.status === 'active'}
                     onCheckedChange={() => handleToggleUserStatus(user.id)}
