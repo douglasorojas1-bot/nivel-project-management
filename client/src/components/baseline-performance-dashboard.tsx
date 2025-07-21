@@ -6,11 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Target, Calendar, DollarSign, 
   Activity, Zap, BarChart3, LineChart, PieChart, Clock, CheckCircle2,
-  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2
+  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2, Calculator
 } from 'lucide-react';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
 
@@ -45,6 +46,8 @@ export function BaselinePerformanceDashboard({
   const [aiInsights, setAiInsights] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
+  const [showExplanationDialog, setShowExplanationDialog] = useState(false);
+  const [explanationData, setExplanationData] = useState<any>(null);
   const { toast } = useToast();
 
   // Set initial baseline
@@ -159,13 +162,84 @@ export function BaselinePerformanceDashboard({
   };
 
   const calculateVarianceImpact = (baseline: Baseline) => {
-    const scheduleImpact = Math.abs(baseline.scheduleVariance) * 1000; // Assume $1k per day impact
-    const costImpact = Math.abs(baseline.costVariance);
+    // Schedule variance is already in dollars, cost variance is in dollars
+    const scheduleImpact = Math.abs(baseline.scheduleVariance || 0);
+    const costImpact = Math.abs(baseline.costVariance || 0);
     return {
       total: scheduleImpact + costImpact,
       schedule: scheduleImpact,
       cost: costImpact
     };
+  };
+
+  // Open explanation dialog for performance cards
+  const openExplanationDialog = (cardType: string, baseline: Baseline) => {
+    let explanationContent = {};
+    
+    switch (cardType) {
+      case 'performance':
+        explanationContent = {
+          title: 'Performance Score Calculation',
+          score: Math.round(((baseline.spi + baseline.cpi) / 2) * 100),
+          calculation: `(SPI + CPI) ÷ 2 × 100 = (${baseline.spi.toFixed(3)} + ${baseline.cpi.toFixed(3)}) ÷ 2 × 100`,
+          explanation: 'Combines schedule and cost performance indices. Values above 100% indicate better-than-planned performance, while below 100% shows performance issues.',
+          details: [
+            `Schedule Performance Index (SPI): ${baseline.spi.toFixed(3)}`,
+            `Cost Performance Index (CPI): ${baseline.cpi.toFixed(3)}`,
+            `Average Performance: ${((baseline.spi + baseline.cpi) / 2).toFixed(3)}`
+          ]
+        };
+        break;
+      case 'delay':
+        const projectedCompletion = calculateProjectedCompletion(baseline, currentProject);
+        explanationContent = {
+          title: 'Projected Delay Calculation',
+          score: projectedCompletion.delayDays,
+          calculation: `Original Duration ÷ SPI - Original Duration = ${Math.round((new Date(currentProject.endDate).getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} ÷ ${baseline.spi.toFixed(3)} - ${Math.round((new Date(currentProject.endDate).getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))}`,
+          explanation: 'Based on current Schedule Performance Index (SPI), projects the additional time needed to complete all work. Uses industry-standard earned value methodology.',
+          details: [
+            `Current SPI: ${baseline.spi.toFixed(3)}`,
+            `Original End Date: ${new Date(currentProject.endDate).toLocaleDateString()}`,
+            `Projected End Date: ${projectedCompletion.projectedEnd.toLocaleDateString()}`,
+            `Additional Days Needed: ${projectedCompletion.delayDays}`
+          ]
+        };
+        break;
+      case 'variance':
+        const varianceImpact = calculateVarianceImpact(baseline);
+        explanationContent = {
+          title: 'Variance Impact Calculation',
+          score: `$${Math.round(varianceImpact.total / 1000)}k`,
+          calculation: `|Schedule Variance| + |Cost Variance| = $${Math.round(varianceImpact.schedule / 1000)}k + $${Math.round(varianceImpact.cost / 1000)}k`,
+          explanation: 'Total financial impact of schedule and cost variances. Schedule variance represents work that should have been completed vs. actual progress.',
+          details: [
+            `Schedule Variance: $${Math.round(varianceImpact.schedule / 1000)}k`,
+            `Cost Variance: $${Math.round(varianceImpact.cost / 1000)}k`,
+            `Combined Impact: $${Math.round(varianceImpact.total / 1000)}k`,
+            `Schedule variance = Earned Value - Planned Value`,
+            `Cost variance = Earned Value - Actual Cost`
+          ]
+        };
+        break;
+      case 'recovery':
+        const recoveryTime = calculateRecoveryTime(baseline);
+        explanationContent = {
+          title: 'Recovery Time Calculation',
+          score: `${recoveryTime} days`,
+          calculation: `Schedule Delay × Recovery Multiplier = ${Math.round(Math.abs(baseline.scheduleVariance) / 1000)} × 1.5`,
+          explanation: 'Estimated time to recover from current delays, assuming 50% additional productivity. Based on current schedule variance and performance trends.',
+          details: [
+            `Current Schedule Variance: $${Math.round(Math.abs(baseline.scheduleVariance) / 1000)}k`,
+            `Recovery Multiplier: 1.5 (50% additional effort)`,
+            `Current SPI: ${baseline.spi.toFixed(3)}`,
+            `Estimated Recovery: ${recoveryTime} days`
+          ]
+        };
+        break;
+    }
+    
+    setExplanationData(explanationContent);
+    setShowExplanationDialog(true);
   };
 
   // Advanced baseline analytics (must be defined before functions that use it)
@@ -301,9 +375,12 @@ export function BaselinePerformanceDashboard({
         </CardHeader>
       </Card>
 
-      {/* Key Performance Indicators */}
+      {/* Key Performance Indicators - Now Clickable */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+        <Card 
+          className="cursor-pointer hover:shadow-lg transition-shadow"
+          onClick={() => openExplanationDialog('performance', selected)}
+        >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -317,10 +394,14 @@ export function BaselinePerformanceDashboard({
               </div>
             </div>
             <Progress value={performanceScore} className="mt-2" />
+            <p className="text-xs text-blue-600 mt-1">Click to see calculation</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card 
+          className="cursor-pointer hover:shadow-lg transition-shadow"
+          onClick={() => openExplanationDialog('delay', selected)}
+        >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -336,10 +417,14 @@ export function BaselinePerformanceDashboard({
             <p className="text-xs text-gray-500 mt-2">
               New completion: {projectedCompletion.projectedEnd.toLocaleDateString()}
             </p>
+            <p className="text-xs text-orange-600 mt-1">Click to see calculation</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card 
+          className="cursor-pointer hover:shadow-lg transition-shadow"
+          onClick={() => openExplanationDialog('variance', selected)}
+        >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -355,10 +440,14 @@ export function BaselinePerformanceDashboard({
             <p className="text-xs text-gray-500 mt-2">
               Combined schedule + cost impact
             </p>
+            <p className="text-xs text-red-600 mt-1">Click to see calculation</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card 
+          className="cursor-pointer hover:shadow-lg transition-shadow"
+          onClick={() => openExplanationDialog('recovery', selected)}
+        >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -374,6 +463,7 @@ export function BaselinePerformanceDashboard({
             <p className="text-xs text-gray-500 mt-2">
               Estimated recovery timeline
             </p>
+            <p className="text-xs text-green-600 mt-1">Click to see calculation</p>
           </CardContent>
         </Card>
       </div>
@@ -449,7 +539,7 @@ export function BaselinePerformanceDashboard({
                         selected.scheduleVariance > 0 ? 'text-green-600' : 
                         selected.scheduleVariance < 0 ? 'text-red-600' : 'text-gray-600'
                       }`}>
-                        {Math.abs(selected.scheduleVariance)} days
+                        ${Math.abs(selected.scheduleVariance / 1000).toFixed(0)}k
                       </span>
                       <span className="text-sm text-gray-500">
                         {selected.scheduleVariance > 0 ? 'ahead' : 
@@ -519,24 +609,15 @@ export function BaselinePerformanceDashboard({
                 </Card>
               </div>
 
-              {/* Action Buttons */}
+              {/* Consolidated Action Button */}
               <div className="flex gap-4 mt-6">
-                <Button 
-                  onClick={() => onOpenWhatIf(selected.scheduleVariance, selected.costVariance)}
-                  variant="outline"
-                  className="border-purple-200 hover:border-purple-300 text-purple-700"
-                >
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Simulate Recovery
-                </Button>
                 <Button 
                   onClick={generateAIInsights}
                   disabled={isAnalyzing}
-                  variant="outline"
-                  className="border-blue-200 hover:border-blue-300 text-blue-700"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
-                  <Zap className="mr-2 h-4 w-4" />
-                  {isAnalyzing ? 'Analyzing...' : 'Generate Insights'}
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
                 </Button>
               </div>
             </CardContent>
@@ -586,43 +667,143 @@ export function BaselinePerformanceDashboard({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="h-5 w-5" />
-                Project Completion Forecast
+                Predictive Project Analytics
               </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">
+                AI-enhanced forecasting based on current performance trends and historical data
+              </p>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="bg-blue-50">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Timeline Forecasting */}
+                <Card className="border-l-4 border-l-blue-500">
                   <CardContent className="p-4">
-                    <h4 className="font-semibold text-blue-900 mb-3">Original Plan</h4>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Completion Date:</span>
+                    <h4 className="font-semibold text-blue-900 mb-3 flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />
+                      Timeline Forecast
+                    </h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-blue-700 text-sm">Original End:</span>
                         <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Budget:</span>
-                        <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
+                      <div className="flex justify-between items-center">
+                        <span className="text-blue-700 text-sm">Projected End:</span>
+                        <span className="font-medium text-orange-600">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-blue-700 text-sm">Schedule Impact:</span>
+                        <span className="font-bold text-red-600">+{projectedCompletion.delayDays} days</span>
+                      </div>
+                      <div className="mt-3 p-2 bg-blue-50 rounded text-xs text-blue-800">
+                        Based on current SPI of {selected.spi.toFixed(2)} and performance trends
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="bg-orange-50">
+                {/* Budget Forecasting */}
+                <Card className="border-l-4 border-l-green-500">
                   <CardContent className="p-4">
-                    <h4 className="font-semibold text-orange-900 mb-3">Current Projection</h4>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-orange-700">Completion Date:</span>
-                        <span className="font-medium">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
+                    <h4 className="font-semibold text-green-900 mb-3 flex items-center gap-2">
+                      <DollarSign className="h-4 w-4" />
+                      Budget Forecast
+                    </h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-green-700 text-sm">Original Budget:</span>
+                        <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-orange-700">Delay:</span>
-                        <span className="font-medium text-red-600">+{projectedCompletion.delayDays} days</span>
+                      <div className="flex justify-between items-center">
+                        <span className="text-green-700 text-sm">Projected Final:</span>
+                        <span className="font-medium text-red-600">${Math.round(selected.totalBudget / selected.cpi).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-green-700 text-sm">Budget Impact:</span>
+                        <span className="font-bold text-red-600">+${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}</span>
+                      </div>
+                      <div className="mt-3 p-2 bg-green-50 rounded text-xs text-green-800">
+                        Based on current CPI of {selected.cpi.toFixed(2)} and cost trends
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Risk Forecasting */}
+                <Card className="border-l-4 border-l-red-500">
+                  <CardContent className="p-4">
+                    <h4 className="font-semibold text-red-900 mb-3 flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4" />
+                      Risk Forecast
+                    </h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-red-700 text-sm">Risk Level:</span>
+                        <Badge className={`${riskLevel.bgColor} ${riskLevel.color}`}>
+                          {riskLevel.level}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-red-700 text-sm">Recovery Time:</span>
+                        <span className="font-medium">{analytics.recoveryTime} days</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-red-700 text-sm">Success Probability:</span>
+                        <span className="font-bold text-orange-600">{Math.round(performanceScore)}%</span>
+                      </div>
+                      <div className="mt-3 p-2 bg-red-50 rounded text-xs text-red-800">
+                        Predictive analysis based on current performance indicators
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Forecasting Chart */}
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <LineChart className="h-5 w-5" />
+                    Performance Trajectory
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-80">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={trendData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="name" />
+                        <YAxis />
+                        <Tooltip 
+                          formatter={(value: any, name: string) => [
+                            typeof value === 'number' ? value.toFixed(3) : value,
+                            name
+                          ]}
+                        />
+                        <Legend />
+                        <Area
+                          type="monotone"
+                          dataKey="spi"
+                          stackId="1"
+                          stroke="#2563eb"
+                          fill="#3b82f6"
+                          fillOpacity={0.3}
+                          name="Schedule Performance"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="cpi"
+                          stackId="2"
+                          stroke="#16a34a"
+                          fill="#22c55e"
+                          fillOpacity={0.3}
+                          name="Cost Performance"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
             </CardContent>
           </Card>
         </TabsContent>
@@ -659,6 +840,58 @@ export function BaselinePerformanceDashboard({
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Explanation Dialog */}
+      <Dialog open={showExplanationDialog} onOpenChange={setShowExplanationDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Calculator className="h-5 w-5 text-blue-600" />
+              {explanationData?.title}
+            </DialogTitle>
+          </DialogHeader>
+          {explanationData && (
+            <div className="space-y-4">
+              {/* Current Value */}
+              <Card className="bg-blue-50">
+                <CardContent className="p-4">
+                  <div className="text-center">
+                    <p className="text-sm text-blue-700 mb-1">Current Value</p>
+                    <p className="text-3xl font-bold text-blue-900">{explanationData.score}</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Calculation */}
+              <div className="space-y-2">
+                <h4 className="font-semibold text-gray-900">Calculation Formula:</h4>
+                <div className="bg-gray-50 p-3 rounded font-mono text-sm">
+                  {explanationData.calculation}
+                </div>
+              </div>
+
+              {/* Explanation */}
+              <div className="space-y-2">
+                <h4 className="font-semibold text-gray-900">What This Means:</h4>
+                <p className="text-gray-700">{explanationData.explanation}</p>
+              </div>
+
+              {/* Detailed Breakdown */}
+              <div className="space-y-2">
+                <h4 className="font-semibold text-gray-900">Detailed Breakdown:</h4>
+                <ul className="space-y-1">
+                  {explanationData.details?.map((detail: string, index: number) => (
+                    <li key={index} className="text-sm text-gray-600 flex items-start gap-2">
+                      <span className="text-blue-600 mt-1">•</span>
+                      <span>{detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
