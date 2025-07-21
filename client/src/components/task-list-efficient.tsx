@@ -13,8 +13,8 @@ import { TaskDetailDrawer } from "./task-detail-drawer";
 interface TaskListEfficientProps {
   tasks: Task[];
   onEditTask?: (task: Task) => void;
-  initialFilter?: string;
-  onFilterChange?: (filter: string) => void;
+  initialFilter?: "all" | "active" | "completed" | "at-risk" | "scheduled";
+  onFilterChange?: (filter: "all" | "active" | "completed" | "at-risk" | "scheduled") => void;
   projectEndDate?: Date | string;
   tradeFilter?: string;
   onTradeFilterChange?: (trade: string | null) => void;
@@ -22,7 +22,7 @@ interface TaskListEfficientProps {
 
 export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange, projectEndDate, tradeFilter, onTradeFilterChange }: TaskListEfficientProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>(initialFilter);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "scheduled">(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewDensity, setViewDensity] = useState<'normal' | 'compact'>('normal');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -168,7 +168,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
           ) : (
             paginatedTasks.map((task) => {
               const actualCost = parseInt(task.actualCost || "0");
-              const budgetCost = parseInt(task.estimatedCost || task.cost || "0");
+              const budgetCost = parseInt(task.estimatedCost || "0");
               const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
               
 

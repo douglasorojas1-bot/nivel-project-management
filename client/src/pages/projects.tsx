@@ -139,7 +139,7 @@ export default function Projects() {
     const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
     const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
     const riskLevel = (scheduleHealth === 'red' || budgetHealth === 'red') ? 'high' : 
-                     (scheduleHealth === 'yellow' || budgetHealth === 'yellow') ? 'medium' : 'low';
+                     (scheduleHealth === 'yellow' || budgetHealth === 'yellow') ? 'medium' : 'low' as 'high' | 'medium' | 'low';
 
     return {
       id: project.id,

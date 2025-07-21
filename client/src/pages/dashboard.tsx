@@ -54,8 +54,8 @@ export default function Dashboard() {
   const { data: projectData, isLoading, error } = projectDataQuery;
   
   // Check online status and placeholder data usage
-  const isOnline = true; // Simplified for now
-  const isUsingPlaceholder = false; // Simplified for now
+  const isOnline = true; // Simplified - offline mode disabled for now
+  const isUsingPlaceholder = false; // Simplified - cache mode disabled for now
   
   const {
     ui: uiState,
