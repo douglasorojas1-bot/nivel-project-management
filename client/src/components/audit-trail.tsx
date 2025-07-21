@@ -156,31 +156,31 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
           Permissions & Audit Trail
         </h2>
         {showPermissions && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="border-blue-200"
-            onClick={() => {
+          <button
+            type="button"
+            className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-blue-200 rounded-md hover:bg-gray-50"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               console.log("🔴 MANAGE ROLES BUTTON CLICKED!");
+              alert("Manage Roles button clicked! This should work now.");
               
-              // Switch to permissions tab
-              const permissionsTab = document.querySelector('[value="permissions"]');
-              if (permissionsTab) {
-                (permissionsTab as HTMLElement).click();
-              }
+              // Try to get the current page element and find the tabs
+              const tabsContainer = document.querySelector('[role="tablist"]');
+              console.log("Found tabs container:", tabsContainer);
               
-              // Scroll to permissions manager after tab switch
-              setTimeout(() => {
-                const permissionsElement = document.querySelector('[data-testid="permissions-manager"]');
-                if (permissionsElement) {
-                  permissionsElement.scrollIntoView({ behavior: 'smooth' });
+              if (tabsContainer) {
+                const permissionsTab = tabsContainer.querySelector('[value="permissions"]');
+                console.log("Found permissions tab:", permissionsTab);
+                if (permissionsTab) {
+                  (permissionsTab as HTMLElement).click();
                 }
-              }, 200);
+              }
             }}
           >
             <User className="mr-2 h-4 w-4" />
             Manage Roles
-          </Button>
+          </button>
         )}
       </div>
       
