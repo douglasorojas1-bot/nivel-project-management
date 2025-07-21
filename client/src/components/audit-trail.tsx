@@ -31,9 +31,10 @@ interface AuditTrailProps {
   targetId: string;
   logs: LogEntry[];
   showPermissions?: boolean;
+  compact?: boolean;
 }
 
-export function AuditTrail({ targetName, targetType, targetId, logs, showPermissions = false }: AuditTrailProps) {
+export function AuditTrail({ targetName, targetType, targetId, logs, showPermissions = false, compact = false }: AuditTrailProps) {
   const [summary, setSummary] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -124,6 +125,28 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
       return `${days}d ago`;
     }
   };
+
+  if (compact) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <History className="h-4 w-4" />
+          <span>{logs.length} change{logs.length !== 1 ? 's' : ''} recorded</span>
+        </div>
+        {logs.slice(0, 3).map((log) => (
+          <div key={log.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            <span>{log.userName} {log.action} {formatTimestamp(log.timestamp)}</span>
+          </div>
+        ))}
+        {logs.length > 3 && (
+          <Button variant="link" size="sm" className="text-xs p-0 h-auto">
+            View all {logs.length} changes
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section className="space-y-4">

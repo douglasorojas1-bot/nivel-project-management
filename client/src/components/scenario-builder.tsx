@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Sparkles, CloudRain, TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Task } from '@shared/schema';
+import { useProjectStore } from '@/stores/projectStore';
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -50,6 +51,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   const [promptValue, setPromptValue] = useState('');
   
   const { toast } = useToast();
+  const { addAuditLog } = useProjectStore();
 
   // Reset values when task changes
   useEffect(() => {
@@ -125,6 +127,21 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       
       const data = await res.json();
       setSummary(data.explanation);
+      
+      // Add audit log for scenario analysis
+      addAuditLog({
+        date: new Date().toLocaleDateString(),
+        userInitials: 'JD',
+        userName: 'John Doe',
+        userRole: 'Manager',
+        action: 'simulate',
+        change: `Ran what-if analysis: ${durationAdj > 0 ? '+' : ''}${durationAdj} days, ${costAdj >= 0 ? '+' : ''}$${Math.abs(costAdj).toLocaleString()} cost adjustment${weatherImpact > 0 ? `, +${weatherImpact} days weather impact` : ''}`,
+        targetType: 'task',
+        targetId: task.id.toString(),
+        targetName: task.name,
+        isAnomaly: Math.abs(durationAdj) > 20 || Math.abs(costAdj) > 50000,
+        anomalyReason: Math.abs(durationAdj) > 20 || Math.abs(costAdj) > 50000 ? 'Extreme scenario parameters detected' : undefined
+      });
       
       toast({
         title: "Analysis Complete",

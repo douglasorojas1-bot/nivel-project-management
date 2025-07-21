@@ -72,6 +72,73 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const cpmTasks = calculateCPM(tasks);
     set({ tasks, cpmTasks });
     get().recalculateMetrics();
+    
+    // Initialize some demo audit logs if empty
+    const { auditLogs } = get();
+    if (auditLogs.length === 0) {
+      // Add some initial audit logs for demonstration
+      const demoLogs = [
+        {
+          date: new Date(Date.now() - 2 * 60 * 60 * 1000).toLocaleDateString(),
+          userInitials: 'JD',
+          userName: 'John Doe',
+          userRole: 'Executive',
+          action: 'create',
+          change: 'Created new baseline snapshot for Brooklyn Heights Renovation',
+          targetType: 'project' as const,
+          targetId: '1',
+          targetName: 'Brooklyn Heights Renovation'
+        },
+        {
+          date: new Date(Date.now() - 4 * 60 * 60 * 1000).toLocaleDateString(),
+          userInitials: 'JS',
+          userName: 'Jane Smith',
+          userRole: 'Manager',
+          action: 'update',
+          change: 'Updated task progress: Foundation work from 45% to 65%',
+          targetType: 'task' as const,
+          targetId: '2',
+          targetName: 'Foundation work'
+        },
+        {
+          date: new Date(Date.now() - 24 * 60 * 60 * 1000).toLocaleDateString(),
+          userInitials: 'RB',
+          userName: 'Robert Brown',
+          userRole: 'Contributor',
+          action: 'simulate',
+          change: 'Ran what-if analysis: 30-day delay scenario on MEP Installation',
+          targetType: 'task' as const,
+          targetId: '4',
+          targetName: 'MEP Installation',
+          isAnomaly: true,
+          anomalyReason: 'Multiple simulations run in short succession'
+        },
+        {
+          date: new Date(Date.now() - 48 * 60 * 60 * 1000).toLocaleDateString(),
+          userInitials: 'AD',
+          userName: 'Admin',
+          userRole: 'Admin',
+          action: 'create',
+          change: 'Granted Manager role to jane.smith@company.com',
+          targetType: 'user' as const,
+          targetId: 'user_2',
+          targetName: 'Jane Smith'
+        },
+        {
+          date: new Date(Date.now() - 72 * 60 * 60 * 1000).toLocaleDateString(),
+          userInitials: 'SYS',
+          userName: 'System',
+          userRole: 'System',
+          action: 'update',
+          change: 'Automatic backup completed successfully',
+          targetType: 'system' as const,
+          targetId: 'system',
+          targetName: 'System'
+        }
+      ];
+      
+      demoLogs.forEach(log => get().addAuditLog(log));
+    }
   },
 
   // Removed unused setProgressUpdates to reduce store complexity
@@ -146,22 +213,22 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }));
   },
   
-  getAuditLogs: (targetId, targetType) => {
+  getAuditLogs: (filter?: { targetId?: string; targetType?: 'task' | 'project' | 'user' | 'system' }) => {
     const { auditLogs } = get();
     
-    if (!targetId && !targetType) {
+    if (!filter) {
       return auditLogs;
     }
     
     return auditLogs.filter(log => {
-      if (targetId && targetType) {
-        return log.targetId === targetId && log.targetType === targetType;
+      if (filter.targetId && filter.targetType) {
+        return log.targetId === filter.targetId && log.targetType === filter.targetType;
       }
-      if (targetId) {
-        return log.targetId === targetId;
+      if (filter.targetId) {
+        return log.targetId === filter.targetId;
       }
-      if (targetType) {
-        return log.targetType === targetType;
+      if (filter.targetType) {
+        return log.targetType === filter.targetType;
       }
       return false;
     });

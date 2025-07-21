@@ -1662,8 +1662,8 @@ Focus on:
 
 Format your response as a clear, professional summary suitable for executive review.`;
 
-      const { getXAIClient } = await import('./lib/xai-client');
-      const openai = getXAIClient();
+      const xaiClient = await import('./lib/xai-client');
+      const openai = xaiClient.default;
       const completion = await openai.chat.completions.create({
         model: "grok-4-0709",
         messages: [

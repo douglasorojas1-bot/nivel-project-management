@@ -202,7 +202,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   };
 
   const handleDeleteTask = () => {
-    if (window.confirm("Are you sure you want to delete this task? This action cannot be undone.")) {
+    if (task && window.confirm("Are you sure you want to delete this task? This action cannot be undone.")) {
       deleteTaskMutation.mutate({
         taskId: task.id,
         projectId: task.projectId
@@ -211,17 +211,19 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   };
 
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
-    editTaskMutation.mutate({
-      taskId: task.id,
-      data: {
-        ...data,
-        startDate: data.startDate.toISOString(),
-        endDate: data.endDate.toISOString(),
-        estimatedCost: parseFloat(data.estimatedCost),
-        actualCost: parseFloat(data.actualCost),
-      },
-      projectId: task.projectId
-    });
+    if (task) {
+      editTaskMutation.mutate({
+        taskId: task.id,
+        data: {
+          ...data,
+          startDate: data.startDate.toISOString(),
+          endDate: data.endDate.toISOString(),
+          estimatedCost: parseFloat(data.estimatedCost),
+          actualCost: parseFloat(data.actualCost),
+        },
+        projectId: task.projectId
+      });
+    }
   };
 
   if (!task) return null;
@@ -910,10 +912,12 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                 <CardHeader>
                   <CardTitle className="text-base">Audit Trail</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0">
+                <CardContent className="px-6 pb-4">
                   <AuditTrail 
                     targetId={task.id.toString()} 
                     targetType="task"
+                    targetName={task.name}
+                    logs={useProjectStore().getAuditLogs({ targetId: task.id.toString(), targetType: 'task' })}
                     compact={true}
                   />
                 </CardContent>
