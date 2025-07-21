@@ -32,6 +32,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
+import type { Task } from "@shared/schema";
 
 // NEW: Modern Server Cache Architecture
 import { useUIState } from "@/lib/ui-state";
