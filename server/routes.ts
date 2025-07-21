@@ -1437,6 +1437,261 @@ Format as executive-friendly analysis with specific actionable recommendations.`
     }
   });
 
+  // ============================================================================
+  // STEP 4: SCENARIO BUILDER (WHAT-IF ANALYSIS) API ENDPOINTS
+  // ============================================================================
+  
+  // AI-powered impact explanation endpoint
+  app.post("/api/ai/explain-impact", async (req, res) => {
+    try {
+      const { task, durationAdj, costAdj, weatherImpact, currentMetrics, calculatedImpacts } = req.body;
+      
+      // Log scenario simulation for monetization tracking
+      console.log('🔮 Scenario Analysis Request:', {
+        taskName: task.name,
+        adjustments: { durationAdj, costAdj, weatherImpact },
+        timestamp: new Date().toISOString()
+      });
+      
+      // Create comprehensive prompt for AI analysis
+      const impactAnalysisPrompt = `
+You are a senior project management consultant analyzing scenario impacts for a construction project.
+
+TASK DETAILS:
+- Name: ${task.name}
+- Description: ${task.description}
+- Current Progress: ${task.progressPercent}%
+- Estimated Cost: $${task.estimatedCost}
+- Actual Cost: $${task.actualCost}
+- End Date: ${task.endDate}
+
+SCENARIO ADJUSTMENTS:
+- Duration Change: ${durationAdj > 0 ? '+' : ''}${durationAdj} days
+- Cost Change: ${costAdj > 0 ? '+' : ''}$${costAdj.toLocaleString()}
+- Weather Impact: ${weatherImpact > 0 ? '+' : ''}${weatherImpact} days
+
+CURRENT PROJECT METRICS:
+- Schedule Performance Index (SPI): ${currentMetrics?.schedulePerformanceIndex?.toFixed(3) || 'N/A'}
+- Cost Performance Index (CPI): ${currentMetrics?.costPerformanceIndex?.toFixed(3) || 'N/A'}
+- Schedule Variance (SV): $${currentMetrics?.scheduleVariance?.toLocaleString() || 'N/A'}
+- Cost Variance (CV): $${currentMetrics?.costVariance?.toLocaleString() || 'N/A'}
+
+CALCULATED SCENARIO IMPACTS:
+- New SPI: ${calculatedImpacts.spi.toFixed(3)}
+- New CPI: ${calculatedImpacts.cpi.toFixed(3)}
+- New Schedule Variance: -$${Math.abs(calculatedImpacts.sv).toLocaleString()}
+- New End Date: ${calculatedImpacts.newEndDate}
+- Total Cost Impact: $${calculatedImpacts.totalCostImpact.toLocaleString()}
+
+Provide a comprehensive executive analysis in 3-4 paragraphs covering:
+1. Impact Assessment: How these changes affect project health and timeline
+2. Risk Analysis: What risks are introduced or mitigated by this scenario
+3. Recommendations: Strategic actions to optimize the scenario outcome
+4. Financial Implications: Budget and cash flow considerations
+
+Focus on actionable insights for executive decision-making.`;
+
+      // Call AI service for impact explanation
+      const explanation = await analyzeProjectWithQuestion(impactAnalysisPrompt, {
+        project: { name: task.name, description: task.description },
+        tasks: [task],
+        earnedValueMetrics: currentMetrics
+      });
+
+      res.json({ 
+        explanation,
+        timestamp: new Date().toISOString(),
+        scenarioId: `scenario_${Date.now()}`,
+        billable: true // Mark as billable for $0.10 advanced simulation fee
+      });
+
+    } catch (error: any) {
+      console.error('AI impact explanation error:', error);
+      res.status(500).json({ 
+        message: "Failed to generate impact explanation",
+        error: error.message 
+      });
+    }
+  });
+
+  // AI-powered scenario generation endpoint
+  app.post("/api/ai/generate-scenarios", async (req, res) => {
+    try {
+      const { prompt, task, currentMetrics } = req.body;
+      
+      // Log scenario generation for monetization tracking
+      console.log('🚀 Scenario Generation Request:', {
+        prompt,
+        taskName: task.name,
+        timestamp: new Date().toISOString()
+      });
+      
+      // Create comprehensive prompt for AI scenario generation
+      const scenarioGenerationPrompt = `
+You are an expert construction project manager generating scenario options based on the user's request.
+
+USER REQUEST: "${prompt}"
+
+TASK CONTEXT:
+- Name: ${task.name}
+- Description: ${task.description}
+- Current Progress: ${task.progressPercent}%
+- Estimated Cost: $${task.estimatedCost}
+- Actual Cost: $${task.actualCost}
+
+CURRENT PROJECT PERFORMANCE:
+- Schedule Performance Index (SPI): ${currentMetrics?.schedulePerformanceIndex?.toFixed(3) || 'N/A'}
+- Cost Performance Index (CPI): ${currentMetrics?.costPerformanceIndex?.toFixed(3) || 'N/A'}
+
+Based on the user's request, generate 3-4 practical scenario options. For each option, provide:
+1. A clear description (1-2 sentences)
+2. Expected SPI change (positive/negative decimal, e.g., 0.05 or -0.02)
+3. Expected CPI change (positive/negative decimal, e.g., 0.03 or -0.01)
+4. Time impact in days (positive for delays, negative for acceleration)
+5. Cost impact in dollars (positive for increases, negative for savings)
+
+Focus on realistic, actionable scenarios that address the user's specific request.
+
+Return ONLY a JSON object in this exact format:
+{
+  "options": [
+    {
+      "desc": "Description of scenario option",
+      "spiChange": 0.05,
+      "cpiChange": -0.02,
+      "timeImpact": -5,
+      "costImpact": 2000
+    }
+  ]
+}`;
+
+      // Call AI service for scenario generation
+      const aiResponse = await analyzeProjectWithQuestion(scenarioGenerationPrompt, {
+        project: { name: task.name, description: task.description },
+        tasks: [task],
+        earnedValueMetrics: currentMetrics
+      });
+
+      // Parse AI response to extract JSON
+      let scenarios;
+      try {
+        // Try to extract JSON from AI response
+        const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          scenarios = JSON.parse(jsonMatch[0]);
+        } else {
+          throw new Error('No JSON found in AI response');
+        }
+      } catch (parseError) {
+        // Fallback to default scenarios if parsing fails
+        scenarios = {
+          options: [
+            {
+              desc: "Fast-track with additional resources: Parallel task execution",
+              spiChange: 0.15,
+              cpiChange: -0.08,
+              timeImpact: -7,
+              costImpact: 5000
+            },
+            {
+              desc: "Cost optimization: Reduce scope without compromising quality",
+              spiChange: -0.05,
+              cpiChange: 0.12,
+              timeImpact: 3,
+              costImpact: -3000
+            },
+            {
+              desc: "Risk mitigation: Add buffer time and contingency budget",
+              spiChange: 0.08,
+              cpiChange: -0.03,
+              timeImpact: 5,
+              costImpact: 2500
+            }
+          ]
+        };
+      }
+
+      res.json({ 
+        ...scenarios,
+        timestamp: new Date().toISOString(),
+        scenarioId: `generation_${Date.now()}`,
+        billable: true // Mark as billable for $0.10 advanced simulation fee
+      });
+
+    } catch (error: any) {
+      console.error('AI scenario generation error:', error);
+      res.status(500).json({ 
+        message: "Failed to generate scenario options",
+        error: error.message 
+      });
+    }
+  });
+
+  // Advanced multi-variable simulation endpoint
+  app.post("/api/simulate/advanced", async (req, res) => {
+    try {
+      const { taskId, projectId, variables, simulationType } = req.body;
+      
+      // Log advanced simulation for monetization tracking
+      console.log('🎯 Advanced Simulation Request:', {
+        taskId,
+        projectId,
+        variables,
+        simulationType,
+        timestamp: new Date().toISOString()
+      });
+      
+      // Get project and task data
+      const project = await storage.getProject(projectId);
+      const tasks = await storage.getTasksByProject(projectId);
+      const task = tasks.find((t: any) => t.id === taskId);
+      
+      if (!project || !task) {
+        return res.status(404).json({ message: "Project or task not found" });
+      }
+      
+      // Calculate baseline metrics
+      const baselineMetrics = calculateEarnedValueMetrics(tasks);
+      
+      // Apply simulation variables
+      const simulatedImpacts = {
+        baselineSPI: baselineMetrics.schedulePerformanceIndex,
+        baselineCPI: baselineMetrics.costPerformanceIndex,
+        scenarios: [] as any[]
+      };
+      
+      // Generate multiple scenarios based on variables
+      for (const variable of variables) {
+        const scenario = {
+          name: variable.name,
+          adjustments: variable.adjustments,
+          impacts: {
+            spiChange: variable.adjustments.duration * -0.002,
+            cpiChange: variable.adjustments.cost * 0.00001,
+            riskLevel: variable.adjustments.duration > 10 ? 'HIGH' : variable.adjustments.duration > 5 ? 'MEDIUM' : 'LOW'
+          }
+        };
+        simulatedImpacts.scenarios.push(scenario);
+      }
+      
+      res.json({
+        ...simulatedImpacts,
+        projectId,
+        taskId,
+        timestamp: new Date().toISOString(),
+        billable: true, // Mark as billable for $0.10 advanced simulation fee
+        simulationType
+      });
+
+    } catch (error: any) {
+      console.error('Advanced simulation error:', error);
+      res.status(500).json({ 
+        message: "Failed to run advanced simulation",
+        error: error.message 
+      });
+    }
+  });
+
   // Setup advanced baseline routes
   setupAdvancedBaselineRoutes(app);
 

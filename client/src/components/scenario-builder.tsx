@@ -1,0 +1,511 @@
+// Enhanced with multi-sliders, generative AI, predictive (weather API stub), mini-visual.
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Sparkles, CloudRain, TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Task } from '@shared/schema';
+
+interface ScenarioBuilderProps {
+  open: boolean;
+  onClose: () => void;
+  task: Task;
+  earnedValueMetrics?: {
+    schedulePerformanceIndex: number;
+    costPerformanceIndex: number;
+    scheduleVariance: number;
+    costVariance: number;
+  };
+}
+
+interface ScenarioOption {
+  desc: string;
+  spiChange: number;
+  cpiChange: number;
+  costImpact: number;
+  timeImpact: number;
+}
+
+interface ScenarioImpacts {
+  spi: number;
+  cpi: number;
+  sv: number;
+  cv: number;
+  newEndDate: string;
+  totalCostImpact: number;
+}
+
+export function ScenarioBuilder({ open, onClose, task, earnedValueMetrics }: ScenarioBuilderProps) {
+  const [durationAdj, setDurationAdj] = useState(0);
+  const [costAdj, setCostAdj] = useState(0);
+  const [weatherImpact, setWeatherImpact] = useState(0); // Predictive tweak
+  const [summary, setSummary] = useState('');
+  const [genOptions, setGenOptions] = useState<ScenarioOption[]>([]); // Generative
+  const [isExplaining, setIsExplaining] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isWeatherLoading, setIsWeatherLoading] = useState(false);
+  const [promptValue, setPromptValue] = useState('');
+  
+  const { toast } = useToast();
+
+  // Reset values when dialog opens/closes
+  useEffect(() => {
+    if (open) {
+      setDurationAdj(0);
+      setCostAdj(0);
+      setWeatherImpact(0);
+      setSummary('');
+      setGenOptions([]);
+      setPromptValue('');
+    }
+  }, [open]);
+
+  // Mock metrics; replace with EVM calcs
+  const calculateImpacts = (): ScenarioImpacts => {
+    // Use real EVM metrics if available, otherwise use fallback values
+    const baseSPI = earnedValueMetrics?.schedulePerformanceIndex || 0.404;
+    const baseCPI = earnedValueMetrics?.costPerformanceIndex || 0.644;
+    const baseSV = earnedValueMetrics?.scheduleVariance || -168000;
+    const baseCV = earnedValueMetrics?.costVariance || -63000;
+    
+    // Calculate adjustments based on sliders
+    const durationImpactFactor = durationAdj * 0.001; // Each day = 0.1% SPI impact
+    const costImpactFactor = costAdj * 0.00001; // Each $100 = 0.1% CPI impact
+    const weatherImpactFactor = weatherImpact * 0.002; // Weather has double impact
+    
+    const newSPI = Math.max(0.1, baseSPI - durationImpactFactor - weatherImpactFactor);
+    const newCPI = Math.max(0.1, baseCPI + costImpactFactor);
+    const newSV = baseSV - (durationAdj * 1000) - (weatherImpact * 2000); // $1k per day impact
+    const newCV = baseCV - costAdj;
+    
+    // Calculate new end date
+    const originalEndDate = new Date(task.endDate);
+    const adjustedEndDate = new Date(originalEndDate);
+    adjustedEndDate.setDate(adjustedEndDate.getDate() + durationAdj + weatherImpact);
+    
+    return {
+      spi: newSPI,
+      cpi: newCPI,
+      sv: newSV,
+      cv: newCV,
+      newEndDate: adjustedEndDate.toLocaleDateString(),
+      totalCostImpact: costAdj
+    };
+  };
+
+  const impacts = calculateImpacts();
+
+  const explain = async () => {
+    setIsExplaining(true);
+    try {
+      const res = await fetch('/api/ai/explain-impact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          task: {
+            name: task.name,
+            description: task.description,
+            progressPercent: task.progressPercent,
+            estimatedCost: task.estimatedCost,
+            actualCost: task.actualCost,
+            endDate: task.endDate
+          },
+          durationAdj, 
+          costAdj, 
+          weatherImpact,
+          currentMetrics: earnedValueMetrics,
+          calculatedImpacts: impacts
+        }),
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      }
+      
+      const data = await res.json();
+      setSummary(data.explanation);
+      
+      toast({
+        title: "Analysis Complete",
+        description: "AI impact explanation generated successfully",
+      });
+    } catch (error) {
+      console.error('Explain impact error:', error);
+      toast({
+        title: "Analysis Error",
+        description: "Failed to generate impact explanation. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExplaining(false);
+    }
+  };
+
+  const generateOptions = async (prompt: string) => {
+    if (!prompt.trim()) return;
+    
+    setIsGenerating(true);
+    try {
+      const res = await fetch('/api/ai/generate-scenarios', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          prompt,
+          task: {
+            name: task.name,
+            description: task.description,
+            progressPercent: task.progressPercent,
+            estimatedCost: task.estimatedCost,
+            actualCost: task.actualCost
+          },
+          currentMetrics: earnedValueMetrics
+        })
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      }
+      
+      const data = await res.json();
+      setGenOptions(data.options || []); // e.g., [{ desc: 'Low-budget fix: Reduce scope', spiChange: 0.01 }]
+      
+      toast({
+        title: "Scenarios Generated",
+        description: `Generated ${data.options?.length || 0} scenario options`,
+      });
+    } catch (error) {
+      console.error('Generate scenarios error:', error);
+      toast({
+        title: "Generation Error",
+        description: "Failed to generate scenario options. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Predictive: Stub for weather API
+  const fetchWeatherImpact = async () => {
+    setIsWeatherLoading(true);
+    try {
+      // Mock; real: Fetch from API like OpenWeather
+      // In production, integrate with weather API for construction delays
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      
+      const mockWeatherDelay = Math.floor(Math.random() * 10) + 1; // 1-10 days
+      setWeatherImpact(mockWeatherDelay);
+      
+      toast({
+        title: "Weather Impact Added",
+        description: `Predicted ${mockWeatherDelay} days delay due to weather conditions`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error('Weather API error:', error);
+      toast({
+        title: "Weather API Error",
+        description: "Failed to fetch weather predictions",
+        variant: "destructive",
+      });
+    } finally {
+      setIsWeatherLoading(false);
+    }
+  };
+
+  // Digital Twin: Simple visual (use Chart.js for mini-Gantt in prod)
+  const renderMiniGantt = () => {
+    const totalAdjustment = durationAdj + weatherImpact;
+    const barColor = totalAdjustment > 0 ? 'bg-red-400' : totalAdjustment < 0 ? 'bg-green-400' : 'bg-blue-400';
+    const barWidth = Math.max(20, Math.min(80, 50 + totalAdjustment)); // Visual representation
+    
+    return (
+      <div className="p-3 bg-gray-50 rounded-lg">
+        <p className="text-sm text-gray-600 mb-2">Schedule Preview:</p>
+        <div className="relative h-6 bg-gray-200 rounded">
+          <div 
+            className={`h-full rounded ${barColor} transition-all duration-300`}
+            style={{ width: `${barWidth}%` }}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          Adjusted timeline: {totalAdjustment > 0 ? '+' : ''}{totalAdjustment} days
+        </p>
+      </div>
+    );
+  };
+
+  const applyScenarioOption = (option: ScenarioOption) => {
+    // Apply the suggested changes from AI
+    setDurationAdj(option.timeImpact);
+    setCostAdj(option.costImpact);
+    
+    toast({
+      title: "Scenario Applied",
+      description: option.desc,
+    });
+  };
+
+  const getImpactColor = (value: number, isGoodWhenHigh: boolean = true) => {
+    const isPositive = isGoodWhenHigh ? value > 0 : value < 0;
+    return isPositive ? 'text-green-600' : 'text-red-600';
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center">
+            <Sparkles className="mr-2 h-5 w-5 text-blue-950" /> 
+            What-If Analysis: Scenario Builder
+          </DialogTitle>
+          <p className="text-sm text-gray-600">
+            Test adjustments for: <strong>{task.name}</strong>
+          </p>
+          <p className="text-xs text-gray-500">{task.description}</p>
+        </DialogHeader>
+        
+        <div className="space-y-6">
+          {/* Current Status */}
+          <Card>
+            <CardContent className="pt-4">
+              <div className="flex items-center justify-between">
+                <Badge variant="outline" className="text-sm">
+                  {task.progressPercent}% Complete
+                </Badge>
+                <div className="text-sm text-gray-600">
+                  Current End: {new Date(task.endDate).toLocaleDateString()}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Controls Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Scenario Controls</h3>
+              
+              {/* Duration Adjustment */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">Duration Adjustment</label>
+                  <span className="text-sm text-blue-600">
+                    {durationAdj > 0 ? '+' : ''}{durationAdj} days
+                  </span>
+                </div>
+                <Slider 
+                  value={[durationAdj]} 
+                  min={-30} 
+                  max={30} 
+                  step={1}
+                  onValueChange={([v]) => setDurationAdj(v)}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>-30 days (faster)</span>
+                  <span>+30 days (slower)</span>
+                </div>
+              </div>
+
+              {/* Cost Adjustment */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">Cost Adjustment</label>
+                  <span className="text-sm text-blue-600">
+                    {costAdj > 0 ? '+' : ''}${costAdj.toLocaleString()}
+                  </span>
+                </div>
+                <Slider 
+                  value={[costAdj]} 
+                  min={-10000} 
+                  max={10000} 
+                  step={100}
+                  onValueChange={([v]) => setCostAdj(v)}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>-$10k (savings)</span>
+                  <span>+$10k (overrun)</span>
+                </div>
+              </div>
+
+              {/* Weather Impact */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={fetchWeatherImpact}
+                    disabled={isWeatherLoading}
+                    className="flex items-center"
+                  >
+                    {isWeatherLoading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <CloudRain className="mr-2 h-4 w-4" />
+                    )}
+                    Add Weather Prediction
+                  </Button>
+                  {weatherImpact > 0 && (
+                    <span className="text-sm text-orange-600">
+                      +{weatherImpact} days delay
+                    </span>
+                  )}
+                </div>
+                {weatherImpact > 0 && (
+                  <p className="text-xs text-gray-600 bg-orange-50 p-2 rounded">
+                    Weather Impact: +{weatherImpact} days (e.g., heat/rain delays)
+                  </p>
+                )}
+              </div>
+
+              {/* Digital Twin Preview */}
+              <div>
+                <h4 className="text-sm font-medium mb-2">Schedule Preview</h4>
+                {renderMiniGantt()}
+              </div>
+            </div>
+
+            {/* Impacts Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Calculated Impacts</h3>
+              
+              <div className="grid grid-cols-2 gap-3">
+                <Card>
+                  <CardContent className="pt-3">
+                    <div className="text-center">
+                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-blue-600" />
+                      <p className="text-xs text-gray-600">SPI</p>
+                      <p className={`text-sm font-semibold ${getImpactColor(impacts.spi, true)}`}>
+                        {impacts.spi.toFixed(3)}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardContent className="pt-3">
+                    <div className="text-center">
+                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-green-600" />
+                      <p className="text-xs text-gray-600">CPI</p>
+                      <p className={`text-sm font-semibold ${getImpactColor(impacts.cpi, true)}`}>
+                        {impacts.cpi.toFixed(3)}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardContent className="pt-3">
+                    <div className="text-center">
+                      <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-orange-600" />
+                      <p className="text-xs text-gray-600">Schedule Variance</p>
+                      <p className={`text-sm font-semibold ${getImpactColor(impacts.sv, false)}`}>
+                        -${Math.abs(impacts.sv).toLocaleString()}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardContent className="pt-3">
+                    <div className="text-center">
+                      <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-red-600" />
+                      <p className="text-xs text-gray-600">Cost Variance</p>
+                      <p className={`text-sm font-semibold ${getImpactColor(impacts.cv, false)}`}>
+                        -${Math.abs(impacts.cv).toLocaleString()}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardContent className="pt-3">
+                  <p className="text-sm"><strong>New End Date:</strong> {impacts.newEndDate}</p>
+                  <p className="text-sm"><strong>Total Cost Impact:</strong> ${impacts.totalCostImpact.toLocaleString()}</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* AI Generation Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">AI-Powered Scenario Generation</h3>
+            
+            <div className="flex gap-2">
+              <Input 
+                placeholder="Prompt: e.g., 'Low-budget fix', 'Eco-friendly solution', 'Fast-track option'"
+                value={promptValue}
+                onChange={(e) => setPromptValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    generateOptions(promptValue);
+                  }
+                }}
+                className="flex-1"
+              />
+              <Button 
+                onClick={() => generateOptions(promptValue)}
+                disabled={isGenerating || !promptValue.trim()}
+              >
+                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                Generate
+              </Button>
+            </div>
+
+            {genOptions.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium">Generated Scenarios:</h4>
+                {genOptions.map((opt, i) => (
+                  <Card key={i} className="cursor-pointer hover:bg-gray-50 transition-colors">
+                    <CardContent className="pt-3" onClick={() => applyScenarioOption(opt)}>
+                      <p className="text-sm font-medium">{opt.desc}</p>
+                      <div className="flex gap-4 text-xs text-gray-600 mt-1">
+                        <span>SPI Change: {opt.spiChange > 0 ? '+' : ''}{opt.spiChange}</span>
+                        <span>CPI Change: {opt.cpiChange > 0 ? '+' : ''}{opt.cpiChange}</span>
+                        <span>Time: {opt.timeImpact > 0 ? '+' : ''}{opt.timeImpact} days</span>
+                        <span>Cost: ${opt.costImpact.toLocaleString()}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* AI Explanation Section */}
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Button 
+                onClick={explain}
+                disabled={isExplaining}
+                className="flex items-center"
+              >
+                {isExplaining ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Explain Impact
+              </Button>
+            </div>
+            
+            {summary && (
+              <Card>
+                <CardContent className="pt-4">
+                  <h4 className="text-sm font-medium mb-2">AI Analysis:</h4>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{summary}</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

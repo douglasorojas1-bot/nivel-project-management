@@ -53,9 +53,11 @@ import {
   AlertTriangle,
   Loader2,
   Trash2,
-  TrendingUp
+  TrendingUp,
+  Sparkles
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
+import { ScenarioBuilder } from "@/components/scenario-builder";
 import { formatDate } from "@/lib/date-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -835,6 +837,19 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                       )}
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Scenario Builder - Step 4 Implementation */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Sparkles className="h-4 w-4" />
+                    What-If Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ScenarioBuilder task={task} />
                 </CardContent>
               </Card>
 
