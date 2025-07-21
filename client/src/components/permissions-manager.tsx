@@ -462,20 +462,22 @@ export function PermissionsManager() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge className={user.role.color}>{user.role.name}</Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log("Button clicked for user:", user.id);
+                  <button
+                    type="button"
+                    onClick={() => {
+                      console.log("🔴 BUTTON CLICKED for user:", user.id, user.name);
                       handleManageRole(user.id);
                     }}
-                    className="gap-1"
+                    style={{ 
+                      zIndex: 1000,
+                      position: 'relative',
+                      pointerEvents: 'auto'
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"
                   >
                     <Settings className="h-3 w-3" />
                     Manage Role
-                  </Button>
+                  </button>
                   <Switch
                     checked={user.status === 'active'}
                     onCheckedChange={() => handleToggleUserStatus(user.id)}
