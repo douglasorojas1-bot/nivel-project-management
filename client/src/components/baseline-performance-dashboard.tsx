@@ -120,54 +120,7 @@ export function BaselinePerformanceDashboard({
     }
   };
 
-  // Advanced baseline analytics
-  const analytics = useMemo(() => {
-    if (!baselines.length) return null;
-
-    const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
-    
-    console.log('📊 Baseline Analytics Debug:', {
-      selectedBaseline,
-      selectedId: selected?.id,
-      selectedSPI: selected?.spi,
-      selectedCPI: selected?.cpi,
-      selectedData: selected,
-      allBaselines: baselines
-    });
-    
-    // Performance trend analysis
-    const sortedBaselines = [...baselines].sort((a, b) => 
-      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
-
-    const trendData = sortedBaselines.map((baseline, index) => ({
-      name: `Baseline ${index + 1}`,
-      date: new Date(baseline.createdAt).toLocaleDateString(),
-      spi: baseline.spi || 1.0,
-      cpi: baseline.cpi || 1.0,
-      progress: baseline.progressPercent || 0,
-      scheduleVariance: baseline.scheduleVariance || 0,
-      costVariance: (baseline.costVariance || 0) / 1000 // Convert to thousands
-    }));
-
-    // Predictive analytics
-    const latestSPI = selected.spi || 1.0;
-    const latestCPI = selected.cpi || 1.0;
-    const projectedCompletion = calculateProjectedCompletion(selected, currentProject);
-    const riskLevel = calculateRiskLevel(selected);
-    const recoveryTime = calculateRecoveryTime(selected);
-
-    return {
-      selected,
-      trendData,
-      projectedCompletion,
-      riskLevel,
-      recoveryTime,
-      performanceScore: (latestSPI + latestCPI) / 2 * 100,
-      varianceImpact: calculateVarianceImpact(selected)
-    };
-  }, [baselines, selectedBaseline, currentProject]);
-
+  // Helper functions for baseline analytics (must be defined before useMemo)
   const calculateProjectedCompletion = (baseline: Baseline, project: any) => {
     const currentSPI = baseline.spi || 1.0;
     const projectStart = new Date(project.startDate);
@@ -214,6 +167,54 @@ export function BaselinePerformanceDashboard({
       cost: costImpact
     };
   };
+
+  // Advanced baseline analytics (must be defined before functions that use it)
+  const analytics = useMemo(() => {
+    if (!baselines.length) return null;
+
+    const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
+    
+    console.log('📊 Baseline Analytics Debug:', {
+      selectedBaseline,
+      selectedId: selected?.id,
+      selectedSPI: selected?.spi,
+      selectedCPI: selected?.cpi,
+      selectedData: selected,
+      allBaselines: baselines
+    });
+    
+    // Performance trend analysis
+    const sortedBaselines = [...baselines].sort((a, b) => 
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+
+    const trendData = sortedBaselines.map((baseline, index) => ({
+      name: `Baseline ${index + 1}`,
+      date: new Date(baseline.createdAt).toLocaleDateString(),
+      spi: baseline.spi || 1.0,
+      cpi: baseline.cpi || 1.0,
+      progress: baseline.progressPercent || 0,
+      scheduleVariance: baseline.scheduleVariance || 0,
+      costVariance: (baseline.costVariance || 0) / 1000 // Convert to thousands
+    }));
+
+    // Predictive analytics
+    const latestSPI = selected.spi || 1.0;
+    const latestCPI = selected.cpi || 1.0;
+    const projectedCompletion = calculateProjectedCompletion(selected, currentProject);
+    const riskLevel = calculateRiskLevel(selected);
+    const recoveryTime = calculateRecoveryTime(selected);
+
+    return {
+      selected,
+      trendData,
+      projectedCompletion,
+      riskLevel,
+      recoveryTime,
+      performanceScore: (latestSPI + latestCPI) / 2 * 100,
+      varianceImpact: calculateVarianceImpact(selected)
+    };
+  }, [baselines, selectedBaseline, currentProject]);
 
   const generateAIInsights = async () => {
     if (!analytics?.selected) return;
