@@ -1621,6 +1621,92 @@ Return ONLY a JSON object in this exact format:
     }
   });
 
+  // AI Summarize Changes Route for Audit Trail
+  app.post('/api/ai/summarize-changes', async (req, res) => {
+    try {
+      const { logs, targetType, targetName, includeAnomalyDetection } = req.body;
+      
+      if (!logs || !Array.isArray(logs)) {
+        res.status(400).json({ error: 'Invalid logs data' });
+        return;
+      }
+
+      // Prepare logs data for AI analysis
+      const formattedLogs = logs.map((log: any) => ({
+        date: log.date,
+        user: `${log.userName} (${log.userRole})`,
+        action: log.action,
+        change: log.change,
+        timestamp: log.timestamp
+      }));
+
+      const prompt = `You are an AI security analyst reviewing audit logs for a construction project management system.
+
+Target: ${targetName} (${targetType})
+Number of events: ${logs.length}
+
+Recent activity logs:
+${JSON.stringify(formattedLogs, null, 2)}
+
+Please provide:
+1. A concise executive summary of the recent changes (2-3 sentences)
+2. Key patterns or trends in the activity
+3. ${includeAnomalyDetection ? 'Any unusual or potentially suspicious patterns that might indicate security concerns or misuse' : ''}
+
+Focus on:
+- Who made the most changes
+- What types of changes were most common
+- Any rapid succession of changes
+- Changes made outside normal business hours
+- Unusual simulation runs or bulk operations
+
+Format your response as a clear, professional summary suitable for executive review.`;
+
+      const { getXAIClient } = await import('./lib/xai-client');
+      const openai = getXAIClient();
+      const completion = await openai.chat.completions.create({
+        model: "grok-4-0709",
+        messages: [
+          {
+            role: "system",
+            content: "You are a security-focused AI analyst specializing in audit trail analysis and anomaly detection for enterprise project management systems."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 500
+      });
+
+      const summary = completion.choices[0]?.message?.content || "Unable to generate summary";
+      
+      // Simple anomaly detection based on patterns
+      const anomaliesDetected = summary.toLowerCase().includes('unusual') || 
+                              summary.toLowerCase().includes('suspicious') ||
+                              summary.toLowerCase().includes('concern');
+      
+      const anomalyMessage = anomaliesDetected ? 
+        "Unusual activity patterns detected. Please review the detailed logs for potential security concerns." : 
+        null;
+
+      res.json({ 
+        summary,
+        anomaliesDetected,
+        anomalyMessage,
+        logsAnalyzed: logs.length
+      });
+
+    } catch (error: any) {
+      console.error('Error in summarize changes:', error);
+      res.status(500).json({ 
+        error: 'Failed to generate AI summary',
+        details: error.message 
+      });
+    }
+  });
+
   // Advanced multi-variable simulation endpoint
   app.post("/api/simulate/advanced", async (req, res) => {
     try {

@@ -1,0 +1,72 @@
+Step 5: Permissions & Audit Trail
+Overview & Essence: Roles for access, logs for transparency—ensures secure, traceable use.
+
+Innovations/Edges Incorporated: AI-summarized logs with anomaly detection (e.g., "Unusual sim run—review?").
+
+Placement: Settings for roles; task modals for logs.
+
+Security/Monetization: Core for agent risks (log pulls); enterprise tier for advanced audits.
+
+Code Implementation: client/src/components/audit-trail.tsx.
+
+tsx
+
+Collapse
+
+Wrap
+
+Copy
+import { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Sparkles } from 'lucide-react';
+
+interface LogEntry {
+  date: string;
+  userInitials: string;
+  userName: string;
+  change: string;
+}
+
+export function AuditTrail({ taskName, logs }: { taskName: string; logs: LogEntry[] }) {
+  const [summary, setSummary] = useState('');
+
+  const summarize = async () => {
+    const res = await fetch('/api/ai/summarize-changes', {
+      method: 'POST',
+      body: JSON.stringify({ logs }),
+    });
+    const data = await res.json();
+    setSummary(data.summary);
+  };
+
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-bold">Permissions & Audit Trail</h2>
+      <Card>
+        <CardContent className="p-6 space-y-4">
+          <p className="font-semibold">{taskName}</p>
+          <Button variant="ghost">History Details</Button>
+          <Button variant="outline" onClick={summarize} className="border-blue-200">
+            <Sparkles className="mr-2 h-4 w-4 text-blue-950" /> Summarize Recent Changes
+          </Button>
+          {summary && <p className="p-4 bg-blue-50 rounded-md text-blue-800">{summary}</p>}
+          <div className="space-y-2">
+            <p className="font-medium">Change Log</p>
+            {logs.map((log, index) => (
+              <div key={index} className="flex items-center gap-3 text-sm">
+                <p>{log.date}</p>
+                <Avatar className="h-6 w-6">
+                  <AvatarFallback className="bg-blue-200">{log.userInitials}</AvatarFallback>
+                </Avatar>
+                <p>{log.userName} {log.change}</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+Dependencies/Notes: Add to summarize: AI flags unusual patterns.

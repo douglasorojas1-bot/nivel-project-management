@@ -69,6 +69,7 @@ import { z } from "zod";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useProjectStore } from "@/stores/projectStore";
+import { AuditTrail } from "@/components/audit-trail";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -901,6 +902,20 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                   </div>
                   
                   {/* Delete confirmation is now handled by handleDeleteTask function */}
+                </CardContent>
+              </Card>
+
+              {/* Audit Trail - Step 5 Implementation */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Audit Trail</CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <AuditTrail 
+                    targetId={task.id.toString()} 
+                    targetType="task"
+                    compact={true}
+                  />
                 </CardContent>
               </Card>
             </>
