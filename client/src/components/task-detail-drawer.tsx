@@ -123,6 +123,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  
+  // Get earned value metrics from project store
+  const { earnedValueMetrics } = useProjectStore();
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
@@ -134,7 +137,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     estimatedCost: String(parseFloat(task?.estimatedCost?.toString() || "0")),
     actualCost: String(parseFloat(task?.actualCost?.toString() || "0")),
     progressPercent: task?.progressPercent || 0,
-    status: task?.status || "scheduled",
+    status: (task?.status || "scheduled") as "scheduled" | "active" | "complete" | "at-risk",
     dependencies: task?.dependencies || "",
   }), [task]);
 
@@ -171,8 +174,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
       progressMutation.mutate({
         taskId: task.id,
         progressPercent: localProgress,
-        projectId: task.projectId,
-        comment: comment.trim() || undefined
+        projectId: task.projectId
       });
     }
   };
@@ -850,10 +852,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                 </CardHeader>
                 <CardContent>
                   <ScenarioBuilder 
-                    open={false} 
-                    onClose={() => {}} 
                     task={task} 
-                    earnedValueMetrics={dashboardData?.earnedValueMetrics}
+                    earnedValueMetrics={earnedValueMetrics}
                   />
                 </CardContent>
               </Card>
