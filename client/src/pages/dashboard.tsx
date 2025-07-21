@@ -8,6 +8,7 @@ import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
+import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
@@ -25,9 +26,12 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
+import { ScenarioBuilder } from "@/components/scenario-builder";
 
 // NEW: Modern Server Cache Architecture
 import { useUIState } from "@/lib/ui-state";
@@ -114,6 +118,82 @@ export default function Dashboard() {
 
   // Toast notifications
   const { toast } = useToast();
+
+  // State for Risk Management Center
+  const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
+  const [scenarioTask, setScenarioTask] = useState<any>(null);
+  const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
+  const [detailTask, setDetailTask] = useState<any>(null);
+
+  // Calculate at-risk tasks
+  const atRiskTasks = useMemo(() => {
+    if (!tasks || tasks.length === 0) return [];
+    
+    const now = new Date();
+    
+    return tasks.filter((task: any) => {
+      if (task.status === 'complete') return false;
+      
+      const taskEnd = new Date(task.endDate);
+      const taskStart = new Date(task.startDate);
+      const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
+      const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
+      const actualProgress = task.progressPercent || 0;
+      const progressGap = expectedProgress - actualProgress;
+      
+      // Calculate budget risk
+      const budgetAllocated = parseFloat(task.estimatedCost || '0');
+      const budgetUsed = parseFloat(task.actualCost || '0');
+      const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
+      
+      // Task is at risk if:
+      // - Critical schedule delay (>30% behind)
+      // - High schedule delay (>15% behind)
+      // - Critical budget overrun (>50% over budget)
+      // - High budget overrun (>20% over budget)
+      return progressGap > 15 || budgetOverrunPercent > 20;
+    }).map((task: any) => {
+      const taskEnd = new Date(task.endDate);
+      const taskStart = new Date(task.startDate);
+      const timeElapsed = (now.getTime() - taskStart.getTime()) / (taskEnd.getTime() - taskStart.getTime());
+      const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
+      const actualProgress = task.progressPercent || 0;
+      const progressGap = expectedProgress - actualProgress;
+      
+      const budgetAllocated = parseFloat(task.estimatedCost || '0');
+      const budgetUsed = parseFloat(task.actualCost || '0');
+      const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
+      
+      // Determine risk level
+      let riskLevel = 'Medium';
+      if (progressGap > 30 || budgetOverrunPercent > 50) {
+        riskLevel = 'Critical';
+      } else if (progressGap > 20 || budgetOverrunPercent > 30) {
+        riskLevel = 'High';
+      }
+      
+      return {
+        ...task,
+        progressGap: Math.round(progressGap),
+        expectedProgress: Math.round(expectedProgress),
+        budgetOverrunPercent: Math.round(budgetOverrunPercent),
+        riskLevel
+      };
+    }).sort((a: any, b: any) => {
+      // Sort by risk level (Critical first)
+      const riskOrder = { Critical: 0, High: 1, Medium: 2 };
+      return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
+    });
+  }, [tasks]);
+
+  // Count risks by level
+  const riskCounts = useMemo(() => {
+    const counts = { Critical: 0, High: 0, Medium: 0 };
+    atRiskTasks.forEach((task: any) => {
+      counts[task.riskLevel as keyof typeof counts]++;
+    });
+    return counts;
+  }, [atRiskTasks]);
 
 
 
@@ -452,6 +532,171 @@ export default function Dashboard() {
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
+            {/* Risk Management Center */}
+            {atRiskTasks.length > 0 && (
+              <div className="flex justify-start">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button 
+                      variant="destructive" 
+                      className="flex items-center gap-2 shadow-lg hover:shadow-xl transition-shadow"
+                    >
+                      <AlertTriangle className="h-5 w-5" />
+                      Risk Management Center
+                      <div className="flex items-center gap-2 ml-2">
+                        {riskCounts.Critical > 0 && (
+                          <Badge variant="destructive" className="bg-red-700">
+                            Critical: {riskCounts.Critical}
+                          </Badge>
+                        )}
+                        {riskCounts.High > 0 && (
+                          <Badge variant="destructive" className="bg-orange-600">
+                            High: {riskCounts.High}
+                          </Badge>
+                        )}
+                        {riskCounts.Medium > 0 && (
+                          <Badge variant="secondary" className="bg-yellow-600 text-white">
+                            Medium: {riskCounts.Medium}
+                          </Badge>
+                        )}
+                      </div>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[400px] p-0 bg-white dark:bg-gray-900" align="start">
+                    <div className="p-4 space-y-4">
+                      <h3 className="font-bold text-red-600 text-lg">
+                        Schedule Delays ({atRiskTasks.length} tasks behind)
+                      </h3>
+                      
+                      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+                        {atRiskTasks.slice(0, 5).map((task: any) => (
+                          <Card key={task.id} className="p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+                            <div className="space-y-3">
+                              <div className="flex justify-between items-start">
+                                <div className="flex-1">
+                                  <p className="font-medium text-gray-900 dark:text-gray-100">{task.name}</p>
+                                  <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{task.description}</p>
+                                </div>
+                                <Badge 
+                                  variant={task.riskLevel === 'Critical' ? 'destructive' : task.riskLevel === 'High' ? 'secondary' : 'outline'}
+                                  className={
+                                    task.riskLevel === 'Critical' ? 'bg-red-600 text-white' : 
+                                    task.riskLevel === 'High' ? 'bg-orange-600 text-white' : 
+                                    'bg-yellow-600 text-white'
+                                  }
+                                >
+                                  {task.riskLevel} -{task.progressGap}%
+                                </Badge>
+                              </div>
+                              
+                              <div className="space-y-1">
+                                <div className="flex justify-between text-sm">
+                                  <span className="text-gray-600 dark:text-gray-400">Expected Progress:</span>
+                                  <span className="font-medium">{task.expectedProgress}%</span>
+                                </div>
+                                <div className="flex justify-between text-sm">
+                                  <span className="text-gray-600 dark:text-gray-400">Actual Progress:</span>
+                                  <span className="font-medium text-blue-600">{task.progressPercent || 0}%</span>
+                                </div>
+                                {task.budgetOverrunPercent > 0 && (
+                                  <div className="flex justify-between text-sm">
+                                    <span className="text-gray-600 dark:text-gray-400">Budget Overrun:</span>
+                                    <span className="font-medium text-red-600">+{task.budgetOverrunPercent}%</span>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              <div className="space-y-2">
+                                <div className="text-sm text-gray-600 dark:text-gray-400">
+                                  Progress Gap: <span className="font-medium text-red-600">{task.progressGap}%</span> • 
+                                  Due: <span className="font-medium">{new Date(task.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                </div>
+                                
+                                {/* Progress Bar */}
+                                <div className="relative w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                  {/* Expected progress (terracotta/orange background) */}
+                                  <div 
+                                    className="absolute top-0 left-0 h-full bg-orange-300 dark:bg-orange-700 opacity-50"
+                                    style={{ width: `${task.expectedProgress}%` }}
+                                  />
+                                  {/* Actual progress (blue) */}
+                                  <div 
+                                    className="absolute top-0 left-0 h-full bg-blue-500 dark:bg-blue-600"
+                                    style={{ width: `${task.progressPercent || 0}%` }}
+                                  />
+                                  {/* Gap indicator (red) */}
+                                  {task.progressGap > 0 && (
+                                    <div 
+                                      className="absolute top-0 h-full bg-red-500 dark:bg-red-600"
+                                      style={{ 
+                                        left: `${task.progressPercent || 0}%`,
+                                        width: `${task.progressGap}%`
+                                      }}
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                              
+                              <div className="flex gap-2 mt-3">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="flex-1 border-gray-300 hover:border-blue-300"
+                                  onClick={() => {
+                                    setDetailTask(task);
+                                    setShowTaskDetailDrawer(true);
+                                  }}
+                                >
+                                  <Edit className="h-3 w-3 mr-1" />
+                                  Edit Task
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="flex-1 border-gray-300 hover:border-blue-300"
+                                  onClick={() => {
+                                    setSelectedTask(task);
+                                    setShowProgressDialog(true);
+                                  }}
+                                >
+                                  <TrendingUp className="h-3 w-3 mr-1" />
+                                  Update
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="flex-1 border-purple-300 hover:border-purple-400 text-purple-700 hover:text-purple-800"
+                                  onClick={() => {
+                                    setScenarioTask(task);
+                                    setShowScenarioBuilder(true);
+                                  }}
+                                >
+                                  <Sparkles className="h-3 w-3 mr-1" />
+                                  What-if
+                                </Button>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                      
+                      {atRiskTasks.length > 5 && (
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                          <Button 
+                            variant="link" 
+                            className="w-full text-blue-600 hover:text-blue-700"
+                            onClick={() => setTaskFilter('at-risk')}
+                          >
+                            See All {atRiskTasks.length} At-Risk Tasks →
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
+
             {/* Task Progress Overview */}
             <div className="task-list-section">
               <TaskListEfficient 
@@ -530,7 +775,30 @@ export default function Dashboard() {
         onOpenChange={setShowAIChat}
       />
 
+      {/* Task Detail Drawer */}
+      <TaskDetailDrawer
+        task={detailTask}
+        open={showTaskDetailDrawer}
+        onOpenChange={setShowTaskDetailDrawer}
+      />
 
+      {/* Scenario Builder Modal */}
+      {showScenarioBuilder && scenarioTask && (
+        <Dialog open={showScenarioBuilder} onOpenChange={setShowScenarioBuilder}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                What-If Analysis: {scenarioTask.name}
+              </DialogTitle>
+            </DialogHeader>
+            <ScenarioBuilder 
+              task={scenarioTask}
+              earnedValueMetrics={earnedValueMetrics}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
