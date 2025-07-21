@@ -41,11 +41,11 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
       messages: messages
     });
 
-    const response = await Promise.race([apiCall, timeoutPromise]);
+    const response = await Promise.race([apiCall, timeoutPromise]) as any;
 
     console.log('✅ Grok API response received successfully');
     return response.choices[0].message.content || 'No response received';
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error calling Grok API:', error);
     if (error.message.includes('timeout')) {
       throw new Error('AI response is taking longer than expected. The analysis may be very detailed. Please try asking a simpler question or try again.');
@@ -159,7 +159,7 @@ export async function analyzeVisualConsistency(projectData: any): Promise<string
     });
 
     return response.choices[0].message.content || 'No response received';
-  } catch (error) {
+  } catch (error: any) {
     console.error('Grok Visual Analysis Error:', error);
     throw new Error(`Visual Analysis Error: ${error.message}. Please check your API configuration and try again.`);
   }

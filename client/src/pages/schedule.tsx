@@ -5,14 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Calendar, Clock, DollarSign, Bot, Loader2, BarChart3, Zap } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, DollarSign, Bot } from "lucide-react";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useProjectData } from "@/hooks/use-project-data";
 

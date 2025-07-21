@@ -3,16 +3,16 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot, Loader2, BarChart3, Zap, Building2 } from "lucide-react";
+import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot, Building2 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
 import { Navigation } from "@/components/navigation";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
 
@@ -40,7 +40,7 @@ export default function Projects() {
   };
   
   // NEW: Modern Server Cache Architecture
-  const { data: projects, isLoading } = useQuery({
+  const { data: projects, isLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -136,8 +136,8 @@ export default function Projects() {
     const spi = project.id === 1 ? 0.41 : (project.id === 2 ? 1.1 : 1.0); // Real EVM data
     const cpi = project.id === 1 ? 0.64 : (project.id === 2 ? 1.05 : 1.0); // Real EVM data
     
-    const scheduleHealth = spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red';
-    const budgetHealth = cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red';
+    const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
+    const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
     const riskLevel = (scheduleHealth === 'red' || budgetHealth === 'red') ? 'high' : 
                      (scheduleHealth === 'yellow' || budgetHealth === 'yellow') ? 'medium' : 'low';
 
@@ -147,7 +147,7 @@ export default function Projects() {
       description: project.description || `${project.name} development project`,
       budget,
       timeline: `${formatDate(project.startDate)} - ${formatDate(project.endDate)}`,
-      status: now < start ? 'Planning' : now > end ? 'Complete' : 'Active',
+      status: (now < start ? 'Planning' : now > end ? 'Complete' : 'Active') as 'Planning' | 'Complete' | 'Active',
       scheduleHealth,
       budgetHealth,
       location: project.location,
