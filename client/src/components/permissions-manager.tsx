@@ -187,8 +187,13 @@ export function PermissionsManager() {
   const [editingUserRoleId, setEditingUserRoleId] = useState<string>("");
   const { toast } = useToast();
   
-  // Debug state changes
-  console.log("PermissionsManager state - editingUserId:", editingUserId, "editingUserRoleId:", editingUserRoleId);
+  // Debug all state
+  console.log("🔍 PermissionsManager Debug:");
+  console.log("  Users count:", users.length);
+  console.log("  Users:", users.map(u => ({ id: u.id, name: u.name })));
+  console.log("  editingUserId:", editingUserId);
+  console.log("  editingUserRoleId:", editingUserRoleId);
+  console.log("  Dialog should be open:", !!editingUserId);
 
   const handleAddUser = () => {
     if (!newUserData.name || !newUserData.email) {
@@ -248,16 +253,28 @@ export function PermissionsManager() {
   };
 
   const handleManageRole = (userId: string) => {
-    console.log("Manage role clicked for user:", userId);
+    console.log("🚀 handleManageRole called with userId:", userId);
+    console.log("🚀 Available users:", users.map(u => u.id));
     const user = users.find(u => u.id === userId);
     if (!user) {
-      console.error("User not found:", userId);
+      console.error("❌ User not found:", userId);
+      toast({
+        title: "Error",
+        description: "User not found",
+        variant: "destructive"
+      });
       return;
     }
     
-    console.log("Setting editing user:", userId, "with role:", user.role.id);
+    console.log("✅ Found user:", user.name, "with role:", user.role.name);
+    console.log("✅ Setting editingUserId to:", userId);
     setEditingUserId(userId);
     setEditingUserRoleId(user.role.id);
+    
+    toast({
+      title: "Opening Role Manager",
+      description: `Managing role for ${user.name}`
+    });
   };
 
   const handleUpdateUserRole = () => {
@@ -321,6 +338,27 @@ export function PermissionsManager() {
 
   return (
     <div className="space-y-6">
+      {/* Test Button for Debugging */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Debug Test</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Button
+            onClick={() => {
+              console.log("🧪 TEST BUTTON: Opening role manager for user1");
+              handleManageRole("user1");
+            }}
+            className="mr-4"
+          >
+            Test: Manage John Doe's Role
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Dialog should open: {!!editingUserId ? "YES" : "NO"}
+          </span>
+        </CardContent>
+      </Card>
+
       {/* User Management Section */}
       <Card>
         <CardHeader>
@@ -462,22 +500,18 @@ export function PermissionsManager() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge className={user.role.color}>{user.role.name}</Badge>
-                  <button
-                    type="button"
+                  {/* Test Button - Simple Implementation */}
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
-                      console.log("🔴 BUTTON CLICKED for user:", user.id, user.name);
+                      console.log("🟦 SIMPLE BUTTON CLICKED for user:", user.id, user.name);
                       handleManageRole(user.id);
                     }}
-                    style={{ 
-                      zIndex: 1000,
-                      position: 'relative',
-                      pointerEvents: 'auto'
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"
                   >
-                    <Settings className="h-3 w-3" />
+                    <Settings className="h-4 w-4 mr-1" />
                     Manage Role
-                  </button>
+                  </Button>
                   <Switch
                     checked={user.status === 'active'}
                     onCheckedChange={() => handleToggleUserStatus(user.id)}
