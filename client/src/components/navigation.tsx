@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface NavigationProps {
-  currentPage: "dashboard" | "projects" | "schedule" | "reports" | "permissions";
+  currentPage: "dashboard" | "projects" | "schedule" | "reports" | "settings";
   projectId?: number;
 }
 
@@ -29,8 +29,8 @@ export function Navigation({ currentPage, projectId = 1 }: NavigationProps) {
         <Link href={`/reports/${projectId}`} className={getNavItemClass("reports")}>
           Reports
         </Link>
-        <Link href="/permissions" className={getNavItemClass("permissions")}>
-          Permissions
+        <Link href="/settings" className={getNavItemClass("settings")}>
+          Settings
         </Link>
       </nav>
       <ThemeToggle />

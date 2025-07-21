@@ -156,25 +156,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
           <Shield className="h-5 w-5 text-blue-950" />
           Permissions & Audit Trail
         </h2>
-        {showPermissions && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-blue-200 hover:border-blue-300"
-            onClick={() => {
-              console.log("🔴 MANAGE ROLES BUTTON CLICKED!");
-              if (onSwitchToPermissions) {
-                onSwitchToPermissions();
-                console.log("✅ Switched to permissions tab successfully!");
-              } else {
-                console.log("❌ No callback function provided");
-              }
-            }}
-          >
-            <User className="mr-2 h-4 w-4" />
-            Manage Roles
-          </Button>
-        )}
+
       </div>
       
       <Card>

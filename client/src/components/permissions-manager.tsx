@@ -118,7 +118,7 @@ const defaultPermissions: Permission[] = [
 const defaultRoles: Role[] = [
   {
     id: "role1",
-    name: "Executive",
+    name: "Director",
     description: "Full access to all features and settings",
     permissions: defaultPermissions,
     color: "bg-purple-100 text-purple-800"
@@ -608,10 +608,10 @@ export function PermissionsManager() {
                   );
                 })}
               </div>
-              {selectedRole?.name === 'Executive' && (
+              {selectedRole?.name === 'Director' && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground bg-yellow-50 p-3 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-yellow-600" />
-                  Executive role has full system access and cannot be modified
+                  Director role has full system access and cannot be modified
                 </div>
               )}
             </div>

@@ -28,7 +28,7 @@ export default function Permissions() {
   
   // Calculate permission analytics
   const roleDistribution = {
-    Executive: 1,
+    Director: 1,
     Manager: 1,
     Contributor: 1,
     Viewer: 0
@@ -67,7 +67,7 @@ export default function Permissions() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
-              <Navigation currentPage="permissions" />
+              <Navigation currentPage="settings" />
             </div>
           </div>
         </div>
@@ -77,10 +77,10 @@ export default function Permissions() {
       <div className="mx-12 sm:mx-16 lg:mx-18 my-8">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-          Permissions & Security
+          Project Settings
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-2">
-          Manage user access, roles, and monitor system activity
+          Manage user access, roles, and monitor project activity
         </p>
       </div>
 
@@ -107,7 +107,7 @@ export default function Permissions() {
           <CardContent>
             <div className="text-2xl font-bold">4</div>
             <div className="flex gap-1 mt-1">
-              <Badge variant="secondary" className="text-xs">Exec: 1</Badge>
+              <Badge variant="secondary" className="text-xs">Dir: 1</Badge>
               <Badge variant="secondary" className="text-xs">Mgr: 1</Badge>
               <Badge variant="secondary" className="text-xs">Contrib: 1</Badge>
             </div>

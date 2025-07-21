@@ -23,7 +23,7 @@ function Router() {
       <Route path="/projects" component={Projects} />
       <Route path="/schedule/:id?" component={Schedule} />
       <Route path="/reports/:id?" component={Reports} />
-      <Route path="/permissions" component={Permissions} />
+      <Route path="/settings" component={Permissions} />
       <Route path="/project/:id" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>

@@ -82,7 +82,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           date: new Date(Date.now() - 2 * 60 * 60 * 1000).toLocaleDateString(),
           userInitials: 'JD',
           userName: 'John Doe',
-          userRole: 'Executive',
+          userRole: 'Director',
           action: 'create',
           change: 'Created new baseline snapshot for Brooklyn Heights Renovation',
           targetType: 'project' as const,
