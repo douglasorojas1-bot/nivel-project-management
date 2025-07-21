@@ -144,6 +144,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   // Removed unused setProgressUpdates to reduce store complexity
 
   updateTask: (taskId, updates) => {
+    const task = get().tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
     set((state) => {
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, ...updates } : task
@@ -152,6 +155,32 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       return { tasks: updatedTasks, cpmTasks };
     });
     get().recalculateMetrics();
+    
+    // Add audit log for task update
+    const changeDetails = Object.entries(updates)
+      .map(([key, value]) => {
+        const oldValue = task[key as keyof Task];
+        if (oldValue !== value) {
+          return `${key}: ${oldValue} → ${value}`;
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .join(', ');
+    
+    if (changeDetails) {
+      get().addAuditLog({
+        date: new Date().toLocaleDateString(),
+        userInitials: 'JD',
+        userName: 'John Doe',
+        userRole: 'Manager',
+        action: 'update',
+        change: `Updated task: ${changeDetails}`,
+        targetType: 'task',
+        targetId: taskId.toString(),
+        targetName: task.name
+      });
+    }
   },
 
   updateTaskProgress: (taskId, progress) => {

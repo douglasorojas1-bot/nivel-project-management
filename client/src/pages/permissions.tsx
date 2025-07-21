@@ -24,7 +24,7 @@ import { Link } from "wouter";
 export default function Permissions() {
   const [activeTab, setActiveTab] = useState("permissions");
   const getAuditLogs = useProjectStore(state => state.getAuditLogs);
-  const auditLogs = getAuditLogs({ targetType: 'system' });
+  const auditLogs = getAuditLogs('system');
   
   // Calculate permission analytics
   const roleDistribution = {

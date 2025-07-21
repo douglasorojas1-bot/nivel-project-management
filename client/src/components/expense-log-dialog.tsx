@@ -13,6 +13,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useUpdateTaskCost } from "@/lib/server-data";
 import { Task } from "@shared/schema";
 import { Receipt, DollarSign, FileText, TrendingUp } from "lucide-react";
+import { useProjectStore } from "@/stores/projectStore";
 
 interface ExpenseLogDialogProps {
   tasks: Task[];
@@ -29,6 +30,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
 
   const { toast } = useToast();
   const updateTaskCostMutation = useUpdateTaskCost();
+  const { addAuditLog } = useProjectStore();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,9 +58,25 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     
     updateTaskCostMutation.mutate({ 
       taskId: parseInt(formData.taskId), 
-      actualCost: newActualCost 
+      actualCost: newActualCost,
+      projectId: selectedTask.projectId
     }, {
       onSuccess: () => {
+        // Add audit log for expense
+        addAuditLog({
+          date: new Date().toLocaleDateString(),
+          userInitials: 'JD',
+          userName: 'John Doe',
+          userRole: 'Manager',
+          action: 'update',
+          change: `Logged expense: $${parseFloat(formData.amount).toLocaleString()} - ${formData.description || 'No description'}`,
+          targetType: 'task',
+          targetId: formData.taskId,
+          targetName: selectedTask.name,
+          isAnomaly: parseFloat(formData.amount) > 10000,
+          anomalyReason: parseFloat(formData.amount) > 10000 ? 'Large expense logged' : undefined
+        });
+        
         toast({
           title: "Success",
           description: "Expense logged successfully",

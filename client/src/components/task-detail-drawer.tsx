@@ -917,7 +917,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                     targetId={task.id.toString()} 
                     targetType="task"
                     targetName={task.name}
-                    logs={useProjectStore().getAuditLogs({ targetId: task.id.toString(), targetType: 'task' })}
+                    logs={useProjectStore.getState().auditLogs.filter(log => 
+                      log.targetId === task.id.toString() && log.targetType === 'task'
+                    )}
                     compact={true}
                   />
                 </CardContent>
