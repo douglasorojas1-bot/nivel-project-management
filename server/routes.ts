@@ -282,7 +282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  // Progress Updates
+  // Progress Updates - Support both POST (create) and PATCH (update progress) for frontend compatibility
   app.post("/api/tasks/:taskId/progress", async (req, res) => {
       try {
         const taskId = parseInt(req.params.taskId);
@@ -295,6 +295,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(201).json(update);
       } catch (error) {
         res.status(500).json({ message: "Failed to create progress update" });
+      }
+    }
+  );
+
+  // PATCH endpoint for task progress updates - Frontend compatibility fix
+  app.patch("/api/tasks/:taskId/progress", async (req, res) => {
+      try {
+        const taskId = parseInt(req.params.taskId);
+        const { progressPercent } = req.body;
+        
+        const updatedTask = await storage.updateTask(taskId, { progressPercent });
+        if (!updatedTask) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+        res.json(updatedTask);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update task progress" });
+      }
+    }
+  );
+
+  // PATCH endpoint for task cost updates - Frontend compatibility fix
+  app.patch("/api/tasks/:taskId/cost", async (req, res) => {
+      try {
+        const taskId = parseInt(req.params.taskId);
+        const { actualCost, estimatedCost } = req.body;
+        
+        const updateData: any = {};
+        if (actualCost !== undefined) updateData.actualCost = actualCost;
+        if (estimatedCost !== undefined) updateData.estimatedCost = estimatedCost;
+        
+        const updatedTask = await storage.updateTask(taskId, updateData);
+        if (!updatedTask) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+        res.json(updatedTask);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update task cost" });
       }
     }
   );

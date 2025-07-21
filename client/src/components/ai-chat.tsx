@@ -7,6 +7,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Bot, User, Send, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { Project, Task } from "@shared/schema";
+import { EarnedValueMetrics } from "@/lib/earned-value";
 
 interface Message {
   id: string;
@@ -17,9 +19,9 @@ interface Message {
 
 interface AiChatProps {
   projectData: {
-    project: any;
-    tasks: any[];
-    earnedValueMetrics: any;
+    project: Project;
+    tasks: Task[];
+    earnedValueMetrics: EarnedValueMetrics;
   };
 }
 

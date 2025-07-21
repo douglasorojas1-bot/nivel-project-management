@@ -17,7 +17,8 @@ export function ProjectDataProvider({ projectId, children }: ProjectDataProvider
     queryKey: [`/api/projects/${projectId}/dashboard`],
     queryFn: async () => {
       const response = await apiRequest("GET", `/api/projects/${projectId}/dashboard`);
-      return response;
+      const data = await response.json();
+      return data;
     },
   });
 
@@ -36,9 +37,9 @@ export function ProjectDataProvider({ projectId, children }: ProjectDataProvider
   // Set up mutation handlers that update both Zustand and React Query
   useEffect(() => {
     // Override global mutation handlers to sync with Zustand
-    const originalRequest = window.apiRequest || apiRequest;
+    const originalRequest = (window as any).apiRequest || apiRequest;
     
-    window.apiRequest = async (method: string, url: string, data?: any) => {
+    (window as any).apiRequest = async (method: string, url: string, data?: any) => {
       const result = await originalRequest(method, url, data);
       
       // Handle task updates
@@ -67,7 +68,7 @@ export function ProjectDataProvider({ projectId, children }: ProjectDataProvider
     
     return () => {
       // Cleanup on unmount
-      window.apiRequest = originalRequest;
+      (window as any).apiRequest = originalRequest;
     };
   }, [projectId, updateTask, updateTaskProgress, updateTaskCost, queryClient]);
 

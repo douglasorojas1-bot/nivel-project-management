@@ -13,17 +13,28 @@ export const CACHE_CONFIG = {
   MAX_QUEUE_SIZE: parseInt(import.meta.env.VITE_MAX_QUEUE_SIZE || "50", 10),
 };
 
-// Cache management hook for periodic cleanup
+// Cache management hook for periodic cleanup - Fixed potential multiple intervals
 export function useCacheManager() {
   useEffect(() => {
+    // Cleanup any existing intervals first to prevent memory leaks
+    const existingIntervalsKey = 'cache-manager-intervals';
+    const existingIntervals = JSON.parse(sessionStorage.getItem(existingIntervalsKey) || '[]');
+    existingIntervals.forEach((intervalId: number) => clearInterval(intervalId));
+
     const interval = setInterval(() => {
       cleanupExpiredCache();
     }, CACHE_CONFIG.CLEANUP_INTERVAL);
 
+    // Store interval ID for cleanup tracking
+    sessionStorage.setItem(existingIntervalsKey, JSON.stringify([interval]));
+
     // Run initial cleanup
     cleanupExpiredCache();
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      sessionStorage.removeItem(existingIntervalsKey);
+    };
   }, []);
 }
 
@@ -96,7 +107,7 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
     window.dispatchEvent(new CustomEvent('cache-error', {
       detail: { 
         type: 'destructive',
-        message: `Failed to queue offline mutation: ${error.message}` 
+        message: `Failed to queue offline mutation: ${(error as Error)?.message}` 
       }
     }));
     
@@ -166,7 +177,7 @@ export function processOfflineQueue(apiRequest: Function) {
     
     // Dispatch cache error event
     window.dispatchEvent(new CustomEvent('cache-error', {
-      detail: { message: `Failed to process offline queue: ${error.message}` }
+      detail: { message: `Failed to process offline queue: ${(error as Error)?.message}` }
     }));
   }
 }

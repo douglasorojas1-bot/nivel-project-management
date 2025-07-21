@@ -7,11 +7,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Bot, CheckCircle, XCircle, AlertCircle, Loader2, BarChart3, Zap, TestTube } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Project, Task } from '@shared/schema';
 
 interface SyncValidationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  projectData: any;
+  projectData: {
+    project: Project;
+    tasks: Task[];
+  };
 }
 
 export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncValidationDialogProps) {
@@ -48,8 +52,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
           projectId: projectData.project.id,
           currentPage: 'dashboard',
           project: projectData.project,
-          tasks: projectData.tasks,
-          earnedValueMetrics: projectData.earnedValueMetrics
+          tasks: projectData.tasks
         }),
         signal: controller.signal
       });
@@ -71,7 +74,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
 
     } catch (error) {
       console.error('AI validation error:', error);
-      if (error.name === 'AbortError') {
+      if ((error as Error)?.name === 'AbortError') {
         setAiError("AI request timed out. Please try again.");
         toast({
           title: "Request Timeout",
@@ -119,8 +122,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
           projectId: projectData.project.id,
           currentPage: 'dashboard',
           project: projectData.project,
-          tasks: projectData.tasks,
-          earnedValueMetrics: projectData.earnedValueMetrics
+          tasks: projectData.tasks
         }),
         signal: controller.signal
       });
@@ -142,7 +144,7 @@ export function SyncValidationDialog({ open, onOpenChange, projectData }: SyncVa
 
     } catch (error) {
       console.error('Complete analysis error:', error);
-      if (error.name === 'AbortError') {
+      if ((error as Error)?.name === 'AbortError') {
         setAiError("AI request timed out. Please try again.");
         toast({
           title: "Request Timeout",

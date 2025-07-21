@@ -159,9 +159,9 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     const daysSinceStart = Math.max(0, (now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
     const totalDays = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
     const expectedProgress = Math.min(100, (daysSinceStart / totalDays) * 100);
-    const progressGap = expectedProgress - (task.progress || 0);
+    const progressGap = expectedProgress - (task.progressPercent || 0);
     
-    const budgetOverrun = task.actualCost ? ((task.actualCost - task.estimatedCost) / task.estimatedCost) * 100 : 0;
+    const budgetOverrun = task.actualCost && task.estimatedCost ? ((task.actualCost - task.estimatedCost) / task.estimatedCost) * 100 : 0;
 
     let severity: 'high' | 'medium' | 'low' = 'low';
     let type: 'schedule' | 'budget' = 'schedule';
@@ -292,7 +292,7 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
               
               {/* Progress */}
               <div className="text-xs text-center text-gray-600 dark:text-gray-400 mb-2">
-                {task.progress}% Complete
+                {task.progressPercent}% Complete
               </div>
               
               {/* CPM Values Grid */}
