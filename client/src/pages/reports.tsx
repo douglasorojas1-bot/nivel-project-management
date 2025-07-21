@@ -50,11 +50,11 @@ export default function Reports() {
   useEffect(() => {
     console.log('📋 Reports projects data state:', {
       projects: projects || [],
-      projectCount: projects?.length || 0,
+      projectCount: Array.isArray(projects) ? projects.length : 0,
       selectedProject,
       currentProject: project?.name || 'None',
       baselines: baselines || [],
-      baselinesCount: baselines?.length || 0,
+      baselinesCount: Array.isArray(baselines) ? baselines.length : 0,
       isLoading,
       timestamp: new Date()
     });
@@ -72,34 +72,36 @@ export default function Reports() {
     // This would integrate with a report generation service
   };
 
-  // AI Analysis functions
-  const runReportsAnalysis = async (): Promise<string> => {
+  // Consolidated AI Analysis function
+  const prepareProjectData = () => {
     if (!project || !tasks) {
       throw new Error('Project data not available');
     }
 
-    // Clean and prepare project data
-    const cleanProject = {
-      ...project,
-      name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || project.budget || '0',
-      budget: project.totalBudget || project.budget || '0',
-      startDate: project.startDate,
-      endDate: project.endDate,
-      location: project.location || 'Unknown Location',
-      description: project.description || 'No description available'
+    return {
+      project: {
+        ...project,
+        name: project.name || 'Unknown Project',
+        totalBudget: project.totalBudget || '0',
+        startDate: project.startDate,
+        endDate: project.endDate,
+        location: project.location || 'Unknown Location',
+        description: project.description || 'No description available'
+      },
+      tasks: tasks.map(task => ({
+        ...task,
+        progressPercent: task.progressPercent || 0,
+        progress: task.progressPercent || 0,
+        estimatedCost: task.estimatedCost || '0',
+        actualCost: task.actualCost || '0',
+        status: task.status || 'scheduled',
+        dependencies: task.dependencies || ''
+      }))
     };
-    
-    // Clean and prepare tasks data
-    const cleanTasks = tasks.map(task => ({
-      ...task,
-      progressPercent: task.progressPercent || 0,
-      progress: task.progressPercent || 0,
-      estimatedCost: task.estimatedCost || '0',
-      actualCost: task.actualCost || '0',
-      status: task.status || 'scheduled',
-      dependencies: task.dependencies || ''
-    }));
+  };
+
+  const runReportsAnalysis = async (): Promise<string> => {
+    const { project: cleanProject, tasks: cleanTasks } = prepareProjectData();
     
     const response = await fetch('/api/ai/analyze', {
       method: 'POST',
@@ -121,32 +123,7 @@ export default function Reports() {
   };
 
   const runCompleteAppAnalysis = async (): Promise<string> => {
-    if (!project || !tasks) {
-      throw new Error('Project data not available');
-    }
-
-    // Clean and prepare project data
-    const cleanProject = {
-      ...project,
-      name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || project.budget || '0',
-      budget: project.totalBudget || project.budget || '0',
-      startDate: project.startDate,
-      endDate: project.endDate,
-      location: project.location || 'Unknown Location',
-      description: project.description || 'No description available'
-    };
-    
-    // Clean and prepare tasks data
-    const cleanTasks = tasks.map(task => ({
-      ...task,
-      progressPercent: task.progressPercent || 0,
-      progress: task.progressPercent || 0,
-      estimatedCost: task.estimatedCost || '0',
-      actualCost: task.actualCost || '0',
-      status: task.status || 'scheduled',
-      dependencies: task.dependencies || ''
-    }));
+    const { project: cleanProject, tasks: cleanTasks } = prepareProjectData();
     
     const response = await fetch('/api/ai/validate-complete-application', {
       method: 'POST',
@@ -223,7 +200,7 @@ export default function Reports() {
                   <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
                     Active Projects
                   </div>
-                  {projects?.map((proj: any) => (
+                  {Array.isArray(projects) && projects.map((proj: any) => (
                     <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -236,104 +213,60 @@ export default function Reports() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('pdf')}>
+            <Button 
+              variant="outline" 
+              className="btn-secondary-dark" 
+              disabled={true}
+              title="Export functionality coming soon"
+            >
               <Download className="mr-2 h-4 w-4" />
-              Export PDF
-            </Button>
-            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('excel')}>
-              <FileText className="mr-2 h-4 w-4" />
-              Export Excel
+              Export Report
             </Button>
           </div>
         </div>
 
         {/* Page Title */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">Baseline Performance Analytics</h1>
           <p className="text-muted-foreground">
-            Comprehensive reporting and analytics for {project?.name || 'selected project'}
+            Advanced baseline comparison and variance analysis for {project?.name || 'selected project'}
           </p>
         </div>
 
-
-
-        {/* Project Overview */}
-        {project ? (
-          <Card className="mb-8 shadow-medium border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-card-foreground">
-                <FileText className="h-5 w-5" />
-                Project Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Project:</span> {project.name}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Duration:</span> {formatDate(project.startDate)} - {formatDate(project.endDate)}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Location:</span> {project.location}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Total Budget:</span> {formatCurrency(parseFloat(project.totalBudget || '0'))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {/* Advanced Baseline Performance Dashboard */}
+        {/* Baseline Performance Dashboard - Primary Focus */}
         {!isLoading && project && (
-          <div className="mt-8">
-            <BaselinePerformanceDashboard 
-              baselines={baselines || []}
-              currentProject={project}
-              onRefresh={() => {
-                console.log('🔄 Refreshing baselines after creation');
-                refetchBaselines();
-              }}
-              onOpenWhatIf={(scheduleVariance, costVariance) => {
-                // Store variance data for What-If simulation
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('whatIfVariance', JSON.stringify({ 
-                    scheduleVariance, 
-                    costVariance,
-                    source: 'baseline-analysis',
-                    projectId: selectedProject
-                  }));
-                  // Navigate to dashboard where What-If is available
-                  window.location.href = '/dashboard';
-                }
-              }}
-            />
-          </div>
+          <BaselinePerformanceDashboard 
+            baselines={baselines || []}
+            currentProject={project}
+            onRefresh={() => {
+              console.log('🔄 Refreshing baselines after creation');
+              refetchBaselines();
+            }}
+            onOpenWhatIf={(scheduleVariance, costVariance) => {
+              // Store variance data for What-If simulation
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('whatIfVariance', JSON.stringify({ 
+                  scheduleVariance, 
+                  costVariance,
+                  source: 'baseline-analysis',
+                  projectId: selectedProject
+                }));
+                // Navigate to dashboard where What-If is available
+                window.location.href = '/dashboard';
+              }
+            }}
+          />
         )}
-
-        {/* Cash Flow Forecast */}
-        {project && tasks ? (
-          <div className="mt-8">
-            <CashFlowForecast 
-              tasks={tasks}
-              projectStartDate={project.startDate}
-              projectEndDate={project.endDate}
-              projectBudget={parseFloat(project.totalBudget)}
-            />
-          </div>
-        ) : null}
       </main>
 
-      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
+      {/* AI Analysis Dialog */}
       <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-        title="AI Reports Analysis"
-        analysisButtonText="Reports Analysis"
+        title="Baseline Analytics AI Analysis"
+        analysisButtonText="Baseline Analysis"
         runAIValidation={runReportsAnalysis}
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-
         showChatButton={false}
       />
     </div>
