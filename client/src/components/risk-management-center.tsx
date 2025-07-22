@@ -216,20 +216,18 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           {(riskCounts.Critical > 0 || riskCounts.High > 0 || riskCounts.Medium > 0) ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {riskCounts.Critical > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/50 dark:border-red-700/50 shadow-sm w-full">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md flex items-center justify-center">
-                        <span className="text-white text-base font-black">!</span>
+                <div className="col-span-1">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/50 dark:border-red-700/50 shadow-sm min-w-0">
+                    <div className="flex items-center gap-2.5 flex-1">
+                      <div className="relative flex-shrink-0">
+                        <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md flex items-center justify-center">
+                          <span className="text-white text-base font-black">!</span>
+                        </div>
+                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
                       </div>
-                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
+                      <span className="text-sm font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks</span>
+                      <span className="text-lg font-bold text-red-600 dark:text-red-400 ml-1">{riskCounts.Critical}</span>
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-center w-8 h-8 bg-white dark:bg-red-950/50 rounded-lg shadow-sm border border-red-100 dark:border-red-800/50">
-                    <div className="text-lg font-bold text-red-600 dark:text-red-400">{riskCounts.Critical}</div>
                   </div>
                 </div>
               )}
