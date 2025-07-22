@@ -160,7 +160,7 @@ export function RiskManagementCenter({ tasks, onOpenDrawer }: RiskManagementCent
   };
 
   return (
-    <Card className="card-depth overflow-hidden">
+    <Card className="card-depth overflow-hidden" data-risk-center>
       <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20">
         <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
           <div className="flex items-center gap-2">

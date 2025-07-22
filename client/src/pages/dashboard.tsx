@@ -539,6 +539,43 @@ export default function Dashboard() {
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
+            {/* Risk Management Center Button - Shows when there are at-risk tasks */}
+            {atRiskTasks.length > 0 && (
+              <div className="flex justify-start mb-4">
+                <Button 
+                  variant="destructive" 
+                  className="flex items-center gap-2 shadow-lg hover:shadow-xl transition-shadow"
+                  onClick={() => {
+                    // Scroll to the Risk Management Center in the sidebar
+                    const riskCenterElement = document.querySelector('[data-risk-center]');
+                    if (riskCenterElement) {
+                      riskCenterElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }}
+                >
+                  <AlertTriangle className="h-5 w-5" />
+                  Risk Management Center
+                  <div className="flex items-center gap-2 ml-2">
+                    {riskCounts.Critical > 0 && (
+                      <Badge variant="destructive" className="bg-red-700">
+                        Critical: {riskCounts.Critical}
+                      </Badge>
+                    )}
+                    {riskCounts.High > 0 && (
+                      <Badge variant="destructive" className="bg-orange-600">
+                        High: {riskCounts.High}
+                      </Badge>
+                    )}
+                    {riskCounts.Medium > 0 && (
+                      <Badge variant="secondary" className="bg-yellow-600 text-white">
+                        Medium: {riskCounts.Medium}
+                      </Badge>
+                    )}
+                  </div>
+                </Button>
+              </div>
+            )}
+
             {/* Task Progress Overview */}
             <div className="task-list-section">
               <TaskListEfficient 
