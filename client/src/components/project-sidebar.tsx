@@ -81,53 +81,69 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
       />
 
       {/* 3. Project Summary - DETAILS: Current project specifics for informed decisions */}
-      <Card className="shadow-soft">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-hierarchy-primary text-base">
-            <Info className="h-4 w-4 text-muted-foreground" />
-            Project Summary
+      <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="bg-gradient-to-br from-slate-50/50 to-slate-100/50 dark:from-slate-800/30 dark:to-slate-900/30 border-b border-slate-200/50 dark:border-slate-700/50">
+          <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-sm flex items-center justify-center">
+                <Info className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold">Project Summary</div>
+                <div className="text-xs text-muted-foreground font-normal">Budget & Timeline</div>
+              </div>
+            </div>
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-hierarchy-secondary">Budget Used</span>
-            <span className="font-medium text-hierarchy-primary">
-              {formatCurrency(totalSpent)} / {formatCurrency(totalBudget)}
-            </span>
-          </div>
-          
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-hierarchy-secondary">Remaining</span>
-            <span className={`font-medium ${remainingBudget >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {formatCurrency(remainingBudget)}
-            </span>
-          </div>
-          
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-hierarchy-secondary">Days Remaining</span>
-            <Badge variant={daysRemaining <= 30 ? "destructive" : "secondary"} className="text-xs">
-              {daysRemaining} days
-            </Badge>
-          </div>
-          
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-hierarchy-secondary">Active Tasks</span>
-            <span className="font-medium text-hierarchy-primary">
-              {tasks.filter(task => task.status === 'active' || task.status === 'at-risk').length} of {tasks.length}
-            </span>
+        <CardContent className="p-5 space-y-4">
+          <div className="space-y-3">
+            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <span className="text-sm font-medium text-hierarchy-secondary">Budget Used</span>
+              <span className="font-semibold text-hierarchy-primary">
+                {formatCurrency(totalSpent)} / {formatCurrency(totalBudget)}
+              </span>
+            </div>
+            
+            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <span className="text-sm font-medium text-hierarchy-secondary">Remaining</span>
+              <span className={`font-semibold ${remainingBudget >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(remainingBudget)}
+              </span>
+            </div>
+            
+            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <span className="text-sm font-medium text-hierarchy-secondary">Days Remaining</span>
+              <Badge variant={daysRemaining <= 30 ? "destructive" : "secondary"} className="text-xs">
+                {daysRemaining} days
+              </Badge>
+            </div>
+            
+            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <span className="text-sm font-medium text-hierarchy-secondary">Active Tasks</span>
+              <span className="font-semibold text-hierarchy-primary">
+                {tasks.filter(task => task.status === 'active' || task.status === 'at-risk').length} of {tasks.length}
+              </span>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* 4. Quick Actions - TOOLS: Action buttons at bottom for easy access when needed */}
-      <Card className="shadow-soft">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-hierarchy-primary text-base">
-            <Zap className="h-4 w-4 text-muted-foreground" />
-            Quick Actions
+      <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="bg-gradient-to-br from-slate-50/50 to-slate-100/50 dark:from-slate-800/30 dark:to-slate-900/30 border-b border-slate-200/50 dark:border-slate-700/50">
+          <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-sm flex items-center justify-center">
+                <Zap className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold">Quick Actions</div>
+                <div className="text-xs text-muted-foreground font-normal">Project Tools</div>
+              </div>
+            </div>
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="p-5 space-y-3">
           <Button onClick={onAddTask} variant="outline" size="sm" className="w-full justify-start">
             <Plus className="mr-2 h-4 w-4" />
             Add Task
