@@ -34,15 +34,31 @@ export function PortfolioTeaser({
     const currentMonth = new Date().getMonth();
     const seasonalRisk = currentMonth >= 5 && currentMonth <= 8; // Summer months
     
+    // Critical risk conditions
     if (highRiskCount > 0) {
-      const baseInsight = `${highRiskCount} high-risk—potential delay impact.`;
+      const baseInsight = `${highRiskCount} high-risk project${highRiskCount > 1 ? 's' : ''}—potential delay impact.`;
       const seasonalNote = seasonalRisk ? " Heat risk: +3 days delay?" : "";
       return `${baseInsight}${seasonalNote} AI suggest: Accelerate critical tasks`;
     }
+    
+    // Performance concerns
     if (averageSPI < 0.8 || averageCPI < 0.8) {
-      return "Portfolio performance concerns detected. AI suggest: Resource reallocation";
+      const spiConcern = averageSPI < 0.8 ? `Schedule behind (SPI: ${averageSPI.toFixed(2)})` : '';
+      const cpiConcern = averageCPI < 0.8 ? `Budget overrun (CPI: ${averageCPI.toFixed(2)})` : '';
+      const concerns = [spiConcern, cpiConcern].filter(Boolean).join(', ');
+      return `Portfolio concerns: ${concerns}. AI suggest: Resource reallocation`;
     }
-    return "Portfolio health stable. AI suggest: Maintain current resource allocation";
+    
+    // Progress-based insights
+    if (averageProgress < 25) {
+      return `Portfolio ${averageProgress}% complete—below target. AI suggest: Schedule compression analysis`;
+    }
+    if (averageProgress >= 75) {
+      return `Portfolio ${averageProgress}% complete—excellent progress. AI suggest: Quality assurance focus`;
+    }
+    
+    // Default healthy state
+    return `Portfolio ${averageProgress}% complete, performance stable. AI suggest: Maintain current resource allocation`;
   };
 
   const handleAIInsightClick = () => {

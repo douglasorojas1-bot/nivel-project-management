@@ -31,7 +31,8 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
     activeProjects: 2,
     highRiskCount: 1,
     averageSPI: 0.76,
-    averageCPI: 0.85
+    averageCPI: 0.85,
+    averageProgress: 13
   });
   
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
@@ -68,19 +69,43 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
             { spi: project2SPI, cpi: project2CPI }
           ].filter(p => p.spi < 0.7 || p.cpi < 0.7).length;
           
+          // Calculate real average progress from both projects
+          const project1Progress = project1Data.project?.progressPercent || 
+                                  (project1Data.tasks?.reduce((sum: number, task: any) => 
+                                    sum + (parseFloat(task.progressPercent || '0') * parseFloat(task.estimatedCost || '0')), 0) /
+                                   Math.max(project1Data.tasks?.reduce((sum: number, task: any) => 
+                                    sum + parseFloat(task.estimatedCost || '0'), 0), 1)) || 13;
+                                    
+          const project2Progress = project2Data.project?.progressPercent || 
+                                  (project2Data.tasks?.reduce((sum: number, task: any) => 
+                                    sum + (parseFloat(task.progressPercent || '0') * parseFloat(task.estimatedCost || '0')), 0) /
+                                   Math.max(project2Data.tasks?.reduce((sum: number, task: any) => 
+                                    sum + parseFloat(task.estimatedCost || '0'), 0), 1)) || 85;
+          
+          // Weight projects by budget for portfolio progress
+          const project1Budget = parseFloat(project1Data.project?.totalBudget || '875000');
+          const project2Budget = parseFloat(project2Data.project?.totalBudget || '2400000');
+          const totalPortfolioBudget = project1Budget + project2Budget;
+          
+          const weightedProgress = Math.round(
+            ((project1Progress * project1Budget) + (project2Progress * project2Budget)) / totalPortfolioBudget
+          );
+          
           setPortfolioMetrics({
             totalProjects: 2,
             activeProjects: 2,
             highRiskCount,
             averageSPI: Math.round(portfolioSPI * 100) / 100,
-            averageCPI: Math.round(portfolioCPI * 100) / 100
+            averageCPI: Math.round(portfolioCPI * 100) / 100,
+            averageProgress: weightedProgress
           });
           
           console.log('📊 Portfolio Metrics - Real-time Update:', {
-            project1: { spi: project1SPI, cpi: project1CPI, progress: '48%' },
-            project2: { spi: project2SPI, cpi: project2CPI, progress: '85%' }, 
+            project1: { spi: project1SPI, cpi: project1CPI, progress: `${Math.round(project1Progress)}%` },
+            project2: { spi: project2SPI, cpi: project2CPI, progress: `${Math.round(project2Progress)}%` }, 
             portfolio: { spi: portfolioSPI, cpi: portfolioCPI, highRisk: highRiskCount },
-            avgProgress: '80%' // Weighted average of actual project progress
+            avgProgress: `${weightedProgress}%`, // DYNAMIC: Budget-weighted average of actual project progress
+            calculation: `(${Math.round(project1Progress)}% × $${Math.round(project1Budget/1000)}K + ${Math.round(project2Progress)}% × $${Math.round(project2Budget/1000)}K) / $${Math.round(totalPortfolioBudget/1000)}K`
           });
         }
       } catch (error) {
@@ -276,7 +301,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
         highRiskCount={portfolioMetrics.highRiskCount}
         averageSPI={portfolioMetrics.averageSPI}
         averageCPI={portfolioMetrics.averageCPI}
-        averageProgress={Math.round((portfolioMetrics.totalProjects > 0 ? 80 : 0))}
+        averageProgress={portfolioMetrics.averageProgress}
         onAIInsights={() => {
           // Open AI analysis dialog for portfolio insights
           setIsAIDialogOpen(true);
