@@ -177,33 +177,44 @@ export function RiskManagementCenter({ tasks, onOpenDrawer }: RiskManagementCent
       </CardHeader>
       <CardContent className="p-4 space-y-4">
         {/* Risk Summary */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
             {riskMetrics.criticalRisks > 0 && (
-              <Badge variant="destructive" className="bg-red-600">
-                Critical: {riskMetrics.criticalRisks}
-              </Badge>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 border-2 border-red-600">
+                <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse" />
+                <span className="text-sm font-semibold text-red-700 dark:text-red-400">
+                  CRITICAL: {riskMetrics.criticalRisks}
+                </span>
+              </div>
             )}
             {riskMetrics.highRisks > 0 && (
-              <Badge variant="destructive" className="bg-orange-600">
-                High: {riskMetrics.highRisks}
-              </Badge>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-orange-100 dark:bg-orange-900/30 border-2 border-orange-500">
+                <div className="w-2 h-2 bg-orange-500 rounded-full" />
+                <span className="text-sm font-semibold text-orange-700 dark:text-orange-400">
+                  HIGH: {riskMetrics.highRisks}
+                </span>
+              </div>
             )}
             {riskMetrics.mediumRisks > 0 && (
-              <Badge variant="secondary" className="bg-yellow-600 text-white">
-                Medium: {riskMetrics.mediumRisks}
-              </Badge>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 border-2 border-yellow-500">
+                <div className="w-2 h-2 bg-yellow-500 rounded-full" />
+                <span className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
+                  MEDIUM: {riskMetrics.mediumRisks}
+                </span>
+              </div>
             )}
           </div>
-          <Button
-            onClick={onOpenDrawer}
-            variant="ghost"
-            size="sm"
-            className="text-sm"
-          >
-            View All
-            <ChevronRight className="h-4 w-4 ml-1" />
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              onClick={onOpenDrawer}
+              variant="ghost"
+              size="sm"
+              className="text-sm"
+            >
+              View All
+              <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
+          </div>
         </div>
 
         {/* Risk Exposure */}
