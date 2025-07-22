@@ -227,10 +227,20 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
           {/* EXECUTIVE RISK DASHBOARD: Real-time severity indicators */}
           <div className="flex items-center gap-6 pt-3">
             <div className="flex items-center gap-2">
-              <div className="p-1 bg-gradient-to-r from-red-500 to-red-600 rounded-full">
-                <XCircle className="h-3 w-3 text-white" />
+              <div className="relative">
+                <div className="p-2 bg-gradient-to-r from-red-600 to-red-700 rounded-lg shadow-lg border-2 border-red-500">
+                  <XCircle className="h-4 w-4 text-white" />
+                </div>
+                {riskCounts.critical > 0 && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
+                )}
               </div>
-              <span className="text-sm font-medium">Critical: {riskCounts.critical}</span>
+              <div className="flex flex-col">
+                <span className="text-sm font-bold text-red-700 uppercase tracking-wide">
+                  CRITICAL: {riskCounts.critical}
+                </span>
+                <span className="text-xs text-red-600">Immediate Action Required</span>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <div className="p-1 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full">

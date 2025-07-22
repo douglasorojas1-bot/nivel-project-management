@@ -183,8 +183,8 @@ export default function Dashboard() {
           riskLevel
         };
       })
-      .filter((task): task is NonNullable<typeof task> => task !== null) // Type-safe filter
-      .sort((a, b) => {
+      .filter((task: any): task is NonNullable<typeof task> => task !== null) // Type-safe filter
+      .sort((a: any, b: any) => {
         // Sort by risk level (Critical first)
         const riskOrder = { Critical: 0, High: 1, Medium: 2 };
         return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
@@ -194,7 +194,7 @@ export default function Dashboard() {
   // Count risks by level
   const riskCounts = useMemo(() => {
     const counts = { Critical: 0, High: 0, Medium: 0 };
-    atRiskTasks.forEach((task) => {
+    atRiskTasks.forEach((task: any) => {
       if (task.riskLevel && task.riskLevel in counts) {
         counts[task.riskLevel as keyof typeof counts]++;
       }
@@ -564,6 +564,7 @@ export default function Dashboard() {
             <ProjectSidebar 
               project={project}
               tasks={tasks}
+              riskCounts={riskCounts}
               onAddTask={() => setShowAddTaskDialog(true)}
               onLogExpense={handleLogExpense}
               onUpdateProgress={handleUpdateProgress}
@@ -617,7 +618,7 @@ export default function Dashboard() {
 
       {/* AI Chat Interface */}
       <AiChatInterface
-        projectData={{ project, tasks, earnedValueMetrics }}
+        projectData={{ project, tasks }}
         open={showAIChat}
         onOpenChange={setShowAIChat}
       />

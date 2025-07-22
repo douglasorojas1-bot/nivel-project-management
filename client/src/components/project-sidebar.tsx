@@ -15,6 +15,7 @@ import { RiskManagementCenter } from "./risk-management-center";
 interface ProjectSidebarProps {
   project: Project;
   tasks: Task[];
+  riskCounts: { Critical: number; High: number; Medium: number };
   onAddTask: () => void;
   onLogExpense: () => void;
   onUpdateProgress: () => void;
@@ -22,7 +23,7 @@ interface ProjectSidebarProps {
   onFilterByTrade?: (trade: string) => void;
 }
 
-export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport, onFilterByTrade }: ProjectSidebarProps) {
+export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport, onFilterByTrade }: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
   const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
   const [portfolioMetrics, setPortfolioMetrics] = useState({
@@ -130,6 +131,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
       {/* Risk Management Center */}
       <RiskManagementCenter 
         tasks={tasks} 
+        riskCounts={riskCounts}
         onOpenDrawer={() => setIsRiskDrawerOpen(true)} 
       />
 
