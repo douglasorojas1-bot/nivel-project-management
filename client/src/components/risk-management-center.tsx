@@ -225,7 +225,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
                       <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-red-800 dark:text-red-200">Critical Risks</div>
+                      <div className="text-sm font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks</div>
                     </div>
                   </div>
                   <div className="flex items-center justify-center w-8 h-8 bg-white dark:bg-red-950/50 rounded-lg shadow-sm border border-red-100 dark:border-red-800/50">
