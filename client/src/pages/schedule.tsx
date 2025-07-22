@@ -12,7 +12,6 @@ import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
-import { EngineeringViewClean } from "@/components/engineering-view-clean";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useProjectData } from "@/hooks/use-project-data";
@@ -23,10 +22,9 @@ export default function Schedule() {
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
   const [showAIDialog, setShowAIDialog] = useState(false);
-  const [showEngineeringView, setShowEngineeringView] = useState(false);
 
   // Fetch all projects for the dropdown
-  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -219,13 +217,6 @@ export default function Schedule() {
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
               </Button>
-              <Button
-                onClick={() => setShowEngineeringView(true)}
-                className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg px-4 py-2"
-              >
-                <Calendar className="h-4 w-4 mr-2" />
-                Engineering View
-              </Button>
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
                 <SelectTrigger className="w-64">
                   <SelectValue placeholder="Select project" />
@@ -320,16 +311,6 @@ export default function Schedule() {
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
 
         showChatButton={false}
-      />
-
-      {/* Clean Engineering View - New Streamlined Component */}
-      <EngineeringViewClean
-        open={showEngineeringView}
-        onOpenChange={setShowEngineeringView}
-        tasks={tasks}
-        projectId={selectedProjectId}
-        onAnalyze={runScheduleAnalysis}
-        prepareData={async () => ({ project, tasks })}
       />
     </div>
   );

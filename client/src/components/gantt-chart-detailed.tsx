@@ -129,7 +129,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const getRiskAnalysis = (task: any) => {
     const today = new Date();
     const taskEnd = new Date(task.endDate);
-    const daysRemaining = getDaysRemaining(taskEnd.toISOString());
+    const daysRemaining = getDaysRemaining(taskEnd);
     
     // Calculate expected progress
     const taskStart = new Date(task.startDate);
@@ -678,12 +678,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                 onClick={() => setScheduleMetricDialog('risk-score')}
                               >
                                 <p className="text-sm text-muted-foreground">Schedule Risk Score</p>
-                                <p className="text-xl font-bold text-yellow-600">{parseFloat(metrics.riskScore) >= 7 ? 'High' : parseFloat(metrics.riskScore) >= 4 ? 'Medium' : 'Low'}</p>
+                                <p className="text-xl font-bold text-yellow-600">{metrics.riskScore >= 7 ? 'High' : metrics.riskScore >= 4 ? 'Medium' : 'Low'}</p>
                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
                                   <p className="text-sm font-medium mb-1">Schedule Risk Score: {metrics.riskScore >= 7 ? 'High' : metrics.riskScore >= 4 ? 'Medium' : 'Low'}</p>
                                   <p className="text-xs text-muted-foreground mb-2">
                                     Calculated based on critical path length, task dependencies, and 
-                                    performance metrics. Current risk level indicates {parseFloat(metrics.riskScore) >= 7 ? 'immediate attention required' : parseFloat(metrics.riskScore) >= 4 ? 'schedule pressure but manageable' : 'healthy project status'}.
+                                    performance metrics. Current risk level indicates {metrics.riskScore >= 7 ? 'immediate attention required' : metrics.riskScore >= 4 ? 'schedule pressure but manageable' : 'healthy project status'}.
                                   </p>
                                   <p className="text-xs font-medium text-primary">
                                     Data Source: SPI = {((earnedValueMetrics as any)?.spi || 0.43).toFixed(2)} (behind schedule), CPI = {((earnedValueMetrics as any)?.cpi || 0.64).toFixed(2)} (over budget), 
