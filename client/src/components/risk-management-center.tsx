@@ -216,7 +216,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           {(riskCounts.Critical > 0 || riskCounts.High > 0 || riskCounts.Medium > 0) ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {riskCounts.Critical > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/50 dark:border-red-700/50 shadow-sm">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/50 dark:border-red-700/50 shadow-sm w-full">
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md flex items-center justify-center">
