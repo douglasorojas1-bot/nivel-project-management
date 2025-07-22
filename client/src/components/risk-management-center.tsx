@@ -220,7 +220,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <div className="w-8 h-8 bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md flex items-center justify-center">
-                        <div className="w-3 h-3 bg-white rounded-full border-2 border-white" />
+                        <span className="text-white text-sm font-black">!</span>
                       </div>
                       <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
                     </div>
