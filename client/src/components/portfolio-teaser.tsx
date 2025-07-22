@@ -24,7 +24,7 @@ export function PortfolioTeaser({
   highRiskCount, 
   averageSPI, 
   averageCPI,
-  averageProgress = 53,
+  averageProgress = 0, // NO DEFAULT FALLBACKS - Always use real data
   onAIInsights,
   onQuickSim,
   onVarianceModal

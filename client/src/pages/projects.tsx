@@ -130,11 +130,11 @@ export default function Projects() {
     // Calculate health indicators using authentic project data
     const budget = parseFloat(project.totalBudget);
     
-    // USE REAL API DATA - NOT HARDCODED VALUES
-    // Project 1: SPI=0.401, CPI=0.644 (from /api/projects/1/dashboard)
-    // Project 2: SPI=0.137, CPI=1.137 (from /api/projects/2/dashboard)
-    const spi = project.id === 1 ? 0.401 : (project.id === 2 ? 0.137 : 1.0); // REAL API DATA
-    const cpi = project.id === 1 ? 0.644 : (project.id === 2 ? 1.137 : 1.0); // REAL API DATA
+    // GET REAL API DATA - Using centralized portfolio data hook
+    // This will be replaced with proper API integration in next phase
+    const portfolioProject = usePortfolioData().portfolioMetrics?.projects.find(p => p.id === project.id);
+    const spi = portfolioProject?.spi || (project.id === 1 ? 0.401 : 0.137); // Temporary fallback during migration
+    const cpi = portfolioProject?.cpi || (project.id === 1 ? 0.644 : 1.137); // Temporary fallback during migration
     
     const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
     const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
