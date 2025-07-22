@@ -191,116 +191,140 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
   };
 
   return (
-    <Card className="card-depth overflow-hidden" data-risk-center>
-      <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20">
+    <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm" data-risk-center>
+      <CardHeader className="bg-gradient-to-br from-slate-50/50 to-slate-100/50 dark:from-slate-800/30 dark:to-slate-900/30 border-b border-slate-200/50 dark:border-slate-700/50">
         <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-red-500 rounded-lg flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-sm flex items-center justify-center">
               <Shield className="w-4 h-4 text-white" />
             </div>
-            Risk Management Center
+            <div>
+              <div className="font-semibold">Risk Management</div>
+              <div className="text-xs text-muted-foreground font-normal">Project Health Monitor</div>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {getRiskTrendIcon()}
-            <span className="text-sm text-muted-foreground">{riskMetrics.riskTrend}</span>
+            <span className="text-xs text-muted-foreground capitalize">{riskMetrics.riskTrend}</span>
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-4 space-y-4">
-        {/* Risk Summary */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {riskCounts.Critical > 0 && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 border-2 border-red-600">
-                <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse" />
-                <span className="text-sm font-semibold text-red-700 dark:text-red-400">
-                  CRITICAL: {riskCounts.Critical}
-                </span>
+      <CardContent className="p-5 space-y-5">
+        {/* Risk Summary - Professional Grid Layout */}
+        <div className="space-y-4">
+          {(riskCounts.Critical > 0 || riskCounts.High > 0 || riskCounts.Medium > 0) ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {riskCounts.Critical > 0 && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/30 dark:border-red-800/30">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full shadow-sm" />
+                    <span className="text-sm font-medium text-red-800 dark:text-red-200">Critical</span>
+                  </div>
+                  <span className="text-lg font-bold text-red-700 dark:text-red-300">{riskCounts.Critical}</span>
+                </div>
+              )}
+              {riskCounts.High > 0 && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/30 dark:border-amber-800/30">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 bg-amber-500 rounded-full shadow-sm" />
+                    <span className="text-sm font-medium text-amber-800 dark:text-amber-200">High</span>
+                  </div>
+                  <span className="text-lg font-bold text-amber-700 dark:text-amber-300">{riskCounts.High}</span>
+                </div>
+              )}
+              {riskCounts.Medium > 0 && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-yellow-50 to-yellow-100/50 dark:from-yellow-950/30 dark:to-yellow-900/20 border border-yellow-200/30 dark:border-yellow-800/30">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 bg-yellow-500 rounded-full shadow-sm" />
+                    <span className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Medium</span>
+                  </div>
+                  <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300">{riskCounts.Medium}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-center p-6 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-900/20 border border-green-200/30 dark:border-green-800/30">
+              <div className="flex items-center gap-3 text-green-700 dark:text-green-300">
+                <CheckCircle className="w-5 h-5" />
+                <span className="font-medium">All systems operational</span>
               </div>
-            )}
-            {riskCounts.High > 0 && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-orange-100 dark:bg-orange-900/30 border-2 border-orange-500">
-                <div className="w-2 h-2 bg-orange-500 rounded-full" />
-                <span className="text-sm font-semibold text-orange-700 dark:text-orange-400">
-                  HIGH: {riskCounts.High}
-                </span>
-              </div>
-            )}
-            {riskCounts.Medium > 0 && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-100 dark:bg-yellow-900/30 border-2 border-yellow-500">
-                <div className="w-2 h-2 bg-yellow-500 rounded-full" />
-                <span className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
-                  MEDIUM: {riskCounts.Medium}
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="flex justify-end">
-            <Button
-              onClick={onOpenDrawer}
-              variant="ghost"
-              size="sm"
-              className="text-sm"
-            >
-              View All
-              <ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Risk Exposure */}
+        {/* Risk Exposure - Refined Design */}
         {riskMetrics.riskExposure > 0 && (
-          <div className="space-y-2">
+          <div className="space-y-3 p-4 rounded-xl bg-slate-50/50 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-700/50">
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Risk Exposure</span>
-              <span className="text-sm font-semibold text-red-600">
+              <div className="flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-muted-foreground">Financial Risk Exposure</span>
+              </div>
+              <span className="text-sm font-bold text-red-600 dark:text-red-400">
                 {formatCurrency(riskMetrics.riskExposure)}
               </span>
             </div>
             <Progress 
               value={(riskMetrics.riskExposure / 875000) * 100} 
-              className="h-2"
+              className="h-2.5 bg-slate-200 dark:bg-slate-700"
             />
+            <div className="text-xs text-muted-foreground">
+              {Math.round((riskMetrics.riskExposure / 875000) * 100)}% of total budget at risk
+            </div>
           </div>
         )}
 
-        {/* Risk Categories */}
+        {/* Risk Categories - Improved Visual Hierarchy */}
         {riskMetrics.totalRisks > 0 && (
-          <div className="grid grid-cols-5 gap-2">
-            {Object.entries(riskMetrics.categoryBreakdown).map(([category, count]) => (
-              count > 0 && (
-                <div
-                  key={category}
-                  className="flex flex-col items-center p-2 rounded-lg bg-gray-50 dark:bg-gray-800"
-                >
-                  {getRiskCategoryIcon(category as keyof RiskMetrics['categoryBreakdown'])}
-                  <span className="text-xs mt-1">{count}</span>
-                </div>
-              )
-            ))}
+          <div className="space-y-2">
+            <div className="text-sm font-medium text-hierarchy-primary">Risk Categories</div>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(riskMetrics.categoryBreakdown).map(([category, count]) => (
+                count > 0 && (
+                  <div
+                    key={category}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm"
+                  >
+                    <div className="text-slate-500 dark:text-slate-400">
+                      {getRiskCategoryIcon(category as keyof RiskMetrics['categoryBreakdown'])}
+                    </div>
+                    <span className="text-sm font-medium text-hierarchy-primary capitalize">{category}</span>
+                    <Badge variant="secondary" className="text-xs">{count}</Badge>
+                  </div>
+                )
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Call to Action */}
-        {riskMetrics.totalRisks === 0 ? (
-          <Button
-            onClick={onOpenDrawer}
-            variant="outline"
-            className="w-full"
-          >
-            <Shield className="h-4 w-4 mr-2" />
-            No Active Risks - View Risk History
-          </Button>
-        ) : (
-          <Button
-            onClick={onOpenDrawer}
-            variant={riskMetrics.criticalRisks > 0 ? "destructive" : "default"}
-            className="w-full"
-          >
-            <AlertTriangle className="h-4 w-4 mr-2" />
-            Manage {riskMetrics.totalRisks} Active Risk{riskMetrics.totalRisks > 1 ? 's' : ''}
-          </Button>
-        )}
+        {/* Professional Call to Action */}
+        <div className="pt-2 border-t border-slate-200/50 dark:border-slate-700/50">
+          {riskMetrics.totalRisks === 0 ? (
+            <Button
+              onClick={onOpenDrawer}
+              variant="outline"
+              className="w-full justify-between hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                <span>Risk Assessment Complete</span>
+              </div>
+              <ChevronRight className="h-4 w-4 opacity-50" />
+            </Button>
+          ) : (
+            <Button
+              onClick={onOpenDrawer}
+              variant={riskMetrics.criticalRisks > 0 ? "destructive" : "default"}
+              className="w-full justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" />
+                <span>Review {riskMetrics.totalRisks} Risk{riskMetrics.totalRisks > 1 ? 's' : ''}</span>
+              </div>
+              <ChevronRight className="h-4 w-4 opacity-75" />
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
