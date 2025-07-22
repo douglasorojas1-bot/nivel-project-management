@@ -30,7 +30,6 @@ interface RiskMetrics {
   highRisks: number;
   mediumRisks: number;
   lowRisks: number;
-  riskExposure: number;
   riskTrend: 'increasing' | 'stable' | 'decreasing';
   categoryBreakdown: {
     schedule: number;
@@ -94,15 +93,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           riskLevel = 'High';
         }
         
-        // Calculate risk exposure
-        let riskExposure = 0;
-        if (riskLevel === 'Critical') {
-          riskExposure = budgetAllocated * 0.5; // 50% of budget at risk
-        } else if (riskLevel === 'High') {
-          riskExposure = budgetAllocated * 0.3; // 30% of budget at risk
-        } else {
-          riskExposure = budgetAllocated * 0.1; // 10% of budget at risk
-        }
+
         
         // Categorize risk type
         let category: keyof RiskMetrics['categoryBreakdown'] = 'schedule';
@@ -122,7 +113,6 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           expectedProgress: Math.round(expectedProgress),
           budgetOverrunPercent: Math.round(budgetOverrunPercent),
           riskLevel,
-          riskExposure,
           category
         };
       })
@@ -133,22 +123,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
     const mediumCount = atRiskTasks.filter(t => t.riskLevel === 'Medium').length;
     const lowCount = 0;
     
-    const totalExposure = atRiskTasks.reduce((sum, t) => sum + t.riskExposure, 0);
-    
-    // Debug: Log the risk calculation breakdown
-    console.log('🚨 Risk Exposure Calculation Breakdown:');
-    console.log('  At-risk tasks:', atRiskTasks.length);
-    atRiskTasks.forEach(task => {
-      console.log(`  - ${task.name}:`);
-      console.log(`    Expected Progress: ${task.expectedProgress}%`);
-      console.log(`    Actual Progress: ${task.progressPercent}%`);
-      console.log(`    Progress Gap: ${task.progressGap}%`);
-      console.log(`    Estimated Cost: $${parseFloat(task.estimatedCost || '0').toLocaleString()}`);
-      console.log(`    Risk Level: ${task.riskLevel}`);
-      console.log(`    Risk Exposure: $${task.riskExposure.toLocaleString()}`);
-      console.log('');
-    });
-    console.log(`  Total Financial Risk Exposure: $${totalExposure.toLocaleString()}`);
+
     
     // Simple trend detection (would be more sophisticated with historical data)
     const trend = criticalCount > 0 ? 'increasing' : highCount > 2 ? 'stable' : 'decreasing';
@@ -165,7 +140,6 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
       highRisks: highCount,
       mediumRisks: mediumCount,
       lowRisks: lowCount,
-      riskExposure: totalExposure,
       riskTrend: trend,
       categoryBreakdown
     };
@@ -280,27 +254,7 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           )}
         </div>
 
-        {/* Risk Exposure - Refined Design */}
-        {riskMetrics.riskExposure > 0 && (
-          <div className="space-y-3 p-4 rounded-xl bg-slate-50/50 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-700/50">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-medium text-muted-foreground">Financial Risk Exposure</span>
-              </div>
-              <span className="text-sm font-bold text-red-600 dark:text-red-400">
-                {formatCurrency(riskMetrics.riskExposure)}
-              </span>
-            </div>
-            <Progress 
-              value={(riskMetrics.riskExposure / 875000) * 100} 
-              className="h-2.5 bg-slate-200 dark:bg-slate-700"
-            />
-            <div className="text-xs text-muted-foreground">
-              {Math.round((riskMetrics.riskExposure / 875000) * 100)}% of total budget at risk
-            </div>
-          </div>
-        )}
+
 
         {/* Risk Categories - Improved Visual Hierarchy */}
         {riskMetrics.totalRisks > 0 && (
