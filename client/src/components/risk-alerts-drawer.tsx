@@ -72,6 +72,26 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     onFilterByTrade?.(trade);
     onOpenChange(false); // Close the drawer
   };
+
+  const handleUrgentAction = (task: Task) => {
+    // Mark task as urgent/critical and set progress to minimum required
+    const updatedTask = {
+      ...task,
+      status: 'critical' as const,
+      priority: 'urgent'
+    };
+    
+    // You could emit an event or call an API here
+    console.log('Urgent action triggered for task:', task.name);
+    // For now, just close the drawer - in a real app this would update the task
+    onOpenChange(false);
+  };
+
+  const handleEditTask = (task: Task) => {
+    // This would typically open a task editing dialog
+    console.log('Edit task triggered for:', task.name);
+    onOpenChange(false);
+  };
   
 
   
@@ -141,27 +161,36 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     priority: task.status === 'critical' ? 'high' : 'medium'
   }));
 
-  // EXECUTIVE RISK ANALYTICS: Comprehensive severity assessment
-  const totalRisks = scheduleDelays.length + upcomingTasks.length + budgetOverruns.length + criticalTasks.length;
+  // EXECUTIVE RISK ANALYTICS: Comprehensive severity assessment (DEDUPLICATED)
+  const allRiskTasksWithSeverity = [
+    ...scheduleDelays.map(t => ({ ...t, riskType: 'schedule' })),
+    ...upcomingTasks.map(t => ({ ...t, riskType: 'upcoming', severity: t.urgency })),
+    ...budgetOverruns.map(t => ({ ...t, riskType: 'budget' })),
+    ...criticalTasks.map(t => ({ ...t, riskType: 'critical', severity: t.priority }))
+  ];
+
+  // Remove duplicates by task ID, keeping the highest severity
+  const uniqueRiskTasks = allRiskTasksWithSeverity.reduce((acc, task) => {
+    const existingTask = acc.find(t => t.id === task.id);
+    if (!existingTask) {
+      acc.push(task);
+    } else {
+      // Keep the task with higher severity
+      const severityOrder = { high: 3, medium: 2, low: 1 };
+      if (severityOrder[task.severity] > severityOrder[existingTask.severity]) {
+        const index = acc.findIndex(t => t.id === task.id);
+        acc[index] = task;
+      }
+    }
+    return acc;
+  }, []);
+
+  const totalRisks = uniqueRiskTasks.length;
   
   const riskCounts = {
-    critical: [
-      ...scheduleDelays.filter(t => t.severity === 'high'),
-      ...upcomingTasks.filter(t => t.urgency === 'high'),
-      ...budgetOverruns.filter(t => t.severity === 'high'),
-      ...criticalTasks.filter(t => t.priority === 'high')
-    ].length,
-    high: [
-      ...scheduleDelays.filter(t => t.severity === 'medium'),
-      ...upcomingTasks.filter(t => t.urgency === 'medium'),
-      ...budgetOverruns.filter(t => t.severity === 'medium'),
-      ...criticalTasks.filter(t => t.priority === 'medium')
-    ].length,
-    medium: [
-      ...scheduleDelays.filter(t => t.severity === 'low'),
-      ...upcomingTasks.filter(t => t.urgency === 'low'),
-      ...budgetOverruns.filter(t => t.severity === 'low')
-    ].length
+    critical: uniqueRiskTasks.filter(t => t.severity === 'high').length,
+    high: uniqueRiskTasks.filter(t => t.severity === 'medium').length,
+    medium: uniqueRiskTasks.filter(t => t.severity === 'low').length
   };
 
   // EXECUTIVE SEVERITY ICONS: Professional risk indicators
@@ -609,11 +638,21 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                     </div>
                     
                     <div className="flex gap-2">
-                      <Button size="sm" variant="destructive" className="flex-1">
+                      <Button 
+                        size="sm" 
+                        variant="destructive" 
+                        className="flex-1"
+                        onClick={() => handleUrgentAction(task)}
+                      >
                         <AlertCircle className="h-3 w-3 mr-1" />
                         Urgent Action
                       </Button>
-                      <Button size="sm" variant="outline" className="flex-1">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex-1"
+                        onClick={() => handleEditTask(task)}
+                      >
                         <Edit className="h-3 w-3 mr-1" />
                         Edit Task
                       </Button>
