@@ -126,7 +126,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const criticalPath = calculateCriticalPath();
 
   // Risk analysis function
-  const getRiskAnalysis = (task: Task) => {
+  const getRiskAnalysis = (task: any) => {
     const today = new Date();
     const taskEnd = new Date(task.endDate);
     const daysRemaining = getDaysRemaining(taskEnd);
@@ -207,7 +207,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     
     // Performance-adjusted float calculation
     // When project is behind schedule, available float is reduced
-    const spi = earnedValueMetrics?.spi || 0.43;
+    const spi = (earnedValueMetrics as any)?.spi || 0.43;
     const performanceAdjustment = Math.max(0.1, spi); // Don't go below 10% adjustment
     
     // If project is severely behind (SPI < 0.5), reduce float significantly
@@ -244,8 +244,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     const inProgressTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
     
     // Use actual SPI and CPI for realistic efficiency calculation
-    const spi = earnedValueMetrics?.spi || 0.43;
-    const cpi = earnedValueMetrics?.cpi || 0.64;
+    const spi = (earnedValueMetrics as any)?.spi || 0.43;
+    const cpi = (earnedValueMetrics as any)?.cpi || 0.64;
     
     // Direct productivity calculation: work completed vs time elapsed
     const workCompletionRate = spi * 100; // SPI represents work vs time efficiency
@@ -437,9 +437,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
             {/* Engineering Analysis Tabs */}
             <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-4 bg-muted">
+              <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted">
                 <TabsTrigger value="network" className="data-[state=active]:bg-background">Network Diagram</TabsTrigger>
-                <TabsTrigger value="timeline" className="data-[state=active]:bg-background">Advanced Timeline</TabsTrigger>
                 <TabsTrigger value="analysis" className="data-[state=active]:bg-background">Schedule Analysis</TabsTrigger>
               </TabsList>
               
@@ -513,147 +512,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                 </Card>
               </TabsContent>
               
-              {/* Advanced Timeline Tab */}
-              <TabsContent value="timeline" className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Advanced Schedule Timeline</CardTitle>
-                    <p className="text-sm text-muted-foreground">Detailed Gantt chart with earned value tracking and schedule compression analysis</p>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                {/* Timeline Header */}
-                <div className="bg-muted/30 border-b border-border px-6 py-3">
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-3 text-sm font-semibold">Task Details</div>
-                    <div className="col-span-7">
-                      <div className="flex justify-between text-xs text-muted-foreground font-medium">
-                        {months.map((month, index) => (
-                          <div key={index} className="flex-1 text-center">{month}</div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="col-span-2 text-sm font-semibold text-center">Metrics</div>
-                  </div>
-                </div>
 
-                {/* Task Rows */}
-                <div className="max-h-[500px] overflow-y-auto">
-                  {tasks.map((task) => {
-                    const riskAnalysis = getRiskAnalysis(task);
-                    const taskPos = getTaskPosition(task);
-                    const baselinePos = getBaselinePosition(task);
-                    const isCriticalPath = criticalPath.includes(task.id);
-                    const float = getTaskFloat(task);
-                    
-                    return (
-                      <div key={task.id} className="grid grid-cols-12 gap-2 items-center px-6 py-3 hover:bg-muted/20 transition-colors border-b border-border/50">
-                        {/* Task Details */}
-                        <div className="col-span-3">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <div className={`p-1.5 rounded-lg ${
-                                riskAnalysis.riskLevel === 'high' ? 'bg-red-100 dark:bg-red-900/30' :
-                                riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
-                                'bg-green-100 dark:bg-green-900/30'
-                              }`}>
-                                {riskAnalysis.riskLevel === 'high' ? 
-                                  <XCircle className="h-3 w-3 text-red-600 dark:text-red-400" /> :
-                                 riskAnalysis.riskLevel === 'medium' ? 
-                                  <AlertTriangle className="h-3 w-3 text-yellow-600 dark:text-yellow-400" /> :
-                                  <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400" />}
-                              </div>
-                              <div className="flex-1">
-                                <div className="text-sm font-medium text-foreground">{task.name}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {formatDate(task.startDate)} → {formatDate(task.endDate)}
-                                </div>
-                              </div>
-                            </div>
-                            {/* Risk Factors */}
-                            {riskAnalysis.riskFactors.length > 0 && (
-                              <div className="flex gap-1 ml-8">
-                                {riskAnalysis.riskFactors.map((factor, idx) => (
-                                  <Badge key={idx} variant="outline" className="text-xs py-0 h-5">
-                                    {factor}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Timeline */}
-                        <div className="col-span-7">
-                          <div className="relative h-10 bg-muted/50 rounded-lg overflow-hidden cursor-pointer" onClick={() => handleTaskClick(task)}>
-                            {/* Baseline */}
-                            {baselinePos && Math.abs(taskPos.left - baselinePos.left) > 1 && (
-                              <div
-                                className="absolute top-1 bottom-1 bg-gray-400/20 rounded border border-gray-400/30"
-                                style={{
-                                  left: `${baselinePos.left}%`,
-                                  width: `${baselinePos.width}%`
-                                }}
-                              />
-                            )}
-                            
-                            {/* Task bar */}
-                            <div
-                              className={`absolute top-1 bottom-1 rounded-md shadow-sm ${
-                                riskAnalysis.riskLevel === 'high' ? 'bg-red-500' :
-                                riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-500' :
-                                task.status === 'complete' ? 'bg-green-500' :
-                                'bg-blue-500'
-                              } ${isCriticalPath ? 'ring-2 ring-purple-500 ring-offset-1' : ''}`}
-                              style={{
-                                left: `${taskPos.left}%`,
-                                width: `${taskPos.width}%`
-                              }}
-                            >
-                              {/* Progress fill */}
-                              <div
-                                className="absolute left-0 top-0 bottom-0 bg-black/20 rounded-md"
-                                style={{ width: `${task.progressPercent}%` }}
-                              />
-                              
-                              {/* Progress text */}
-                              <div className="absolute inset-0 flex items-center justify-center">
-                                <span className="text-xs font-semibold text-white drop-shadow-sm">
-                                  {task.progressPercent}%
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Float indicator */}
-                            {float < 999 && float < 10 && (
-                              <div className="absolute -top-1 right-0 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-                                {float}d float
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Metrics */}
-                        <div className="col-span-2">
-                          <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="text-center">
-                              <div className="font-medium">{formatCurrency(parseFloat(task.actualCost || '0'))}</div>
-                              <div className="text-muted-foreground">Actual</div>
-                            </div>
-                            <div className="text-center">
-                              <div className={`font-medium ${riskAnalysis.scheduleVariance < -10 ? 'text-red-600' : 'text-green-600'}`}>
-                                {riskAnalysis.scheduleVariance > 0 ? '+' : ''}{Math.round(riskAnalysis.scheduleVariance)}%
-                              </div>
-                              <div className="text-muted-foreground">Schedule Var</div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-              </TabsContent>
               
               {/* Schedule Analysis Tab */}
               <TabsContent value="analysis" className="space-y-4">
@@ -761,63 +620,13 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               </div>
                             </div>
                             
-                            {/* Schedule Statistics */}
+                            {/* Key Performance Metrics */}
                             <div className="space-y-4">
                               <h4 className="font-semibold text-sm flex items-center gap-2">
                                 <BarChart3 className="h-4 w-4 text-blue-500" />
-                                Schedule Statistics
+                                Key Performance Metrics
                               </h4>
                               <div className="space-y-3 p-3 border rounded-lg bg-card">
-                                <div className="flex justify-between items-center group cursor-help">
-                                  <span className="text-sm">Total Project Duration</span>
-                                  <div className="relative">
-                                    <span className="font-bold">{Math.ceil(projectDuration)} days</span>
-                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs right-0 mt-2">
-                                      <p className="text-sm font-medium mb-1">Total Project Duration</p>
-                                      <p className="text-xs text-muted-foreground mb-2">
-                                        Calendar days from project start (Jan 14) to finish (Aug 29). 
-                                        This is the baseline schedule duration.
-                                      </p>
-                                      <p className="text-xs font-medium text-primary">
-                                        Data Source: Project.endDate - Project.startDate = 227 days
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex justify-between items-center group cursor-help">
-                                  <span className="text-sm">Critical Path Duration</span>
-                                  <div className="relative">
-                                    <span className="font-bold text-red-600">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</span>
-                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs right-0 mt-2">
-                                      <p className="text-sm font-medium mb-1">Critical Path Duration</p>
-                                      <p className="text-xs text-muted-foreground mb-2">
-                                        Longest sequence of dependent tasks. Any delay on critical path 
-                                        tasks directly delays project completion. Red indicates high importance.
-                                      </p>
-                                      <p className="text-xs font-medium text-primary">
-                                        Data Source: Critical path analysis identified {metrics.criticalPathTasks} tasks with zero float. 
-                                        Total duration of critical tasks = {metrics.criticalPathLength} days.
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="flex justify-between items-center group cursor-help">
-                                  <span className="text-sm">Average Task Float</span>
-                                  <div className="relative">
-                                    <span className="font-bold">{Math.round(metrics.averageFloat)} days</span>
-                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs right-0 mt-2">
-                                      <p className="text-sm font-medium mb-1">Average Task Float</p>
-                                      <p className="text-xs text-muted-foreground mb-2">
-                                        Average flexibility in task scheduling. Float = days a task can be 
-                                        delayed without affecting project end date. Higher is better.
-                                      </p>
-                                      <p className="text-xs font-medium text-primary">
-                                        Data Source: CPM calculation analyzes each task's early/late start dates. 
-                                        Total float ({metrics.totalFloat} days) ÷ {metrics.totalTasks} tasks = {Math.round(metrics.averageFloat)} days average.
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
                                 <div className="flex justify-between items-center group cursor-help">
                                   <span className="text-sm">Schedule Efficiency</span>
                                   <div className="relative">
@@ -877,7 +686,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     performance metrics. Current risk level indicates {metrics.riskScore >= 7 ? 'immediate attention required' : metrics.riskScore >= 4 ? 'schedule pressure but manageable' : 'healthy project status'}.
                                   </p>
                                   <p className="text-xs font-medium text-primary">
-                                    Data Source: SPI = {(earnedValueMetrics?.spi || 0.43).toFixed(2)} (behind schedule), CPI = {(earnedValueMetrics?.cpi || 0.64).toFixed(2)} (over budget), 
+                                    Data Source: SPI = {((earnedValueMetrics as any)?.spi || 0.43).toFixed(2)} (behind schedule), CPI = {((earnedValueMetrics as any)?.cpi || 0.64).toFixed(2)} (over budget), 
                                     {tasksAtRisk.length} tasks at risk, {metrics.criticalPathTasks} on critical path. 
                                     Risk score = {metrics.riskScore}/10.
                                   </p>
@@ -1037,7 +846,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         Efficiency = Work Completion Rate × Cost Efficiency Constraint
                       </p>
                       <p className="text-muted-foreground">
-                        = SPI × min(CPI, 1.0) = {(earnedValueMetrics?.spi || 0.43).toFixed(2)} × {Math.min(earnedValueMetrics?.cpi || 0.64, 1.0).toFixed(2)} = {metrics.resourceEfficiency}%
+                        = SPI × min(CPI, 1.0) = {((earnedValueMetrics as any)?.spi || 0.43).toFixed(2)} × {Math.min((earnedValueMetrics as any)?.cpi || 0.64, 1.0).toFixed(2)} = {metrics.resourceEfficiency}%
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         This reflects actual work productivity constraints from schedule delays and cost overruns.
