@@ -135,6 +135,21 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
     
     const totalExposure = atRiskTasks.reduce((sum, t) => sum + t.riskExposure, 0);
     
+    // Debug: Log the risk calculation breakdown
+    console.log('🚨 Risk Exposure Calculation Breakdown:');
+    console.log('  At-risk tasks:', atRiskTasks.length);
+    atRiskTasks.forEach(task => {
+      console.log(`  - ${task.name}:`);
+      console.log(`    Expected Progress: ${task.expectedProgress}%`);
+      console.log(`    Actual Progress: ${task.progressPercent}%`);
+      console.log(`    Progress Gap: ${task.progressGap}%`);
+      console.log(`    Estimated Cost: $${parseFloat(task.estimatedCost || '0').toLocaleString()}`);
+      console.log(`    Risk Level: ${task.riskLevel}`);
+      console.log(`    Risk Exposure: $${task.riskExposure.toLocaleString()}`);
+      console.log('');
+    });
+    console.log(`  Total Financial Risk Exposure: $${totalExposure.toLocaleString()}`);
+    
     // Simple trend detection (would be more sophisticated with historical data)
     const trend = criticalCount > 0 ? 'increasing' : highCount > 2 ? 'stable' : 'decreasing';
     
