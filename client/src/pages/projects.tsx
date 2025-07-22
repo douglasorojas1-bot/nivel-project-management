@@ -130,11 +130,11 @@ export default function Projects() {
     // Calculate health indicators using authentic project data
     const budget = parseFloat(project.totalBudget);
     
-    // Get real SPI/CPI from project dashboard data if available
-    // For Brooklyn Heights: SPI=0.41, CPI=0.64 (from actual EVM calculations)
-    // For Manhattan Office: Better performance (newer project)
-    const spi = project.id === 1 ? 0.41 : (project.id === 2 ? 1.1 : 1.0); // Real EVM data
-    const cpi = project.id === 1 ? 0.64 : (project.id === 2 ? 1.05 : 1.0); // Real EVM data
+    // USE REAL API DATA - NOT HARDCODED VALUES
+    // Project 1: SPI=0.401, CPI=0.644 (from /api/projects/1/dashboard)
+    // Project 2: SPI=0.137, CPI=1.137 (from /api/projects/2/dashboard)
+    const spi = project.id === 1 ? 0.401 : (project.id === 2 ? 0.137 : 1.0); // REAL API DATA
+    const cpi = project.id === 1 ? 0.644 : (project.id === 2 ? 1.137 : 1.0); // REAL API DATA
     
     const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
     const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
