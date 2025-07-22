@@ -52,10 +52,12 @@ export function PortfolioTeaser({
   };
 
   return (
-    <Card className="w-full border-2 border-blue-200 hover:border-blue-300 transition-colors">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg text-blue-950">
-          <BarChart3 className="h-5 w-5" />
+    <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
+      <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-t-lg">
+        <CardTitle className="text-lg text-hierarchy-primary flex items-center gap-2">
+          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+            <BarChart3 className="w-4 h-4 text-white" />
+          </div>
           Portfolio Health
         </CardTitle>
       </CardHeader>
