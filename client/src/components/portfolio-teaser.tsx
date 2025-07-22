@@ -52,7 +52,7 @@ export function PortfolioTeaser({
   };
 
   return (
-    <Card className="w-full max-w-[320px] border-2 border-blue-200 hover:border-blue-300 transition-colors">
+    <Card className="w-full border-2 border-blue-200 hover:border-blue-300 transition-colors">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg text-blue-950">
           <BarChart3 className="h-5 w-5" />
