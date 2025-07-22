@@ -161,24 +161,46 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     priority: task.status === 'critical' ? 'high' : 'medium'
   }));
 
-  // EXECUTIVE RISK ANALYTICS: Comprehensive severity assessment (DEDUPLICATED)
+  // PRIORITY-ORGANIZED RISK ANALYTICS: Critical first, Medium last
+  // Sort each category by severity for proper prioritization
+  const sortedScheduleDelays = scheduleDelays.sort((a, b) => {
+    const severityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    return severityOrder[b.severity] - severityOrder[a.severity];
+  });
+
+  const sortedUpcomingTasks = upcomingTasks.sort((a, b) => {
+    const urgencyOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    return urgencyOrder[b.urgency] - urgencyOrder[a.urgency];
+  });
+
+  const sortedBudgetOverruns = budgetOverruns.sort((a, b) => {
+    const severityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    return severityOrder[b.severity] - severityOrder[a.severity];
+  });
+
+  const sortedCriticalTasks = criticalTasks.sort((a, b) => {
+    const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    return priorityOrder[b.priority] - priorityOrder[a.priority];
+  });
+
+  // Create comprehensive risk assessment without duplicates
   const allRiskTasksWithSeverity = [
-    ...scheduleDelays.map(t => ({ ...t, riskType: 'schedule' })),
-    ...upcomingTasks.map(t => ({ ...t, riskType: 'upcoming', severity: t.urgency })),
-    ...budgetOverruns.map(t => ({ ...t, riskType: 'budget' })),
-    ...criticalTasks.map(t => ({ ...t, riskType: 'critical', severity: t.priority }))
+    ...sortedScheduleDelays.map(t => ({ ...t, riskType: 'schedule' })),
+    ...sortedUpcomingTasks.map(t => ({ ...t, riskType: 'upcoming', severity: t.urgency })),
+    ...sortedBudgetOverruns.map(t => ({ ...t, riskType: 'budget' })),
+    ...sortedCriticalTasks.map(t => ({ ...t, riskType: 'critical', severity: t.priority }))
   ];
 
   // Remove duplicates by task ID, keeping the highest severity
-  const uniqueRiskTasks = allRiskTasksWithSeverity.reduce((acc, task) => {
-    const existingTask = acc.find(t => t.id === task.id);
+  const uniqueRiskTasks = allRiskTasksWithSeverity.reduce((acc: any[], task: any) => {
+    const existingTask = acc.find((t: any) => t.id === task.id);
     if (!existingTask) {
       acc.push(task);
     } else {
       // Keep the task with higher severity
-      const severityOrder = { high: 3, medium: 2, low: 1 };
+      const severityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
       if (severityOrder[task.severity] > severityOrder[existingTask.severity]) {
-        const index = acc.findIndex(t => t.id === task.id);
+        const index = acc.findIndex((t: any) => t.id === task.id);
         acc[index] = task;
       }
     }
@@ -188,9 +210,9 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
   const totalRisks = uniqueRiskTasks.length;
   
   const riskCounts = {
-    critical: uniqueRiskTasks.filter(t => t.severity === 'high').length,
-    high: uniqueRiskTasks.filter(t => t.severity === 'medium').length,
-    medium: uniqueRiskTasks.filter(t => t.severity === 'low').length
+    critical: uniqueRiskTasks.filter((t: any) => t.severity === 'high').length,
+    high: uniqueRiskTasks.filter((t: any) => t.severity === 'medium').length,
+    medium: uniqueRiskTasks.filter((t: any) => t.severity === 'low').length
   };
 
   // EXECUTIVE SEVERITY ICONS: Professional risk indicators
@@ -292,7 +314,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
         
         <div className="px-6 pb-6 space-y-6 overflow-y-auto">
           {/* Schedule Delays */}
-          {scheduleDelays.length > 0 && (
+          {sortedScheduleDelays.length > 0 && (
             <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
@@ -302,13 +324,13 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                   <div>
                     <div>Schedule Delays</div>
                     <div className="text-sm font-normal text-muted-foreground">
-                      {scheduleDelays.length} task{scheduleDelays.length > 1 ? 's' : ''} behind schedule
+                      {sortedScheduleDelays.length} task{sortedScheduleDelays.length > 1 ? 's' : ''} behind schedule
                     </div>
                   </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {scheduleDelays.map(task => {
+                {sortedScheduleDelays.map(task => {
                   const taskTrade = getTaskTrade(task.name);
                   return (
                     <div 
@@ -401,7 +423,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
           )}
 
           {/* Upcoming Tasks */}
-          {upcomingTasks.length > 0 && (
+          {sortedUpcomingTasks.length > 0 && (
             <Card className="border-primary/20 bg-primary/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
@@ -411,13 +433,13 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                   <div>
                     <div>Upcoming Tasks</div>
                     <div className="text-sm font-normal text-muted-foreground">
-                      {upcomingTasks.length} task{upcomingTasks.length > 1 ? 's' : ''} starting soon
+                      {sortedUpcomingTasks.length} task{sortedUpcomingTasks.length > 1 ? 's' : ''} starting soon
                     </div>
                   </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {upcomingTasks.map(task => {
+                {sortedUpcomingTasks.map(task => {
                   const taskTrade = getTaskTrade(task.name);
                   return (
                     <div 
@@ -496,7 +518,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
           )}
 
           {/* Budget Overruns */}
-          {budgetOverruns.length > 0 && (
+          {sortedBudgetOverruns.length > 0 && (
             <Card className="border-warning/20 bg-warning/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
@@ -506,13 +528,13 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                   <div>
                     <div>Budget Overruns</div>
                     <div className="text-sm font-normal text-muted-foreground">
-                      {budgetOverruns.length} task{budgetOverruns.length > 1 ? 's' : ''} over budget
+                      {sortedBudgetOverruns.length} task{sortedBudgetOverruns.length > 1 ? 's' : ''} over budget
                     </div>
                   </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {budgetOverruns.map(task => (
+                {sortedBudgetOverruns.map(task => (
                   <div key={task.id} className="bg-card rounded-lg p-4 border border-warning/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
@@ -576,7 +598,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
           )}
 
           {/* Critical Tasks */}
-          {criticalTasks.length > 0 && (
+          {sortedCriticalTasks.length > 0 && (
             <Card className="border-destructive/20 bg-destructive/5">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-3">
@@ -586,13 +608,13 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                   <div>
                     <div>Critical Tasks</div>
                     <div className="text-sm font-normal text-muted-foreground">
-                      {criticalTasks.length} task{criticalTasks.length > 1 ? 's' : ''} requiring immediate attention
+                      {sortedCriticalTasks.length} task{sortedCriticalTasks.length > 1 ? 's' : ''} requiring immediate attention
                     </div>
                   </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {criticalTasks.map(task => (
+                {sortedCriticalTasks.map(task => (
                   <div key={task.id} className="bg-card rounded-lg p-4 border border-destructive/20 shadow-sm">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
