@@ -34,7 +34,6 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
-  const [scheduleMetricDialog, setScheduleMetricDialog] = useState<string | null>(null);
   const [showAIDialog, setShowAIDialog] = useState(false);
 
 
@@ -345,8 +344,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
             {/* Engineering Metrics Dashboard */}
             <div className="grid grid-cols-6 gap-4 mb-6">
               <Card 
-                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('critical-path')}
+                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -360,8 +358,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/20 dark:to-red-900/20 border-red-200 dark:border-red-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('total-float')}
+                className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/20 dark:to-red-900/20 border-red-200 dark:border-red-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -375,8 +372,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950/20 dark:to-yellow-900/20 border-yellow-200 dark:border-yellow-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('resource-efficiency')}
+                className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950/20 dark:to-yellow-900/20 border-yellow-200 dark:border-yellow-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -390,8 +386,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20 border-green-200 dark:border-green-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('schedule-compression')}
+                className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20 border-green-200 dark:border-green-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -405,8 +400,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('parallel-activities')}
+                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -420,8 +414,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950/20 dark:to-indigo-900/20 border-indigo-200 dark:border-indigo-800 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => setScheduleMetricDialog('risk-score')}
+                className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950/20 dark:to-indigo-900/20 border-indigo-200 dark:border-indigo-800"
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -437,9 +430,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
             {/* Engineering Analysis Tabs */}
             <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted">
+              <TabsList className="grid w-full grid-cols-1 mb-4 bg-muted">
                 <TabsTrigger value="network" className="data-[state=active]:bg-background">Network Diagram</TabsTrigger>
-                <TabsTrigger value="analysis" className="data-[state=active]:bg-background">Schedule Analysis</TabsTrigger>
               </TabsList>
               
               {/* Network Diagram Tab */}
@@ -514,472 +506,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               
 
               
-              {/* Schedule Analysis Tab */}
-              <TabsContent value="analysis" className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Schedule Analysis</CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      Project timeline health and optimization opportunities
-                    </p>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    {/* Executive Summary */}
-                    <div className="space-y-4">
-                      <div className="bg-muted/50 p-4 rounded-lg">
-                        <h4 className="font-semibold text-sm mb-3">Executive Summary</h4>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="cursor-help group relative">
-                            <p className="text-sm text-muted-foreground">Project Duration</p>
-                            <p className="text-2xl font-bold">{Math.ceil(projectDuration)} days</p>
-                            <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs mt-2">
-                              <p className="text-sm font-medium mb-1">Project Duration</p>
-                              <p className="text-xs text-muted-foreground mb-2">
-                                Total calendar days from project start to finish.
-                              </p>
-                              <p className="text-xs font-medium text-primary">
-                                Data Source: project.endDate - project.startDate = 227 days
-                              </p>
-                            </div>
-                          </div>
-                          <div className="cursor-help group relative">
-                            <p className="text-sm text-muted-foreground">Critical Path Tasks</p>
-                            <p className="text-2xl font-bold text-red-600">{criticalPath.length} tasks</p>
-                            <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs mt-2">
-                              <p className="text-sm font-medium mb-1">Critical Path Tasks</p>
-                              <p className="text-xs text-muted-foreground mb-2">
-                                Tasks with zero float that directly impact project completion date.
-                              </p>
-                              <p className="text-xs font-medium text-primary">
-                                Data Source: Critical path analysis identified {criticalPath.length} tasks 
-                                where float = 0
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-sm">
-                            <span className="font-medium">Key Finding:</span> The project has {criticalPath.length} tasks on the critical path. 
-                            {criticalPath.length > 3 ? ' Consider fast-tracking opportunities to reduce overall duration.' : ' Schedule appears well-balanced with minimal critical dependencies.'}
-                            Current schedule performance index (SPI) is {earnedValueMetrics?.spi?.toFixed(2) || '1.00'}, indicating the project is {(earnedValueMetrics?.spi || 1.0) < 1 ? 'behind schedule' : 'on schedule'}.
-                          </p>
-                        </div>
-                      </div>
 
-                      {/* Collapsible Engineering Details */}
-                      <Collapsible open={showEngineeringDetails} onOpenChange={setShowEngineeringDetails}>
-                        <CollapsibleTrigger asChild>
-                          <Button variant="outline" className="w-full justify-start">
-                            {showEngineeringDetails ? (
-                              <ChevronDown className="mr-2 h-4 w-4" />
-                            ) : (
-                              <ChevronRight className="mr-2 h-4 w-4" />
-                            )}
-                            View Detailed Engineering Analysis
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="space-y-4 mt-4">
-                          <div className="grid grid-cols-2 gap-6">
-                            {/* Compression Opportunities */}
-                            <div className="space-y-4">
-                              <h4 className="font-semibold text-sm flex items-center gap-2 group cursor-help">
-                                <Zap className="h-4 w-4 text-yellow-500" />
-                                Fast-Tracking Opportunities
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs left-0 mt-8">
-                                  <p className="text-sm font-medium mb-1">Fast-Tracking</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    Technique to compress schedule by performing tasks in parallel that 
-                                    would normally be done in sequence. Requires additional resources and 
-                                    increases coordination complexity.
-                                  </p>
-                                </div>
-                              </h4>
-                              <div className="space-y-2">
-                                {tasks.filter(t => getTaskFloat(t) > 0).slice(0, 3).map(task => {
-                                  const float = getTaskFloat(task);
-                                  const compressionDays = Math.min(Math.round(float * 0.4), 10);
-                                  return (
-                                    <div key={task.id} className="p-3 border rounded-lg bg-card cursor-help group hover:shadow-lg transition-shadow">
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-sm font-medium">{task.name}</span>
-                                        <Badge variant="secondary">{compressionDays} days</Badge>
-                                      </div>
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        Can start {compressionDays} days earlier with additional resources
-                                      </p>
-                                      <div className="opacity-0 group-hover:opacity-100 transition-opacity mt-2">
-                                        <p className="text-xs text-muted-foreground border-t pt-2">
-                                          <span className="font-medium">How it works:</span> Task has {float} days float.
-                                          By adding more crew members or working parallel shifts, this task can begin 
-                                          before its predecessor is fully complete, saving up to {compressionDays} days.
-                                        </p>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                            
-                            {/* Key Performance Metrics */}
-                            <div className="space-y-4">
-                              <h4 className="font-semibold text-sm flex items-center gap-2">
-                                <BarChart3 className="h-4 w-4 text-blue-500" />
-                                Key Performance Metrics
-                              </h4>
-                              <div className="space-y-3 p-3 border rounded-lg bg-card">
-                                <div className="flex justify-between items-center group cursor-help">
-                                  <span className="text-sm">Schedule Efficiency</span>
-                                  <div className="relative">
-                                    <span className="font-bold text-green-600">{metrics.scheduleEfficiency}%</span>
-                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs right-0 mt-2">
-                                      <p className="text-sm font-medium mb-1">Schedule Efficiency = {metrics.scheduleEfficiency}%</p>
-                                      <p className="text-xs text-muted-foreground mb-2">
-                                        Ratio of critical path to total duration. {metrics.scheduleEfficiency}% means schedule is 
-                                        well-optimized with good parallel task execution.
-                                      </p>
-                                      <p className="text-xs font-medium text-primary">
-                                        Data Source: (Critical Path Duration ÷ Total Duration) × 100 = 
-                                        ({metrics.criticalPathLength} days ÷ {projectDuration} days) × 100 = {metrics.scheduleEfficiency}%
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Advanced Metrics */}
-                          <div className="mt-6">
-                            <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                              <Activity className="h-4 w-4 text-blue-500" />
-                              Advanced Schedule Metrics
-                            </h4>
-                            <div className="grid grid-cols-3 gap-4">
-                              <div 
-                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
-                                onClick={() => setScheduleMetricDialog('resource-efficiency')}
-                              >
-                                <p className="text-sm text-muted-foreground">Resource Utilization</p>
-                                <p className="text-xl font-bold">{metrics.resourceEfficiency}%</p>
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
-                                  <p className="text-sm font-medium mb-1">Resource Efficiency = {metrics.resourceEfficiency}%</p>
-                                  <p className="text-xs text-muted-foreground mb-2">
-                                    Measures actual work productivity considering both schedule and cost performance. 
-                                    {metrics.resourceEfficiency}% reflects realistic efficiency constraints from current project performance.
-                                  </p>
-                                  <p className="text-xs font-medium text-primary">
-                                    Data Source: Work completion rate (SPI: {(earnedValueMetrics?.spi || 0.43).toFixed(2)}) × Cost efficiency (CPI: {(earnedValueMetrics?.cpi || 0.64).toFixed(2)}) = 
-                                    {(earnedValueMetrics?.spi || 0.43).toFixed(2)} × {(earnedValueMetrics?.cpi || 0.64).toFixed(2)} = {metrics.resourceEfficiency}%
-                                  </p>
-                                </div>
-                              </div>
-                              <div 
-                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
-                                onClick={() => setScheduleMetricDialog('risk-score')}
-                              >
-                                <p className="text-sm text-muted-foreground">Schedule Risk Score</p>
-                                <p className="text-xl font-bold text-yellow-600">{metrics.riskScore >= 7 ? 'High' : metrics.riskScore >= 4 ? 'Medium' : 'Low'}</p>
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
-                                  <p className="text-sm font-medium mb-1">Schedule Risk Score: {metrics.riskScore >= 7 ? 'High' : metrics.riskScore >= 4 ? 'Medium' : 'Low'}</p>
-                                  <p className="text-xs text-muted-foreground mb-2">
-                                    Calculated based on critical path length, task dependencies, and 
-                                    performance metrics. Current risk level indicates {metrics.riskScore >= 7 ? 'immediate attention required' : metrics.riskScore >= 4 ? 'schedule pressure but manageable' : 'healthy project status'}.
-                                  </p>
-                                  <p className="text-xs font-medium text-primary">
-                                    Data Source: SPI = {((earnedValueMetrics as any)?.spi || 0.43).toFixed(2)} (behind schedule), CPI = {((earnedValueMetrics as any)?.cpi || 0.64).toFixed(2)} (over budget), 
-                                    {tasksAtRisk.length} tasks at risk, {metrics.criticalPathTasks} on critical path. 
-                                    Risk score = {metrics.riskScore}/10.
-                                  </p>
-                                </div>
-                              </div>
-                              <div 
-                                className="p-3 border rounded-lg bg-card text-center cursor-pointer group hover:shadow-lg transition-shadow"
-                                onClick={() => setScheduleMetricDialog('schedule-compression')}
-                              >
-                                <p className="text-sm text-muted-foreground">Compression Potential</p>
-                                <p className="text-xl font-bold text-green-600">{Math.round(metrics.compressionPotential / 100 * projectDuration)} days</p>
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute z-10 bg-popover p-3 rounded-lg shadow-xl border max-w-xs -translate-x-1/2 left-1/2 mt-2">
-                                  <p className="text-sm font-medium mb-1">Compression Potential: {Math.round(metrics.compressionPotential / 100 * projectDuration)} days</p>
-                                  <p className="text-xs text-muted-foreground mb-2">
-                                    Maximum schedule reduction possible through fast-tracking (parallel 
-                                    work) and crashing (adding resources). Based on task dependencies 
-                                    and resource availability analysis.
-                                  </p>
-                                  <p className="text-xs font-medium text-primary">
-                                    Data Source: Average float ({Math.round(metrics.averageFloat)} days) as percentage of project duration. 
-                                    {metrics.compressionPotential}% × {projectDuration} days = {Math.round(metrics.compressionPotential / 100 * projectDuration)} days potential compression.
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
             </Tabs>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Schedule Metric Explanation Dialog */}
-      <Dialog open={!!scheduleMetricDialog} onOpenChange={() => setScheduleMetricDialog(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {scheduleMetricDialog === 'critical-path' && 'Critical Path Length'}
-              {scheduleMetricDialog === 'total-float' && 'Total Float'}
-              {scheduleMetricDialog === 'resource-efficiency' && 'Resource Efficiency'}
-              {scheduleMetricDialog === 'schedule-compression' && 'Schedule Compression'}
-              {scheduleMetricDialog === 'parallel-activities' && 'Parallel Activities'}
-              {scheduleMetricDialog === 'risk-score' && 'Risk Score'}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="space-y-4">
-            {scheduleMetricDialog === 'critical-path' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <GitBranch className="h-5 w-5 text-blue-500" />
-                  <span className="text-2xl font-bold">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  The longest sequence of dependent tasks that determines the minimum project duration. 
-                  Tasks on the critical path have zero float and cannot be delayed without impacting the project end date.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
-                  <div className="space-y-2">
-                    <div className="text-xs">
-                      <p className="font-medium text-primary">Critical Path Tasks (Zero Float):</p>
-                      {tasks.filter(t => getTaskFloat(t) === 0).map(task => (
-                        <div key={task.id} className="ml-2 text-muted-foreground">
-                          • {task.name}: {Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
-                        </div>
-                      ))}
-                    </div>
-                    <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Critical Path Length Calculation:</p>
-                      <p className="text-muted-foreground">
-                        Critical path length = Latest critical task end - Earliest critical task start
-                      </p>
-                      <p className="text-muted-foreground">
-                        Earliest start: {tasks.filter(t => getTaskFloat(t) === 0).length > 0 ? 
-                          formatDate(new Date(Math.min(...tasks.filter(t => getTaskFloat(t) === 0).map(t => new Date(t.startDate).getTime())))) : 'N/A'}
-                      </p>
-                      <p className="text-muted-foreground">
-                        Latest end: {tasks.filter(t => getTaskFloat(t) === 0).length > 0 ? 
-                          formatDate(new Date(Math.max(...tasks.filter(t => getTaskFloat(t) === 0).map(t => new Date(t.endDate).getTime())))) : 'N/A'}
-                      </p>
-                      <p className="text-muted-foreground">
-                        = {metrics.criticalPathLength} days (actual critical path duration)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            
-            {scheduleMetricDialog === 'total-float' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Timer className="h-5 w-5 text-red-500" />
-                  <span className="text-2xl font-bold">{metrics.totalFloat} days</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Sum of all task float values across the project. Float represents the time a task can be delayed 
-                  without affecting the project completion date. Higher total float indicates more schedule flexibility.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
-                  <div className="space-y-2">
-                    <div className="text-xs">
-                      <p className="font-medium text-primary">Individual Task Float:</p>
-                      {tasks.map(task => (
-                        <div key={task.id} className="ml-2 text-muted-foreground">
-                          • {task.name}: {getTaskFloat(task)} days float
-                        </div>
-                      ))}
-                    </div>
-                    <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Total Float Calculation:</p>
-                      <p className="text-muted-foreground">
-                        Sum = {tasks.map(task => getTaskFloat(task)).join(' + ')} = {metrics.totalFloat} days
-                      </p>
-                      <p className="text-muted-foreground mt-1">
-                        Average float per task = {metrics.totalFloat} ÷ {tasks.length} = {Math.round(metrics.totalFloat / tasks.length)} days
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            
-            {scheduleMetricDialog === 'resource-efficiency' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-yellow-500" />
-                  <span className="text-2xl font-bold">{metrics.resourceEfficiency}%</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Percentage of resources actively working on tasks versus idle time between tasks. 
-                  Higher efficiency means better resource utilization and less wasted capacity.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
-                  <div className="space-y-2">
-                    <div className="text-xs">
-                      <p className="font-medium text-primary">Current Task Status Breakdown:</p>
-                      <div className="ml-2 space-y-1">
-                        <div className="text-muted-foreground">• Active tasks: {tasks.filter(t => t.status === 'active').length}</div>
-                        <div className="text-muted-foreground">• At-risk tasks: {tasks.filter(t => t.status === 'at-risk').length}</div>
-                        <div className="text-muted-foreground">• Completed tasks: {tasks.filter(t => t.status === 'complete').length}</div>
-                        <div className="text-muted-foreground">• Scheduled tasks: {tasks.filter(t => t.status === 'scheduled').length}</div>
-                        <div className="text-muted-foreground">• Total tasks: {tasks.length}</div>
-                      </div>
-                    </div>
-                    <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Resource Efficiency Formula:</p>
-                      <p className="text-muted-foreground">
-                        Efficiency = Work Completion Rate × Cost Efficiency Constraint
-                      </p>
-                      <p className="text-muted-foreground">
-                        = SPI × min(CPI, 1.0) = {((earnedValueMetrics as any)?.spi || 0.43).toFixed(2)} × {Math.min((earnedValueMetrics as any)?.cpi || 0.64, 1.0).toFixed(2)} = {metrics.resourceEfficiency}%
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        This reflects actual work productivity constraints from schedule delays and cost overruns.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            
-            {scheduleMetricDialog === 'schedule-compression' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-green-500" />
-                  <span className="text-2xl font-bold">{metrics.compressionPotential}%</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Potential schedule reduction achievable through fast-tracking (overlapping sequential tasks) 
-                  and crashing (adding resources to critical tasks) techniques.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
-                  <div className="space-y-2">
-                    <div className="text-xs">
-                      <p className="font-medium text-primary">Tasks with Compression Potential (Float &gt; 0):</p>
-                      {tasks.filter(t => getTaskFloat(t) > 0).map(task => (
-                        <div key={task.id} className="ml-2 text-muted-foreground">
-                          • {task.name}: {getTaskFloat(task)} days float (can be compressed by {Math.round(getTaskFloat(task) * 0.4)} days)
-                        </div>
-                      ))}
-                    </div>
-                    <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Compression Calculation:</p>
-                      <p className="text-muted-foreground">
-                        Average float = {Math.round(tasks.reduce((acc, t) => acc + getTaskFloat(t), 0) / tasks.length)} days
-                      </p>
-                      <p className="text-muted-foreground">
-                        Compression potential = (Average float ÷ Project duration) × 100
-                      </p>
-                      <p className="text-muted-foreground">
-                        = ({Math.round(tasks.reduce((acc, t) => acc + getTaskFloat(t), 0) / tasks.length)} ÷ {projectDuration}) × 100 = {metrics.compressionPotential}%
-                      </p>
-                      <p className="text-muted-foreground mt-1">
-                        Potential days saved = {Math.round(metrics.compressionPotential / 100 * projectDuration)} days
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            
-            {scheduleMetricDialog === 'parallel-activities' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-blue-500" />
-                  <span className="text-2xl font-bold">{metrics.activeTasks} / {metrics.totalTasks}</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Number of tasks currently in progress versus total project tasks. 
-                  Higher parallel execution indicates efficient resource utilization and schedule optimization.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-1">Data Source:</p>
-                  <p className="text-xs text-muted-foreground">
-                    Real-time task status data showing {tasks.filter(t => t.status === 'active').length} tasks with status='active' 
-                    out of {tasks.length} total tasks in the project.
-                  </p>
-                </div>
-              </>
-            )}
-            
-            {scheduleMetricDialog === 'risk-score' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-indigo-500" />
-                  <span className="text-2xl font-bold">{metrics.riskScore}/10</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Overall project risk assessment based on schedule performance, cost performance, 
-                  and critical path exposure. Higher scores indicate greater project risk.
-                </p>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs font-medium mb-2">Step-by-Step Calculation:</p>
-                  <div className="space-y-2">
-                    <div className="text-xs">
-                      <p className="font-medium text-primary">Real-time Performance Metrics:</p>
-                      <div className="ml-2 space-y-1">
-                        <div className="text-muted-foreground">• Schedule Performance Index (SPI): {(earnedValueMetrics?.spi || 0.43).toFixed(2)}</div>
-                        <div className="text-muted-foreground">• Cost Performance Index (CPI): {(earnedValueMetrics?.cpi || 0.64).toFixed(2)}</div>
-                        <div className="text-muted-foreground">• Critical Path Tasks: {metrics.criticalPathTasks} out of {metrics.totalTasks} total</div>
-                        <div className="text-muted-foreground">• Critical Task Ratio: {(metrics.criticalPathTasks / metrics.totalTasks).toFixed(2)}</div>
-                      </div>
-                    </div>
-                    <div className="text-xs border-t pt-2">
-                      <p className="font-medium text-primary">Risk Score Formula:</p>
-                      <p className="text-muted-foreground">
-                        Risk Score = (1 - SPI) × 5 + (1 - CPI) × 3 + Critical Task Ratio × 2
-                      </p>
-                      <p className="text-muted-foreground">
-                        = (1 - {(earnedValueMetrics?.spi || 0.43).toFixed(2)}) × 5 + (1 - {(earnedValueMetrics?.cpi || 0.64).toFixed(2)}) × 3 + {(metrics.criticalPathTasks / metrics.totalTasks).toFixed(2)} × 2
-                      </p>
-                      <p className="text-muted-foreground">
-                        = {(1 - (earnedValueMetrics?.spi || 0.43)).toFixed(2)} × 5 + {(1 - (earnedValueMetrics?.cpi || 0.64)).toFixed(2)} × 3 + {(metrics.criticalPathTasks / metrics.totalTasks).toFixed(2)} × 2
-                      </p>
-                      <p className="text-muted-foreground">
-                        = {((1 - (earnedValueMetrics?.spi || 0.43)) * 5).toFixed(1)} + {((1 - (earnedValueMetrics?.cpi || 0.64)) * 3).toFixed(1)} + {((metrics.criticalPathTasks / metrics.totalTasks) * 2).toFixed(1)} = {metrics.riskScore}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
 
-      {selectedTask && (
-        <TaskDetailDrawer
-          task={selectedTask}
-          open={taskDetailOpen}
-          onOpenChange={setTaskDetailOpen}
-        />
-      )}
-
-      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
-      <AIAnalysisDialog
+      {/* AI Analysis Dialog */}
+      <AIAnalysisDialog 
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
+        projectData={prepareDataForAnalysis}
         title="AI Engineering Analysis"
         analysisButtonText="Engineering Analysis"
         runAIValidation={async () => "Engineering analysis completed"}
         runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
-
         showChatButton={false}
       />
     </>
