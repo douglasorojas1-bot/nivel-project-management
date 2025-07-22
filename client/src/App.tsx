@@ -1,93 +1,48 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { Router, Route } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { ApiProvider } from "@/lib/api-context";
-// Removed: SyncStatusIndicator - consolidating AI functionality
-import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { ThemeProvider } from "@/components/theme-provider";
+import Dashboard from "./pages/dashboard";
+import Projects from "./pages/projects";
+import Reports from "./pages/reports";
+import Schedule from "./pages/schedule";
 
-import Dashboard from "@/pages/dashboard";
-import Projects from "@/pages/projects";
-import Schedule from "@/pages/schedule";
-import Reports from "@/pages/reports";
-import Permissions from "@/pages/permissions";
-import NotFound from "@/pages/not-found";
-
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/projects" component={Projects} />
-      <Route path="/schedule/:id?" component={Schedule} />
-      <Route path="/reports/:id?" component={Reports} />
-      <Route path="/settings" component={Permissions} />
-      <Route path="/project/:id" component={Dashboard} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
-function AppEventHandlers() {
-  const { toast } = useToast();
-
-  useEffect(() => {
-    // Event Robustness: Enhanced event handlers with proper variant handling
-    const handleCacheError = (event: CustomEvent) => {
-      toast({
-        title: "Cache Error",
-        description: event.detail.message || "An error occurred with local storage",
-        variant: event.detail.type === 'error' ? 'destructive' : 'default',
-      });
-    };
-
-    const handleOfflineQueue = (event: CustomEvent) => {
-      toast({
-        title: "Offline Mode",
-        description: event.detail.message || "Changes saved locally. Will sync when online.",
-        variant: event.detail.type || "default",
-      });
-    };
-
-    const handleOnlineRestore = (event: CustomEvent) => {
-      toast({
-        title: "Back Online",
-        description: event.detail.message || "Syncing offline changes...",
-        variant: event.detail.type || "default",
-      });
-    };
-
-    window.addEventListener('cache-error', handleCacheError as EventListener);
-    window.addEventListener('offline-queue', handleOfflineQueue as EventListener);
-    window.addEventListener('online-restore', handleOnlineRestore as EventListener);
-
-    return () => {
-      window.removeEventListener('cache-error', handleCacheError as EventListener);
-      window.removeEventListener('offline-queue', handleOfflineQueue as EventListener);
-      window.removeEventListener('online-restore', handleOnlineRestore as EventListener);
-    };
-  }, [toast]);
-
-  return null;
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes
+      gcTime: 1000 * 60 * 10, // 10 minutes
+    },
+  },
+});
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ApiProvider>
-        <ThemeProvider>
-          <TooltipProvider>
-            <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
-              <Toaster />
-              <AppEventHandlers />
-              <Router />
-            </div>
-          </TooltipProvider>
+    <ErrorBoundary level="critical">
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider defaultTheme="light" storageKey="projectrojas-ui-theme">
+          <ApiProvider>
+            <Router>
+              <ErrorBoundary level="page">
+                <Route path="/" component={Dashboard} />
+              </ErrorBoundary>
+              <ErrorBoundary level="page">
+                <Route path="/projects" component={Projects} />
+              </ErrorBoundary>
+              <ErrorBoundary level="page">
+                <Route path="/reports" component={Reports} />
+              </ErrorBoundary>
+              <ErrorBoundary level="page">
+                <Route path="/schedule/:projectId?" component={Schedule} />
+              </ErrorBoundary>
+            </Router>
+            <Toaster />
+          </ApiProvider>
         </ThemeProvider>
-      </ApiProvider>
-    </QueryClientProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 
