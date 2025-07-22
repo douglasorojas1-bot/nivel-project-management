@@ -59,7 +59,7 @@ export function PortfolioTeaser({
           Portfolio Health
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-4">
         {/* Stats Row with Enhanced Badges */}
         <div className="flex gap-2 flex-wrap">
           <TooltipProvider>
@@ -201,7 +201,7 @@ export function PortfolioTeaser({
         </div>
 
         {/* Actions Footer */}
-        <div className="flex justify-between items-center pt-2">
+        <div className="flex justify-between items-center pt-2 mt-4">
           <Link href="/projects">
             <Button 
               variant="link" 
