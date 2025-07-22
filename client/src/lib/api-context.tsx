@@ -99,7 +99,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       const response = await requestPromise;
       clearTimeout(timeoutId);
       return response;
-    } catch (error: any) {
+    } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
         throw new Error('Request timeout after 30 seconds');
@@ -168,13 +168,13 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       }
 
       return response;
-    } catch (error: any) {
+    } catch (error) {
       // Enhanced error handling with specific error types
       if (error.name === 'AbortError') {
         throw new Error(`Request timeout after ${DEFAULT_VALUES.API_TIMEOUT}ms`);
       }
       
-      if (error.message && error.message.includes('fetch')) {
+      if (error.message.includes('fetch')) {
         throw new Error('Network error: Unable to connect to server');
       }
       

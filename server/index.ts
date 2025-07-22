@@ -2,52 +2,8 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
-// CRITICAL SECURITY & PERFORMANCE INFRASTRUCTURE - WAS COMPLETELY MISSING
-import { 
-  securityHeadersMiddleware, 
-  sanitizeRequestMiddleware, 
-  securityLoggingMiddleware,
-  validateEnvironment
-} from "./lib/security-middleware";
-
-import { 
-  requestIdMiddleware, 
-  healthCheckHandler
-} from "./lib/error-boundary";
-
-import { 
-  performanceMiddleware, 
-  startPerformanceMonitoring 
-} from "./lib/performance-monitor";
-
-import { initializeDatabase } from "./lib/database-layer";
-
 const app = express();
-
-// CRITICAL PRODUCTION INITIALIZATION
-console.log('🔒 Initializing security infrastructure...');
-try {
-  validateEnvironment();
-  initializeDatabase();
-} catch (error) {
-  console.error('💀 CRITICAL: Security initialization failed:', error);
-}
-
-// SECURITY MIDDLEWARE (WAS COMPLETELY MISSING)
-app.use(requestIdMiddleware);
-app.use(securityHeadersMiddleware);
-app.use(sanitizeRequestMiddleware);
-app.use(securityLoggingMiddleware);
-
-// PERFORMANCE MONITORING (WAS MISSING)
-app.use(performanceMiddleware);
-startPerformanceMonitoring();
-
-// HEALTH CHECK ENDPOINTS (CRITICAL FOR PRODUCTION)
-app.get('/health', healthCheckHandler);
-
-// Request parsing with security limits
-app.use(express.json({ limit: "10mb" })); // Reduced from unlimited for security
+app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {

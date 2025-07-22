@@ -1,5 +1,5 @@
 import { useState, Suspense, useEffect } from "react";
-import { Link, useParams } from "wouter";
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,9 +22,7 @@ import { useProjectData } from "@/hooks/use-project-data";
 import { useUIState } from "@/lib/ui-state";
 
 export default function Reports() {
-  const params = useParams();
-  const projectIdFromUrl = params.projectId ? parseInt(params.projectId) : null;
-  const [selectedProject, setSelectedProject] = useState<number>(projectIdFromUrl || 1);
+  const [selectedProject, setSelectedProject] = useState<number>(1);
   
   // NEW: Modern Server Cache Architecture
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading } = useProjectData(selectedProject);
