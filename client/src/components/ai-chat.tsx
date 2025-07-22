@@ -54,7 +54,7 @@ export function AiChat({ projectData }: AiChatProps) {
       };
       setMessages(prev => [...prev, assistantMessage]);
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Analysis Error",
         description: error.message || "Failed to analyze project data. Please check if AI service is configured.",

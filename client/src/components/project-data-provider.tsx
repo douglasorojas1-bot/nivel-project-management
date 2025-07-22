@@ -37,19 +37,19 @@ export function ProjectDataProvider({ projectId, children }: ProjectDataProvider
   // Set up mutation handlers that update both Zustand and React Query
   useEffect(() => {
     // Override global mutation handlers to sync with Zustand
-    const originalRequest = (window as any).apiRequest || apiRequest;
+    const originalRequest = (window as typeof window & { apiRequest?: typeof apiRequest }).apiRequest || apiRequest;
     
-    (window as any).apiRequest = async (method: string, url: string, data?: any) => {
+    (window as typeof window & { apiRequest: typeof apiRequest }).apiRequest = async (method: string, url: string, data?: unknown) => {
       const result = await originalRequest(method, url, data);
       
       // Handle task updates
       if (method === 'PATCH' && url.includes('/tasks/')) {
         const taskId = parseInt(url.split('/').pop() || '0');
-        if (taskId && data) {
+        if (taskId && data && typeof data === 'object' && data !== null) {
           // Update Zustand store immediately for instant UI updates
-          if ('progressPercent' in data) {
+          if ('progressPercent' in data && typeof data.progressPercent === 'number') {
             updateTaskProgress(taskId, data.progressPercent);
-          } else if ('actualCost' in data) {
+          } else if ('actualCost' in data && typeof data.actualCost === 'string') {
             updateTaskCost(taskId, parseFloat(data.actualCost));
           } else {
             updateTask(taskId, data);
@@ -68,7 +68,7 @@ export function ProjectDataProvider({ projectId, children }: ProjectDataProvider
     
     return () => {
       // Cleanup on unmount
-      (window as any).apiRequest = originalRequest;
+      (window as typeof window & { apiRequest?: typeof apiRequest }).apiRequest = originalRequest;
     };
   }, [projectId, updateTask, updateTaskProgress, updateTaskCost, queryClient]);
 

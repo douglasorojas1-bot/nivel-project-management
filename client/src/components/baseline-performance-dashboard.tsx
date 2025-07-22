@@ -28,9 +28,19 @@ interface Baseline {
   isActive: boolean;
 }
 
+interface CurrentProject {
+  id: number;
+  name: string;
+  totalBudget: number;
+  startDate: string;
+  endDate: string;
+  description: string;
+  location: string;
+}
+
 interface BaselinePerformanceDashboardProps {
   baselines: Baseline[];
-  currentProject: any;
+  currentProject: CurrentProject;
   onRefresh: () => void;
   onOpenWhatIf: (scheduleVariance: number, costVariance: number) => void;
 }
@@ -47,7 +57,14 @@ export function BaselinePerformanceDashboard({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
   const [showExplanationDialog, setShowExplanationDialog] = useState(false);
-  const [explanationData, setExplanationData] = useState<any>(null);
+interface ExplanationData {
+  metric: string;
+  value: number;
+  description: string;
+  calculation: string;
+}
+
+  const [explanationData, setExplanationData] = useState<ExplanationData | null>(null);
   const { toast } = useToast();
 
   // Set initial baseline
@@ -124,7 +141,7 @@ export function BaselinePerformanceDashboard({
   };
 
   // Helper functions for baseline analytics (must be defined before useMemo)
-  const calculateProjectedCompletion = (baseline: Baseline, project: any) => {
+  const calculateProjectedCompletion = (baseline: Baseline, project: CurrentProject) => {
     const currentSPI = baseline.spi || 1.0;
     const projectStart = new Date(project.startDate);
     const projectEnd = new Date(project.endDate);
@@ -792,7 +809,7 @@ export function BaselinePerformanceDashboard({
                         <XAxis dataKey="name" />
                         <YAxis />
                         <Tooltip 
-                          formatter={(value: any, name: string) => [
+                          formatter={(value: number, name: string) => [
                             typeof value === 'number' ? value.toFixed(3) : value,
                             name
                           ]}

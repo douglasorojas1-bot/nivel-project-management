@@ -739,16 +739,17 @@ Be concise and actionable.`
         temperature: 0.7
       });
 
-      const response = await Promise.race([apiCall, timeoutPromise]) as any;
+      const response = await Promise.race([apiCall, timeoutPromise]) as { choices: Array<{ message: { content: string } }> };
       
       res.json({ 
         summary: response.choices[0].message.content,
         timestamp: new Date().toISOString(),
         projectCount: projects.length
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Portfolio Report Error:', error);
-      if (error.message?.includes('timeout')) {
+      const errorMessage = error instanceof Error ? error.message : '';
+      if (errorMessage.includes('timeout')) {
         res.status(408).json({ error: 'Portfolio report generation timed out. Try with fewer projects or request a simpler report.' });
       } else {
         res.status(500).json({ error: 'Failed to generate portfolio report' });
@@ -803,14 +804,15 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
         temperature: 0.7
       });
 
-      const response = await Promise.race([apiCall, timeoutPromise]) as any;
+      const response = await Promise.race([apiCall, timeoutPromise]) as { choices: Array<{ message: { content: string } }> };
       
       const analysis = response.choices[0].message.content;
       
       res.json({ analysis });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Portfolio Analysis Error:', error);
-      if (error.message?.includes('timeout')) {
+      const errorMessage = error instanceof Error ? error.message : '';
+      if (errorMessage.includes('timeout')) {
         res.status(408).json({ error: 'Portfolio analysis timed out. Try with fewer projects or a simpler analysis.' });
       } else {
         res.status(500).json({ error: 'Failed to analyze portfolio' });
@@ -1169,10 +1171,10 @@ Format as executive-friendly analysis with specific actionable recommendations.`
       const analysis = await analyzeProjectWithQuestion(analysisData, finalQuestion);
       
       res.json({ analysis });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('AI Analysis Error:', error);
       res.status(500).json({ 
-        message: error.message || "Failed to analyze project data"
+        message: error instanceof Error ? error.message : "Failed to analyze project data"
       });
     }
   });
@@ -1434,10 +1436,10 @@ Format as executive-friendly analysis with specific actionable recommendations.`
       const analysis = await validateCompleteApplication(comprehensiveData);
       
       res.json({ analysis });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Complete AI Analysis Error:', error);
       res.status(500).json({ 
-        message: error.message || "Failed to validate complete application"
+        message: error instanceof Error ? error.message : "Failed to validate complete application"
       });
     }
   });

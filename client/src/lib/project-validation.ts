@@ -1,4 +1,4 @@
-import { Task, Project, ProgressUpdate } from '../../shared/schema';
+import { Task, Project, ProgressUpdate } from '@shared/schema';
 
 /**
  * Validation utilities for project data integrity

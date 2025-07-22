@@ -15,8 +15,30 @@ interface Message {
   timestamp: Date;
 }
 
+interface ProjectData {
+  project: {
+    id: number;
+    name: string;
+    description: string;
+    location: string;
+    totalBudget: number;
+    startDate: string;
+    endDate: string;
+  };
+  tasks: Array<{
+    id: number;
+    name: string;
+    progressPercent: number;
+    estimatedCost: number;
+    actualCost: number;
+    startDate: string;
+    endDate: string;
+    status: string;
+  }>;
+}
+
 interface AiChatInterfaceProps {
-  projectData: any;
+  projectData: ProjectData;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -86,7 +108,7 @@ export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInter
         return updated;
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error('Chat error details:', error);
       
       // Extract meaningful error message

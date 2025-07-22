@@ -19,9 +19,17 @@ interface Baseline {
   isActive: boolean;
 }
 
+interface CurrentProject {
+  id: number;
+  name: string;
+  totalBudget: number;
+  startDate: string;
+  endDate: string;
+}
+
 interface BaselineSnapshotsProps {
   baselines: Baseline[];
-  currentProject: any;
+  currentProject: CurrentProject;
   onRefresh?: () => void;
   onOpenWhatIf?: (scheduleVariance: number, costVariance: number) => void;
 }

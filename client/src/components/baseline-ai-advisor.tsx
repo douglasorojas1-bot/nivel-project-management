@@ -8,15 +8,67 @@ import {
   Clock, DollarSign, CheckCircle, ArrowRight, Sparkles
 } from 'lucide-react';
 
+interface BaselineData {
+  id: string;
+  name: string;
+  spi: number;
+  cpi: number;
+  scheduleVariance: number;
+  costVariance: number;
+}
+
+interface ProjectData {
+  id: number;
+  name: string;
+  totalBudget: number;
+  startDate: string;
+  endDate: string;
+}
+
+interface AnalyticsData {
+  totalTasks: number;
+  completedTasks: number;
+  criticalPath: number;
+  riskScore: number;
+  performanceScore: number;
+  recoveryTime: number;
+  riskLevel: string;
+}
+
 interface BaselineAIAdvisorProps {
-  baseline: any;
-  project: any;
-  analytics: any;
+  baseline: BaselineData;
+  project: ProjectData;
+  analytics: AnalyticsData;
+}
+
+interface Recommendation {
+  type: string;
+  category: string;
+  title: string;
+  description: string;
+  actions: string[];
+  impact: string;
+  timeline: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  bgColor: string;
+}
+
+interface Prediction {
+  completionDate: string;
+  budgetProjection: number;
+  riskLevel: string;
+  confidence: number;
+  budgetRisk: string;
+  projectedCompletion: Date;
+  completionProbability: number;
+  overallHealth: string;
+  scheduleRisk: string;
 }
 
 export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAdvisorProps) {
-  const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [predictions, setPredictions] = useState<any>(null);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [predictions, setPredictions] = useState<Prediction | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   
   useEffect(() => {
