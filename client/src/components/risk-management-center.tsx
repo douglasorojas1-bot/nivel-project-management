@@ -217,39 +217,39 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
             <div className="flex flex-col gap-3">
               {riskCounts.Critical > 0 && (
                 <div className="block w-full">
-                  <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 shadow-sm">
+                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 shadow-sm">
                     <div className="flex items-center gap-2">
                       <div className="relative flex-shrink-0">
-                        <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
-                          <span className="text-white text-base font-black">!</span>
+                        <div className="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
+                          <span className="text-white text-sm font-black">!</span>
                         </div>
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
+                        <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full animate-pulse" />
                       </div>
-                      <span className="text-sm font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks: {riskCounts.Critical}</span>
+                      <span className="text-xs font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks: {riskCounts.Critical}</span>
                     </div>
                   </div>
                 </div>
               )}
               {riskCounts.High > 0 && (
                 <div className="block w-full">
-                  <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 shadow-sm">
+                  <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 shadow-sm">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 bg-amber-500 rounded-lg flex items-center justify-center">
-                        <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                      <div className="w-6 h-6 bg-amber-500 rounded-md flex items-center justify-center">
+                        <AlertTriangle className="w-3 h-3 text-white" />
                       </div>
-                      <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">High Risks: {riskCounts.High}</span>
+                      <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">High Risks: {riskCounts.High}</span>
                     </div>
                   </div>
                 </div>
               )}
               {riskCounts.Medium > 0 && (
                 <div className="block w-full">
-                  <div className="p-3 rounded-lg bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <div className="p-2.5 rounded-lg bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 shadow-sm">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 bg-yellow-500 rounded-lg flex items-center justify-center">
-                        <Clock className="w-3 h-3 text-white" />
+                      <div className="w-5 h-5 bg-yellow-500 rounded-md flex items-center justify-center">
+                        <Clock className="w-2.5 h-2.5 text-white" />
                       </div>
-                      <span className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">Medium Risks: {riskCounts.Medium}</span>
+                      <span className="text-xs font-semibold text-yellow-800 dark:text-yellow-200">Medium Risks: {riskCounts.Medium}</span>
                     </div>
                   </div>
                 </div>
