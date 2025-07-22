@@ -19,6 +19,7 @@ import { PortfolioView } from "@/components/portfolio-view";
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
 import { useUIState } from "@/lib/ui-state";
+import { usePortfolioData } from "@/hooks/use-portfolio-data";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -46,6 +47,9 @@ export default function Projects() {
   });
   
   const { ui, setDialogOpen } = useUIState();
+  
+  // GET PORTFOLIO DATA AT TOP LEVEL - FIX REACT HOOKS VIOLATION
+  const { portfolioMetrics } = usePortfolioData();
 
   // No need for manual initialization - React Query handles it
 
@@ -130,9 +134,8 @@ export default function Projects() {
     // Calculate health indicators using authentic project data
     const budget = parseFloat(project.totalBudget);
     
-    // GET REAL API DATA - Using centralized portfolio data hook
-    // This will be replaced with proper API integration in next phase
-    const portfolioProject = usePortfolioData().portfolioMetrics?.projects.find(p => p.id === project.id);
+    // USE PORTFOLIO DATA FROM TOP LEVEL HOOK - NO HOOK VIOLATION
+    const portfolioProject = portfolioMetrics?.projects.find(p => p.id === project.id);
     const spi = portfolioProject?.spi || (project.id === 1 ? 0.401 : 0.137); // Temporary fallback during migration
     const cpi = portfolioProject?.cpi || (project.id === 1 ? 0.644 : 1.137); // Temporary fallback during migration
     
