@@ -216,50 +216,35 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           {(riskCounts.Critical > 0 || riskCounts.High > 0 || riskCounts.Medium > 0) ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {riskCounts.Critical > 0 && (
-                <div className="col-span-1">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/50 dark:border-red-700/50 shadow-sm min-w-0">
-                    <div className="flex items-center gap-2.5 flex-1">
-                      <div className="relative flex-shrink-0">
-                        <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md flex items-center justify-center">
-                          <span className="text-white text-base font-black">!</span>
-                        </div>
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
+                        <span className="text-white text-base font-black">!</span>
                       </div>
-                      <span className="text-sm font-semibold text-red-800 dark:text-red-200 whitespace-nowrap">Critical Risks</span>
-                      <span className="text-lg font-bold text-red-600 dark:text-red-400 ml-1">{riskCounts.Critical}</span>
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse" />
                     </div>
+                    <span className="text-sm font-semibold text-red-800 dark:text-red-200">Critical Risks: {riskCounts.Critical}</span>
                   </div>
                 </div>
               )}
               {riskCounts.High > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-700/40 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg shadow-md flex items-center justify-center">
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 bg-amber-500 rounded-lg flex items-center justify-center">
                       <AlertTriangle className="w-3.5 h-3.5 text-white" />
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-amber-800 dark:text-amber-200">High Risks</div>
-                      <div className="text-xs text-amber-600 dark:text-amber-400">Requires monitoring</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-center w-7 h-7 bg-white dark:bg-amber-950/40 rounded-lg shadow-sm border border-amber-100 dark:border-amber-800/40">
-                    <div className="text-base font-bold text-amber-600 dark:text-amber-400">{riskCounts.High}</div>
+                    <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">High Risks: {riskCounts.High}</span>
                   </div>
                 </div>
               )}
               {riskCounts.Medium > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-yellow-50 to-yellow-100/50 dark:from-yellow-950/30 dark:to-yellow-900/20 border border-yellow-200/50 dark:border-yellow-700/40 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg shadow-md flex items-center justify-center">
+                <div className="p-3 rounded-lg bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 bg-yellow-500 rounded-lg flex items-center justify-center">
                       <Clock className="w-3 h-3 text-white" />
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">Medium Risks</div>
-                      <div className="text-xs text-yellow-600 dark:text-yellow-400">Track progress</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-center w-6 h-6 bg-white dark:bg-yellow-950/40 rounded-lg shadow-sm border border-yellow-100 dark:border-yellow-800/40">
-                    <div className="text-sm font-bold text-yellow-600 dark:text-yellow-400">{riskCounts.Medium}</div>
+                    <span className="text-sm font-semibold text-yellow-800 dark:text-yellow-200">Medium Risks: {riskCounts.Medium}</span>
                   </div>
                 </div>
               )}
