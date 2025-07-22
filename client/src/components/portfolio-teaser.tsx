@@ -217,12 +217,12 @@ export function PortfolioTeaser({
               <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           </Link>
-          <div className="flex gap-2">
+          <div className="flex gap-1 flex-shrink-0">
             <Link href="/reports">
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-xs"
+                className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-xs px-2"
               >
                 Baseline History
               </Button>
@@ -230,11 +230,11 @@ export function PortfolioTeaser({
             <Button 
               variant="outline" 
               size="sm" 
-              className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50"
+              className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 px-2"
               onClick={onAIInsights}
             >
-              <Sparkles className="mr-1 h-4 w-4" />
-              AI Insights
+              <Sparkles className="mr-1 h-3 w-3" />
+              <span className="text-xs">AI Insights</span>
             </Button>
           </div>
         </div>
