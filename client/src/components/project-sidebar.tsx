@@ -59,7 +59,14 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
   return (
     <div className="space-y-6">
-      {/* Portfolio Health Summary - Now uses REAL data */}
+      {/* 1. Risk Management Center - HIGHEST PRIORITY: Critical alerts need immediate attention */}
+      <RiskManagementCenter 
+        tasks={tasks} 
+        riskCounts={riskCounts}
+        onOpenDrawer={handleRiskDrawerOpen}
+      />
+
+      {/* 2. Portfolio Health Summary - CONTEXT: Overall portfolio performance after seeing risks */}
       <PortfolioTeaser
         totalProjects={portfolioMetrics.totalProjects}
         activeProjects={portfolioMetrics.activeProjects}
@@ -73,14 +80,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
         }}
       />
 
-      {/* Risk Management Center */}
-      <RiskManagementCenter 
-        tasks={tasks} 
-        riskCounts={riskCounts}
-        onOpenDrawer={handleRiskDrawerOpen}
-      />
-
-      {/* Project Summary */}
+      {/* 3. Project Summary - DETAILS: Current project specifics for informed decisions */}
       <Card className="shadow-soft">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-hierarchy-primary text-base">
@@ -119,7 +119,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
         </CardContent>
       </Card>
 
-      {/* Quick Actions */}
+      {/* 4. Quick Actions - TOOLS: Action buttons at bottom for easy access when needed */}
       <Card className="shadow-soft">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-hierarchy-primary text-base">
