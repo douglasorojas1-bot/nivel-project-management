@@ -9,6 +9,7 @@ import Dashboard from "./pages/dashboard";
 import Projects from "./pages/projects";
 import Reports from "./pages/reports";
 import Schedule from "./pages/schedule";
+import Settings from "./pages/settings";
 
 function App() {
   return (
@@ -24,10 +25,13 @@ function App() {
                 <Route path="/projects" component={Projects} />
               </ErrorBoundary>
               <ErrorBoundary level="page">
-                <Route path="/reports" component={Reports} />
+                <Route path="/reports/:projectId?" component={Reports} />
               </ErrorBoundary>
               <ErrorBoundary level="page">
                 <Route path="/schedule/:projectId?" component={Schedule} />
+              </ErrorBoundary>
+              <ErrorBoundary level="page">
+                <Route path="/settings" component={Settings} />
               </ErrorBoundary>
             </Router>
             <Toaster />
