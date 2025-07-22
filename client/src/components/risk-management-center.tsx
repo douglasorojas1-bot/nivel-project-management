@@ -13,7 +13,8 @@ import {
   DollarSign,
   Clock,
   Users,
-  Cloud
+  Cloud,
+  CheckCircle
 } from 'lucide-react';
 import { Task } from '@shared/schema';
 
@@ -215,30 +216,48 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
           {(riskCounts.Critical > 0 || riskCounts.High > 0 || riskCounts.Medium > 0) ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {riskCounts.Critical > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/30 dark:border-red-800/30">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full shadow-sm" />
-                    <span className="text-sm font-medium text-red-800 dark:text-red-200">Critical</span>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-900/20 border border-red-200/30 dark:border-red-800/30 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex items-center justify-center">
+                      <div className="w-7 h-7 bg-gradient-to-br from-red-500 to-red-600 rounded-full shadow-md flex items-center justify-center">
+                        <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                      </div>
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-pulse shadow-sm" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-red-800 dark:text-red-200">Critical Risks</div>
+                      <div className="text-xs text-red-600 dark:text-red-400">Immediate attention required</div>
+                    </div>
                   </div>
-                  <span className="text-lg font-bold text-red-700 dark:text-red-300">{riskCounts.Critical}</span>
+                  <div className="text-2xl font-bold text-red-600 dark:text-red-400 drop-shadow-sm">{riskCounts.Critical}</div>
                 </div>
               )}
               {riskCounts.High > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/30 dark:border-amber-800/30">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 bg-amber-500 rounded-full shadow-sm" />
-                    <span className="text-sm font-medium text-amber-800 dark:text-amber-200">High</span>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/30 dark:border-amber-800/30 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-6 h-6 bg-gradient-to-br from-amber-500 to-amber-600 rounded-full shadow-md flex items-center justify-center">
+                      <AlertTriangle className="w-3 h-3 text-white" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-amber-800 dark:text-amber-200">High Risks</div>
+                      <div className="text-xs text-amber-600 dark:text-amber-400">Requires monitoring</div>
+                    </div>
                   </div>
-                  <span className="text-lg font-bold text-amber-700 dark:text-amber-300">{riskCounts.High}</span>
+                  <div className="text-xl font-bold text-amber-600 dark:text-amber-400">{riskCounts.High}</div>
                 </div>
               )}
               {riskCounts.Medium > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-yellow-50 to-yellow-100/50 dark:from-yellow-950/30 dark:to-yellow-900/20 border border-yellow-200/30 dark:border-yellow-800/30">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 bg-yellow-500 rounded-full shadow-sm" />
-                    <span className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Medium</span>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-yellow-50 to-yellow-100/50 dark:from-yellow-950/30 dark:to-yellow-900/20 border border-yellow-200/30 dark:border-yellow-800/30 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-5 h-5 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-full shadow-md flex items-center justify-center">
+                      <Clock className="w-2.5 h-2.5 text-white" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Medium Risks</div>
+                      <div className="text-xs text-yellow-600 dark:text-yellow-400">Track progress</div>
+                    </div>
                   </div>
-                  <span className="text-lg font-bold text-yellow-700 dark:text-yellow-300">{riskCounts.Medium}</span>
+                  <div className="text-lg font-bold text-yellow-600 dark:text-yellow-400">{riskCounts.Medium}</div>
                 </div>
               )}
             </div>
