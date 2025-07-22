@@ -82,15 +82,15 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
       {/* 3. Project Summary - DETAILS: Current project specifics for informed decisions */}
       <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
-        <CardHeader className="bg-gradient-to-br from-slate-50/50 to-slate-100/50 dark:from-slate-800/30 dark:to-slate-900/30 border-b border-slate-200/50 dark:border-slate-700/50">
+        <CardHeader className="bg-gradient-to-br from-green-50/50 to-emerald-100/50 dark:from-green-800/30 dark:to-emerald-900/30 border-b border-green-200/50 dark:border-green-700/50">
           <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-sm flex items-center justify-center">
+              <div className="w-9 h-9 bg-gradient-to-br from-green-600 to-emerald-700 rounded-xl shadow-sm flex items-center justify-center">
                 <Info className="w-4 h-4 text-white" />
               </div>
               <div>
-                <div className="font-semibold">Project Summary</div>
-                <div className="text-xs text-muted-foreground font-normal">Budget & Timeline</div>
+                <div className="font-semibold text-green-900 dark:text-green-100">Project Summary</div>
+                <div className="text-xs text-green-600 dark:text-green-300 font-normal">Budget & Timeline</div>
               </div>
             </div>
           </CardTitle>
@@ -130,15 +130,15 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
       {/* 4. Quick Actions - TOOLS: Action buttons at bottom for easy access when needed */}
       <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
-        <CardHeader className="bg-gradient-to-br from-slate-50/50 to-slate-100/50 dark:from-slate-800/30 dark:to-slate-900/30 border-b border-slate-200/50 dark:border-slate-700/50">
+        <CardHeader className="bg-gradient-to-br from-purple-50/50 to-violet-100/50 dark:from-purple-800/30 dark:to-violet-900/30 border-b border-purple-200/50 dark:border-purple-700/50">
           <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-sm flex items-center justify-center">
+              <div className="w-9 h-9 bg-gradient-to-br from-purple-600 to-violet-700 rounded-xl shadow-sm flex items-center justify-center">
                 <Zap className="w-4 h-4 text-white" />
               </div>
               <div>
-                <div className="font-semibold">Quick Actions</div>
-                <div className="text-xs text-muted-foreground font-normal">Project Tools</div>
+                <div className="font-semibold text-purple-900 dark:text-purple-100">Quick Actions</div>
+                <div className="text-xs text-purple-600 dark:text-purple-300 font-normal">Project Tools</div>
               </div>
             </div>
           </CardTitle>
