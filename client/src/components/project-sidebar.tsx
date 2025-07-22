@@ -10,6 +10,7 @@ import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
 import { PortfolioTeaser } from "./portfolio-teaser";
 import { AIAnalysisDialog } from "./ai-analysis-dialog";
+import { RiskManagementCenter } from "./risk-management-center";
 
 interface ProjectSidebarProps {
   project: Project;
@@ -35,7 +36,7 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
-  const daysRemaining = getDaysRemaining(project.endDate);
+  const daysRemaining = getDaysRemaining(project.endDate.toString());
   
   // Calculate real-time portfolio metrics
   useEffect(() => {
@@ -126,32 +127,11 @@ export function ProjectSidebar({ project, tasks, onAddTask, onLogExpense, onUpda
 
   return (
     <div className="space-y-6">
-      {/* Risk Alerts */}
-      <Card className="card-depth">
-        <CardHeader>
-          <CardTitle className="text-lg text-hierarchy-primary">Risk Alerts</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {alerts.length > 0 ? (
-            <div 
-              onClick={() => setIsRiskDrawerOpen(true)}
-              className="w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md cursor-pointer transition-colors duration-200 flex items-center justify-start shadow-lg border border-red-500"
-            >
-              <TriangleAlert className="h-4 w-4 mr-2" />
-              {`${alerts.length} risk${alerts.length > 1 ? 's' : ''} detected`}
-            </div>
-          ) : (
-            <Button 
-              onClick={() => setIsRiskDrawerOpen(true)}
-              className="w-full justify-start"
-              variant="outline"
-            >
-              <TriangleAlert className="h-4 w-4 mr-2" />
-              No risks detected
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      {/* Risk Management Center */}
+      <RiskManagementCenter 
+        tasks={tasks} 
+        onOpenDrawer={() => setIsRiskDrawerOpen(true)} 
+      />
 
       {/* Project Summary */}
       <Card className="card-depth">

@@ -26,7 +26,7 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
   const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
-  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
+  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
   
 
   
