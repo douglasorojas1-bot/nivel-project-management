@@ -156,10 +156,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     };
   });
 
-  const criticalTasks = tasks.filter(task => task.status === 'at-risk' || task.status === 'critical').map(task => ({
-    ...task,
-    priority: task.status === 'critical' ? 'high' : 'medium'
-  }));
+  // Removed criticalTasks - redundant with automatic risk detection
 
   // PRIORITY-ORGANIZED RISK ANALYTICS: Critical first, Medium last
   // Sort each category by severity for proper prioritization
@@ -178,17 +175,13 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     return severityOrder[b.severity] - severityOrder[a.severity];
   });
 
-  const sortedCriticalTasks = criticalTasks.sort((a, b) => {
-    const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-    return priorityOrder[b.priority] - priorityOrder[a.priority];
-  });
+  // Removed sortedCriticalTasks - using automatic risk detection only
 
-  // Create comprehensive risk assessment without duplicates
+  // Create comprehensive risk assessment without duplicates - automatic detection only
   const allRiskTasksWithSeverity = [
     ...sortedScheduleDelays.map(t => ({ ...t, riskType: 'schedule' })),
     ...sortedUpcomingTasks.map(t => ({ ...t, riskType: 'upcoming', severity: t.urgency })),
-    ...sortedBudgetOverruns.map(t => ({ ...t, riskType: 'budget' })),
-    ...sortedCriticalTasks.map(t => ({ ...t, riskType: 'critical', severity: t.priority }))
+    ...sortedBudgetOverruns.map(t => ({ ...t, riskType: 'budget' }))
   ];
 
   // Remove duplicates by task ID, keeping the highest severity
@@ -597,93 +590,7 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
             </Card>
           )}
 
-          {/* Critical Tasks */}
-          {sortedCriticalTasks.length > 0 && (
-            <Card className="border-destructive/20 bg-destructive/5">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center gap-3">
-                  <div className="p-2 bg-destructive rounded-lg">
-                    <XCircle className="h-4 w-4 text-white" />
-                  </div>
-                  <div>
-                    <div>Critical Tasks</div>
-                    <div className="text-sm font-normal text-muted-foreground">
-                      {sortedCriticalTasks.length} task{sortedCriticalTasks.length > 1 ? 's' : ''} requiring immediate attention
-                    </div>
-                  </div>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {sortedCriticalTasks.map(task => (
-                  <div key={task.id} className="bg-card rounded-lg p-4 border border-destructive/20 shadow-sm">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="font-semibold text-hierarchy-primary">{task.name}</div>
-                        <div className="text-sm text-hierarchy-secondary mt-1">{task.description}</div>
-                      </div>
-                      <Badge 
-                        variant="destructive"
-                        className="text-xs"
-                      >
-                        {task.status.toUpperCase()}
-                      </Badge>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4 mb-3">
-                      <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">Progress</div>
-                        <div className="text-sm font-medium text-hierarchy-primary">{task.progressPercent}%</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">Due Date</div>
-                        <div className="text-sm font-medium text-hierarchy-primary">{formatDate(task.endDate)}</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">Budget</div>
-                        <div className="text-sm font-medium text-hierarchy-primary">{formatCurrency(parseFloat(task.estimatedCost || '0'))}</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">Priority</div>
-                        <div className="flex items-center gap-1">
-                          <AlertCircle className="h-3 w-3 text-destructive" />
-                          <span className="text-sm font-medium capitalize text-hierarchy-primary">{task.priority}</span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="mb-3">
-                      <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                        <span>Progress</span>
-                        <span>{task.progressPercent}%</span>
-                      </div>
-                      <Progress value={task.progressPercent} className="h-2" />
-                    </div>
-                    
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        variant="destructive" 
-                        className="flex-1"
-                        onClick={() => handleUrgentAction(task)}
-                      >
-                        <AlertCircle className="h-3 w-3 mr-1" />
-                        Urgent Action
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="flex-1"
-                        onClick={() => handleEditTask(task)}
-                      >
-                        <Edit className="h-3 w-3 mr-1" />
-                        Edit Task
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
+          {/* Critical Tasks section removed - automatic risk detection covers all scenarios */}
 
           {/* No Risks Message */}
           {totalRisks === 0 && (
