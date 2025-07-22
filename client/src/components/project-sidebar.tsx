@@ -105,7 +105,11 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
             project2: { spi: project2SPI, cpi: project2CPI, progress: `${Math.round(project2Progress)}%` }, 
             portfolio: { spi: portfolioSPI, cpi: portfolioCPI, highRisk: highRiskCount },
             avgProgress: `${weightedProgress}%`, // DYNAMIC: Budget-weighted average of actual project progress
-            calculation: `(${Math.round(project1Progress)}% × $${Math.round(project1Budget/1000)}K + ${Math.round(project2Progress)}% × $${Math.round(project2Budget/1000)}K) / $${Math.round(totalPortfolioBudget/1000)}K`
+            calculation: `(${Math.round(project1Progress)}% × $${Math.round(project1Budget/1000)}K + ${Math.round(project2Progress)}% × $${Math.round(project2Budget/1000)}K) / $${Math.round(totalPortfolioBudget/1000)}K`,
+            earnedValueMetrics: {
+              project1: project1Data.earnedValueMetrics || 'MISSING',
+              project2: project2Data.earnedValueMetrics || 'MISSING'
+            }
           });
         }
       } catch (error) {

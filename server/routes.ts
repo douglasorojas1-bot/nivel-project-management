@@ -348,9 +348,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const tasks = await storage.getTasksByProject(id);
       
+      // Calculate earned value metrics for portfolio health
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
+      
       res.json({
         project,
         tasks,
+        earnedValueMetrics: {
+          spi: earnedValueMetrics.schedulePerformanceIndex,
+          cpi: earnedValueMetrics.costPerformanceIndex,
+          sv: earnedValueMetrics.scheduleVariance,
+          cv: earnedValueMetrics.costVariance,
+          pv: earnedValueMetrics.plannedValue,
+          ev: earnedValueMetrics.earnedValue,
+          ac: earnedValueMetrics.actualCost
+        }
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch dashboard data" });
