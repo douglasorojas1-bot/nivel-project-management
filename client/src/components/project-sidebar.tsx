@@ -136,11 +136,16 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
       />
 
       {/* Project Summary */}
-      <Card className="card-depth">
-        <CardHeader>
-          <CardTitle className="text-lg text-hierarchy-primary">Project Summary</CardTitle>
+      <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
+        <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-t-lg">
+          <CardTitle className="text-lg text-hierarchy-primary flex items-center gap-2">
+            <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-white" />
+            </div>
+            Project Summary
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6">
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-hierarchy-secondary">Total Budget</span>
