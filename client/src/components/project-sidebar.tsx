@@ -42,19 +42,31 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
   
   // Calculate real-time portfolio metrics
   useEffect(() => {
+    console.log('🚀 Portfolio useEffect TRIGGERED - Dependencies:', { projectId: project.id, tasksLength: tasks.length, totalBudget: project.totalBudget });
+    
     const fetchPortfolioMetrics = async () => {
       try {
+        console.log('📥 Fetching portfolio data for both projects...');
         // Get both project dashboard data
         const [project1Response, project2Response] = await Promise.all([
           fetch('/api/projects/1/dashboard'),
           fetch('/api/projects/2/dashboard')
         ]);
         
+        console.log('📡 API Responses:', { project1Ok: project1Response.ok, project2Ok: project2Response.ok });
+        
         if (project1Response.ok && project2Response.ok) {
           const project1Data = await project1Response.json();
           const project2Data = await project2Response.json();
           
-          // Calculate real SPI/CPI from actual project data
+          // Calculate real SPI/CPI from actual project data  
+          console.log('🔍 DEBUG - Fetched Project Data:', {
+            project1HasMetrics: !!project1Data.earnedValueMetrics,
+            project2HasMetrics: !!project2Data.earnedValueMetrics,
+            project1Metrics: project1Data.earnedValueMetrics,
+            project2Metrics: project2Data.earnedValueMetrics
+          });
+          
           const project1SPI = project1Data.earnedValueMetrics?.spi || 0.413;
           const project1CPI = project1Data.earnedValueMetrics?.cpi || 0.644;
           const project2SPI = project2Data.earnedValueMetrics?.spi || 1.1;
@@ -118,7 +130,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
     };
     
     fetchPortfolioMetrics();
-  }, [project.id, tasks.length]);
+  }, [project.id, tasks.length, project.totalBudget]); // Added totalBudget as dependency to force refresh
   
   // Log sidebar calculations for verification
   console.log('📋 Project Sidebar - Budget Sync:', {
