@@ -24,6 +24,17 @@ interface KeyMilestonesProps {
 }
 
 export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, className = "" }) => {
+  console.log('🔥 KeyMilestones Component Rendering!', { tasks: tasks?.length, project: project?.name });
+  
+  // Early return test to see if component renders
+  if (!project) {
+    return <div className="p-4 bg-red-500 text-white">MILESTONE ERROR: No project data</div>;
+  }
+  
+  if (!tasks) {
+    return <div className="p-4 bg-yellow-500 text-black">MILESTONE ERROR: No tasks data</div>;
+  }
+  
   // Derive key milestones from project tasks and dates
   const generateMilestones = (): Milestone[] => {
     const projectStart = new Date(project.startDate);
@@ -125,6 +136,11 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
 
   return (
     <div className={`relative ${className}`}>
+      {/* Test visibility */}
+      <div className="mb-4 p-4 bg-green-500 text-white font-bold">
+        🎯 KEY MILESTONES COMPONENT IS WORKING! Found {milestones.length} milestones
+      </div>
+      
       {/* Vertical Timeline Line */}
       <div className="absolute left-6 top-0 bottom-0 w-px bg-gray-300"></div>
       

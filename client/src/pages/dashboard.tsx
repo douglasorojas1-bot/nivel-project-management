@@ -89,6 +89,15 @@ export default function Dashboard() {
   const currentProject = projectData?.project || null;
   const tasks = projectData?.tasks || [];
   const earnedValueMetrics = projectData?.earnedValueMetrics;
+  
+  console.log('🔍 Project Data Extraction Debug:', { 
+    rawProjectData: projectData,
+    extractedProject: currentProject?.name, 
+    extractedTasks: tasks, 
+    tasksLength: tasks?.length,
+    tasksType: typeof tasks,
+    isTasksArray: Array.isArray(tasks)
+  });
   const scheduleMetrics = projectData?.scheduleMetrics;
   const reportsData = projectData?.reportsData;
   
@@ -429,8 +438,15 @@ export default function Dashboard() {
     );
   }
 
-  // Empty tasks state
-  if (tasks.length === 0) {
+  console.log('🔍 Dashboard Tasks Debug:', { 
+    tasks: tasks, 
+    tasksLength: tasks?.length, 
+    tasksType: typeof tasks,
+    projectName: project?.name 
+  });
+
+  // TEMPORARILY BYPASS - Remove this check to test KeyMilestones
+  if (false && tasks.length === 0) {
     return (
       <div className="min-h-screen bg-background">
         <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
