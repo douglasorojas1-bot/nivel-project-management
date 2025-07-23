@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { useProjectData } from "@/hooks/use-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { Navigation } from "@/components/navigation";
@@ -10,12 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp } from "lucide-react";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
-import { Link } from "wouter";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
@@ -473,9 +473,16 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   
   // UI state
   const [showBulkActions, setShowBulkActions] = useState(false);
+  const [showColumnSettings, setShowColumnSettings] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [bulkOperationLoading, setBulkOperationLoading] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
     'name', 'startDate', 'endDate', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
   ]));
+
+  // Hooks
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Available columns configuration
   const allColumns = [
@@ -658,6 +665,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   };
 
   const bulkUpdateStatus = async (newStatus: string) => {
+    setBulkOperationLoading(true);
     try {
       const updatePromises = Array.from(selectedTasks).map(taskId =>
         fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
@@ -668,16 +676,32 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       );
       
       await Promise.all(updatePromises);
+      
+      // Invalidate queries to refresh data
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+      
       setSelectedTasks(new Set());
       setSelectAll(false);
-      console.log(`Updated ${selectedTasks.size} tasks to ${newStatus}`);
+      
+      toast({
+        title: "Tasks Updated",
+        description: `Successfully updated ${selectedTasks.size} task${selectedTasks.size !== 1 ? 's' : ''} to ${newStatus}`,
+      });
     } catch (error) {
       console.error('Bulk update failed:', error);
-      alert('Failed to update tasks. Please try again.');
+      toast({
+        title: "Update Failed",
+        description: "Failed to update tasks. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setBulkOperationLoading(false);
     }
   };
 
   const bulkAdjustDates = async (daysDelta: number) => {
+    setBulkOperationLoading(true);
     try {
       const updatePromises = Array.from(selectedTasks).map(taskId => {
         const task = enhancedTasks.find(t => t.id === taskId);
@@ -699,16 +723,31 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       });
       
       await Promise.all(updatePromises);
+      
+      // Invalidate queries to refresh data
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+      
       setSelectedTasks(new Set());
       setSelectAll(false);
-      console.log(`Adjusted ${selectedTasks.size} tasks by ${daysDelta} days`);
+      
+      toast({
+        title: "Dates Adjusted",
+        description: `Successfully adjusted ${selectedTasks.size} task${selectedTasks.size !== 1 ? 's' : ''} by ${daysDelta > 0 ? '+' : ''}${daysDelta} days`,
+      });
     } catch (error) {
       console.error('Bulk date adjustment failed:', error);
-      alert('Failed to adjust dates. Please try again.');
+      toast({
+        title: "Adjustment Failed",
+        description: "Failed to adjust dates. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setBulkOperationLoading(false);
     }
   };
 
-  // Export functionality
+  // Enhanced export functionality
   const exportToCSV = () => {
     const csvHeaders = allColumns.filter(col => visibleColumns.has(col.key)).map(col => col.label);
     const csvData = sortedTasks.map(task => 
@@ -731,9 +770,49 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${project.name}_tasks_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `${project.name}_filtered_tasks_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    
+    toast({
+      title: "Export Complete",
+      description: `Exported ${sortedTasks.length} tasks to CSV file`,
+    });
+  };
+
+  // Quick filter presets
+  const applyQuickFilter = (filterType: string) => {
+    setSelectedTasks(new Set());
+    setSelectAll(false);
+    
+    switch (filterType) {
+      case 'at-risk':
+        setFilters({ riskLevel: 'high' });
+        break;
+      case 'overdue':
+        setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
+        break;
+      case 'active':
+        setFilters({ status: 'active' });
+        break;
+      case 'completed':
+        setFilters({ status: 'complete' });
+        break;
+      default:
+        setFilters({});
+        setDateRangeFilter({ start: '', end: '' });
+    }
+  };
+
+  // Column visibility toggle
+  const toggleColumnVisibility = (columnKey: string) => {
+    const newVisibleColumns = new Set(visibleColumns);
+    if (newVisibleColumns.has(columnKey)) {
+      newVisibleColumns.delete(columnKey);
+    } else {
+      newVisibleColumns.add(columnKey);
+    }
+    setVisibleColumns(newVisibleColumns);
   };
 
   // Sort handler  
@@ -752,6 +831,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   const handleCellSave = async (taskId: number, field: string) => {
     const key = `${taskId}-${field}`;
     const newValue = editValues[key];
+    
+    setIsLoading(true);
     
     try {
       // Prepare update data based on field type
@@ -776,12 +857,26 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
       if (!response.ok) throw new Error('Failed to update task');
       
-      // Success - cell will automatically refresh on next render
+      // Invalidate queries to refresh data
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+      
+      toast({
+        title: "Task Updated",
+        description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
+      });
+      
       console.log('Task updated successfully');
       
     } catch (error) {
       console.error('Error updating task:', error);
-      alert('Failed to update task. Please try again.');
+      toast({
+        title: "Update Failed",
+        description: "Failed to update task. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
     
     setEditingCell(null);
@@ -790,10 +885,16 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
   const handleKeyPress = (e: React.KeyboardEvent, taskId: number, field: string) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       handleCellSave(taskId, field);
     } else if (e.key === 'Escape') {
+      e.preventDefault();
       setEditingCell(null);
       setEditValues({});
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      handleCellSave(taskId, field);
+      // Add basic tab navigation for future enhancement
     }
   };
 
@@ -986,15 +1087,46 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
               <Download className="w-4 h-4" />
               <span>Export</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowBulkActions(!showBulkActions)}
-              className="flex items-center space-x-1"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
-            </Button>
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowColumnSettings(!showColumnSettings)}
+                className="flex items-center space-x-1"
+              >
+                <Settings className="w-4 h-4" />
+                <span>Columns</span>
+              </Button>
+              
+              {showColumnSettings && (
+                <div className="absolute right-0 top-10 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 w-64">
+                  <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {allColumns.map(column => (
+                      <label key={column.key} className="flex items-center space-x-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.has(column.key)}
+                          onChange={() => toggleColumnVisibility(column.key)}
+                          className="rounded"
+                        />
+                        <span>{column.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="mt-3 pt-3 border-t">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowColumnSettings(false)}
+                      className="w-full"
+                    >
+                      Close
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1034,6 +1166,55 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
               {analytics.budgetVariance.toFixed(1)}%
             </div>
           </div>
+        </div>
+
+        {/* Quick Filter Buttons */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('at-risk')}
+            className="flex items-center space-x-1"
+          >
+            <AlertCircle className="w-3 h-3" />
+            <span>At Risk</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('overdue')}
+            className="flex items-center space-x-1"
+          >
+            <Clock className="w-3 h-3" />
+            <span>Overdue</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('active')}
+            className="flex items-center space-x-1"
+          >
+            <Users className="w-3 h-3" />
+            <span>Active</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('completed')}
+            className="flex items-center space-x-1"
+          >
+            <CheckSquare className="w-3 h-3" />
+            <span>Completed</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('all')}
+            className="flex items-center space-x-1"
+          >
+            <TrendingUp className="w-3 h-3" />
+            <span>All Tasks</span>
+          </Button>
         </div>
 
         {/* Filter and Search Controls */}
@@ -1091,26 +1272,56 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
       </div>
 
-      {/* Bulk Actions Panel */}
+      {/* Enhanced Bulk Actions Panel */}
       {selectedTasks.size > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <span className="text-sm font-medium text-blue-800">
-                {selectedTasks.size} task{selectedTasks.size !== 1 ? 's' : ''} selected
-              </span>
+              <div className="flex items-center space-x-2">
+                <CheckSquare className="w-4 h-4 text-blue-600" />
+                <span className="text-sm font-medium text-blue-800">
+                  {selectedTasks.size} task{selectedTasks.size !== 1 ? 's' : ''} selected
+                </span>
+              </div>
               <div className="flex space-x-2">
-                <Button size="sm" onClick={() => bulkUpdateStatus('complete')}>
-                  Mark Complete
+                <Button 
+                  size="sm" 
+                  onClick={() => bulkUpdateStatus('complete')}
+                  disabled={bulkOperationLoading}
+                  className="flex items-center space-x-1"
+                >
+                  {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckSquare className="w-3 h-3" />}
+                  <span>Complete</span>
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => bulkUpdateStatus('active')}>
-                  Mark Active
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => bulkUpdateStatus('active')}
+                  disabled={bulkOperationLoading}
+                  className="flex items-center space-x-1"
+                >
+                  {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Users className="w-3 h-3" />}
+                  <span>Active</span>
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => bulkAdjustDates(7)}>
-                  +7 Days
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => bulkAdjustDates(7)}
+                  disabled={bulkOperationLoading}
+                  className="flex items-center space-x-1"
+                >
+                  {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Calendar className="w-3 h-3" />}
+                  <span>+7 Days</span>
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => bulkAdjustDates(-7)}>
-                  -7 Days
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => bulkAdjustDates(-7)}
+                  disabled={bulkOperationLoading}
+                  className="flex items-center space-x-1"
+                >
+                  {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
+                  <span>-7 Days</span>
                 </Button>
               </div>
             </div>
@@ -1121,36 +1332,44 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                 setSelectedTasks(new Set());
                 setSelectAll(false);
               }}
+              disabled={bulkOperationLoading}
+              className="flex items-center space-x-1"
             >
-              Clear Selection
+              <Square className="w-3 h-3" />
+              <span>Clear</span>
             </Button>
           </div>
         </div>
       )}
 
-      {/* Enhanced Data Table */}
+      {/* Enhanced Data Table with Mobile Responsiveness */}
       <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b">
+          <table className="w-full text-sm min-w-[1000px]">
+            <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
               <tr>
-                <th className="w-12 p-3">
-                  <button onClick={handleSelectAll}>
-                    {selectAll ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                <th className="w-12 p-3 sticky left-0 bg-gradient-to-r from-gray-50 to-gray-100 z-10">
+                  <button 
+                    onClick={handleSelectAll}
+                    className="p-1 rounded hover:bg-gray-200 transition-colors"
+                  >
+                    {selectAll ? <CheckSquare className="w-4 h-4 text-blue-600" /> : <Square className="w-4 h-4" />}
                   </button>
                 </th>
-                {allColumns.filter(col => visibleColumns.has(col.key)).map(column => (
+                {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                   <th
                     key={column.key}
-                    className="text-left p-3 font-medium border-r cursor-pointer hover:bg-gray-100 transition-colors"
+                    className={`text-left p-3 font-semibold border-r cursor-pointer hover:bg-gray-200 transition-colors ${
+                      index === 0 ? 'sticky left-12 bg-gradient-to-r from-gray-50 to-gray-100 z-10' : ''
+                    }`}
                     onClick={() => handleSort(column.key)}
                   >
                     <div className="flex items-center space-x-1">
-                      <span>{column.label}</span>
+                      <span className="text-gray-700">{column.label}</span>
                       {sortConfig?.key === column.key && (
                         sortConfig.direction === 'asc' ? 
-                        <ChevronUp className="w-4 h-4" /> : 
-                        <ChevronDown className="w-4 h-4" />
+                        <ChevronUp className="w-4 h-4 text-blue-600" /> : 
+                        <ChevronDown className="w-4 h-4 text-blue-600" />
                       )}
                     </div>
                   </th>
@@ -1168,29 +1387,37 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                     </tr>
                   )}
                   {groupTasks.map((task: any, index: number) => {
-                    const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100' :
-                                   task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100' :
-                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100' :
-                                   task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-150' :
-                                   'hover:bg-gray-50';
+                    const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-400' :
+                                   task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-400' :
+                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-400' :
+                                   task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-150 border-l-4 border-red-500' :
+                                   'hover:bg-gray-50 border-l-4 border-transparent';
                     
                     return (
                       <tr 
                         key={task.id} 
-                        className={`border-b transition-colors duration-150 ${rowColor} ${
+                        className={`border-b transition-all duration-200 ${rowColor} group ${
                           selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
                         }`}
                       >
-                        <td className="p-3">
-                          <button onClick={() => handleTaskSelection(task.id)}>
+                        <td className="p-3 sticky left-0 bg-inherit z-10">
+                          <button 
+                            onClick={() => toggleTaskSelection(task.id)}
+                            className="p-1 rounded hover:bg-gray-200 transition-colors"
+                          >
                             {selectedTasks.has(task.id) ? 
                               <CheckSquare className="w-4 h-4 text-blue-600" /> : 
-                              <Square className="w-4 h-4" />
+                              <Square className="w-4 h-4 group-hover:text-blue-600" />
                             }
                           </button>
                         </td>
-                        {allColumns.filter(col => visibleColumns.has(col.key)).map(column => (
-                          <td key={column.key} className="border-r">
+                        {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
+                          <td 
+                            key={column.key} 
+                            className={`border-r p-3 ${
+                              index === 0 ? 'sticky left-12 bg-inherit z-10' : ''
+                            } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-blue-300' : ''}`}
+                          >
                             {renderEditableCell(task, column.key, task[column.key as keyof typeof task])}
                           </td>
                         ))}
@@ -1240,14 +1467,36 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
       </div>
       
-      {/* Real-time Collaboration Indicator */}
-      <div className="flex items-center justify-between text-xs text-gray-500 px-2">
-        <div className="flex items-center space-x-2">
-          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <span>Live updates enabled</span>
-        </div>
-        <div>
-          Last updated: {new Date().toLocaleTimeString()}
+      {/* Enhanced Status Bar */}
+      <div className="bg-gray-50 border rounded-lg p-3">
+        <div className="flex items-center justify-between text-xs text-gray-600">
+          <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              <span>Live sync enabled</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <TrendingUp className="w-3 h-3" />
+              <span>Showing {sortedTasks.length} of {tasks.length} tasks</span>
+            </div>
+            {(searchTerm || Object.keys(filters).length > 0 || dateRangeFilter.start || dateRangeFilter.end) && (
+              <div className="flex items-center space-x-2">
+                <Filter className="w-3 h-3 text-blue-600" />
+                <span className="text-blue-600 font-medium">Filters active</span>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center space-x-4">
+            <span>Last updated: {new Date().toLocaleString()}</span>
+            <Button
+              size="sm"
+              variant="ghost" 
+              onClick={() => window.location.reload()}
+              className="text-xs px-2 py-1 h-auto"
+            >
+              Refresh
+            </Button>
+          </div>
         </div>
       </div>
     </div>
