@@ -65,7 +65,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       };
       
       // Clean and prepare tasks data
-      const cleanTasks = projectTasks.map(task => ({
+      const cleanTasks = projectTasks.map((task: any) => ({
         ...task,
         progressPercent: task.progressPercent || 0,
         progress: task.progressPercent || 0,
@@ -544,7 +544,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                       <div>
                         <h4 className="font-semibold text-red-900 dark:text-red-100 mb-4 flex items-center gap-2">
                           <div className="w-4 h-4 bg-red-500 rounded border-2 border-red-600"></div>
-                          Critical Path Tasks ({cmpTasksGlobal.filter(t => t.isCritical).length})
+                          Critical Path Tasks ({cpmTasksGlobal.filter((t: any) => t.isCritical).length})
                         </h4>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
