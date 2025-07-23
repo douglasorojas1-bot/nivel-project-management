@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/date-utils";
 import { Task, Project } from "@shared/schema";
 import { Navigation } from "@/components/navigation";
 import { GanttChart } from "@/components/gantt-chart";
-
+import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useProjectData } from "@/hooks/use-project-data";
 
