@@ -137,22 +137,25 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             <defs>
               <marker
                 id="arrowhead"
-                markerWidth="8"
-                markerHeight="6"
-                refX="7"
-                refY="3"
+                markerWidth="10"
+                markerHeight="8"
+                refX="9"
+                refY="4"
                 orient="auto"
+                fill="#dc2626"
               >
                 <polygon
-                  points="0 0, 8 3, 0 6"
-                  fill="#6366f1"
+                  points="0 0, 10 4, 0 8"
+                  fill="#dc2626"
                 />
               </marker>
             </defs>
             
-            {/* Render dependency arrows */}
+            {/* Debug logging and dependency arrow rendering */}
             {tasks.map((task, taskIndex) => {
               if (!task.dependencies || task.dependencies.trim() === '') return null;
+              
+              console.log(`Task ${task.id} (${task.name}) depends on: ${task.dependencies}`);
               
               const dependencyIds = task.dependencies.split(',')
                 .map(id => parseInt(id.trim()))
@@ -160,9 +163,13 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
               return dependencyIds.map(depId => {
                 const depTaskIndex = tasks.findIndex(t => t.id === depId);
-                if (depTaskIndex === -1) return null;
+                if (depTaskIndex === -1) {
+                  console.log(`Dependency task ${depId} not found for task ${task.id}`);
+                  return null;
+                }
                 
                 const depTask = tasks[depTaskIndex];
+                console.log(`Drawing arrow from Task ${depTask.id} (${depTask.name}) to Task ${task.id} (${task.name})`);
                 
                 // Calculate task positions as percentages of the timeline
                 const fromTaskStart = new Date(depTask.startDate);
@@ -180,33 +187,54 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 // Calculate X positions within the chart area (0-100% of SVG width)
                 const fromX = fromRight;
-                const toX = toLeft;
+                const toX = Math.max(toLeft - 1, 0); // Ensure we don't go negative
                 const midX = (fromX + toX) / 2;
                 
-                // Create L-shaped arrow path
-                const pathData = `M ${fromX}% ${fromY} 
-                                 L ${midX}% ${fromY} 
-                                 L ${midX}% ${toY} 
-                                 L ${toX - 0.5}% ${toY}`;
+                console.log(`Arrow coordinates: from (${fromX}%, ${fromY}) to (${toX}%, ${toY})`);
+                
+                // Create simpler direct arrow path for debugging
+                const pathData = `M ${fromX} ${fromY} L ${toX} ${toY}`;
                 
                 return (
                   <g key={`${task.id}-${depId}`}>
-                    <path
-                      d={pathData}
-                      stroke="#6366f1"
-                      strokeWidth="1.5"
-                      fill="none"
+                    {/* Direct line for visibility */}
+                    <line
+                      x1={`${fromX}%`}
+                      y1={fromY}
+                      x2={`${toX}%`}
+                      y2={toY}
+                      stroke="#dc2626"
+                      strokeWidth="2"
+                      opacity="0.9"
                       markerEnd="url(#arrowhead)"
-                      opacity="0.8"
                     />
                     {/* Start point indicator */}
                     <circle
                       cx={`${fromX}%`}
                       cy={fromY}
-                      r="2"
-                      fill="#6366f1"
-                      opacity="0.6"
+                      r="3"
+                      fill="#dc2626"
+                      opacity="0.8"
                     />
+                    {/* End point indicator */}
+                    <circle
+                      cx={`${toX}%`}
+                      cy={toY}
+                      r="3"
+                      fill="#dc2626"
+                      opacity="0.8"
+                    />
+                    {/* Dependency label for debugging */}
+                    <text
+                      x={`${midX}%`}
+                      y={((fromY + toY) / 2) - 5}
+                      fill="#dc2626"
+                      fontSize="10"
+                      textAnchor="middle"
+                      opacity="0.7"
+                    >
+                      {depTask.id}→{task.id}
+                    </text>
                   </g>
                 );
               });
