@@ -620,10 +620,10 @@ const SchedulePage = () => {
   const [selectedView, setSelectedView] = useState<ScheduleView>('timeline');
   const [aiAnalysisOpen, setAiAnalysisOpen] = useState(false);
   
-  const { project, isLoading, error } = useProjectData(projectId);
+  const { data: project, isLoading, error } = useProjectData(projectId);
   
   // Debug logging
-  console.log('Schedule Debug:', { projectId, project: !!project, isLoading, error });
+  console.log('Schedule Debug:', { projectId, project, isLoading, error });
   
   if (isLoading) {
     return <SkeletonLoader />;
