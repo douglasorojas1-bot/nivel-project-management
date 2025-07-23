@@ -24,54 +24,71 @@ interface KeyMilestonesProps {
 }
 
 export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, className = "" }) => {
-  console.log('🔥 KeyMilestones Component Rendering!', { tasks: tasks?.length, project: project?.name });
-  
-  // Early return test to see if component renders
-  if (!project) {
-    return <div className="p-4 bg-red-500 text-white">MILESTONE ERROR: No project data</div>;
-  }
-  
-  if (!tasks) {
-    return <div className="p-4 bg-yellow-500 text-black">MILESTONE ERROR: No tasks data</div>;
-  }
-  
   // Derive key milestones from project tasks and dates
   const generateMilestones = (): Milestone[] => {
     const projectStart = new Date(project.startDate);
     const projectEnd = new Date(project.endDate);
     const today = new Date();
     
-    // Key milestones based on construction phases matching the screenshot
+    // Key milestones based on construction phases
     const milestones: Milestone[] = [
       {
-        id: "kickoff",
-        title: "Project Kickoff", 
-        description: "Project initiation and planning phase begins.",
-        plannedDate: "2025-01-15",
-        actualDate: "2025-01-15",
+        id: "permits",
+        title: "Permits & Approvals",
+        description: "All necessary building permits and city approvals obtained",
+        plannedDate: "2025-02-15",
+        actualDate: "2025-02-20",
+        status: "completed-late",
+        budgetSpent: 25000,
+        totalBudget: parseFloat(project.totalBudget),
+        delayDays: 5
+      },
+      {
+        id: "demolition",
+        title: "Demolition Complete",
+        description: "Interior demolition and site preparation finished",
+        plannedDate: "2025-03-01",
+        actualDate: "2025-03-08",
+        status: "completed-late",
+        budgetSpent: 75000,
+        totalBudget: parseFloat(project.totalBudget),
+        delayDays: 7
+      },
+      {
+        id: "structural",
+        title: "Structural Work",
+        description: "Foundation and structural modifications completed",
+        plannedDate: "2025-05-15",
+        actualDate: "2025-05-12",
         status: "completed-on-time",
-        budgetSpent: 0,
+        budgetSpent: 285000,
         totalBudget: parseFloat(project.totalBudget)
       },
       {
-        id: "permits",
-        title: "Permits Approved",
-        description: "All permits and approvals secured.",
-        plannedDate: "2025-03-01",
-        actualDate: "2025-03-09", 
-        status: "completed-late",
-        budgetSpent: 43750, // 5% of 875000
-        totalBudget: parseFloat(project.totalBudget),
-        delayDays: 8
+        id: "mep-rough",
+        title: "MEP Rough-In",
+        description: "Mechanical, electrical, and plumbing rough-in work",
+        plannedDate: "2025-07-30",
+        status: "upcoming",
+        budgetSpent: 420000,
+        totalBudget: parseFloat(project.totalBudget)
       },
       {
-        id: "construction-start",
-        title: "Construction Start",
-        description: "Physical construction work begins.",
-        plannedDate: "2025-04-04",
-        actualDate: "2025-04-04",
-        status: "completed-on-time",
-        budgetSpent: 157500, // 18% of 875000
+        id: "interior-finish",
+        title: "Interior Finishes",
+        description: "Flooring, painting, and interior finishing work",
+        plannedDate: "2025-10-15",
+        status: "upcoming",
+        budgetSpent: 650000,
+        totalBudget: parseFloat(project.totalBudget)
+      },
+      {
+        id: "final-inspection",
+        title: "Final Inspection",
+        description: "Certificate of occupancy and project handover",
+        plannedDate: "2025-11-29",
+        status: "upcoming",
+        budgetSpent: parseFloat(project.totalBudget),
         totalBudget: parseFloat(project.totalBudget)
       }
     ];
@@ -98,13 +115,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusIcon = (status: Milestone['status']) => {
     switch (status) {
       case 'completed-on-time':
-        return <CheckCircle className="h-5 w-5 text-green-600 fill-green-600" />;
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
       case 'completed-late':
-        return <AlertTriangle className="h-5 w-5 text-yellow-600 fill-yellow-600" />;
+        return <CheckCircle className="h-4 w-4 text-yellow-600" />;
       case 'at-risk':
-        return <AlertTriangle className="h-5 w-5 text-red-600 fill-red-600" />;
+        return <AlertTriangle className="h-4 w-4 text-red-600" />;
       case 'upcoming':
-        return <Circle className="h-5 w-5 text-gray-400" />;
+        return <Circle className="h-4 w-4 text-gray-400" />;
     }
   };
 
@@ -136,57 +153,74 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
 
   return (
     <div className={`relative ${className}`}>
-      {/* Test visibility */}
-      <div className="mb-4 p-4 bg-green-500 text-white font-bold">
-        🎯 KEY MILESTONES COMPONENT IS WORKING! Found {milestones.length} milestones
-      </div>
-      
       {/* Vertical Timeline Line */}
       <div className="absolute left-6 top-0 bottom-0 w-px bg-gray-300"></div>
       
       {/* Milestone Items */}
       <div className="space-y-6">
         {milestones.map((milestone, index) => (
-          <div key={milestone.id} className="relative flex">
-            {/* Timeline Icon - Larger circular background */}
-            <div className="absolute left-2 top-6 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white border-2 border-gray-300">
+          <div key={milestone.id} className="relative">
+            {/* Timeline Icon */}
+            <div className="absolute left-4 top-4 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-white border-2 border-gray-300">
               {getStatusIcon(milestone.status)}
             </div>
             
-            {/* Milestone Content */}
-            <div className="ml-16 bg-gray-50 border border-gray-200 rounded-lg p-4 w-full">
-              {/* Date */}
-              <div className="text-sm text-gray-600 mb-1">
-                {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
-                {milestone.status === 'completed-late' && milestone.delayDays && (
-                  <span className="text-red-600 ml-1">
-                    (Original: {formatDate(milestone.plannedDate)})
-                  </span>
-                )}
-              </div>
-              
-              {/* Title */}
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                {milestone.title}
-              </h3>
-              
-              {/* Description */}
-              <p className="text-gray-700 text-sm mb-3">
-                {milestone.description}
-              </p>
-              
-              {/* Status Badge and KPI Row */}
-              <div className="flex items-center gap-4">
-                {getStatusBadge(milestone)}
+            {/* Milestone Card */}
+            <Card className="ml-12 bg-gray-50 border border-gray-200">
+              <CardContent className="p-4">
+                {/* Date and Status Header */}
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <Calendar className="h-4 w-4" />
+                    <span>
+                      {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
+                      {milestone.status === 'completed-late' && milestone.delayDays && (
+                        <span className="text-red-600 ml-1">
+                          (Original: {formatDate(milestone.plannedDate)})
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {getStatusBadge(milestone)}
+                </div>
+                
+                {/* Title */}
+                <h3 className="text-lg font-bold text-gray-900 mb-1">
+                  {milestone.title}
+                </h3>
+                
+                {/* Description */}
+                <p className="text-gray-700 text-sm mb-3">
+                  {milestone.description}
+                </p>
                 
                 {/* KPI - Budget Information for Completed Milestones */}
                 {(milestone.status === 'completed-on-time' || milestone.status === 'completed-late') && milestone.budgetSpent && milestone.totalBudget && (
-                  <span className="text-sm text-gray-600">
-                    KPI: {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of Budget Spent
-                  </span>
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 bg-white px-3 py-2 rounded border">
+                    <DollarSign className="h-4 w-4" />
+                    <span>
+                      Budget Spent: {formatCurrency(milestone.budgetSpent)} 
+                      <span className="text-gray-500 ml-1">
+                        ({getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total)
+                      </span>
+                    </span>
+                  </div>
                 )}
-              </div>
-            </div>
+                
+                {/* KPI - Projected Budget for Upcoming Milestones */}
+                {milestone.status === 'upcoming' && milestone.budgetSpent && milestone.totalBudget && (
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 bg-blue-50 px-3 py-2 rounded border border-blue-200">
+                    <DollarSign className="h-4 w-4" />
+                    <span>
+                      Projected Budget: {formatCurrency(milestone.budgetSpent)} 
+                      <span className="text-gray-500 ml-1">
+                        ({getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total)
+                      </span>
+                    </span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         ))}
       </div>
