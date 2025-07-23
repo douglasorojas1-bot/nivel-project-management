@@ -95,12 +95,25 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const projectDuration = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
   const today = new Date();
   
-  // Generate month labels
+  // Generate month labels - extend to full calendar year(s) for better visualization
   const months: string[] = [];
-  const currentMonth = new Date(projectStart);
-  while (currentMonth <= projectEnd) {
-    months.push(getMonthAbbreviation(currentMonth));
-    currentMonth.setMonth(currentMonth.getMonth() + 1);
+  const startYear = new Date(projectStart).getFullYear();
+  const endYear = new Date(projectEnd).getFullYear();
+  
+  // For projects spanning multiple years, show all months from Jan of start year to Dec of end year
+  for (let year = startYear; year <= endYear; year++) {
+    const startMonth = (year === startYear) ? 0 : 0; // Always start from January for clean timeline
+    const endMonth = (year === endYear) ? 11 : 11; // Always end at December for clean timeline
+    
+    for (let month = startMonth; month <= endMonth; month++) {
+      const monthDate = new Date(year, month, 1);
+      // For multi-year projects, include year in label
+      if (endYear > startYear) {
+        months.push(`${getMonthAbbreviation(monthDate)} ${year.toString().slice(-2)}`);
+      } else {
+        months.push(getMonthAbbreviation(monthDate));
+      }
+    }
   }
 
   // Calculate critical path
@@ -159,31 +172,47 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     return { riskLevel, riskFactors, expectedProgress, scheduleVariance: task.progressPercent - expectedProgress };
   };
 
-  // Get task position and width
+  // Get task position and width - adjusted for full calendar year timeline
   const getTaskPosition = (task: Task) => {
     const taskStart = new Date(task.startDate);
     const taskEnd = new Date(task.endDate);
-    const startOffset = (taskStart.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+    
+    // Calculate timeline based on full calendar year(s) instead of just project dates
+    const startYear = new Date(projectStart).getFullYear();
+    const endYear = new Date(projectEnd).getFullYear();
+    const timelineStart = new Date(startYear, 0, 1); // Jan 1st of start year
+    const timelineEnd = new Date(endYear, 11, 31); // Dec 31st of end year
+    const timelineDuration = (timelineEnd.getTime() - timelineStart.getTime()) / (1000 * 60 * 60 * 24);
+    
+    const startOffset = (taskStart.getTime() - timelineStart.getTime()) / (1000 * 60 * 60 * 24);
     const duration = (taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24);
     
     return {
-      left: (startOffset / projectDuration) * 100,
-      width: (duration / projectDuration) * 100
+      left: (startOffset / timelineDuration) * 100,
+      width: (duration / timelineDuration) * 100
     };
   };
 
-  // Get baseline position
+  // Get baseline position - adjusted for full calendar year timeline
   const getBaselinePosition = (task: Task) => {
     if (!task.baselineStartDate || !task.baselineEndDate) return null;
     
     const baselineStart = new Date(task.baselineStartDate);
     const baselineEnd = new Date(task.baselineEndDate);
-    const startOffset = (baselineStart.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+    
+    // Calculate baseline position based on full calendar year(s)
+    const startYear = new Date(projectStart).getFullYear();
+    const endYear = new Date(projectEnd).getFullYear();
+    const timelineStart = new Date(startYear, 0, 1); // Jan 1st of start year
+    const timelineEnd = new Date(endYear, 11, 31); // Dec 31st of end year
+    const timelineDuration = (timelineEnd.getTime() - timelineStart.getTime()) / (1000 * 60 * 60 * 24);
+    
+    const startOffset = (baselineStart.getTime() - timelineStart.getTime()) / (1000 * 60 * 60 * 24);
     const duration = (baselineEnd.getTime() - baselineStart.getTime()) / (1000 * 60 * 60 * 24);
     
     return {
-      left: (startOffset / projectDuration) * 100,
-      width: (duration / projectDuration) * 100
+      left: (startOffset / timelineDuration) * 100,
+      width: (duration / timelineDuration) * 100
     };
   };
 
@@ -527,10 +556,18 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             </div>
                           ))}
                         </div>
-                        {/* Today marker */}
+                        {/* Today marker - adjusted for full calendar year timeline */}
                         <div 
                           className="absolute top-0 bottom-0 w-0.5 bg-blue-500 z-10"
-                          style={{ left: `${((today.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100}%` }}
+                          style={{ 
+                            left: `${(() => {
+                              const startYear = new Date(projectStart).getFullYear();
+                              const endYear = new Date(projectEnd).getFullYear();
+                              const timelineStart = new Date(startYear, 0, 1);
+                              const timelineEnd = new Date(endYear, 11, 31);
+                              return ((today.getTime() - timelineStart.getTime()) / (timelineEnd.getTime() - timelineStart.getTime())) * 100;
+                            })()}%` 
+                          }}
                         >
                           <div className="absolute -top-1 -left-2 text-xs bg-blue-500 text-white px-1 rounded text-[10px]">
                             Today
@@ -610,19 +647,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                   </div>
                                 </div>
                                 <div className="col-span-2 text-center">
-                                  <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
-                                    slip > 0 ? 'bg-red-100 text-red-800 border border-red-200' : 
-                                    slip < 0 ? 'bg-green-100 text-green-800 border border-green-200' : 
-                                    'bg-slate-100 text-slate-800 border border-slate-200'
+                                  <span className={`text-xs font-medium ${
+                                    slip > 0 ? 'text-red-600' : 
+                                    slip < 0 ? 'text-green-600' : 
+                                    'text-slate-600'
                                   }`}>
                                     {slip > 0 ? `+${slip} days` : slip < 0 ? `${slip} days` : 'On Schedule'}
                                   </span>
                                 </div>
                                 <div className="col-span-1 text-center">
-                                  <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-bold ${
-                                    taskSPI < 0.8 ? 'bg-red-100 text-red-800 border border-red-200' : 
-                                    taskSPI < 1.0 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 
-                                    'bg-green-100 text-green-800 border border-green-200'
+                                  <span className={`text-xs font-medium ${
+                                    taskSPI < 0.8 ? 'text-red-600' : 
+                                    taskSPI < 1.0 ? 'text-yellow-600' : 
+                                    'text-green-600'
                                   }`}>
                                     {taskSPI.toFixed(2)}
                                   </span>
