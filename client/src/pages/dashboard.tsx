@@ -540,25 +540,16 @@ export default function Dashboard() {
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
-            {/* Key Milestones - Debug Test */}
+            {/* Key Milestones */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  Key Project Milestones
-                </CardTitle>
-                <CardDescription>
-                  Track major project phases and completion milestones
-                </CardDescription>
+                <CardTitle>Key Milestones</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="p-4 bg-yellow-100 border border-yellow-300 rounded mb-4">
-                  Testing Milestones Component - Project: {project?.name}, Tasks: {tasks?.length}
-                </div>
                 <KeyMilestones 
                   tasks={tasks} 
                   project={project}
-                  className="mt-2"
+                  className=""
                 />
               </CardContent>
             </Card>
