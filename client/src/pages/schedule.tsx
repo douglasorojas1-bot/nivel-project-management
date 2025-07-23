@@ -663,7 +663,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [bulkOperationLoading, setBulkOperationLoading] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
-    'name', 'startDate', 'endDate', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+    'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
   ]));
 
   // Hooks
@@ -675,6 +675,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     { key: 'name', label: 'Task Name', type: 'text' },
     { key: 'startDate', label: 'Start Date', type: 'date' },
     { key: 'endDate', label: 'End Date', type: 'date' },
+    { key: 'duration', label: 'Duration (Days)', type: 'calculated' },
     { key: 'progressPercent', label: 'Progress %', type: 'number' },
     { key: 'status', label: 'Status', type: 'select' },
     { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
@@ -696,6 +697,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       const budgetVariance = estimatedCost > 0 ? 
         ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
       
+      // Calculate task duration in days
+      const startDate = new Date(task.startDate);
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      
       // Schedule variance calculation (simplified)
       const expectedProgress = Math.min(100, Math.max(0, 
         ((today.getTime() - new Date(task.startDate).getTime()) / 
@@ -713,6 +718,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
       return {
         ...task,
+        duration,
         daysRemaining,
         budgetVariance,
         scheduleVariance,
