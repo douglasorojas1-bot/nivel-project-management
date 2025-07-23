@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import { useParams, Link } from "wouter";
 import { useProjectData } from "@/hooks/use-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
@@ -39,24 +39,17 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
   </div>
 );
 
-// Advanced Gantt Chart View - Reference Implementation Pattern
+// Advanced Gantt Chart View - Fixed Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
-  // Dependency management state using reference pattern
+  // Dependency management state
   const [showDependencySettings, setShowDependencySettings] = useState(false);
   const [isDragMode, setIsDragMode] = useState(false);
+  const [dragFromTask, setDragFromTask] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOverTask, setDragOverTask] = useState<number | null>(null);
   const [taskDependencies, setTaskDependencies] = useState<Record<number, string>>(
     tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})
   );
-  
-  // Reference implementation drag state
-  const [dragState, setDragState] = useState<{
-    type: 'new' | 'move_end';
-    fromId: number;
-    toId?: number;
-  } | null>(null);
-  const [ghostLine, setGhostLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
-  const [dragOverTask, setDragOverTask] = useState<number | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
@@ -97,149 +90,62 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     }
   };
 
-  // Reference implementation utility functions
-  const getSVGCoordinates = useCallback((e: React.MouseEvent | MouseEvent) => {
-    if (!svgRef.current) return { x: 0, y: 0 };
-    const svgPoint = svgRef.current.createSVGPoint();
-    svgPoint.x = e.clientX;
-    svgPoint.y = e.clientY;
-    const screenCTM = svgRef.current.getScreenCTM();
-    if (screenCTM) {
-      return svgPoint.matrixTransform(screenCTM.inverse());
-    }
-    return { x: 0, y: 0 };
-  }, []);
-
-  // Handle connection point dragging (reference implementation)
-  const handleConnectionDragStart = (fromId: number, side: 'left' | 'right', e: React.MouseEvent) => {
+  // Handle connection point dragging (like Wrike/Smartsheet)
+  const handleConnectionDragStart = (taskId: number, e: React.MouseEvent) => {
     if (!isDragMode) return;
+    console.log(`Starting drag from connection point: Task ${taskId}`);
+    setDragFromTask(taskId);
+    setIsDragging(true);
     e.stopPropagation();
-    setDragState({ type: 'new', fromId });
-    
-    // Calculate start position based on task position
-    const taskIndex = tasks.findIndex(t => t.id === fromId);
-    if (taskIndex === -1) return;
-    
-    const taskStart = new Date(tasks[taskIndex].startDate);
-    const taskEnd = new Date(tasks[taskIndex].endDate);
-    const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-    const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
-    
-    const startPos = {
-      x1: left + width, // Right edge
-      y1: (taskIndex * 80) + 40, // Center of task row
-    };
-    const mousePos = getSVGCoordinates(e);
-    setGhostLine({ ...startPos, x2: mousePos.x, y2: mousePos.y });
+    e.preventDefault();
   };
 
-  // Handle arrow dragging from existing dependencies (reference implementation)
-  const handleArrowDragStart = (fromId: number, toId: number, e: React.MouseEvent) => {
-    if (!isDragMode) return;
-    e.stopPropagation();
-    setDragState({ type: 'move_end', fromId, toId });
-    
-    const fromTaskIndex = tasks.findIndex(t => t.id === fromId);
-    if (fromTaskIndex === -1) return;
-    
-    const fromTask = tasks[fromTaskIndex];
-    const fromTaskStart = new Date(fromTask.startDate);
-    const fromTaskEnd = new Date(fromTask.endDate);
-    const fromLeft = Math.max(0, ((fromTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-    const fromWidth = Math.min(100 - fromLeft, ((fromTaskEnd.getTime() - fromTaskStart.getTime()) / projectRange) * 100);
-    
-    const startPos = {
-      x1: fromLeft + fromWidth,
-      y1: (fromTaskIndex * 80) + 40,
-    };
-    const mousePos = getSVGCoordinates(e);
-    setGhostLine({ ...startPos, x2: mousePos.x, y2: mousePos.y });
+  const handleTaskDropZone = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) return;
+    setDragOverTask(taskId);
+    e.preventDefault();
   };
 
-  // Handle connection drop (reference implementation)
-  const handleConnectionDrop = (toId: number, e: React.MouseEvent) => {
-    if (!dragState) return;
-    
-    const { type, fromId, toId: originalToId } = dragState;
-    
-    // Prevent creating self-dependencies
-    if (fromId === toId) {
-      resetDragState();
-      return;
-    }
-
-    // Get current dependencies
-    const currentDeps = taskDependencies[toId] || '';
-    const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()).filter(d => d) : [];
-    
-    // Prevent creating duplicate dependencies
-    if (depList.includes(fromId.toString())) {
-      resetDragState();
-      return;
-    }
-
-    if (type === 'new') {
-      const newDeps = [...depList, fromId.toString()].join(',');
-      setTaskDependencies(prev => ({ ...prev, [toId]: newDeps }));
-      console.log(`Added dependency: Task ${fromId} -> Task ${toId}`);
-    } else if (type === 'move_end' && originalToId) {
-      // Remove old dependency and add new one
-      const oldDeps = taskDependencies[originalToId] || '';
-      const oldDepList = oldDeps.split(',').map(d => d.trim()).filter(d => d && d !== fromId.toString());
-      setTaskDependencies(prev => ({ 
-        ...prev, 
-        [originalToId]: oldDepList.join(','),
-        [toId]: [...depList, fromId.toString()].join(',')
-      }));
-      console.log(`Moved dependency: Task ${fromId} from ${originalToId} to ${toId}`);
-    }
-    
-    resetDragState();
-  };
-
-  // Update ghost line position as mouse moves (reference implementation)
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!dragState) return;
-    const mousePos = getSVGCoordinates(e);
-    setGhostLine(prev => (prev ? { ...prev, x2: mousePos.x, y2: mousePos.y } : null));
-
-    // Detect if hovering over a task
-    const hoveredTaskIndex = Math.floor((mousePos.y - 40) / 80);
-    if (hoveredTaskIndex >= 0 && hoveredTaskIndex < tasks.length) {
-      const hoveredTask = tasks[hoveredTaskIndex];
-      const taskStart = new Date(hoveredTask.startDate);
-      const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-      const taskWidth = Math.min(100 - left, ((new Date(hoveredTask.endDate).getTime() - taskStart.getTime()) / projectRange) * 100);
-      
-      // Check if mouse is over the task bar area
-      if (mousePos.x >= left && mousePos.x <= left + taskWidth) {
-        setDragOverTask(hoveredTask.id);
-      } else {
-        setDragOverTask(null);
-      }
-    } else {
+  const handleConnectionDrop = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) {
+      setIsDragging(false);
+      setDragFromTask(null);
       setDragOverTask(null);
+      return;
     }
-  }, [dragState, getSVGCoordinates, tasks, projectStart, projectRange]);
-  
-  // Reset drag state (reference implementation)
-  const resetDragState = () => {
-    setDragState(null);
-    setGhostLine(null);
+
+    // Add dependency: dragFromTask -> taskId
+    const currentDeps = taskDependencies[taskId] || '';
+    const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()).filter(d => d) : [];
+    if (!depList.includes(dragFromTask.toString())) {
+      const newDeps = [...depList, dragFromTask.toString()].join(',');
+      setTaskDependencies(prev => ({ ...prev, [taskId]: newDeps }));
+      console.log(`Successfully added dependency: Task ${dragFromTask} -> Task ${taskId}`);
+    }
+
+    setIsDragging(false);
+    setDragFromTask(null);
     setDragOverTask(null);
+    e.stopPropagation();
+    e.preventDefault();
   };
 
-  // Attach and clean up global mouse listeners for dragging (reference implementation)
-  React.useEffect(() => {
-    if (dragState) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', resetDragState);
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', resetDragState);
-    };
-  }, [dragState, handleMouseMove]);
+  // Handle dependency line dragging
+  const handleLineDragStart = (fromTaskId: number, toTaskId: number, e: React.MouseEvent) => {
+    if (!isDragMode) return;
+    console.log(`Starting drag from line: ${fromTaskId} -> ${toTaskId}`);
+    // Remove existing dependency
+    const currentDeps = taskDependencies[toTaskId] || '';
+    const depList = currentDeps.split(',').map(d => d.trim()).filter(d => d && d !== fromTaskId.toString());
+    const newDeps = depList.join(',');
+    setTaskDependencies(prev => ({ ...prev, [toTaskId]: newDeps }));
+    
+    // Start dragging from the original source
+    setDragFromTask(fromTaskId);
+    setIsDragging(true);
+    e.stopPropagation();
+    e.preventDefault();
+  };
 
   // Handle saving dependencies
   const saveDependencies = async () => {
@@ -349,9 +255,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
         {isDragMode && (
           <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-700">
-            {dragState 
-              ? `Dragging from Task ${dragState.fromId} - hover over target task to drop`
-              : "Dependency mode active: Drag from connection points (circles) or existing dependency arrows to create/modify dependencies"
+            {isDragging && dragFromTask 
+              ? `Dragging from Task ${dragFromTask} - hover over target task and drop on connection point`
+              : "Dependency mode active: Drag from connection points (circles) or existing dependency lines to create/modify dependencies"
             }
           </div>
         )}
@@ -394,9 +300,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 
         {/* Task Rows with Dependencies */}
         <div className="bg-white relative">
-          {/* SVG Overlay for Dependency Lines - Reference Implementation */}
+          {/* SVG Overlay for Dependency Lines */}
           <svg 
-            ref={svgRef}
             className="absolute left-64 top-0 z-10" 
             style={{ 
               width: 'calc(100% - 256px)', 
@@ -404,22 +309,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
               pointerEvents: isDragMode ? 'auto' : 'none'
             }}
           >            
-            {/* Single arrowhead definition (reference implementation) */}
-            <defs>
-              <marker
-                id="arrowhead"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280" />
-              </marker>
-            </defs>
-
-            {/* Render dependency lines (reference implementation) */}
+            {/* Render dependency lines with drag capability */}
             {tasks.map((task, taskIndex) => {
               const currentDeps = taskDependencies[task.id] || task.dependencies || '';
               if (!currentDeps || currentDeps.trim() === '') return null;
@@ -434,66 +324,90 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 const depTask = tasks[depTaskIndex];
                 
-                // Calculate positions as percentages
+                // Calculate task positions as percentages of the timeline
                 const fromTaskStart = new Date(depTask.startDate);
                 const fromTaskEnd = new Date(depTask.endDate);
                 const fromLeft = Math.max(0, ((fromTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
                 const fromWidth = Math.min(100 - fromLeft, ((fromTaskEnd.getTime() - fromTaskStart.getTime()) / projectRange) * 100);
+                const fromRight = fromLeft + fromWidth;
                 
                 const toTaskStart = new Date(task.startDate);
                 const toLeft = Math.max(0, ((toTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
                 
-                const x1 = fromLeft + fromWidth;
-                const y1 = (depTaskIndex * 80) + 40;
-                const x2 = toLeft;
-                const y2 = (taskIndex * 80) + 40;
+                // Calculate Y positions (center of each task row)
+                const fromY = (depTaskIndex * 80) + 40;
+                const toY = (taskIndex * 80) + 40;
                 
-                // Create curved path like reference implementation
-                const pathData = `M ${x1} ${y1} C ${x1 + 10} ${y1} ${x2 - 10} ${y2} ${x2} ${y2}`;
+                // Calculate X positions within the chart area
+                const fromX = fromRight;
+                const toX = toLeft;
                 
                 return (
-                  <g key={`${depId}-${task.id}`} className="dependency-line">
-                    {/* Invisible thicker path for easier clicking */}
-                    <path d={pathData} stroke="transparent" strokeWidth="15" fill="none" />
-                    {/* Visible dependency line */}
-                    <path
-                      d={pathData}
+                  <g key={`${task.id}-${depId}`}>
+                    {/* Dependency line with drag capability */}
+                    <line
+                      x1={`${fromX}%`}
+                      y1={fromY}
+                      x2={`${toX}%`}
+                      y2={toY}
                       stroke="#6b7280"
                       strokeWidth="2"
-                      strokeDasharray="5, 5"
-                      fill="none"
-                      markerEnd="url(#arrowhead)"
+                      opacity="0.9"
+                      strokeDasharray="4,2"
+                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
+                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
+                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
                     />
-                    {/* Draggable handle at the arrowhead */}
+                    {/* Drag handle on dependency line */}
                     {isDragMode && (
                       <circle
-                        cx={x2}
-                        cy={y2}
-                        r="8"
-                        fill="transparent"
-                        className="cursor-move"
-                        onMouseDown={(e) => handleArrowDragStart(depId, task.id, e)}
+                        cx={`${(fromX + toX) / 2}%`}
+                        cy={(fromY + toY) / 2}
+                        r="5"
+                        fill="#3b82f6"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        className="cursor-pointer hover:fill-blue-600"
+                        style={{ pointerEvents: 'auto' }}
+                        onMouseDown={(e) => handleLineDragStart(depId, task.id, e)}
+
                       />
                     )}
+                    {/* Arrow head */}
+                    <defs>
+                      <marker
+                        id={`arrowhead-${task.id}-${depId}`}
+                        markerWidth="10"
+                        markerHeight="7"
+                        refX="9"
+                        refY="3.5"
+                        orient="auto"
+                      >
+                        <polygon
+                          points="0 0, 10 3.5, 0 7"
+                          fill="#6b7280"
+                        />
+                      </marker>
+                    </defs>
+                    {/* Line with arrow */}
+                    <line
+                      x1={`${fromX}%`}
+                      y1={fromY}
+                      x2={`${toX}%`}
+                      y2={toY}
+                      stroke="#6b7280"
+                      strokeWidth="2"
+                      opacity="0.9"
+                      strokeDasharray="4,2"
+                      markerEnd={`url(#arrowhead-${task.id}-${depId})`}
+                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
+                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
+                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
+                    />
                   </g>
                 );
               });
             })}
-
-            {/* Render the "ghost" line when dragging (reference implementation) */}
-            {ghostLine && (
-              <line
-                x1={ghostLine.x1}
-                y1={ghostLine.y1}
-                x2={ghostLine.x2}
-                y2={ghostLine.y2}
-                stroke="#3b82f6"
-                strokeWidth="2"
-                strokeDasharray="5, 5"
-                markerEnd="url(#arrowhead)"
-                style={{ pointerEvents: 'none' }}
-              />
-            )}
           </svg>
 
           {tasks.map((task, index) => {
@@ -503,7 +417,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative group`} style={{ minHeight: '80px' }}>
+              <div key={task.id} className={`flex border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative`} style={{ minHeight: '80px' }}>
                 <div className="w-64 p-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm mb-1 leading-tight">{task.name}</div>
                   <div className="text-xs text-muted-foreground mb-1">
@@ -522,9 +436,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 <div className="flex-1 relative flex items-center" style={{ minHeight: '80px' }}>
                   <div 
                     className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 ${
-                      dragOverTask === task.id && dragState && dragState.fromId !== task.id ? 'ring-2 ring-green-400 opacity-100' : 'opacity-80'
+                      dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : 'opacity-80'
                     }`}
                     style={{ left: `${left}%`, width: `${width}%` }}
+                    onMouseEnter={isDragMode ? (e) => handleTaskDropZone(task.id, e) : undefined}
                     onMouseUp={isDragMode ? (e) => handleConnectionDrop(task.id, e) : undefined}
                   >
                     <div 
@@ -541,16 +456,24 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       </div>
                     )}
                     
-                    {/* Connection points (reference implementation style) */}
+                    {/* Connection points (like Wrike/Smartsheet) */}
                     {isDragMode && (
                       <>
-                        {/* Connection handle - Right side (start of dependency) */}
+                        {/* Connection point on the right edge */}
                         <div 
-                          className="absolute top-1/2 -right-1 w-3 h-3 bg-blue-500 rounded-full border-2 border-white cursor-grab hover:bg-blue-600 transform -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onMouseDown={(e) => handleConnectionDragStart(task.id, 'right', e)}
+                          className="absolute top-1/2 -right-1 w-3 h-3 bg-blue-500 rounded-full border-2 border-white cursor-pointer hover:bg-blue-600 transform -translate-y-1/2 z-30"
+                          onMouseDown={(e) => handleConnectionDragStart(task.id, e)}
+                          title={`Drag to create dependency from Task ${task.id}`}
+                        />
+                        {/* Connection point on the left edge for dropping */}
+                        <div 
+                          className={`absolute top-1/2 -left-1 w-3 h-3 rounded-full border-2 border-white transform -translate-y-1/2 z-30 ${
+                            dragOverTask === task.id && isDragging ? 'bg-green-500' : 'bg-gray-400'
+                          }`}
+                          title={`Drop zone for Task ${task.id}`}
                         />
                         {/* Drop zone indicator */}
-                        {dragOverTask === task.id && dragState && dragState.fromId !== task.id && (
+                        {dragOverTask === task.id && isDragging && dragFromTask !== task.id && (
                           <div className="absolute inset-0 flex items-center justify-center">
                             <span className="text-xs text-white font-bold bg-green-600 px-1 rounded">DROP HERE</span>
                           </div>
