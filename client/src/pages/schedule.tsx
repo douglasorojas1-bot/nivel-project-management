@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -40,6 +41,14 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
 
 // Advanced Gantt Chart View - Fixed Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
+  // Dependency management state
+  const [showDependencySettings, setShowDependencySettings] = useState(false);
+  const [isDragMode, setIsDragMode] = useState(false);
+  const [dragFromTask, setDragFromTask] = useState<number | null>(null);
+  const [taskDependencies, setTaskDependencies] = useState<Record<number, string>>(
+    tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})
+  );
+  
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
@@ -79,14 +88,107 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     }
   };
 
+  // Handle saving dependencies
+  const saveDependencies = async () => {
+    try {
+      for (const [taskId, dependencies] of Object.entries(taskDependencies)) {
+        const response = await fetch(`/api/tasks/${taskId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dependencies })
+        });
+        if (!response.ok) throw new Error('Failed to update dependencies');
+      }
+      // Refresh the page data
+      window.location.reload();
+    } catch (error) {
+      console.error('Error saving dependencies:', error);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Gantt Header */}
+      {/* Dependency Settings Dialog */}
+      <Dialog open={showDependencySettings} onOpenChange={setShowDependencySettings}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Dependency Settings</DialogTitle>
+            <DialogDescription>
+              Manage task dependencies. Dependencies define which tasks must be completed before others can start.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 max-h-96 overflow-y-auto">
+            {tasks.map(task => (
+              <div key={task.id} className="flex items-center space-x-4 p-3 border rounded">
+                <div className="w-64">
+                  <div className="font-medium">{task.name}</div>
+                  <div className="text-sm text-muted-foreground">Task {task.id}</div>
+                </div>
+                <div className="flex-1">
+                  <label className="text-sm font-medium">Depends on tasks:</label>
+                  <input
+                    type="text"
+                    className="w-full mt-1 px-3 py-2 border rounded-md"
+                    placeholder="Enter task IDs (e.g., 1,2,3)"
+                    value={taskDependencies[task.id] || ''}
+                    onChange={(e) => setTaskDependencies(prev => ({ 
+                      ...prev, 
+                      [task.id]: e.target.value 
+                    }))}
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Available tasks: {tasks.filter(t => t.id !== task.id).map(t => `${t.id} (${t.name})`).join(', ')}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setShowDependencySettings(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => { saveDependencies(); setShowDependencySettings(false); }}>
+              Save Dependencies
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Gantt Header with Dependency Controls */}
       <div className="bg-gray-50 p-4 rounded-lg border">
-        <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
-        <div className="text-sm text-muted-foreground">
-          Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
+            <div className="text-sm text-muted-foreground">
+              Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant={isDragMode ? "default" : "outline"}
+              size="sm"
+              onClick={() => setIsDragMode(!isDragMode)}
+              className="flex items-center gap-2"
+            >
+              <GitBranch className="w-4 h-4" />
+              {isDragMode ? "Exit Drag Mode" : "Add Dependencies"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowDependencySettings(true)}
+              className="flex items-center gap-2"
+            >
+              <Settings className="w-4 h-4" />
+              Dependency Settings
+            </Button>
+          </div>
         </div>
+        {isDragMode && (
+          <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-700">
+            Drag mode active: Click and drag from one task to another to create dependencies
+          </div>
+        )}
       </div>
 
       {/* Gantt Chart */}
@@ -136,9 +238,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
           >            
             {/* Render dependency lines */}
             {tasks.map((task, taskIndex) => {
-              if (!task.dependencies || task.dependencies.trim() === '') return null;
+              const currentDeps = taskDependencies[task.id] || task.dependencies || '';
+              if (!currentDeps || currentDeps.trim() === '') return null;
               
-              const dependencyIds = task.dependencies.split(',')
+              const dependencyIds = currentDeps.split(',')
                 .map(id => parseInt(id.trim()))
                 .filter(id => !isNaN(id));
                 
@@ -174,10 +277,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       y1={fromY}
                       x2={`${toX}%`}
                       y2={toY}
-                      stroke="#9ca3af"
-                      strokeWidth="1"
-                      opacity="0.6"
-                      strokeDasharray="3,3"
+                      stroke="#6b7280"
+                      strokeWidth="1.5"
+                      opacity="0.8"
+                      strokeDasharray="4,2"
                     />
                   </g>
                 );
@@ -210,8 +313,27 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 <div className="flex-1 relative h-16 flex items-center">
                   <div 
-                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm z-20`}
+                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm z-20 ${
+                      isDragMode ? 'cursor-pointer hover:opacity-100' : ''
+                    }`}
                     style={{ left: `${left}%`, width: `${width}%` }}
+                    onMouseDown={isDragMode ? (e) => {
+                      setDragFromTask(task.id);
+                      e.preventDefault();
+                    } : undefined}
+                    onMouseUp={isDragMode ? (e) => {
+                      if (dragFromTask && dragFromTask !== task.id) {
+                        // Add dependency: dragFromTask -> task
+                        const currentDeps = taskDependencies[task.id] || '';
+                        const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()) : [];
+                        if (!depList.includes(dragFromTask.toString())) {
+                          const newDeps = [...depList, dragFromTask.toString()].join(',');
+                          setTaskDependencies(prev => ({ ...prev, [task.id]: newDeps }));
+                        }
+                      }
+                      setDragFromTask(null);
+                      e.preventDefault();
+                    } : undefined}
                   >
                     <div 
                       className={`h-full rounded ${getTaskColor(task.status)}`}
@@ -225,6 +347,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                           {task.progressPercent || 0}%
                         </span>
                       </div>
+                    )}
+                    
+                    {/* Drag mode indicator */}
+                    {isDragMode && (
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full border border-white"></div>
                     )}
                   </div>
                 </div>
