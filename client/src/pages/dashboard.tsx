@@ -32,7 +32,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
-import { KeyMilestones } from "@/components/key-milestones";
 import type { Task } from "@shared/schema";
 
 // NEW: Modern Server Cache Architecture
@@ -539,26 +538,6 @@ export default function Dashboard() {
 
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
-
-            {/* Key Milestones */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  Key Project Milestones
-                </CardTitle>
-                <CardDescription>
-                  Track major project phases and completion milestones
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <KeyMilestones 
-                  tasks={tasks} 
-                  project={project}
-                  className="mt-2"
-                />
-              </CardContent>
-            </Card>
 
             {/* Task Progress Overview */}
             <div className="task-list-section">

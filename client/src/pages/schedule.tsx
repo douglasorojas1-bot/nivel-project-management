@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Link } from "wouter";
+import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
 type ScheduleView = 'gantt' | 'cpm' | 'grid' | 'timeline';
@@ -433,56 +434,18 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
       </div>
 
-      {/* Major Milestones */}
+      {/* Key Project Milestones */}
       <div className="bg-white border rounded-lg overflow-hidden">
         <div className="bg-gray-50 border-b p-3">
-          <h4 className="font-medium">Key Milestones</h4>
+          <h4 className="font-medium">Key Project Milestones</h4>
+          <p className="text-sm text-muted-foreground mt-1">Track major project phases and completion milestones</p>
         </div>
         
-        <div className="p-4">
-          <div className="space-y-3">
-            {milestones.map((milestone, index) => {
-              const milestoneDate = new Date(milestone.date);
-              const position = ((milestoneDate.getTime() - projectStart.getTime()) / projectRange) * 100;
-              const isPassed = milestoneDate < today;
-              
-              return (
-                <div key={index} className="flex items-center space-x-4">
-                  <div className="w-72">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-lg">{milestone.icon}</span>
-                      <div>
-                        <div className={`font-medium text-sm ${isPassed ? 'text-green-700' : 'text-gray-700'}`}>
-                          {milestone.name}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {formatDate(milestone.date)}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {milestone.description}
-                    </div>
-                  </div>
-                  
-                  <div className="flex-1 relative h-8 bg-gray-100 rounded">
-                    <div 
-                      className={`absolute w-3 h-3 rounded-full top-1/2 transform -translate-y-1/2 border-2 ${
-                        isPassed ? 'bg-green-500 border-green-600' : 'bg-white border-gray-400'
-                      }`}
-                      style={{ left: `${Math.max(0, Math.min(100, position))}%` }}
-                    />
-                  </div>
-                  
-                  <div className={`px-2 py-1 rounded text-xs font-medium ${
-                    isPassed ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {isPassed ? 'Complete' : 'Upcoming'}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+        <div className="p-6">
+          <KeyMilestones 
+            tasks={tasks} 
+            project={project}
+          />
         </div>
       </div>
     </div>
