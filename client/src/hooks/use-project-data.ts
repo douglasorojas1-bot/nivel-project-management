@@ -25,7 +25,8 @@ export function useProjectData(projectId: number) {
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = tasks.length > 0 && earnedValueMetrics ? (() => {
     const totalProjectBudget = 875000; // Total project budget
-    return totalProjectBudget > 0 ? Math.round((earnedValueMetrics.earnedValue / totalProjectBudget) * 100) : 0;
+    const earnedValue = (earnedValueMetrics as any).earnedValue || (earnedValueMetrics as any).EV || 0;
+    return totalProjectBudget > 0 ? Math.round((earnedValue / totalProjectBudget) * 100) : 0;
   })() : 0;
 
   // Calculate budget utilization using ACTUAL project budget
