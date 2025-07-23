@@ -177,280 +177,312 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   );
 };
 
-// Enhanced Professional Timeline View with Date Controls
+// Executive High-Level Timeline View - Major Milestones and Phases
 const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
-  const [timelineStart, setTimelineStart] = useState(new Date(project.startDate));
-  const [timelineEnd, setTimelineEnd] = useState(new Date(project.endDate));
-  const [zoomLevel, setZoomLevel] = useState(1);
-  
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
   const today = new Date();
-  
-  // Use timeline range instead of project range for better control
-  const timelineRange = timelineEnd.getTime() - timelineStart.getTime();
-  const todayPosition = ((today.getTime() - timelineStart.getTime()) / timelineRange) * 100;
+  const projectRange = projectEnd.getTime() - projectStart.getTime();
+  const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
 
-  // Zoom controls
-  const handleZoomIn = () => {
-    setZoomLevel(prev => Math.min(prev * 1.5, 4));
-    const center = timelineStart.getTime() + timelineRange / 2;
-    const newRange = timelineRange / 1.5;
-    setTimelineStart(new Date(center - newRange / 2));
-    setTimelineEnd(new Date(center + newRange / 2));
+  // Group tasks into major phases for high-level view
+  const getProjectPhases = () => {
+    const phases = [
+      {
+        name: "Project Planning & Permits",
+        startDate: project.startDate,
+        endDate: tasks.find(t => t.name.toLowerCase().includes('permit'))?.endDate || new Date(projectStart.getTime() + (projectRange * 0.15)),
+        status: 'complete',
+        color: 'bg-green-500',
+        tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))
+      },
+      {
+        name: "Demolition & Site Prep",
+        startDate: new Date(projectStart.getTime() + (projectRange * 0.1)),
+        endDate: new Date(projectStart.getTime() + (projectRange * 0.25)),
+        status: 'complete',
+        color: 'bg-blue-500',
+        tasks: tasks.filter(t => t.name.toLowerCase().includes('demo') || t.name.toLowerCase().includes('site'))
+      },
+      {
+        name: "Structural & MEP Work",
+        startDate: new Date(projectStart.getTime() + (projectRange * 0.2)),
+        endDate: new Date(projectStart.getTime() + (projectRange * 0.7)),
+        status: 'active',
+        color: 'bg-orange-500',
+        tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))
+      },
+      {
+        name: "Interior Finishes",
+        startDate: new Date(projectStart.getTime() + (projectRange * 0.6)),
+        endDate: new Date(projectStart.getTime() + (projectRange * 0.95)),
+        status: 'scheduled',
+        color: 'bg-purple-500',
+        tasks: tasks.filter(t => t.name.toLowerCase().includes('interior') || t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('paint'))
+      },
+      {
+        name: "Final Inspections & Handover",
+        startDate: new Date(projectStart.getTime() + (projectRange * 0.9)),
+        endDate: project.endDate,
+        status: 'scheduled',
+        color: 'bg-gray-500',
+        tasks: tasks.filter(t => t.name.toLowerCase().includes('final') || t.name.toLowerCase().includes('inspection') || t.name.toLowerCase().includes('handover'))
+      }
+    ];
+    return phases;
   };
 
-  const handleZoomOut = () => {
-    setZoomLevel(prev => Math.max(prev / 1.5, 0.5));
-    const center = timelineStart.getTime() + timelineRange / 2;
-    const newRange = timelineRange * 1.5;
-    const newStart = Math.max(projectStart.getTime(), center - newRange / 2);
-    const newEnd = Math.min(projectEnd.getTime(), center + newRange / 2);
-    setTimelineStart(new Date(newStart));
-    setTimelineEnd(new Date(newEnd));
+  // Get major milestones
+  const getMajorMilestones = () => {
+    return [
+      {
+        name: "Project Kickoff",
+        date: project.startDate,
+        type: "start",
+        icon: "🚀",
+        description: "Project initiation and planning phase begins"
+      },
+      {
+        name: "Permits Approved",
+        date: new Date(projectStart.getTime() + (projectRange * 0.15)),
+        type: "milestone",
+        icon: "📋",
+        description: "All permits and approvals secured"
+      },
+      {
+        name: "Construction Start",
+        date: new Date(projectStart.getTime() + (projectRange * 0.25)),
+        type: "milestone",
+        icon: "🏗️",
+        description: "Physical construction work begins"
+      },
+      {
+        name: "Structure Complete",
+        date: new Date(projectStart.getTime() + (projectRange * 0.6)),
+        type: "milestone",
+        icon: "🏢",
+        description: "Structural and MEP work finished"
+      },
+      {
+        name: "Project Completion",
+        date: project.endDate,
+        type: "end",
+        icon: "🎉",
+        description: "Final handover and project closure"
+      }
+    ];
   };
 
-  const resetTimelineView = () => {
-    setTimelineStart(new Date(project.startDate));
-    setTimelineEnd(new Date(project.endDate));
-    setZoomLevel(1);
+  const phases = getProjectPhases();
+  const milestones = getMajorMilestones();
+
+  // Calculate phase progress
+  const getPhaseProgress = (phase: any) => {
+    if (phase.tasks.length === 0) return 0;
+    const totalProgress = phase.tasks.reduce((sum: number, task: any) => sum + (task.progressPercent || 0), 0);
+    return Math.round(totalProgress / phase.tasks.length);
   };
 
-  const goToToday = () => {
-    const todayTime = today.getTime();
-    const windowSize = timelineRange;
-    const newStart = Math.max(projectStart.getTime(), todayTime - windowSize / 2);
-    const newEnd = Math.min(projectEnd.getTime(), todayTime + windowSize / 2);
-    setTimelineStart(new Date(newStart));
-    setTimelineEnd(new Date(newEnd));
-  };
-  
-  // Generate adaptive timeline scale markers based on zoom level
-  const generateTimelineMarkers = () => {
+  // Generate quarterly markers for executive view
+  const generateQuarterlyMarkers = () => {
     const markers = [];
-    const timelineDays = timelineRange / (1000 * 60 * 60 * 24);
+    const quarters = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 90)); // 90 days per quarter
     
-    // Determine marker interval based on timeline range
-    let intervalType = 'month';
-    let intervalCount = 1;
-    
-    if (timelineDays <= 30) {
-      intervalType = 'week';
-      intervalCount = 1;
-    } else if (timelineDays <= 90) {
-      intervalType = 'month';
-      intervalCount = 1;
-    } else if (timelineDays <= 365) {
-      intervalType = 'month';
-      intervalCount = 2;
-    } else {
-      intervalType = 'month';
-      intervalCount = 3;
-    }
-    
-    let markerDate = new Date(timelineStart);
-    let iteration = 0;
-    
-    while (markerDate <= timelineEnd && iteration < 50) { // Safety limit
-      const position = ((markerDate.getTime() - timelineStart.getTime()) / timelineRange) * 100;
+    for (let i = 0; i <= quarters; i++) {
+      const markerDate = new Date(projectStart);
+      markerDate.setDate(markerDate.getDate() + (i * 90));
+      const position = ((markerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
       
       if (position >= 0 && position <= 100) {
         markers.push({
           position,
-          label: intervalType === 'week' 
-            ? markerDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-            : markerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-          isToday: Math.abs(markerDate.getTime() - today.getTime()) < (1000 * 60 * 60 * 24 * 7)
+          label: `Q${i + 1} ${markerDate.getFullYear()}`,
+          date: markerDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
         });
       }
-      
-      // Advance marker date
-      if (intervalType === 'week') {
-        markerDate.setDate(markerDate.getDate() + 7);
-      } else {
-        markerDate.setMonth(markerDate.getMonth() + intervalCount);
-      }
-      iteration++;
     }
-    
     return markers;
   };
 
-  const timelineMarkers = generateTimelineMarkers();
-
-  const getTaskColor = (status: string) => {
-    switch (status) {
-      case 'complete': return 'bg-green-500';
-      case 'active': return 'bg-blue-500';
-      case 'at-risk': return 'bg-red-500';
-      case 'scheduled': return 'bg-gray-400';
-      default: return 'bg-gray-300';
-    }
-  };
+  const quarterlyMarkers = generateQuarterlyMarkers();
 
   return (
     <div className="space-y-6">
-      {/* Timeline Header with Controls */}
-      <div className="bg-gray-50 p-4 rounded-lg border">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Interactive Project Timeline</h3>
-            <div className="text-sm text-muted-foreground">
-              Viewing: {formatDate(timelineStart)} to {formatDate(timelineEnd)} 
-              ({Math.ceil(timelineRange / (1000 * 60 * 60 * 24))} days)
-            </div>
-          </div>
-          
-          {/* Timeline Controls */}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={handleZoomIn} disabled={zoomLevel >= 4}>
-              Zoom In
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleZoomOut} disabled={zoomLevel <= 0.5}>
-              Zoom Out
-            </Button>
-            <Button variant="outline" size="sm" onClick={goToToday}>
-              Go to Today
-            </Button>
-            <Button variant="outline" size="sm" onClick={resetTimelineView}>
-              Reset View
-            </Button>
-          </div>
+      {/* Executive Timeline Header */}
+      <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-lg border">
+        <h3 className="text-xl font-semibold mb-2">Executive Project Timeline</h3>
+        <div className="text-sm text-muted-foreground mb-4">
+          High-level view of major phases and milestones
         </div>
         
-        {/* Date Range Inputs */}
-        <div className="flex gap-4 items-center text-sm">
-          <div className="flex items-center gap-2">
-            <label className="font-medium">Start:</label>
-            <input
-              type="date"
-              value={timelineStart.toISOString().split('T')[0]}
-              min={projectStart.toISOString().split('T')[0]}
-              max={projectEnd.toISOString().split('T')[0]}
-              onChange={(e) => setTimelineStart(new Date(e.target.value))}
-              className="border rounded px-2 py-1"
-            />
+        {/* Project Overview Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white p-3 rounded border">
+            <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
+            <div className="text-lg font-semibold">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="font-medium">End:</label>
-            <input
-              type="date"
-              value={timelineEnd.toISOString().split('T')[0]}
-              min={projectStart.toISOString().split('T')[0]}
-              max={projectEnd.toISOString().split('T')[0]}
-              onChange={(e) => setTimelineEnd(new Date(e.target.value))}
-              className="border rounded px-2 py-1"
-            />
+          <div className="bg-white p-3 rounded border">
+            <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
+            <div className="text-lg font-semibold">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
           </div>
-          <div className="text-muted-foreground">
-            Zoom: {(zoomLevel * 100).toFixed(0)}%
+          <div className="bg-white p-3 rounded border">
+            <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
+            <div className="text-lg font-semibold">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
+          </div>
+          <div className="bg-white p-3 rounded border">
+            <div className="text-xs font-medium text-muted-foreground">Progress</div>
+            <div className="text-lg font-semibold">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
           </div>
         </div>
       </div>
 
-      {/* Timeline Scale */}
-      <div className="relative">
-        <div className="h-8 bg-gray-100 rounded relative overflow-hidden">
-          {timelineMarkers.map((marker, index) => (
-            <div 
-              key={index}
-              className="absolute top-0 h-full flex items-center"
-              style={{ left: `${marker.position}%` }}
-            >
-              <div className="w-px h-full bg-gray-300"></div>
-              <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
-                {marker.label}
-              </div>
-            </div>
-          ))}
-          
-          {/* Today marker */}
-          {todayPosition >= 0 && todayPosition <= 100 && (
-            <div 
-              className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
-              style={{ left: `${todayPosition}%` }}
-            >
-              <div className="absolute -top-6 text-xs font-semibold text-red-600 whitespace-nowrap transform -translate-x-1/2">
-                Today
-              </div>
-            </div>
-          )}
+      {/* Project Phases Timeline */}
+      <div className="bg-white border rounded-lg overflow-hidden">
+        <div className="bg-gray-50 border-b p-3">
+          <h4 className="font-medium">Project Phases Timeline</h4>
         </div>
-      </div>
-
-      {/* Task Rows */}
-      <div className="space-y-3">
-        {tasks.map(task => {
-          const taskStart = new Date(task.startDate);
-          const taskEnd = new Date(task.endDate);
-          const left = Math.max(0, ((taskStart.getTime() - timelineStart.getTime()) / timelineRange) * 100);
-          const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / timelineRange) * 100);
-          
-          // Only show tasks that are visible in current timeline range
-          if (left > 100 || (left + width) < 0) return null;
-          
-          return (
-            <div key={task.id} className="flex items-center space-x-4">
-              <div className="w-64 text-sm">
-                <div className="font-medium truncate">{task.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {formatDate(task.startDate)} - {formatDate(task.endDate)}
-                </div>
-              </div>
-              
-              <div className="flex-1 relative h-8 bg-gray-100 rounded">
+        
+        <div className="p-4">
+          {/* Timeline Scale */}
+          <div className="relative mb-8">
+            <div className="h-12 bg-gray-100 rounded relative overflow-hidden">
+              {quarterlyMarkers.map((marker, index) => (
                 <div 
-                  className={`absolute h-full rounded ${getTaskColor(task.status)} opacity-80`}
-                  style={{ left: `${left}%`, width: `${width}%` }}
+                  key={index}
+                  className="absolute top-0 h-full flex items-center"
+                  style={{ left: `${marker.position}%` }}
                 >
-                  <div 
-                    className={`h-full rounded ${getTaskColor(task.status)}`}
-                    style={{ width: `${task.progressPercent || 0}%` }}
-                  />
-                  
-                  {/* Task label inside bar */}
-                  {width > 10 && (
-                    <div className="absolute inset-0 flex items-center px-2">
-                      <span className="text-xs text-white font-medium truncate">
-                        {task.progressPercent || 0}%
-                      </span>
-                    </div>
-                  )}
+                  <div className="w-px h-full bg-gray-400"></div>
+                  <div className="absolute top-1 text-xs font-medium text-gray-700 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                    {marker.label}
+                  </div>
+                  <div className="absolute top-6 text-xs text-gray-500 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                    {marker.date}
+                  </div>
                 </div>
-              </div>
+              ))}
               
-              <div className="w-20 text-xs text-right">
-                <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                  task.status === 'complete' ? 'bg-green-100 text-green-800' :
-                  task.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                  task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
-                  'bg-gray-100 text-gray-800'
-                }`}>
-                  {task.status}
+              {/* Today marker */}
+              {todayPosition >= 0 && todayPosition <= 100 && (
+                <div 
+                  className="absolute top-0 h-full w-1 bg-red-500 z-10 rounded"
+                  style={{ left: `${todayPosition}%` }}
+                >
+                  <div className="absolute -top-8 text-xs font-bold text-red-600 whitespace-nowrap transform -translate-x-1/2 bg-white px-2 py-1 rounded shadow border">
+                    TODAY
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
-          );
-        })}
+          </div>
+
+          {/* Major Project Phases */}
+          <div className="space-y-6">
+            {phases.map((phase, index) => {
+              const phaseStart = new Date(phase.startDate);
+              const phaseEnd = new Date(phase.endDate);
+              const left = Math.max(0, ((phaseStart.getTime() - projectStart.getTime()) / projectRange) * 100);
+              const width = Math.min(100 - left, ((phaseEnd.getTime() - phaseStart.getTime()) / projectRange) * 100);
+              const progress = getPhaseProgress(phase);
+              
+              return (
+                <div key={index} className="relative">
+                  <div className="flex items-center space-x-4 mb-2">
+                    <div className="w-72">
+                      <div className="font-semibold text-sm">{phase.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatDate(phase.startDate)} - {formatDate(phase.endDate)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {phase.tasks.length} tasks • {progress}% complete
+                      </div>
+                    </div>
+                    
+                    <div className="flex-1 relative h-12 bg-gray-100 rounded-lg border">
+                      <div 
+                        className={`absolute h-full rounded-lg ${phase.color} opacity-30 border`}
+                        style={{ left: `${left}%`, width: `${width}%` }}
+                      />
+                      <div 
+                        className={`absolute h-full rounded-lg ${phase.color} shadow-sm`}
+                        style={{ left: `${left}%`, width: `${width * (progress / 100)}%` }}
+                      />
+                      
+                      {/* Phase label */}
+                      {width > 15 && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <span className="text-xs font-semibold text-white">
+                            {progress}%
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className={`px-3 py-1 rounded text-xs font-medium ${
+                      phase.status === 'complete' ? 'bg-green-100 text-green-800' :
+                      phase.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {phase.status}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center space-x-6 text-xs text-muted-foreground">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-2 bg-green-500 rounded"></div>
-          <span>Complete</span>
+      {/* Major Milestones */}
+      <div className="bg-white border rounded-lg overflow-hidden">
+        <div className="bg-gray-50 border-b p-3">
+          <h4 className="font-medium">Key Milestones</h4>
         </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-2 bg-blue-500 rounded"></div>
-          <span>Active</span>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-2 bg-red-500 rounded"></div>
-          <span>At Risk</span>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-2 bg-gray-400 rounded"></div>
-          <span>Scheduled</span>
+        
+        <div className="p-4">
+          <div className="space-y-3">
+            {milestones.map((milestone, index) => {
+              const milestoneDate = new Date(milestone.date);
+              const position = ((milestoneDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+              const isPassed = milestoneDate < today;
+              
+              return (
+                <div key={index} className="flex items-center space-x-4">
+                  <div className="w-72">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-lg">{milestone.icon}</span>
+                      <div>
+                        <div className={`font-medium text-sm ${isPassed ? 'text-green-700' : 'text-gray-700'}`}>
+                          {milestone.name}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {formatDate(milestone.date)}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {milestone.description}
+                    </div>
+                  </div>
+                  
+                  <div className="flex-1 relative h-8 bg-gray-100 rounded">
+                    <div 
+                      className={`absolute w-3 h-3 rounded-full top-1/2 transform -translate-y-1/2 border-2 ${
+                        isPassed ? 'bg-green-500 border-green-600' : 'bg-white border-gray-400'
+                      }`}
+                      style={{ left: `${Math.max(0, Math.min(100, position))}%` }}
+                    />
+                  </div>
+                  
+                  <div className={`px-2 py-1 rounded text-xs font-medium ${
+                    isPassed ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                  }`}>
+                    {isPassed ? 'Complete' : 'Upcoming'}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
