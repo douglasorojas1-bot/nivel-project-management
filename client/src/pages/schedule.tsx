@@ -178,8 +178,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   );
 };
 
-// Executive High-Level Timeline View - Major Milestones and Phases
-const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
+// Executive High-Level Timeline View - Major Milestones and Phases  
+const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
+  const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
+  const [showMilestoneDetails, setShowMilestoneDetails] = useState(false);
+  
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
   const today = new Date();
@@ -309,30 +312,57 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
 
   return (
     <div className="space-y-6">
-      {/* Executive Timeline Header */}
-      <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-lg border">
-        <h3 className="text-xl font-semibold mb-2">Executive Project Timeline</h3>
-        <div className="text-sm text-muted-foreground mb-4">
-          High-level view of major phases and milestones
+      {/* Enhanced Executive Timeline Header */}
+      <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 p-6 rounded-lg border shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-xl font-semibold text-gray-800">Executive Project Timeline</h3>
+            <div className="text-sm text-muted-foreground">
+              High-level view of major phases and milestones • Real-time performance tracking
+            </div>
+          </div>
+          <div className="flex space-x-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setShowMilestoneDetails(!showMilestoneDetails)}
+              className="border-purple-200 hover:border-purple-300"
+            >
+              <Calendar className="w-4 h-4 mr-1" />
+              {showMilestoneDetails ? 'Hide' : 'Show'} Details
+            </Button>
+          </div>
         </div>
         
-        {/* Project Overview Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white p-3 rounded border">
+        {/* Enhanced Project Overview Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
-            <div className="text-lg font-semibold">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
+            <div className="text-lg font-semibold text-gray-800">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
           </div>
-          <div className="bg-white p-3 rounded border">
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
-            <div className="text-lg font-semibold">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
+            <div className="text-lg font-semibold text-blue-600">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
           </div>
-          <div className="bg-white p-3 rounded border">
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
-            <div className="text-lg font-semibold">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
+            <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
           </div>
-          <div className="bg-white p-3 rounded border">
-            <div className="text-xs font-medium text-muted-foreground">Progress</div>
-            <div className="text-lg font-semibold">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+            <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
+            <div className="text-lg font-semibold text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
+          </div>
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+            <div className="text-xs font-medium text-muted-foreground">SPI</div>
+            <div className={`text-lg font-semibold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
+              {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
+            </div>
+          </div>
+          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+            <div className="text-xs font-medium text-muted-foreground">CPI</div>
+            <div className={`text-lg font-semibold ${earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
+              {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
+            </div>
           </div>
         </div>
       </div>
@@ -377,7 +407,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
             </div>
           </div>
 
-          {/* Major Project Phases */}
+          {/* Enhanced Major Project Phases */}
           <div className="space-y-6">
             {phases.map((phase, index) => {
               const phaseStart = new Date(phase.startDate);
@@ -385,48 +415,114 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
               const left = Math.max(0, ((phaseStart.getTime() - projectStart.getTime()) / projectRange) * 100);
               const width = Math.min(100 - left, ((phaseEnd.getTime() - phaseStart.getTime()) / projectRange) * 100);
               const progress = getPhaseProgress(phase);
+              const isSelected = selectedPhase === index;
+              const phaseRisk = progress < 50 && phase.status === 'active' ? 'high' : 
+                               progress < 80 && phase.status === 'active' ? 'medium' : 'low';
               
               return (
                 <div key={index} className="relative">
-                  <div className="flex items-center space-x-4 mb-2">
-                    <div className="w-72">
-                      <div className="font-semibold text-sm">{phase.name}</div>
+                  <div 
+                    className={`flex items-center space-x-4 mb-2 p-3 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-50 ${
+                      isSelected ? 'bg-blue-50 border-2 border-blue-200' : 'border border-transparent'
+                    }`}
+                    onClick={() => setSelectedPhase(isSelected ? null : index)}
+                  >
+                    <div className="w-80">
+                      <div className="flex items-center space-x-2">
+                        <div className="font-semibold text-sm">{phase.name}</div>
+                        {phaseRisk === 'high' && (
+                          <AlertCircle className="w-4 h-4 text-red-500" />
+                        )}
+                        {phaseRisk === 'medium' && (
+                          <Clock className="w-4 h-4 text-yellow-500" />
+                        )}
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         {formatDate(phase.startDate)} - {formatDate(phase.endDate)}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {phase.tasks.length} tasks • {progress}% complete
+                      <div className="text-xs text-muted-foreground flex items-center space-x-2">
+                        <span>{phase.tasks.length} tasks</span>
+                        <span>•</span>
+                        <span>{progress}% complete</span>
+                        <span>•</span>
+                        <span className={`font-medium ${
+                          phaseRisk === 'high' ? 'text-red-600' : 
+                          phaseRisk === 'medium' ? 'text-yellow-600' : 'text-green-600'
+                        }`}>
+                          {phaseRisk} risk
+                        </span>
                       </div>
                     </div>
                     
-                    <div className="flex-1 relative h-12 bg-gray-100 rounded-lg border">
+                    <div className="flex-1 relative h-14 bg-gray-100 rounded-lg border hover:shadow-sm transition-shadow">
                       <div 
-                        className={`absolute h-full rounded-lg ${phase.color} opacity-30 border`}
+                        className={`absolute h-full rounded-lg ${phase.color} opacity-30 border transition-all duration-200 hover:opacity-40`}
                         style={{ left: `${left}%`, width: `${width}%` }}
                       />
                       <div 
-                        className={`absolute h-full rounded-lg ${phase.color} shadow-sm`}
+                        className={`absolute h-full rounded-lg ${phase.color} shadow-md transition-all duration-200`}
                         style={{ left: `${left}%`, width: `${width * (progress / 100)}%` }}
                       />
                       
-                      {/* Phase label */}
+                      {/* Enhanced phase label */}
                       {width > 15 && (
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-xs font-semibold text-white">
+                          <span className="text-xs font-bold text-white drop-shadow-sm">
                             {progress}%
                           </span>
                         </div>
                       )}
+                      
+                      {/* Risk indicator overlay */}
+                      {phaseRisk === 'high' && (
+                        <div className="absolute top-1 right-1">
+                          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                        </div>
+                      )}
                     </div>
                     
-                    <div className={`px-3 py-1 rounded text-xs font-medium ${
-                      phase.status === 'complete' ? 'bg-green-100 text-green-800' :
-                      phase.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                      'bg-gray-100 text-gray-800'
+                    <div className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      phase.status === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
+                      phase.status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                      'bg-gray-100 text-gray-800 border-gray-200'
                     }`}>
-                      {phase.status}
+                      {phase.status.toUpperCase()}
                     </div>
                   </div>
+                  
+                  {/* Expandable Phase Details */}
+                  {isSelected && (
+                    <div className="mt-4 ml-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h5 className="font-semibold text-sm mb-3">Phase Details</h5>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <div className="text-xs font-medium text-muted-foreground">Tasks Breakdown</div>
+                          <div className="text-sm">
+                            Completed: {phase.tasks.filter(t => t.status === 'complete').length}<br/>
+                            Active: {phase.tasks.filter(t => t.status === 'active').length}<br/>
+                            Pending: {phase.tasks.filter(t => t.status === 'scheduled').length}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs font-medium text-muted-foreground">Budget Status</div>
+                          <div className="text-sm">
+                            Estimated: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0))}<br/>
+                            Actual: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (t.actualCost || 0), 0))}<br/>
+                            Variance: {((phase.tasks.reduce((sum, t) => sum + (t.actualCost || 0), 0) / 
+                                       Math.max(1, phase.tasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0)) - 1) * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs font-medium text-muted-foreground">Critical Tasks</div>
+                          <div className="text-sm max-h-16 overflow-y-auto">
+                            {phase.tasks.filter(t => t.status === 'active').slice(0, 3).map(task => (
+                              <div key={task.id} className="truncate">{task.name}</div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -434,18 +530,108 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
       </div>
 
-      {/* Key Project Milestones */}
-      <div className="bg-white border rounded-lg overflow-hidden">
-        <div className="bg-gray-50 border-b p-3">
-          <h4 className="font-medium">Key Project Milestones</h4>
-          <p className="text-sm text-muted-foreground mt-1">Track major project phases and completion milestones</p>
+      {/* Enhanced Key Project Milestones */}
+      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
+        <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-semibold text-gray-800">Key Project Milestones</h4>
+              <p className="text-sm text-muted-foreground mt-1">Track major project phases and completion milestones</p>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {milestones.filter(m => new Date(m.date) < today).length} of {milestones.length} completed
+            </div>
+          </div>
         </div>
         
         <div className="p-6">
-          <KeyMilestones 
-            tasks={tasks} 
-            project={project}
-          />
+          {showMilestoneDetails ? (
+            <div className="space-y-6">
+              {/* Detailed milestone timeline */}
+              <div className="relative">
+                {milestones.map((milestone, index) => {
+                  const milestoneDate = new Date(milestone.date);
+                  const position = ((milestoneDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+                  const isCompleted = milestoneDate < today;
+                  const isCurrent = Math.abs(milestoneDate.getTime() - today.getTime()) < (7 * 24 * 60 * 60 * 1000); // Within 7 days
+                  
+                  return (
+                    <div key={index} className="flex items-center space-x-4 py-4 border-b last:border-b-0">
+                      <div className="flex-shrink-0">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg ${
+                          isCompleted ? 'bg-green-100 border-2 border-green-300' :
+                          isCurrent ? 'bg-blue-100 border-2 border-blue-300 animate-pulse' :
+                          'bg-gray-100 border-2 border-gray-300'
+                        }`}>
+                          {milestone.icon}
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-semibold text-sm">{milestone.name}</h5>
+                          <div className={`px-2 py-1 rounded text-xs font-medium ${
+                            isCompleted ? 'bg-green-100 text-green-800' :
+                            isCurrent ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Upcoming'}
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">{milestone.description}</p>
+                        <div className="text-xs text-muted-foreground mt-2">
+                          Target: {formatDate(milestone.date)}
+                          {isCompleted && (
+                            <span className="ml-2 text-green-600">✓ On schedule</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <KeyMilestones 
+              tasks={tasks} 
+              project={project}
+            />
+          )}
+        </div>
+      </div>
+      
+      {/* Performance Summary Card */}
+      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border rounded-lg p-6 shadow-sm">
+        <h4 className="font-semibold text-gray-800 mb-4">Timeline Performance Summary</h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="text-center">
+            <div className={`text-3xl font-bold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
+              {earnedValueMetrics?.spi >= 1 ? '🟢' : '🔴'}
+            </div>
+            <div className="text-sm font-medium mt-2">Schedule Performance</div>
+            <div className="text-xs text-muted-foreground">
+              SPI: {earnedValueMetrics?.spi?.toFixed(2) || '0.00'} - 
+              {earnedValueMetrics?.spi >= 1 ? ' Ahead/On Track' : ' Behind Schedule'}
+            </div>
+          </div>
+          <div className="text-center">
+            <div className={`text-3xl font-bold ${earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
+              {earnedValueMetrics?.cpi >= 1 ? '💰' : '⚠️'}
+            </div>
+            <div className="text-sm font-medium mt-2">Cost Performance</div>
+            <div className="text-xs text-muted-foreground">
+              CPI: {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'} - 
+              {earnedValueMetrics?.cpi >= 1 ? ' Under/On Budget' : ' Over Budget'}
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-3xl font-bold text-blue-600">📊</div>
+            <div className="text-sm font-medium mt-2">Overall Health</div>
+            <div className="text-xs text-muted-foreground">
+              {((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
+                'Good - Project on track' : 
+                'Attention needed - Review required'}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1521,7 +1707,7 @@ export default function Schedule() {
 
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error } = useProjectData(selectedProjectId);
-  const [activeView, setActiveView] = useState<ScheduleView>('gantt');
+  const [activeView, setActiveView] = useState<ScheduleView>('timeline');
 
   // AI Analysis functions
   const runScheduleAnalysis = async (): Promise<string> => {
