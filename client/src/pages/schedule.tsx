@@ -38,104 +38,412 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
 );
 
 // Advanced Gantt Chart View
-const GanttView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => (
-  <div>
+const GanttView: React.FC<ViewProps> = ({ tasks, project }) => (
+  <div className="w-full">
     <GanttChartDetailed 
       tasks={tasks} 
-      projectId={project.id} 
-      earnedValueMetrics={earnedValueMetrics}
+      projectId={project.id}
     />
   </div>
 );
 
-// Simple Timeline View 
-const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => (
-  <div className="space-y-4">
-    <div className="flex justify-between text-xs text-muted-foreground mb-4">
-      <span>{formatDate(project.startDate)}</span>
-      <span>Today</span>
-      <span>{formatDate(project.endDate)}</span>
-    </div>
-    <div className="space-y-3">
-      {tasks.map(task => {
-        const projectStart = new Date(project.startDate);
-        const projectEnd = new Date(project.endDate);
-        const taskStart = new Date(task.startDate);
-        const taskEnd = new Date(task.endDate);
-        const projectRange = projectEnd.getTime() - projectStart.getTime();
-        const left = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
-        const width = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
-        
-        return (
-          <div key={task.id} className="flex items-center space-x-4">
-            <div className="w-48 text-sm font-medium truncate">{task.name}</div>
-            <div className="flex-1 relative h-6 bg-slate-100 rounded">
-              <div 
-                className="absolute h-full bg-blue-500 rounded"
-                style={{ left: `${left}%`, width: `${width}%` }}
-              >
-                <div 
-                  className="h-full bg-blue-700 rounded"
-                  style={{ width: `${task.progressPercent || 0}%` }}
-                />
+// Professional Timeline View
+const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
+  const projectStart = new Date(project.startDate);
+  const projectEnd = new Date(project.endDate);
+  const today = new Date();
+  const projectRange = projectEnd.getTime() - projectStart.getTime();
+  const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
+  
+  // Generate timeline scale markers
+  const generateTimelineMarkers = () => {
+    const markers = [];
+    const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
+    
+    for (let i = 0; i <= totalMonths; i++) {
+      const markerDate = new Date(projectStart);
+      markerDate.setMonth(markerDate.getMonth() + i);
+      const position = ((markerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+      
+      if (position >= 0 && position <= 100) {
+        markers.push({
+          position,
+          label: markerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+          isToday: Math.abs(markerDate.getTime() - today.getTime()) < (1000 * 60 * 60 * 24 * 15)
+        });
+      }
+    }
+    return markers;
+  };
+
+  const timelineMarkers = generateTimelineMarkers();
+
+  const getTaskColor = (status: string) => {
+    switch (status) {
+      case 'complete': return 'bg-green-500';
+      case 'active': return 'bg-blue-500';
+      case 'at-risk': return 'bg-red-500';
+      case 'scheduled': return 'bg-gray-400';
+      default: return 'bg-gray-300';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Timeline Header */}
+      <div className="bg-gray-50 p-4 rounded-lg border">
+        <h3 className="text-lg font-semibold mb-2">Project Timeline</h3>
+        <div className="text-sm text-muted-foreground">
+          Duration: {formatDate(project.startDate)} to {formatDate(project.endDate)} 
+          ({Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days)
+        </div>
+      </div>
+
+      {/* Timeline Scale */}
+      <div className="relative">
+        <div className="h-8 bg-gray-100 rounded relative overflow-hidden">
+          {timelineMarkers.map((marker, index) => (
+            <div 
+              key={index}
+              className="absolute top-0 h-full flex items-center"
+              style={{ left: `${marker.position}%` }}
+            >
+              <div className="w-px h-full bg-gray-300"></div>
+              <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                {marker.label}
               </div>
             </div>
-            <div className="w-16 text-xs text-muted-foreground text-right">
-              {task.progressPercent || 0}%
+          ))}
+          
+          {/* Today marker */}
+          {todayPosition >= 0 && todayPosition <= 100 && (
+            <div 
+              className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
+              style={{ left: `${todayPosition}%` }}
+            >
+              <div className="absolute -top-6 text-xs font-semibold text-red-600 whitespace-nowrap transform -translate-x-1/2">
+                Today
+              </div>
             </div>
-          </div>
-        );
-      })}
-    </div>
-  </div>
-);
+          )}
+        </div>
+      </div>
 
-// Grid View 
-const GridView: React.FC<ViewProps> = ({ tasks }) => (
-  <div className="overflow-x-auto">
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b">
-          <th className="text-left py-3 px-4 font-medium">Task Name</th>
-          <th className="text-left py-3 px-4 font-medium">Start Date</th>
-          <th className="text-left py-3 px-4 font-medium">End Date</th>
-          <th className="text-left py-3 px-4 font-medium">Progress</th>
-          <th className="text-left py-3 px-4 font-medium">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {tasks.map(task => (
-          <tr key={task.id} className="border-b hover:bg-muted/50">
-            <td className="py-3 px-4 font-medium">{task.name}</td>
-            <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
-            <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
-            <td className="py-3 px-4">
-              <div className="flex items-center space-x-2">
-                <div className="w-16 h-2 bg-slate-200 rounded">
+      {/* Task Rows */}
+      <div className="space-y-3">
+        {tasks.map(task => {
+          const taskStart = new Date(task.startDate);
+          const taskEnd = new Date(task.endDate);
+          const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
+          const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
+          
+          return (
+            <div key={task.id} className="flex items-center space-x-4">
+              <div className="w-64 text-sm">
+                <div className="font-medium truncate">{task.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                </div>
+              </div>
+              
+              <div className="flex-1 relative h-8 bg-gray-100 rounded">
+                <div 
+                  className={`absolute h-full rounded ${getTaskColor(task.status)} opacity-80`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                >
                   <div 
-                    className="h-full bg-blue-500 rounded"
+                    className={`h-full rounded ${getTaskColor(task.status)}`}
                     style={{ width: `${task.progressPercent || 0}%` }}
                   />
+                  
+                  {/* Task label inside bar */}
+                  {width > 10 && (
+                    <div className="absolute inset-0 flex items-center px-2">
+                      <span className="text-xs text-white font-medium truncate">
+                        {task.progressPercent || 0}%
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <span className="text-xs">{task.progressPercent || 0}%</span>
               </div>
-            </td>
-            <td className="py-3 px-4">
-              <span className={`text-xs font-medium ${
-                task.status === 'complete' ? 'text-green-600' :
-                task.status === 'active' ? 'text-blue-600' :
-                task.status === 'at-risk' ? 'text-red-600' :
-                'text-gray-600'
-              }`}>
-                {task.status}
-              </span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+              
+              <div className="w-20 text-xs text-right">
+                <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                  task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                  task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                  task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                  'bg-gray-100 text-gray-800'
+                }`}>
+                  {task.status}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center space-x-6 text-xs text-muted-foreground">
+        <div className="flex items-center space-x-2">
+          <div className="w-4 h-2 bg-green-500 rounded"></div>
+          <span>Complete</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="w-4 h-2 bg-blue-500 rounded"></div>
+          <span>Active</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="w-4 h-2 bg-red-500 rounded"></div>
+          <span>At Risk</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="w-4 h-2 bg-gray-400 rounded"></div>
+          <span>Scheduled</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Editable Grid View (Spreadsheet-like)
+const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
+  const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+  const [editValues, setEditValues] = useState<{[key: string]: any}>({});
+
+  const handleCellClick = (taskId: number, field: string, currentValue: any) => {
+    setEditingCell({ taskId, field });
+    setEditValues({ [`${taskId}-${field}`]: currentValue });
+  };
+
+  const handleCellSave = async (taskId: number, field: string) => {
+    const key = `${taskId}-${field}`;
+    const newValue = editValues[key];
+    
+    try {
+      // Prepare update data based on field type
+      let updateData: any = {};
+      
+      if (field === 'progressPercent') {
+        updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
+      } else if (field === 'startDate' || field === 'endDate') {
+        updateData[field] = new Date(newValue).toISOString();
+      } else if (field === 'estimatedCost' || field === 'actualCost') {
+        updateData[field] = parseFloat(newValue) || 0;
+      } else {
+        updateData[field] = newValue;
+      }
+
+      // Make API call to update task
+      const response = await fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updateData)
+      });
+
+      if (!response.ok) throw new Error('Failed to update task');
+      
+      // Refresh project data (this would need to be passed down or use a global state)
+      window.location.reload(); // Simple approach for now
+      
+    } catch (error) {
+      console.error('Error updating task:', error);
+      alert('Failed to update task. Please try again.');
+    }
+    
+    setEditingCell(null);
+    setEditValues({});
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent, taskId: number, field: string) => {
+    if (e.key === 'Enter') {
+      handleCellSave(taskId, field);
+    } else if (e.key === 'Escape') {
+      setEditingCell(null);
+      setEditValues({});
+    }
+  };
+
+  const formatDateForInput = (dateString: string) => {
+    return new Date(dateString).toISOString().split('T')[0];
+  };
+
+  const renderEditableCell = (task: Task, field: string, value: any) => {
+    const isEditing = editingCell?.taskId === task.id && editingCell?.field === field;
+    const key = `${task.id}-${field}`;
+
+    if (isEditing) {
+      if (field === 'status') {
+        return (
+          <select
+            className="w-full px-2 py-1 border rounded text-sm"
+            value={editValues[key] || value}
+            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+            onBlur={() => handleCellSave(task.id, field)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            autoFocus
+          >
+            <option value="scheduled">Scheduled</option>
+            <option value="active">Active</option>
+            <option value="at-risk">At Risk</option>
+            <option value="complete">Complete</option>
+          </select>
+        );
+      } else if (field === 'startDate' || field === 'endDate') {
+        return (
+          <input
+            type="date"
+            className="w-full px-2 py-1 border rounded text-sm"
+            value={editValues[key] || formatDateForInput(value)}
+            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+            onBlur={() => handleCellSave(task.id, field)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            autoFocus
+          />
+        );
+      } else if (field === 'progressPercent') {
+        return (
+          <input
+            type="number"
+            min="0"
+            max="100"
+            className="w-full px-2 py-1 border rounded text-sm"
+            value={editValues[key] || value || 0}
+            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+            onBlur={() => handleCellSave(task.id, field)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            autoFocus
+          />
+        );
+      } else if (field === 'estimatedCost' || field === 'actualCost') {
+        return (
+          <input
+            type="number"
+            step="0.01"
+            className="w-full px-2 py-1 border rounded text-sm"
+            value={editValues[key] || value || 0}
+            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+            onBlur={() => handleCellSave(task.id, field)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            autoFocus
+          />
+        );
+      } else {
+        return (
+          <input
+            type="text"
+            className="w-full px-2 py-1 border rounded text-sm"
+            value={editValues[key] || value || ''}
+            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+            onBlur={() => handleCellSave(task.id, field)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            autoFocus
+          />
+        );
+      }
+    }
+
+    // Non-editing display
+    const cellContent = (() => {
+      if (field === 'startDate' || field === 'endDate') {
+        return formatDate(value);
+      } else if (field === 'progressPercent') {
+        return (
+          <div className="flex items-center space-x-2">
+            <div className="w-16 h-2 bg-slate-200 rounded">
+              <div 
+                className="h-full bg-blue-500 rounded"
+                style={{ width: `${value || 0}%` }}
+              />
+            </div>
+            <span className="text-xs">{value || 0}%</span>
+          </div>
+        );
+      } else if (field === 'status') {
+        return (
+          <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+            value === 'complete' ? 'bg-green-100 text-green-800' :
+            value === 'active' ? 'bg-blue-100 text-blue-800' :
+            value === 'at-risk' ? 'bg-red-100 text-red-800' :
+            'bg-gray-100 text-gray-800'
+          }`}>
+            {value}
+          </span>
+        );
+      } else if (field === 'estimatedCost' || field === 'actualCost') {
+        return formatCurrency(value || 0);
+      } else {
+        return value || '';
+      }
+    })();
+
+    return (
+      <div
+        className="px-2 py-1 cursor-pointer hover:bg-blue-50 rounded min-h-[32px] flex items-center"
+        onClick={() => handleCellClick(task.id, field, value)}
+      >
+        {cellContent}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-blue-50 p-4 rounded-lg border">
+        <h3 className="text-lg font-semibold mb-2">Editable Task Grid</h3>
+        <p className="text-sm text-muted-foreground">
+          Click any cell to edit. Press Enter to save, Escape to cancel.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto border rounded-lg">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="text-left py-3 px-4 font-medium border-r">Task Name</th>
+              <th className="text-left py-3 px-4 font-medium border-r">Start Date</th>
+              <th className="text-left py-3 px-4 font-medium border-r">End Date</th>
+              <th className="text-left py-3 px-4 font-medium border-r">Progress %</th>
+              <th className="text-left py-3 px-4 font-medium border-r">Status</th>
+              <th className="text-left py-3 px-4 font-medium border-r">Est. Cost</th>
+              <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tasks.map((task, index) => (
+              <tr key={task.id} className={`border-b hover:bg-gray-50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
+                <td className="border-r">
+                  {renderEditableCell(task, 'name', task.name)}
+                </td>
+                <td className="border-r">
+                  {renderEditableCell(task, 'startDate', task.startDate)}
+                </td>
+                <td className="border-r">
+                  {renderEditableCell(task, 'endDate', task.endDate)}
+                </td>
+                <td className="border-r">
+                  {renderEditableCell(task, 'progressPercent', task.progressPercent)}
+                </td>
+                <td className="border-r">
+                  {renderEditableCell(task, 'status', task.status)}
+                </td>
+                <td className="border-r">
+                  {renderEditableCell(task, 'estimatedCost', task.estimatedCost)}
+                </td>
+                <td>
+                  {renderEditableCell(task, 'actualCost', task.actualCost)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="text-xs text-muted-foreground">
+        <p><strong>Tip:</strong> Click any cell to edit inline. Changes are saved automatically when you press Enter or click away.</p>
+      </div>
+    </div>
+  );
+};
 
 // ============================================================================
 // Main Schedule Page Component
@@ -357,7 +665,7 @@ export default function Schedule() {
           <Card>
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['gantt', 'cmp', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+                {(['gantt', 'cpm', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -367,7 +675,7 @@ export default function Schedule() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'cmp' ? 'Network Diagram' : view}
+                    {view === 'cpm' ? 'Network Diagram' : view}
                   </button>
                 ))}
               </nav>
@@ -377,7 +685,7 @@ export default function Schedule() {
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'cmp' && <CmpView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
+              {activeView === 'cpm' && <CmpView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
             </CardContent>
           </Card>
         </div>
@@ -387,10 +695,11 @@ export default function Schedule() {
       <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        onPageAnalysis={runScheduleAnalysis}
-        onCompleteAppAnalysis={runCompleteAppAnalysis}
-        dialogTitle="Schedule Analysis"
-        analysisContext={`${project.name} - Schedule Management`}
+        title="Schedule Analysis"
+        analysisButtonText="Schedule Analysis"
+        runAIValidation={runScheduleAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+        showChatButton={false}
       />
     </div>
   );
