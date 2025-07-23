@@ -527,25 +527,32 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             </div>
                           ))}
                         </div>
-                        {/* Today marker */}
+                        {/* Enhanced "Today" marker - bright orange with full chart extension */}
                         <div 
-                          className="absolute top-0 bottom-0 w-0.5 bg-amber-500 z-10"
-                          style={{ left: `${((today.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100}%` }}
+                          className="absolute top-0 w-1 bg-orange-500 z-20 shadow-lg"
+                          style={{ 
+                            left: `${((today.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100}%`,
+                            height: '100vh', // Extends through entire chart area
+                            marginTop: '-20px' // Start above the scale
+                          }}
                         >
-                          <div className="absolute -top-1 -left-2 text-xs bg-amber-500 text-white px-1 rounded text-[10px]">
-                            Today
+                          <div className="absolute -top-1 -left-3 text-xs bg-orange-500 text-white px-2 py-1 rounded font-bold shadow-md">
+                            TODAY
                           </div>
                         </div>
                       </div>
                     </div>
 
                     <div className="space-y-6">
-                      {/* Critical Path Tasks Section */}
+                      {/* Critical Path Tasks Section with Enhanced Divider */}
                       <div>
-                        <h4 className="font-semibold text-red-900 dark:text-red-100 mb-4 flex items-center gap-2">
-                          <div className="w-4 h-4 bg-red-500 rounded border-2 border-red-600"></div>
-                          Critical Path Tasks ({cpmTasksGlobal.filter((t: any) => t.isCritical).length})
-                        </h4>
+                        <div className="mb-6">
+                          <h4 className="font-bold text-red-900 dark:text-red-100 text-lg mb-2 flex items-center gap-3">
+                            <div className="w-5 h-5 bg-red-500 rounded border-2 border-red-600 shadow-sm"></div>
+                            Critical Path Tasks ({cpmTasksGlobal.filter((t: any) => t.isCritical).length})
+                          </h4>
+                          <div className="h-px bg-gradient-to-r from-red-500 via-red-300 to-transparent"></div>
+                        </div>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
                             <div className="col-span-3">Task Name</div>
@@ -566,39 +573,44 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const progressPercent = task.progressPercent || 0;
                             
                             return (
-                              <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/20 transition-colors cursor-pointer"
+                              <div key={task.id} className={`grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/20 transition-colors cursor-pointer ${
+                                (tasks.filter(t => cpmTasksGlobal.find(ct => ct.id === t.id)?.isCritical).indexOf(task) % 2 === 0) 
+                                  ? 'bg-white dark:bg-slate-900' 
+                                  : 'bg-slate-50 dark:bg-slate-800'
+                              }`}
                                    onClick={() => handleTaskClick(task)}>
                                 <div className="col-span-3">
-                                  <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
-                                  <div className="text-xs text-slate-500 mt-1">
+                                  <div className="font-bold text-lg text-slate-900 dark:text-slate-100">{task.name}</div>
+                                  <div className="text-xs text-slate-500 mt-1 font-normal">
                                     {formatDate(task.startDate)} → {formatDate(task.endDate)}
                                   </div>
                                 </div>
                                 <div className="col-span-6 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                                    {/* Baseline (dashed line underneath) */}
+                                    {/* Enhanced Baseline (gray dashed line for original schedule) */}
                                     {baselinePosition && (
                                       <div 
-                                        className="absolute top-6 h-0.5 border-t-2 border-dashed border-slate-400 z-10"
+                                        className="absolute top-7 h-1 bg-gray-300 border-t-2 border-dashed border-gray-400 opacity-60 z-5 rounded-sm"
                                         style={{
                                           left: `${baselinePosition.left}%`,
                                           width: `${baselinePosition.width}%`
                                         }}
+                                        title="Original Baseline Schedule"
                                       />
                                     )}
                                     
-                                    {/* Main Task Bar */}
+                                    {/* Main Task Bar with Enhanced 3D Gradient */}
                                     <div 
-                                      className="absolute top-1 h-6 bg-gradient-to-r from-red-500 to-red-600 rounded-md border border-red-700 shadow-sm"
+                                      className="absolute top-1 h-6 bg-gradient-to-b from-red-400 via-red-500 to-red-700 rounded-md border border-red-800 shadow-md"
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
                                       }}
                                     >
-                                      {/* Progress Fill */}
+                                      {/* Enhanced 3D Progress Fill */}
                                       <div 
-                                        className="h-full bg-gradient-to-r from-red-700 to-red-800 rounded-md transition-all duration-300"
+                                        className="h-full bg-gradient-to-b from-red-600 via-red-700 to-red-900 rounded-md transition-all duration-300 shadow-inner"
                                         style={{ width: `${progressPercent}%` }}
                                       />
                                       
@@ -633,12 +645,15 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </div>
                       </div>
 
-                      {/* Non-Critical Tasks Section */}
+                      {/* Non-Critical Tasks Section with Enhanced Divider */}
                       <div>
-                        <h4 className="font-semibold text-green-900 dark:text-green-100 mb-4 flex items-center gap-2">
-                          <div className="w-4 h-4 bg-green-500 rounded border-2 border-green-600"></div>
-                          Non-Critical Tasks ({tasks.length - cpmTasksGlobal.filter(t => t.isCritical).length})
-                        </h4>
+                        <div className="mb-6 mt-8">
+                          <h4 className="font-bold text-green-900 dark:text-green-100 text-lg mb-2 flex items-center gap-3">
+                            <div className="w-5 h-5 bg-green-500 rounded border-2 border-green-600 shadow-sm"></div>
+                            Non-Critical Tasks ({tasks.length - cpmTasksGlobal.filter(t => t.isCritical).length})
+                          </h4>
+                          <div className="h-px bg-gradient-to-r from-green-500 via-green-300 to-transparent"></div>
+                        </div>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
                             <div className="col-span-3">Task Name</div>
@@ -660,39 +675,44 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const progressPercent = task.progressPercent || 0;
                             
                             return (
-                              <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/20 transition-colors cursor-pointer"
+                              <div key={task.id} className={`grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/20 transition-colors cursor-pointer ${
+                                (tasks.filter(t => !cpmTasksGlobal.find(ct => ct.id === t.id)?.isCritical).indexOf(task) % 2 === 0) 
+                                  ? 'bg-white dark:bg-slate-900' 
+                                  : 'bg-slate-50 dark:bg-slate-800'
+                              }`}
                                    onClick={() => { setSelectedTask(task); setTaskDetailOpen(true); }}>
                                 <div className="col-span-3">
-                                  <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
-                                  <div className="text-xs text-slate-500 mt-1">
+                                  <div className="font-bold text-lg text-slate-900 dark:text-slate-100">{task.name}</div>
+                                  <div className="text-xs text-slate-500 mt-1 font-normal">
                                     {formatDate(task.startDate)} → {formatDate(task.endDate)}
                                   </div>
                                 </div>
                                 <div className="col-span-6 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                                    {/* Baseline (dashed line underneath) */}
+                                    {/* Enhanced Baseline (gray dashed line for original schedule) */}
                                     {baselinePosition && (
                                       <div 
-                                        className="absolute top-6 h-0.5 border-t-2 border-dashed border-slate-400 z-10"
+                                        className="absolute top-7 h-1 bg-gray-300 border-t-2 border-dashed border-gray-400 opacity-60 z-5 rounded-sm"
                                         style={{
                                           left: `${baselinePosition.left}%`,
                                           width: `${baselinePosition.width}%`
                                         }}
+                                        title="Original Baseline Schedule"
                                       />
                                     )}
                                     
-                                    {/* Main Task Bar */}
+                                    {/* Main Task Bar with Enhanced 3D Gradient */}
                                     <div 
-                                      className="absolute top-1 h-6 bg-gradient-to-r from-green-500 to-green-600 rounded-md border border-green-700 shadow-sm"
+                                      className="absolute top-1 h-6 bg-gradient-to-b from-green-400 via-green-500 to-green-700 rounded-md border border-green-800 shadow-md"
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
                                       }}
                                     >
-                                      {/* Progress Fill */}
+                                      {/* Enhanced 3D Progress Fill */}
                                       <div 
-                                        className="h-full bg-gradient-to-r from-green-700 to-green-800 rounded-md transition-all duration-300"
+                                        className="h-full bg-gradient-to-b from-green-600 via-green-700 to-green-900 rounded-md transition-all duration-300 shadow-inner"
                                         style={{ width: `${progressPercent}%` }}
                                       />
                                       
