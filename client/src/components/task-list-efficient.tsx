@@ -69,7 +69,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     setCurrentPage(1);
   };
 
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value: "scheduled" | "active" | "at-risk" | "completed" | "all") => {
     setStatusFilter(value);
     setCurrentPage(1);
     onFilterChange?.(value); // Notify parent component
@@ -167,9 +167,19 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
             </div>
           ) : (
             paginatedTasks.map((task) => {
-              const actualCost = parseInt(task.actualCost || "0");
-              const budgetCost = parseInt(task.estimatedCost || "0");
+              // Fix budget calculations with proper number parsing
+              const actualCost = typeof task.actualCost === 'string' ? parseFloat(task.actualCost) || 0 : task.actualCost || 0;
+              const budgetCost = typeof task.estimatedCost === 'string' ? parseFloat(task.estimatedCost) || 0 : task.estimatedCost || 0;
               const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
+              
+              // Calculate task duration in days
+              const startDate = new Date(task.startDate);
+              const endDate = new Date(task.endDate);
+              const taskDurationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+              
+              // Calculate days remaining 
+              const today = new Date();
+              const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
               
 
               
@@ -205,10 +215,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       </Button>
                     </div>
                     
-                    {/* Task info grid */}
-                    <div className="grid grid-cols-4 gap-3 mb-3 text-xs">
-                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-444 dark:text-gray-400 mb-1">
+                    {/* Task info grid - Enhanced with duration columns */}
+                    <div className="grid grid-cols-6 gap-2 mb-3 text-xs">
+                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2">
+                        <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 mb-1">
                           <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
                         </div>
@@ -216,31 +226,49 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
-                        <div className="flex items-center gap-1 text-gray-444 dark:text-gray-400 mb-1">
+                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2">
+                        <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 mb-1">
                           <Clock className="h-3 w-3" />
-                          <span className="font-medium">End</span>
+                          <span className="font-medium">Duration</span>
                         </div>
                         <div className="font-semibold text-gray-900 dark:text-gray-100">
-                          {new Date(task.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {taskDurationDays} days
                         </div>
                       </div>
-                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded p-2.5">
+                      <div className="bg-purple-50 dark:bg-purple-900/20 rounded p-2">
+                        <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400 mb-1">
+                          <Clock className="h-3 w-3" />
+                          <span className="font-medium">Days Left</span>
+                        </div>
+                        <div className="font-semibold text-purple-900 dark:text-purple-200">
+                          {daysRemaining > 0 ? `${daysRemaining}` : task.status === 'complete' ? 'Done' : 'Overdue'}
+                        </div>
+                      </div>
+                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded p-2">
                         <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400 mb-1">
                           <DollarSign className="h-3 w-3" />
-                          <span className="font-medium">Budget</span>
+                          <span className="font-medium">Est. Budget</span>
                         </div>
                         <div className="font-semibold text-blue-900 dark:text-blue-200">
-                          ${(budgetCost / 1000).toFixed(0)}k
+                          ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
                         </div>
                       </div>
-                      <div className="bg-orange-50 dark:bg-orange-900/20 rounded p-2.5">
+                      <div className="bg-orange-50 dark:bg-orange-900/20 rounded p-2">
                         <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400 mb-1">
                           <TrendingUp className="h-3 w-3" />
-                          <span className="font-medium">Spent</span>
+                          <span className="font-medium">Actual Cost</span>
                         </div>
                         <div className="font-semibold text-orange-900 dark:text-orange-200">
-                          ${(actualCost / 1000).toFixed(0)}k
+                          ${actualCost >= 1000 ? `${(actualCost / 1000).toFixed(0)}k` : actualCost.toFixed(0)}
+                        </div>
+                      </div>
+                      <div className="bg-green-50 dark:bg-green-900/20 rounded p-2">
+                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400 mb-1">
+                          <TrendingUp className="h-3 w-3" />
+                          <span className="font-medium">Budget Var</span>
+                        </div>
+                        <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-red-600' : 'text-green-600'}`}>
+                          {budgetUsedPercent}%
                         </div>
                       </div>
                     </div>

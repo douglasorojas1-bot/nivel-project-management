@@ -506,10 +506,10 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         <div>
                           <div className="text-xs font-medium text-muted-foreground">Budget Status</div>
                           <div className="text-sm">
-                            Estimated: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0))}<br/>
-                            Actual: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (t.actualCost || 0), 0))}<br/>
-                            Variance: {((phase.tasks.reduce((sum, t) => sum + (t.actualCost || 0), 0) / 
-                                       Math.max(1, phase.tasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0)) - 1) * 100).toFixed(1)}%
+                            Estimated: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0))}<br/>
+                            Actual: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0))}<br/>
+                            Variance: {((phase.tasks.reduce((sum, t) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0) / 
+                                       Math.max(1, phase.tasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0)) - 1) * 100).toFixed(1)}%
                           </div>
                         </div>
                         <div>
@@ -691,8 +691,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     return tasks.map(task => {
       const endDate = new Date(task.endDate);
       const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-      const budgetVariance = task.estimatedCost > 0 ? 
-        ((task.actualCost - task.estimatedCost) / task.estimatedCost * 100) : 0;
+      const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+      const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+      const budgetVariance = estimatedCost > 0 ? 
+        ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
       
       // Schedule variance calculation (simplified)
       const expectedProgress = Math.min(100, Math.max(0, 
@@ -798,7 +800,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
     const groups: { [key: string]: any[] } = {};
     sortedTasks.forEach(task => {
-      const groupKey = task[groupBy as keyof typeof task] || 'Unassigned';
+      const groupKey = String(task[groupBy as keyof typeof task] || 'Unassigned');
       if (!groups[groupKey]) groups[groupKey] = [];
       groups[groupKey].push(task);
     });
@@ -812,8 +814,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     const completedTasks = filteredTasks.filter(t => t.status === 'complete').length;
     const atRiskTasks = filteredTasks.filter(t => t.riskLevel === 'high').length;
     const overdueTasks = filteredTasks.filter(t => t.daysRemaining < 0).length;
-    const totalEstimated = filteredTasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0);
-    const totalActual = filteredTasks.reduce((sum, t) => sum + (t.actualCost || 0), 0);
+    const totalEstimated = filteredTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0);
+    const totalActual = filteredTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0);
     const avgProgress = totalTasks > 0 ? 
       filteredTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks : 0;
 
@@ -1588,7 +1590,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                       >
                         <td className="p-3 sticky left-0 bg-inherit z-10">
                           <button 
-                            onClick={() => toggleTaskSelection(task.id)}
+                            onClick={() => handleTaskSelection(task.id)}
                             className="p-1 rounded hover:bg-gray-200 transition-colors"
                           >
                             {selectedTasks.has(task.id) ? 
