@@ -37,42 +37,242 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
   </div>
 );
 
-// Advanced Gantt Chart View
-const GanttView: React.FC<ViewProps> = ({ tasks, project }) => (
-  <div className="w-full">
-    <GanttChartDetailed 
-      tasks={tasks} 
-      projectId={project.id}
-    />
-  </div>
-);
-
-// Professional Timeline View
-const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
+// Advanced Gantt Chart View - Fixed Implementation
+const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
+  // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
   const today = new Date();
   const projectRange = projectEnd.getTime() - projectStart.getTime();
   const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
-  
-  // Generate timeline scale markers
-  const generateTimelineMarkers = () => {
-    const markers = [];
+
+  // Generate month headers
+  const generateMonthHeaders = () => {
+    const headers = [];
     const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
     
     for (let i = 0; i <= totalMonths; i++) {
-      const markerDate = new Date(projectStart);
-      markerDate.setMonth(markerDate.getMonth() + i);
-      const position = ((markerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+      const headerDate = new Date(projectStart);
+      headerDate.setMonth(headerDate.getMonth() + i);
+      const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+      
+      if (position >= 0 && position <= 100) {
+        headers.push({
+          position,
+          label: headerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+        });
+      }
+    }
+    return headers;
+  };
+
+  const monthHeaders = generateMonthHeaders();
+
+  const getTaskColor = (status: string) => {
+    switch (status) {
+      case 'complete': return 'bg-green-500';
+      case 'active': return 'bg-blue-500';
+      case 'at-risk': return 'bg-red-500';
+      case 'scheduled': return 'bg-gray-400';
+      default: return 'bg-gray-300';
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Gantt Header */}
+      <div className="bg-gray-50 p-4 rounded-lg border">
+        <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
+        <div className="text-sm text-muted-foreground">
+          Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+        </div>
+      </div>
+
+      {/* Gantt Chart */}
+      <div className="border rounded-lg overflow-hidden">
+        {/* Timeline Header */}
+        <div className="bg-gray-100 border-b">
+          <div className="flex">
+            <div className="w-64 p-3 border-r bg-gray-50 font-medium">Task Name</div>
+            <div className="flex-1 relative h-12">
+              {monthHeaders.map((header, index) => (
+                <div 
+                  key={index}
+                  className="absolute top-0 h-full flex items-center"
+                  style={{ left: `${header.position}%` }}
+                >
+                  <div className="w-px h-full bg-gray-300"></div>
+                  <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap ml-1">
+                    {header.label}
+                  </div>
+                </div>
+              ))}
+              
+              {/* Today line */}
+              {todayPosition >= 0 && todayPosition <= 100 && (
+                <div 
+                  className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
+                  style={{ left: `${todayPosition}%` }}
+                >
+                  <div className="absolute -top-1 text-xs font-semibold text-red-600 whitespace-nowrap transform -translate-x-1/2">
+                    Today
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Task Rows */}
+        <div className="bg-white">
+          {tasks.map((task, index) => {
+            const taskStart = new Date(task.startDate);
+            const taskEnd = new Date(task.endDate);
+            const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
+            const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
+            
+            return (
+              <div key={task.id} className={`flex border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                <div className="w-64 p-3 border-r">
+                  <div className="font-medium text-sm truncate">{task.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                  </div>
+                  <div className={`inline-block px-2 py-1 rounded text-xs font-medium mt-1 ${
+                    task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                    task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                    task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                    'bg-gray-100 text-gray-800'
+                  }`}>
+                    {task.status}
+                  </div>
+                </div>
+                
+                <div className="flex-1 relative h-16 flex items-center">
+                  <div 
+                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm`}
+                    style={{ left: `${left}%`, width: `${width}%` }}
+                  >
+                    <div 
+                      className={`h-full rounded ${getTaskColor(task.status)}`}
+                      style={{ width: `${task.progressPercent || 0}%` }}
+                    />
+                    
+                    {/* Progress text */}
+                    {width > 15 && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-xs text-white font-medium">
+                          {task.progressPercent || 0}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Enhanced Professional Timeline View with Date Controls
+const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
+  const [timelineStart, setTimelineStart] = useState(new Date(project.startDate));
+  const [timelineEnd, setTimelineEnd] = useState(new Date(project.endDate));
+  const [zoomLevel, setZoomLevel] = useState(1);
+  
+  const projectStart = new Date(project.startDate);
+  const projectEnd = new Date(project.endDate);
+  const today = new Date();
+  
+  // Use timeline range instead of project range for better control
+  const timelineRange = timelineEnd.getTime() - timelineStart.getTime();
+  const todayPosition = ((today.getTime() - timelineStart.getTime()) / timelineRange) * 100;
+
+  // Zoom controls
+  const handleZoomIn = () => {
+    setZoomLevel(prev => Math.min(prev * 1.5, 4));
+    const center = timelineStart.getTime() + timelineRange / 2;
+    const newRange = timelineRange / 1.5;
+    setTimelineStart(new Date(center - newRange / 2));
+    setTimelineEnd(new Date(center + newRange / 2));
+  };
+
+  const handleZoomOut = () => {
+    setZoomLevel(prev => Math.max(prev / 1.5, 0.5));
+    const center = timelineStart.getTime() + timelineRange / 2;
+    const newRange = timelineRange * 1.5;
+    const newStart = Math.max(projectStart.getTime(), center - newRange / 2);
+    const newEnd = Math.min(projectEnd.getTime(), center + newRange / 2);
+    setTimelineStart(new Date(newStart));
+    setTimelineEnd(new Date(newEnd));
+  };
+
+  const resetTimelineView = () => {
+    setTimelineStart(new Date(project.startDate));
+    setTimelineEnd(new Date(project.endDate));
+    setZoomLevel(1);
+  };
+
+  const goToToday = () => {
+    const todayTime = today.getTime();
+    const windowSize = timelineRange;
+    const newStart = Math.max(projectStart.getTime(), todayTime - windowSize / 2);
+    const newEnd = Math.min(projectEnd.getTime(), todayTime + windowSize / 2);
+    setTimelineStart(new Date(newStart));
+    setTimelineEnd(new Date(newEnd));
+  };
+  
+  // Generate adaptive timeline scale markers based on zoom level
+  const generateTimelineMarkers = () => {
+    const markers = [];
+    const timelineDays = timelineRange / (1000 * 60 * 60 * 24);
+    
+    // Determine marker interval based on timeline range
+    let intervalType = 'month';
+    let intervalCount = 1;
+    
+    if (timelineDays <= 30) {
+      intervalType = 'week';
+      intervalCount = 1;
+    } else if (timelineDays <= 90) {
+      intervalType = 'month';
+      intervalCount = 1;
+    } else if (timelineDays <= 365) {
+      intervalType = 'month';
+      intervalCount = 2;
+    } else {
+      intervalType = 'month';
+      intervalCount = 3;
+    }
+    
+    let markerDate = new Date(timelineStart);
+    let iteration = 0;
+    
+    while (markerDate <= timelineEnd && iteration < 50) { // Safety limit
+      const position = ((markerDate.getTime() - timelineStart.getTime()) / timelineRange) * 100;
       
       if (position >= 0 && position <= 100) {
         markers.push({
           position,
-          label: markerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-          isToday: Math.abs(markerDate.getTime() - today.getTime()) < (1000 * 60 * 60 * 24 * 15)
+          label: intervalType === 'week' 
+            ? markerDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+            : markerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+          isToday: Math.abs(markerDate.getTime() - today.getTime()) < (1000 * 60 * 60 * 24 * 7)
         });
       }
+      
+      // Advance marker date
+      if (intervalType === 'week') {
+        markerDate.setDate(markerDate.getDate() + 7);
+      } else {
+        markerDate.setMonth(markerDate.getMonth() + intervalCount);
+      }
+      iteration++;
     }
+    
     return markers;
   };
 
@@ -90,12 +290,61 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
 
   return (
     <div className="space-y-6">
-      {/* Timeline Header */}
+      {/* Timeline Header with Controls */}
       <div className="bg-gray-50 p-4 rounded-lg border">
-        <h3 className="text-lg font-semibold mb-2">Project Timeline</h3>
-        <div className="text-sm text-muted-foreground">
-          Duration: {formatDate(project.startDate)} to {formatDate(project.endDate)} 
-          ({Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days)
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <h3 className="text-lg font-semibold mb-2">Interactive Project Timeline</h3>
+            <div className="text-sm text-muted-foreground">
+              Viewing: {formatDate(timelineStart)} to {formatDate(timelineEnd)} 
+              ({Math.ceil(timelineRange / (1000 * 60 * 60 * 24))} days)
+            </div>
+          </div>
+          
+          {/* Timeline Controls */}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={handleZoomIn} disabled={zoomLevel >= 4}>
+              Zoom In
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleZoomOut} disabled={zoomLevel <= 0.5}>
+              Zoom Out
+            </Button>
+            <Button variant="outline" size="sm" onClick={goToToday}>
+              Go to Today
+            </Button>
+            <Button variant="outline" size="sm" onClick={resetTimelineView}>
+              Reset View
+            </Button>
+          </div>
+        </div>
+        
+        {/* Date Range Inputs */}
+        <div className="flex gap-4 items-center text-sm">
+          <div className="flex items-center gap-2">
+            <label className="font-medium">Start:</label>
+            <input
+              type="date"
+              value={timelineStart.toISOString().split('T')[0]}
+              min={projectStart.toISOString().split('T')[0]}
+              max={projectEnd.toISOString().split('T')[0]}
+              onChange={(e) => setTimelineStart(new Date(e.target.value))}
+              className="border rounded px-2 py-1"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="font-medium">End:</label>
+            <input
+              type="date"
+              value={timelineEnd.toISOString().split('T')[0]}
+              min={projectStart.toISOString().split('T')[0]}
+              max={projectEnd.toISOString().split('T')[0]}
+              onChange={(e) => setTimelineEnd(new Date(e.target.value))}
+              className="border rounded px-2 py-1"
+            />
+          </div>
+          <div className="text-muted-foreground">
+            Zoom: {(zoomLevel * 100).toFixed(0)}%
+          </div>
         </div>
       </div>
 
@@ -134,8 +383,11 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
         {tasks.map(task => {
           const taskStart = new Date(task.startDate);
           const taskEnd = new Date(task.endDate);
-          const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-          const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
+          const left = Math.max(0, ((taskStart.getTime() - timelineStart.getTime()) / timelineRange) * 100);
+          const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / timelineRange) * 100);
+          
+          // Only show tasks that are visible in current timeline range
+          if (left > 100 || (left + width) < 0) return null;
           
           return (
             <div key={task.id} className="flex items-center space-x-4">
@@ -242,8 +494,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
       if (!response.ok) throw new Error('Failed to update task');
       
-      // Refresh project data (this would need to be passed down or use a global state)
-      window.location.reload(); // Simple approach for now
+      // Success - cell will automatically refresh on next render
+      console.log('Task updated successfully');
       
     } catch (error) {
       console.error('Error updating task:', error);
@@ -410,7 +662,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
           </thead>
           <tbody>
             {tasks.map((task, index) => (
-              <tr key={task.id} className={`border-b hover:bg-gray-50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-25'}`}>
+              <tr key={task.id} className={`border-b hover:bg-gray-50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                 <td className="border-r">
                   {renderEditableCell(task, 'name', task.name)}
                 </td>
