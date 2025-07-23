@@ -370,7 +370,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                         className="cursor-pointer hover:fill-blue-600"
                         style={{ pointerEvents: 'auto' }}
                         onMouseDown={(e) => handleLineDragStart(depId, task.id, e)}
-                        title="Drag to modify dependency"
+
                       />
                     )}
                     {/* Arrow head */}
