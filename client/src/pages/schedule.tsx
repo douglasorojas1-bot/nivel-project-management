@@ -90,21 +90,22 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     }
   };
 
-  // Handle drag operations
-  const handleDragStart = (taskId: number, e: React.MouseEvent) => {
+  // Handle connection point dragging (like Wrike/Smartsheet)
+  const handleConnectionDragStart = (taskId: number, e: React.MouseEvent) => {
     if (!isDragMode) return;
     setDragFromTask(taskId);
     setIsDragging(true);
+    e.stopPropagation();
     e.preventDefault();
   };
 
-  const handleDragOver = (taskId: number, e: React.MouseEvent) => {
-    if (!isDragMode || !isDragging || !dragFromTask) return;
+  const handleTaskDropZone = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) return;
     setDragOverTask(taskId);
     e.preventDefault();
   };
 
-  const handleDragEnd = (taskId: number, e: React.MouseEvent) => {
+  const handleConnectionDrop = (taskId: number, e: React.MouseEvent) => {
     if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) {
       setIsDragging(false);
       setDragFromTask(null);
@@ -124,6 +125,23 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     setIsDragging(false);
     setDragFromTask(null);
     setDragOverTask(null);
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
+  // Handle dependency line dragging
+  const handleLineDragStart = (fromTaskId: number, toTaskId: number, e: React.MouseEvent) => {
+    if (!isDragMode) return;
+    // Remove existing dependency
+    const currentDeps = taskDependencies[toTaskId] || '';
+    const depList = currentDeps.split(',').map(d => d.trim()).filter(d => d && d !== fromTaskId.toString());
+    const newDeps = depList.join(',');
+    setTaskDependencies(prev => ({ ...prev, [toTaskId]: newDeps }));
+    
+    // Start dragging from the original source
+    setDragFromTask(fromTaskId);
+    setIsDragging(true);
+    e.stopPropagation();
     e.preventDefault();
   };
 
@@ -236,8 +254,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         {isDragMode && (
           <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-700">
             {isDragging && dragFromTask 
-              ? `Dragging from Task ${dragFromTask} - drop on target task to create dependency`
-              : "Drag mode active: Click and drag from one task to another to create dependencies"
+              ? `Dragging from Task ${dragFromTask} - hover over target task and drop on connection point`
+              : "Dependency mode active: Drag from connection points (circles) or existing dependency lines to create/modify dependencies"
             }
           </div>
         )}
@@ -288,7 +306,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
               height: `${tasks.length * 64}px` 
             }}
           >            
-            {/* Render dependency lines */}
+            {/* Render dependency lines with drag capability */}
             {tasks.map((task, taskIndex) => {
               const currentDeps = taskDependencies[task.id] || task.dependencies || '';
               if (!currentDeps || currentDeps.trim() === '') return null;
@@ -323,7 +341,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 return (
                   <g key={`${task.id}-${depId}`}>
-                    {/* Simple dependency line */}
+                    {/* Dependency line with drag capability */}
                     <line
                       x1={`${fromX}%`}
                       y1={fromY}
@@ -333,7 +351,20 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       strokeWidth="1.5"
                       opacity="0.8"
                       strokeDasharray="4,2"
+                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
+                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
                     />
+                    {/* Drag handle on dependency line */}
+                    {isDragMode && (
+                      <circle
+                        cx={`${(fromX + toX) / 2}%`}
+                        cy={(fromY + toY) / 2}
+                        r="4"
+                        fill="#6b7280"
+                        className="cursor-pointer hover:fill-blue-500"
+                        onMouseDown={(e) => handleLineDragStart(depId, task.id, e)}
+                      />
+                    )}
                   </g>
                 );
               });
@@ -366,16 +397,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 <div className="flex-1 relative h-16 flex items-center">
                   <div 
                     className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 ${
-                      isDragMode ? 'cursor-pointer hover:opacity-100' : ''
-                    } ${
-                      dragFromTask === task.id ? 'opacity-100 ring-2 ring-blue-400' : 'opacity-80'
-                    } ${
-                      dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : ''
+                      dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : 'opacity-80'
                     }`}
                     style={{ left: `${left}%`, width: `${width}%` }}
-                    onMouseDown={isDragMode ? (e) => handleDragStart(task.id, e) : undefined}
-                    onMouseEnter={isDragMode ? (e) => handleDragOver(task.id, e) : undefined}
-                    onMouseUp={isDragMode ? (e) => handleDragEnd(task.id, e) : undefined}
+                    onMouseEnter={isDragMode ? (e) => handleTaskDropZone(task.id, e) : undefined}
+                    onMouseUp={isDragMode ? (e) => handleConnectionDrop(task.id, e) : undefined}
                   >
                     <div 
                       className={`h-full rounded ${getTaskColor(task.status)}`}
@@ -391,18 +417,26 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       </div>
                     )}
                     
-                    {/* Drag mode indicators */}
+                    {/* Connection points (like Wrike/Smartsheet) */}
                     {isDragMode && (
                       <>
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full border border-white"></div>
-                        {dragFromTask === task.id && (
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-xs text-white font-bold bg-blue-600 px-1 rounded">DRAG</span>
-                          </div>
-                        )}
+                        {/* Connection point on the right edge */}
+                        <div 
+                          className="absolute top-1/2 -right-1 w-3 h-3 bg-blue-500 rounded-full border-2 border-white cursor-pointer hover:bg-blue-600 transform -translate-y-1/2 z-30"
+                          onMouseDown={(e) => handleConnectionDragStart(task.id, e)}
+                          title={`Drag to create dependency from Task ${task.id}`}
+                        />
+                        {/* Connection point on the left edge for dropping */}
+                        <div 
+                          className={`absolute top-1/2 -left-1 w-3 h-3 rounded-full border-2 border-white transform -translate-y-1/2 z-30 ${
+                            dragOverTask === task.id && isDragging ? 'bg-green-500' : 'bg-gray-400'
+                          }`}
+                          title={`Drop zone for Task ${task.id}`}
+                        />
+                        {/* Drop zone indicator */}
                         {dragOverTask === task.id && isDragging && dragFromTask !== task.id && (
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-xs text-white font-bold bg-green-600 px-1 rounded">DROP</span>
+                            <span className="text-xs text-white font-bold bg-green-600 px-1 rounded">DROP HERE</span>
                           </div>
                         )}
                       </>

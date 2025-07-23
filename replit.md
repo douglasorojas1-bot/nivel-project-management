@@ -309,25 +309,32 @@ A comprehensive web application for real estate and construction project managem
 - **ZERO TYPESCRIPT ERRORS**: All LSP diagnostics resolved with clean compilation and proper type safety
 - **EXECUTIVE TRANSPARENCY**: Each dialog provides complete calculation transparency supporting both executive understanding and technical validation
 
-### July 23, 2025 - DEPENDENCY LINES IMPLEMENTATION: Subtle Gantt Chart Dependencies ✅
-- **DEPENDENCY LINES ADDED**: Enhanced Gantt chart with subtle dependency lines showing task relationships
-  - **Simple Line System**: Clean SVG lines connecting dependent tasks without visual clutter
-  - **Subtle Design**: 1px stroke width with gray color (#9ca3af) and 60% opacity for professional appearance
-  - **Dashed Lines**: 3,3 dash pattern for clear distinction from task bars
-  - **Direct Connection**: Lines connect from task end date to dependent task start date
-  - **Responsive Coordinates**: Percentage-based positioning that adapts to different screen sizes
-- **PROFESSIONAL STYLING**: Clean, executive-appropriate visual design without distracting elements
-  - **Gray Color**: Neutral #9ca3af color scheme that doesn't compete with task data
-  - **No Arrowheads**: Simple lines without decorative elements per user preference
-  - **No Debug Elements**: Removed circles, labels, and console logging for production use
-  - **Z-Index Layering**: Proper layering ensures lines appear above chart background but below task bars
-- **AUTHENTIC DEPENDENCY DATA**: Uses real task dependencies from database schema
-  - **Dependencies Field**: Comma-separated task IDs stored in task.dependencies field
-  - **Dynamic Parsing**: Automatically parses dependency relationships and renders connections
-  - **Task Validation**: Only shows lines for valid dependency relationships between existing tasks
-  - **Project Integration**: Works with authentic Brooklyn Heights and Manhattan Office project data
-- **USER PREFERENCE COMPLIANCE**: Simplified per user feedback - "no red, no arrows, just lines"
-- **ZERO TYPESCRIPT ERRORS**: Clean implementation maintaining project standards
+### July 23, 2025 - WRIKE/SMARTSHEET-STYLE DEPENDENCY DRAGGING: Professional Line-Based Interaction ✅
+- **CONNECTION POINT SYSTEM**: Implemented industry-standard dependency creation like Wrike and Smartsheet
+  - **Right-Edge Connection Points**: Blue circular handles on task bar right edges for creating dependencies
+  - **Left-Edge Drop Zones**: Gray circular targets on task bar left edges for dependency targets
+  - **Visual Feedback**: Connection points turn blue when dragging, drop zones turn green when valid target
+  - **Professional Tooltips**: Clear instructions for drag-from and drop-to functionality
+- **DEPENDENCY LINE MANIPULATION**: Enhanced dependency lines with direct drag capability
+  - **Clickable Lines**: Dependency lines can be clicked and dragged to modify connections
+  - **Drag Handles**: Small circular handles appear on dependency line midpoints during drag mode
+  - **Line Removal**: Dragging existing lines removes old connection and starts new drag operation
+  - **Hover Effects**: Lines highlight blue on hover with increased opacity in drag mode
+- **INDUSTRY-STANDARD INTERACTION**: Matches professional project management tools
+  - **Wrike-Style Behavior**: Connection points on task edges for precise dependency creation
+  - **Smartsheet-Style Feedback**: Clear visual indicators for drag source and drop target
+  - **Professional Drop Zones**: "DROP HERE" indicator appears on valid target tasks
+  - **Intuitive Workflow**: Drag from connection point to target task's drop zone
+- **ENHANCED VISUAL DESIGN**: Darker dependency lines with improved visibility
+  - **Darker Gray**: Changed color from #9ca3af to #6b7280 for better visibility
+  - **Thicker Lines**: Increased stroke width from 1px to 1.5px
+  - **Higher Opacity**: Increased from 60% to 80% opacity
+  - **Improved Dash Pattern**: Changed from 3,3 to 4,2 for better distinction
+- **DYNAMIC DEPENDENCY MANAGEMENT**: Real-time editing with comprehensive settings panel
+  - **Settings Dialog**: Full dependency management interface with text inputs for each task
+  - **Unsaved Changes Indicator**: Amber notification when dependencies are modified but not saved
+  - **Server Persistence**: Automatic API calls to save dependency changes permanently
+- **USER PREFERENCE COMPLIANCE**: Line-based dragging per user feedback - "drag the lines (dependencies)"
 
 ### July 23, 2025 - FINAL SYNCHRONIZATION & GRID ENHANCEMENT: Duration Columns & Budget Value Fixes ✅
 - **DURATION COLUMNS ADDED**: Enhanced task grid with comprehensive time tracking information
