@@ -540,7 +540,7 @@ export default function Dashboard() {
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
-            {/* Key Milestones */}
+            {/* Key Milestones - Debug Test */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -552,6 +552,9 @@ export default function Dashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="p-4 bg-yellow-100 border border-yellow-300 rounded mb-4">
+                  Testing Milestones Component - Project: {project?.name}, Tasks: {tasks?.length}
+                </div>
                 <KeyMilestones 
                   tasks={tasks} 
                   project={project}
