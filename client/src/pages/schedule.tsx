@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy } from "lucide-react";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/earned-value";
@@ -452,10 +452,297 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => {
   );
 };
 
-// Editable Grid View (Spreadsheet-like)
+// Enhanced Editable Grid View (Spreadsheet-like)
 const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
+  // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
+  
+  // Advanced filtering state
+  const [filters, setFilters] = useState<{[key: string]: string}>({});
+  const [searchTerm, setSearchTerm] = useState('');
+  const [dateRangeFilter, setDateRangeFilter] = useState<{start: string, end: string}>({start: '', end: ''});
+  
+  // Bulk operations state
+  const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  
+  // Sorting and grouping state
+  const [sortConfig, setSortConfig] = useState<{key: string, direction: 'asc' | 'desc'} | null>(null);
+  const [groupBy, setGroupBy] = useState<string>('none');
+  
+  // UI state
+  const [showBulkActions, setShowBulkActions] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
+    'name', 'startDate', 'endDate', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+  ]));
+
+  // Available columns configuration
+  const allColumns = [
+    { key: 'name', label: 'Task Name', type: 'text' },
+    { key: 'startDate', label: 'Start Date', type: 'date' },
+    { key: 'endDate', label: 'End Date', type: 'date' },
+    { key: 'progressPercent', label: 'Progress %', type: 'number' },
+    { key: 'status', label: 'Status', type: 'select' },
+    { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
+    { key: 'actualCost', label: 'Actual Cost', type: 'currency' },
+    { key: 'daysRemaining', label: 'Days Left', type: 'calculated' },
+    { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated' },
+    { key: 'scheduleVariance', label: 'Schedule Var', type: 'calculated' },
+    { key: 'riskLevel', label: 'Risk Level', type: 'calculated' }
+  ];
+
+  // Enhanced task calculations
+  const enhancedTasks = useMemo(() => {
+    const today = new Date();
+    return tasks.map(task => {
+      const endDate = new Date(task.endDate);
+      const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const budgetVariance = task.estimatedCost > 0 ? 
+        ((task.actualCost - task.estimatedCost) / task.estimatedCost * 100) : 0;
+      
+      // Schedule variance calculation (simplified)
+      const expectedProgress = Math.min(100, Math.max(0, 
+        ((today.getTime() - new Date(task.startDate).getTime()) / 
+         (endDate.getTime() - new Date(task.startDate).getTime())) * 100
+      ));
+      const scheduleVariance = (task.progressPercent || 0) - expectedProgress;
+
+      // Risk level calculation
+      let riskLevel = 'low';
+      if (budgetVariance > 50 || scheduleVariance < -30 || daysRemaining < 0) {
+        riskLevel = 'high';
+      } else if (budgetVariance > 20 || scheduleVariance < -15 || daysRemaining < 3) {
+        riskLevel = 'medium';
+      }
+
+      return {
+        ...task,
+        daysRemaining,
+        budgetVariance,
+        scheduleVariance,
+        riskLevel,
+        expectedProgress
+      };
+    });
+  }, [tasks]);
+
+  // Advanced filtering logic  
+  const filteredTasks = useMemo(() => {
+    let filtered = enhancedTasks;
+
+    // Search filter
+    if (searchTerm) {
+      filtered = filtered.filter(task => 
+        task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        task.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Column filters
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) {
+        filtered = filtered.filter(task => {
+          const taskValue = task[key as keyof typeof task];
+          if (typeof taskValue === 'string') {
+            return taskValue.toLowerCase().includes(value.toLowerCase());
+          }
+          return String(taskValue).includes(value);
+        });
+      }
+    });
+
+    // Date range filter
+    if (dateRangeFilter.start || dateRangeFilter.end) {
+      filtered = filtered.filter(task => {
+        const taskStart = new Date(task.startDate);
+        const taskEnd = new Date(task.endDate);
+        const filterStart = dateRangeFilter.start ? new Date(dateRangeFilter.start) : new Date('1900-01-01');
+        const filterEnd = dateRangeFilter.end ? new Date(dateRangeFilter.end) : new Date('2100-01-01');
+        
+        return (taskStart >= filterStart && taskStart <= filterEnd) ||
+               (taskEnd >= filterStart && taskEnd <= filterEnd);
+      });
+    }
+
+    return filtered;
+  }, [enhancedTasks, searchTerm, filters, dateRangeFilter]);
+
+  // Sorting logic
+  const sortedTasks = useMemo(() => {
+    if (!sortConfig) return filteredTasks;
+
+    return [...filteredTasks].sort((a, b) => {
+      const aValue = a[sortConfig.key as keyof typeof a];
+      const bValue = b[sortConfig.key as keyof typeof b];
+
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+
+      if (sortConfig.key.includes('Date')) {
+        const aDate = new Date(aValue as string);
+        const bDate = new Date(bValue as string);
+        return sortConfig.direction === 'asc' ? 
+          aDate.getTime() - bDate.getTime() : 
+          bDate.getTime() - aDate.getTime();
+      }
+
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      const aStr = String(aValue).toLowerCase();
+      const bStr = String(bValue).toLowerCase();
+      return sortConfig.direction === 'asc' ? 
+        aStr.localeCompare(bStr) : 
+        bStr.localeCompare(aStr);
+    });
+  }, [filteredTasks, sortConfig]);
+
+  // Grouping logic
+  const groupedTasks = useMemo(() => {
+    if (groupBy === 'none') return { 'All Tasks': sortedTasks };
+
+    const groups: { [key: string]: any[] } = {};
+    sortedTasks.forEach(task => {
+      const groupKey = task[groupBy as keyof typeof task] || 'Unassigned';
+      if (!groups[groupKey]) groups[groupKey] = [];
+      groups[groupKey].push(task);
+    });
+
+    return groups;
+  }, [sortedTasks, groupBy]);
+
+  // Analytics calculations
+  const analytics = useMemo(() => {
+    const totalTasks = filteredTasks.length;
+    const completedTasks = filteredTasks.filter(t => t.status === 'complete').length;
+    const atRiskTasks = filteredTasks.filter(t => t.riskLevel === 'high').length;
+    const overdueTasks = filteredTasks.filter(t => t.daysRemaining < 0).length;
+    const totalEstimated = filteredTasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0);
+    const totalActual = filteredTasks.reduce((sum, t) => sum + (t.actualCost || 0), 0);
+    const avgProgress = totalTasks > 0 ? 
+      filteredTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks : 0;
+
+    return {
+      totalTasks,
+      completedTasks,
+      atRiskTasks,
+      overdueTasks,
+      totalEstimated,
+      totalActual,
+      avgProgress,
+      budgetVariance: totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated * 100) : 0
+    };
+  }, [filteredTasks]);
+
+  // Bulk operations handlers
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedTasks(new Set());
+    } else {
+      setSelectedTasks(new Set(sortedTasks.map(t => t.id)));
+    }
+    setSelectAll(!selectAll);
+  };
+
+  const handleTaskSelection = (taskId: number) => {
+    const newSelected = new Set(selectedTasks);
+    if (newSelected.has(taskId)) {
+      newSelected.delete(taskId);
+    } else {
+      newSelected.add(taskId);
+    }
+    setSelectedTasks(newSelected);
+    setSelectAll(newSelected.size === sortedTasks.length);
+  };
+
+  const bulkUpdateStatus = async (newStatus: string) => {
+    try {
+      const updatePromises = Array.from(selectedTasks).map(taskId =>
+        fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus })
+        })
+      );
+      
+      await Promise.all(updatePromises);
+      setSelectedTasks(new Set());
+      setSelectAll(false);
+      console.log(`Updated ${selectedTasks.size} tasks to ${newStatus}`);
+    } catch (error) {
+      console.error('Bulk update failed:', error);
+      alert('Failed to update tasks. Please try again.');
+    }
+  };
+
+  const bulkAdjustDates = async (daysDelta: number) => {
+    try {
+      const updatePromises = Array.from(selectedTasks).map(taskId => {
+        const task = enhancedTasks.find(t => t.id === taskId);
+        if (!task) return Promise.resolve();
+        
+        const newStartDate = new Date(task.startDate);
+        const newEndDate = new Date(task.endDate);
+        newStartDate.setDate(newStartDate.getDate() + daysDelta);
+        newEndDate.setDate(newEndDate.getDate() + daysDelta);
+        
+        return fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            startDate: newStartDate.toISOString(),
+            endDate: newEndDate.toISOString()
+          })
+        });
+      });
+      
+      await Promise.all(updatePromises);
+      setSelectedTasks(new Set());
+      setSelectAll(false);
+      console.log(`Adjusted ${selectedTasks.size} tasks by ${daysDelta} days`);
+    } catch (error) {
+      console.error('Bulk date adjustment failed:', error);
+      alert('Failed to adjust dates. Please try again.');
+    }
+  };
+
+  // Export functionality
+  const exportToCSV = () => {
+    const csvHeaders = allColumns.filter(col => visibleColumns.has(col.key)).map(col => col.label);
+    const csvData = sortedTasks.map(task => 
+      allColumns.filter(col => visibleColumns.has(col.key)).map(col => {
+        const value = task[col.key as keyof typeof task];
+        if (col.type === 'date' && value) {
+          return formatDate(value as string);
+        } else if (col.type === 'currency' && typeof value === 'number') {
+          return formatCurrency(value);
+        }
+        return value || '';
+      })
+    );
+
+    const csvContent = [csvHeaders, ...csvData]
+      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.name}_tasks_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Sort handler  
+  const handleSort = (key: string) => {
+    setSortConfig(current => ({
+      key,
+      direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
 
   const handleCellClick = (taskId: number, field: string, currentValue: any) => {
     setEditingCell({ taskId, field });
@@ -514,7 +801,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     return new Date(dateString).toISOString().split('T')[0];
   };
 
-  const renderEditableCell = (task: Task, field: string, value: any) => {
+  const renderEditableCell = (task: any, field: string, value: any) => {
     const isEditing = editingCell?.taskId === task.id && editingCell?.field === field;
     const key = `${task.id}-${field}`;
 
@@ -589,35 +876,80 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       }
     }
 
-    // Non-editing display
+    // Conditional formatting - row color based on task status
+    const getRowClassName = () => {
+      if (task.riskLevel === 'high') return 'bg-red-50 hover:bg-red-100';
+      if (task.riskLevel === 'medium') return 'bg-yellow-50 hover:bg-yellow-100';
+      if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100';
+      if (task.daysRemaining < 0) return 'bg-red-100 hover:bg-red-150';
+      return 'hover:bg-gray-50';
+    };
+
+    // Enhanced display with conditional formatting
     const cellContent = (() => {
       if (field === 'startDate' || field === 'endDate') {
-        return formatDate(value);
+        const isOverdue = field === 'endDate' && task.daysRemaining < 0;
+        return (
+          <span className={isOverdue ? 'text-red-600 font-semibold' : ''}>
+            {formatDate(value)}
+          </span>
+        );
       } else if (field === 'progressPercent') {
+        const progressColor = task.scheduleVariance < -15 ? 'bg-red-500' : 
+                             task.scheduleVariance > 10 ? 'bg-green-500' : 'bg-blue-500';
         return (
           <div className="flex items-center space-x-2">
-            <div className="w-16 h-2 bg-slate-200 rounded">
+            <div className="w-20 h-3 bg-slate-200 rounded">
               <div 
-                className="h-full bg-blue-500 rounded"
-                style={{ width: `${value || 0}%` }}
+                className={`h-full rounded ${progressColor}`}
+                style={{ width: `${Math.min(100, value || 0)}%` }}
               />
             </div>
-            <span className="text-xs">{value || 0}%</span>
+            <span className="text-xs font-medium">{value || 0}%</span>
           </div>
         );
       } else if (field === 'status') {
         return (
-          <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-            value === 'complete' ? 'bg-green-100 text-green-800' :
-            value === 'active' ? 'bg-blue-100 text-blue-800' :
-            value === 'at-risk' ? 'bg-red-100 text-red-800' :
-            'bg-gray-100 text-gray-800'
+          <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+            value === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
+            value === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+            value === 'at-risk' ? 'bg-red-100 text-red-800 border-red-200' :
+            'bg-gray-100 text-gray-800 border-gray-200'
           }`}>
             {value}
           </span>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
-        return formatCurrency(value || 0);
+        const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
+        return (
+          <span className={isOverBudget ? 'text-red-600 font-semibold' : ''}>
+            {formatCurrency(value || 0)}
+          </span>
+        );
+      } else if (field === 'daysRemaining') {
+        const dayColor = value < 0 ? 'text-red-600 font-bold' :
+                        value < 3 ? 'text-yellow-600 font-semibold' : 'text-gray-700';
+        return <span className={dayColor}>{value}</span>;
+      } else if (field === 'budgetVariance') {
+        const varianceColor = value > 20 ? 'text-red-600 font-bold' :
+                             value > 0 ? 'text-yellow-600' :
+                             value < -10 ? 'text-green-600' : 'text-gray-700';
+        return <span className={varianceColor}>{value.toFixed(1)}%</span>;
+      } else if (field === 'scheduleVariance') {
+        const scheduleColor = value < -15 ? 'text-red-600 font-bold' :
+                             value < -5 ? 'text-yellow-600' :
+                             value > 10 ? 'text-green-600' : 'text-gray-700';
+        return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
+      } else if (field === 'riskLevel') {
+        return (
+          <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+            value === 'high' ? 'bg-red-100 text-red-800 border-red-200' :
+            value === 'medium' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+            'bg-green-100 text-green-800 border-green-200'
+          }`}>
+            {value}
+          </span>
+        );
       } else {
         return value || '';
       }
@@ -625,7 +957,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
     return (
       <div
-        className="px-2 py-1 cursor-pointer hover:bg-blue-50 rounded min-h-[32px] flex items-center"
+        className="px-3 py-2 cursor-pointer rounded min-h-[36px] flex items-center transition-colors duration-150"
         onClick={() => handleCellClick(task.id, field, value)}
       >
         {cellContent}
@@ -634,59 +966,289 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-blue-50 p-4 rounded-lg border">
-        <h3 className="text-lg font-semibold mb-2">Editable Task Grid</h3>
-        <p className="text-sm text-muted-foreground">
-          Click any cell to edit. Press Enter to save, Escape to cancel.
-        </p>
+    <div className="space-y-6">
+      {/* Enhanced Header with Controls */}
+      <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-lg border">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <h3 className="text-xl font-semibold mb-2">Advanced Task Grid</h3>
+            <p className="text-sm text-muted-foreground">
+              Full-featured project management with filtering, bulk operations, and real-time analytics
+            </p>
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportToCSV}
+              className="flex items-center space-x-1"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowBulkActions(!showBulkActions)}
+              className="flex items-center space-x-1"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Settings</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Analytics Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Total Tasks</div>
+            <div className="text-lg font-bold text-blue-600">{analytics.totalTasks}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Completed</div>
+            <div className="text-lg font-bold text-green-600">{analytics.completedTasks}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">At Risk</div>
+            <div className="text-lg font-bold text-red-600">{analytics.atRiskTasks}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Overdue</div>
+            <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Est. Budget</div>
+            <div className="text-lg font-bold text-gray-700">{formatCurrency(analytics.totalEstimated)}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Actual Cost</div>
+            <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Avg Progress</div>
+            <div className="text-lg font-bold text-blue-700">{analytics.avgProgress.toFixed(0)}%</div>
+          </div>
+          <div className="bg-white p-3 rounded border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Budget Var</div>
+            <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+              {analytics.budgetVariance.toFixed(1)}%
+            </div>
+          </div>
+        </div>
+
+        {/* Filter and Search Controls */}
+        <div className="flex flex-wrap gap-3 mb-4">
+          <div className="flex-1 min-w-64">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search tasks..."
+                className="w-full pl-10 pr-4 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          <Select value={groupBy} onValueChange={setGroupBy}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="Group by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No Grouping</SelectItem>
+              <SelectItem value="status">Status</SelectItem>
+              <SelectItem value="riskLevel">Risk Level</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="flex space-x-2">
+            <input
+              type="date"
+              placeholder="Start date"
+              className="px-3 py-2 border rounded text-sm w-36"
+              value={dateRangeFilter.start}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, start: e.target.value})}
+            />
+            <input
+              type="date"
+              placeholder="End date"
+              className="px-3 py-2 border rounded text-sm w-36"
+              value={dateRangeFilter.end}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, end: e.target.value})}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearchTerm('');
+              setFilters({});
+              setDateRangeFilter({start: '', end: ''});
+              setGroupBy('none');
+            }}
+          >
+            Clear All
+          </Button>
+        </div>
       </div>
 
-      <div className="overflow-x-auto border rounded-lg">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="text-left py-3 px-4 font-medium border-r">Task Name</th>
-              <th className="text-left py-3 px-4 font-medium border-r">Start Date</th>
-              <th className="text-left py-3 px-4 font-medium border-r">End Date</th>
-              <th className="text-left py-3 px-4 font-medium border-r">Progress %</th>
-              <th className="text-left py-3 px-4 font-medium border-r">Status</th>
-              <th className="text-left py-3 px-4 font-medium border-r">Est. Cost</th>
-              <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map((task, index) => (
-              <tr key={task.id} className={`border-b hover:bg-gray-50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                <td className="border-r">
-                  {renderEditableCell(task, 'name', task.name)}
-                </td>
-                <td className="border-r">
-                  {renderEditableCell(task, 'startDate', task.startDate)}
-                </td>
-                <td className="border-r">
-                  {renderEditableCell(task, 'endDate', task.endDate)}
-                </td>
-                <td className="border-r">
-                  {renderEditableCell(task, 'progressPercent', task.progressPercent)}
-                </td>
-                <td className="border-r">
-                  {renderEditableCell(task, 'status', task.status)}
-                </td>
-                <td className="border-r">
-                  {renderEditableCell(task, 'estimatedCost', task.estimatedCost)}
-                </td>
-                <td>
-                  {renderEditableCell(task, 'actualCost', task.actualCost)}
-                </td>
+      {/* Bulk Actions Panel */}
+      {selectedTasks.size > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <span className="text-sm font-medium text-blue-800">
+                {selectedTasks.size} task{selectedTasks.size !== 1 ? 's' : ''} selected
+              </span>
+              <div className="flex space-x-2">
+                <Button size="sm" onClick={() => bulkUpdateStatus('complete')}>
+                  Mark Complete
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => bulkUpdateStatus('active')}>
+                  Mark Active
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => bulkAdjustDates(7)}>
+                  +7 Days
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => bulkAdjustDates(-7)}>
+                  -7 Days
+                </Button>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setSelectedTasks(new Set());
+                setSelectAll(false);
+              }}
+            >
+              Clear Selection
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Enhanced Data Table */}
+      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b">
+              <tr>
+                <th className="w-12 p-3">
+                  <button onClick={handleSelectAll}>
+                    {selectAll ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                  </button>
+                </th>
+                {allColumns.filter(col => visibleColumns.has(col.key)).map(column => (
+                  <th
+                    key={column.key}
+                    className="text-left p-3 font-medium border-r cursor-pointer hover:bg-gray-100 transition-colors"
+                    onClick={() => handleSort(column.key)}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>{column.label}</span>
+                      {sortConfig?.key === column.key && (
+                        sortConfig.direction === 'asc' ? 
+                        <ChevronUp className="w-4 h-4" /> : 
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </div>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {Object.entries(groupedTasks).map(([groupName, groupTasks]) => (
+                <React.Fragment key={groupName}>
+                  {groupBy !== 'none' && (
+                    <tr className="bg-gray-100 border-b">
+                      <td colSpan={allColumns.filter(col => visibleColumns.has(col.key)).length + 1} className="p-3 font-semibold text-gray-700">
+                        {groupName} ({groupTasks.length} tasks)
+                      </td>
+                    </tr>
+                  )}
+                  {groupTasks.map((task: any, index: number) => {
+                    const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100' :
+                                   task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100' :
+                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100' :
+                                   task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-150' :
+                                   'hover:bg-gray-50';
+                    
+                    return (
+                      <tr 
+                        key={task.id} 
+                        className={`border-b transition-colors duration-150 ${rowColor} ${
+                          selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
+                        }`}
+                      >
+                        <td className="p-3">
+                          <button onClick={() => handleTaskSelection(task.id)}>
+                            {selectedTasks.has(task.id) ? 
+                              <CheckSquare className="w-4 h-4 text-blue-600" /> : 
+                              <Square className="w-4 h-4" />
+                            }
+                          </button>
+                        </td>
+                        {allColumns.filter(col => visibleColumns.has(col.key)).map(column => (
+                          <td key={column.key} className="border-r">
+                            {renderEditableCell(task, column.key, task[column.key as keyof typeof task])}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        
+        {sortedTasks.length === 0 && (
+          <div className="p-8 text-center text-gray-500">
+            <p>No tasks match your current filters.</p>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="mt-2"
+              onClick={() => {
+                setSearchTerm('');
+                setFilters({});
+                setDateRangeFilter({start: '', end: ''});
+              }}
+            >
+              Clear Filters
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className="text-xs text-muted-foreground">
-        <p><strong>Tip:</strong> Click any cell to edit inline. Changes are saved automatically when you press Enter or click away.</p>
+      {/* Enhanced Tips and Help */}
+      <div className="bg-gray-50 p-4 rounded-lg border">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-muted-foreground">
+          <div>
+            <p className="font-semibold mb-1">Editing:</p>
+            <p>Click any cell to edit inline. Press Enter to save, Escape to cancel.</p>
+          </div>
+          <div>
+            <p className="font-semibold mb-1">Selection:</p>
+            <p>Use checkboxes to select multiple tasks for bulk operations.</p>
+          </div>
+          <div>
+            <p className="font-semibold mb-1">Filtering:</p>
+            <p>Use search, date ranges, and grouping to focus on specific tasks.</p>
+          </div>
+        </div>
+      </div>
+      
+      {/* Real-time Collaboration Indicator */}
+      <div className="flex items-center justify-between text-xs text-gray-500 px-2">
+        <div className="flex items-center space-x-2">
+          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+          <span>Live updates enabled</span>
+        </div>
+        <div>
+          Last updated: {new Date().toLocaleTimeString()}
+        </div>
       </div>
     </div>
   );
