@@ -50,7 +50,7 @@ export default function Reports() {
   useEffect(() => {
     console.log('📋 Reports projects data state:', {
       projects: projects || [],
-      projectCount: projects?.length || 0,
+      projectCount: (projects as any)?.length || 0,
       selectedProject,
       currentProject: project?.name || 'None',
       baselines: baselines || [],
@@ -82,8 +82,8 @@ export default function Reports() {
     const cleanProject = {
       ...project,
       name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || project.budget || '0',
-      budget: project.totalBudget || project.budget || '0',
+      totalBudget: project.totalBudget || '0',
+      budget: project.totalBudget || '0',
       startDate: project.startDate,
       endDate: project.endDate,
       location: project.location || 'Unknown Location',
@@ -129,8 +129,8 @@ export default function Reports() {
     const cleanProject = {
       ...project,
       name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || project.budget || '0',
-      budget: project.totalBudget || project.budget || '0',
+      totalBudget: project.totalBudget || '0',
+      budget: project.totalBudget || '0',
       startDate: project.startDate,
       endDate: project.endDate,
       location: project.location || 'Unknown Location',
@@ -223,7 +223,7 @@ export default function Reports() {
                   <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
                     Active Projects
                   </div>
-                  {projects?.map((proj: any) => (
+                  {((projects as any) || [])?.map((proj: any) => (
                     <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -290,7 +290,10 @@ export default function Reports() {
           <div className="mt-8">
             <BaselinePerformanceDashboard 
               baselines={baselines || []}
-              currentProject={project}
+              currentProject={{
+                ...project,
+                totalBudget: parseFloat(project.totalBudget)
+              } as any}
               onRefresh={() => {
                 console.log('🔄 Refreshing baselines after creation');
                 refetchBaselines();

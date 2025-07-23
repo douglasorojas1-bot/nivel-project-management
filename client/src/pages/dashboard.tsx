@@ -36,7 +36,7 @@ import type { Task } from "@shared/schema";
 
 // NEW: Modern Server Cache Architecture
 import { useUIState } from "@/lib/ui-state";
-import { useProjectData } from "@/lib/server-data";
+import { useProjectData } from "@/hooks/use-project-data";
 import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredProjectId, saveProjectId, projectExists } from "@/lib/project-validation";
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
@@ -55,8 +55,7 @@ export default function Dashboard() {
   }, [projectId]);
 
   // NEW: Modern Server Cache Architecture with validation
-  const projectDataQuery = useProjectData(projectId);
-  const { data: projectData, isLoading, error } = projectDataQuery;
+  const { project: currentProject, tasks, earnedValueMetrics, isLoading, error } = useProjectData(projectId);
   
   // Check online status and placeholder data usage
   const isOnline = true; // Simplified - offline mode disabled for now
@@ -84,12 +83,7 @@ export default function Dashboard() {
     }
   }, [error]);
 
-  // Extract data from React Query response
-  const currentProject = projectData?.project || null;
-  const tasks = projectData?.tasks || [];
-  const earnedValueMetrics = projectData?.earnedValueMetrics;
-  const scheduleMetrics = projectData?.scheduleMetrics;
-  const reportsData = projectData?.reportsData;
+  // Data is now extracted directly from the hook
   
   // Dialog state shortcuts using SOT system
   const showAddTaskDialog = uiState.showAddTaskDialog;

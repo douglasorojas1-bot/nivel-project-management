@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Bot, Wifi, WifiOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SyncValidationDialog } from './sync-validation-dialog';
-import { useProjectData } from '@/lib/server-data';
+import { useProjectData } from '@/hooks/use-project-data';
 
 export function SyncStatusIndicator() {
   const [isConnected, setIsConnected] = useState(true);
@@ -13,11 +13,10 @@ export function SyncStatusIndicator() {
   const [showValidationDialog, setShowValidationDialog] = useState(false);
   
   // Get project data for validation
-  const projectDataQuery = useProjectData(1);
-  const { data: projectData } = projectDataQuery;
+  const { project, tasks } = useProjectData(1);
 
   const handleAIValidation = async () => {
-    if (!projectData?.project || !projectData?.tasks?.length) {
+    if (!project || !tasks?.length) {
       console.warn('No project data available for AI validation');
       return;
     }

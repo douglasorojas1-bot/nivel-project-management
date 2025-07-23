@@ -23,10 +23,9 @@ export function useProjectData(projectId: number) {
   const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
 
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
-  const percentComplete = tasks.length > 0 ? (() => {
-    const metrics = calculateEarnedValue(tasks);
+  const percentComplete = tasks.length > 0 && earnedValueMetrics ? (() => {
     const totalProjectBudget = 875000; // Total project budget
-    return totalProjectBudget > 0 ? Math.round((metrics.earnedValue / totalProjectBudget) * 100) : 0;
+    return totalProjectBudget > 0 ? Math.round((earnedValueMetrics.earnedValue / totalProjectBudget) * 100) : 0;
   })() : 0;
 
   // Calculate budget utilization using ACTUAL project budget
@@ -48,6 +47,13 @@ export function useProjectData(projectId: number) {
     const elapsedDuration = currentDate.getTime() - startDate.getTime();
     return Math.round((elapsedDuration / totalDuration) * 100);
   })() : 0;
+
+  // Update dashboard state when tasks change
+  useEffect(() => {
+    if (tasks) {
+      dashboardState.setTasks(tasks);
+    }
+  }, [tasks]);
 
   return {
     // Raw data
@@ -72,12 +78,4 @@ export function useProjectData(projectId: number) {
       // This will be triggered by mutations to ensure synchronization
     }
   };
-  
-  // Update dashboard state when tasks change
-  useEffect(() => {
-    if (tasks) {
-
-      dashboardState.setTasks(tasks);
-    }
-  }, [tasks]);
 }
