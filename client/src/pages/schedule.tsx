@@ -303,7 +303,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             className="absolute left-64 top-0 pointer-events-none z-10" 
             style={{ 
               width: 'calc(100% - 256px)', 
-              height: `${tasks.length * 64}px` 
+              height: `${tasks.length * 80}px` 
             }}
           >            
             {/* Render dependency lines with drag capability */}
@@ -332,8 +332,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 const toLeft = Math.max(0, ((toTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
                 
                 // Calculate Y positions (center of each task row)
-                const fromY = (depTaskIndex * 64) + 32;
-                const toY = (taskIndex * 64) + 32;
+                const fromY = (depTaskIndex * 80) + 40;
+                const toY = (taskIndex * 80) + 40;
                 
                 // Calculate X positions within the chart area
                 const fromX = fromRight;
@@ -378,13 +378,13 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative z-0`} style={{ height: '64px' }}>
-                <div className="w-64 p-3 border-r">
-                  <div className="font-medium text-sm truncate">{task.name}</div>
-                  <div className="text-xs text-muted-foreground">
+              <div key={task.id} className={`flex border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative`} style={{ minHeight: '80px' }}>
+                <div className="w-64 p-4 border-r border-gray-200 flex flex-col justify-center">
+                  <div className="font-medium text-sm mb-1 leading-tight">{task.name}</div>
+                  <div className="text-xs text-muted-foreground mb-1">
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </div>
-                  <div className={`inline-block px-2 py-1 rounded text-xs font-medium mt-1 ${
+                  <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
                     task.status === 'complete' ? 'bg-green-100 text-green-800' :
                     task.status === 'active' ? 'bg-blue-100 text-blue-800' :
                     task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
@@ -394,7 +394,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                   </div>
                 </div>
                 
-                <div className="flex-1 relative h-16 flex items-center">
+                <div className="flex-1 relative flex items-center" style={{ minHeight: '80px' }}>
                   <div 
                     className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 ${
                       dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : 'opacity-80'
