@@ -26,12 +26,13 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
+import { KeyMilestones } from "@/components/key-milestones";
 import type { Task } from "@shared/schema";
 
 // NEW: Modern Server Cache Architecture
@@ -539,7 +540,25 @@ export default function Dashboard() {
             {/* Earned Value Analysis */}
             <EarnedValueDashboard tasks={tasks} />
 
-
+            {/* Key Milestones */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Key Project Milestones
+                </CardTitle>
+                <CardDescription>
+                  Track major project phases and completion milestones
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <KeyMilestones 
+                  tasks={tasks} 
+                  project={project}
+                  className="mt-2"
+                />
+              </CardContent>
+            </Card>
 
             {/* Task Progress Overview */}
             <div className="task-list-section">
