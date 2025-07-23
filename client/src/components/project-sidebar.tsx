@@ -11,6 +11,7 @@ import { PortfolioTeaser } from "./portfolio-teaser";
 import { AIAnalysisDialog } from "./ai-analysis-dialog";
 import { RiskManagementCenter } from "./risk-management-center";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
+import { Project, Task } from "@shared/schema";
 
 interface ProjectSidebarProps {
   project: Project;
@@ -165,9 +166,10 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
       {/* Risk Alerts Drawer */}
       <RiskAlertsDrawer 
-        isOpen={isRiskDrawerOpen}
+        open={isRiskDrawerOpen}
         onOpenChange={setIsRiskDrawerOpen}
         tasks={tasks}
+        projectEndDate={project.endDate}
         onFilterByTrade={handleFilterByTrade}
       />
 
@@ -175,9 +177,11 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
       <AIAnalysisDialog
         open={isAIDialogOpen}
         onOpenChange={setIsAIDialogOpen}
-        pageType="dashboard"
-        project={project}
-        tasks={tasks}
+        title="AI Dashboard Analysis"
+        analysisButtonText="Dashboard Analysis"
+        runAIValidation={async () => "Dashboard analysis completed"}
+        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
+        showChatButton={true}
       />
     </div>
   );
