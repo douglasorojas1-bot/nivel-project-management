@@ -205,6 +205,23 @@ A comprehensive web application for real estate and construction project managem
 - **USER EXPERIENCE IMPROVEMENT**: Natural workflow from problem identification → context → details → actions
 - **EXECUTIVE SCANNING**: Allows rapid assessment of critical issues before diving into details
 
+### July 23, 2025 - ENGINEERING VIEW SIMPLIFICATION: Streamlined Metrics with Step-by-Step Calculations ✅
+- **REMOVED REDUNDANT METRIC CARDS**: Successfully eliminated Resource Efficiency and Schedule Compression cards per user request
+  - **Grid Layout Optimization**: Changed from 6-column to 4-column layout for better visual balance
+  - **Focused Metrics**: Retained only core engineering metrics (Critical Path Length, Total Float, Parallel Activities, Risk Score)
+  - **Enhanced Visual Hierarchy**: Improved card spacing and professional appearance with cleaner layout
+- **COMPREHENSIVE STEP-BY-STEP CALCULATION DIALOGS**: Added detailed mathematical breakdowns for all remaining metric cards
+  - **Critical Path Length Dialog**: Shows CPM methodology, critical task identification, and path duration calculation
+  - **Total Float Dialog**: Displays individual task floats, summation process, and schedule flexibility analysis
+  - **Parallel Activities Dialog**: Demonstrates active task analysis and concurrency ratio calculation
+  - **Risk Score Dialog**: Reveals 3-step composite risk calculation (schedule risk + cost risk + critical path risk)
+- **INTERACTIVE CARD DESIGN**: Enhanced user experience with clickable cards and professional styling
+  - **Click Handlers**: Added metricDialog state management for opening specific calculation dialogs
+  - **Visual Feedback**: Implemented hover effects, shadow transitions, and "Click for calculation" hints
+  - **Color-Coded Explanations**: Professional gradient backgrounds with step-by-step mathematical processes
+- **ZERO TYPESCRIPT ERRORS**: All LSP diagnostics resolved with clean compilation and proper type safety
+- **EXECUTIVE TRANSPARENCY**: Each dialog provides complete calculation transparency supporting both executive understanding and technical validation
+
 ### July 23, 2025 - RISK DRAWER FUNCTIONALITY FIX: Review Risks Button Working ✅
 - **FIXED REVIEW RISKS BUTTON**: Resolved critical issue where "Review Risks" button was non-functional
   - **Prop Mismatch Fix**: Changed `isOpen` prop to `open` prop in RiskAlertsDrawer component

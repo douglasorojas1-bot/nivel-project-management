@@ -35,6 +35,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
   const [showAIDialog, setShowAIDialog] = useState(false);
+  const [metricDialog, setMetricDialog] = useState<string | null>(null);
 
 
   // Get real project data for SPI/CPI
@@ -342,15 +343,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
           
           <div className="flex-1 overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(95vh - 100px)' }}>
             {/* Engineering Metrics Dashboard */}
-            <div className="grid grid-cols-6 gap-4 mb-6">
+            <div className="grid grid-cols-4 gap-4 mb-6">
               <Card 
-                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800"
+                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => setMetricDialog('criticalPath')}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-blue-950 dark:text-blue-400 font-medium">Critical Path Length</p>
-                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.criticalPathLength || Math.ceil(projectDuration * 0.8)} days</p>
+                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.criticalPathLength} days</p>
+                      <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">Click for calculation</p>
                     </div>
                     <GitBranch className="h-8 w-8 text-blue-500 opacity-50" />
                   </div>
@@ -358,13 +361,15 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/20 dark:to-red-900/20 border-red-200 dark:border-red-800"
+                className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/20 dark:to-red-900/20 border-red-200 dark:border-red-800 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => setMetricDialog('totalFloat')}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-red-600 dark:text-red-400 font-medium">Total Float</p>
                       <p className="text-2xl font-bold text-red-900 dark:text-red-100">{metrics.totalFloat} days</p>
+                      <p className="text-xs text-red-600 dark:text-red-300 mt-1">Click for calculation</p>
                     </div>
                     <Timer className="h-8 w-8 text-red-500 opacity-50" />
                   </div>
@@ -372,55 +377,31 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950/20 dark:to-yellow-900/20 border-yellow-200 dark:border-yellow-800"
+                className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20 border-green-200 dark:border-green-800 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => setMetricDialog('parallelActivities')}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">Resource Efficiency</p>
-                      <p className="text-2xl font-bold text-yellow-900 dark:text-yellow-100">{metrics.resourceEfficiency}%</p>
+                      <p className="text-xs text-green-600 dark:text-green-400 font-medium">Parallel Activities</p>
+                      <p className="text-2xl font-bold text-green-900 dark:text-green-100">{metrics.activeTasks} / {metrics.totalTasks}</p>
+                      <p className="text-xs text-green-600 dark:text-green-300 mt-1">Click for calculation</p>
                     </div>
-                    <Users className="h-8 w-8 text-yellow-500 opacity-50" />
+                    <Activity className="h-8 w-8 text-green-500 opacity-50" />
                   </div>
                 </CardContent>
               </Card>
               
               <Card 
-                className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20 border-green-200 dark:border-green-800"
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-green-600 dark:text-green-400 font-medium">Schedule Compression</p>
-                      <p className="text-2xl font-bold text-green-900 dark:text-green-100">{metrics.compressionPotential}%</p>
-                    </div>
-                    <Zap className="h-8 w-8 text-green-500 opacity-50" />
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card 
-                className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20 border-blue-200 dark:border-blue-800"
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Parallel Activities</p>
-                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.activeTasks} / {metrics.totalTasks}</p>
-                    </div>
-                    <Activity className="h-8 w-8 text-blue-500 opacity-50" />
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card 
-                className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950/20 dark:to-indigo-900/20 border-indigo-200 dark:border-indigo-800"
+                className="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950/20 dark:to-indigo-900/20 border-indigo-200 dark:border-indigo-800 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => setMetricDialog('riskScore')}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">Risk Score</p>
                       <p className="text-2xl font-bold text-indigo-900 dark:text-indigo-100">{metrics.riskScore}/10</p>
+                      <p className="text-xs text-indigo-600 dark:text-indigo-300 mt-1">Click for calculation</p>
                     </div>
                     <Shield className="h-8 w-8 text-indigo-500 opacity-50" />
                   </div>
@@ -512,6 +493,197 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         </DialogContent>
       </Dialog>
 
+
+      {/* Step-by-Step Calculation Dialogs */}
+      
+      {/* Critical Path Length Dialog */}
+      <Dialog open={metricDialog === 'criticalPath'} onOpenChange={() => setMetricDialog(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <GitBranch className="h-5 w-5" />
+              Critical Path Length Calculation
+            </DialogTitle>
+            <DialogDescription>
+              Step-by-step calculation of the project's critical path duration
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Step 1: Identify Critical Tasks</h4>
+              <p className="text-sm text-blue-800 dark:text-blue-200">Tasks with zero float (slack time) that determine project duration:</p>
+              <div className="mt-2 space-y-1">
+                {cpmTasksGlobal.filter(task => task.isCritical).map((task, index) => (
+                  <div key={task.id} className="text-xs bg-white dark:bg-slate-800 p-2 rounded border">
+                    Task {index + 1}: {tasks.find(t => t.id === task.id)?.name} (Float: {task.float} days)
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Step 2: Calculate Path Duration</h4>
+              <p className="text-sm text-blue-800 dark:text-blue-200">Critical path length = Latest critical task end - Earliest critical task start</p>
+              <div className="mt-2 text-xs space-y-1">
+                <div>Earliest Start: {Math.min(...cpmTasksGlobal.map(t => t.es))} days</div>
+                <div>Latest End: {Math.max(...cpmTasksGlobal.map(t => t.ef))} days</div>
+                <div className="font-semibold">Critical Path Length: {metrics.criticalPathLength} days</div>
+              </div>
+            </div>
+            
+            <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Result</h4>
+              <p className="text-sm text-green-800 dark:text-green-200">
+                The critical path determines the minimum project duration. Any delay to critical tasks directly impacts the project completion date.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Total Float Dialog */}
+      <Dialog open={metricDialog === 'totalFloat'} onOpenChange={() => setMetricDialog(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Timer className="h-5 w-5" />
+              Total Float Calculation
+            </DialogTitle>
+            <DialogDescription>
+              Step-by-step calculation of available slack time across all project tasks
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-red-50 dark:bg-red-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-red-900 dark:text-red-100 mb-2">Step 1: Calculate Float for Each Task</h4>
+              <p className="text-sm text-red-800 dark:text-red-200">Float = Late Start - Early Start (or Late Finish - Early Finish)</p>
+              <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
+                {cpmTasksGlobal.map((task, index) => (
+                  <div key={task.id} className="text-xs bg-white dark:bg-slate-800 p-2 rounded border">
+                    {tasks.find(t => t.id === task.id)?.name}: {task.float} days float
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="bg-red-50 dark:bg-red-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-red-900 dark:text-red-100 mb-2">Step 2: Sum All Float Values</h4>
+              <p className="text-sm text-red-800 dark:text-red-200">Total project float = Sum of individual task floats</p>
+              <div className="mt-2 text-xs">
+                <div>Individual floats: {cpmTasksGlobal.map(t => t.float).join(' + ')} days</div>
+                <div className="font-semibold">Total Float: {metrics.totalFloat} days</div>
+              </div>
+            </div>
+            
+            <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Result</h4>
+              <p className="text-sm text-green-800 dark:text-green-200">
+                Higher total float indicates more schedule flexibility. Tasks with float can be delayed without affecting project completion.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Parallel Activities Dialog */}
+      <Dialog open={metricDialog === 'parallelActivities'} onOpenChange={() => setMetricDialog(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5" />
+              Parallel Activities Calculation
+            </DialogTitle>
+            <DialogDescription>
+              Step-by-step analysis of concurrent task execution
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Step 1: Identify Active Tasks</h4>
+              <p className="text-sm text-green-800 dark:text-green-200">Count tasks currently in progress or at risk:</p>
+              <div className="mt-2 space-y-1">
+                {tasks.filter(t => t.status === 'active' || t.status === 'at-risk').map((task, index) => (
+                  <div key={task.id} className="text-xs bg-white dark:bg-slate-800 p-2 rounded border">
+                    {task.name} - Status: {task.status}
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Step 2: Calculate Concurrency Ratio</h4>
+              <p className="text-sm text-green-800 dark:text-green-200">Parallel efficiency = Active tasks / Total tasks</p>
+              <div className="mt-2 text-xs">
+                <div>Active/At-Risk Tasks: {metrics.activeTasks}</div>
+                <div>Total Tasks: {metrics.totalTasks}</div>
+                <div className="font-semibold">Concurrency: {metrics.activeTasks} / {metrics.totalTasks}</div>
+              </div>
+            </div>
+            
+            <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Result</h4>
+              <p className="text-sm text-green-800 dark:text-green-200">
+                Higher parallel activity indicates efficient resource utilization and faster project execution when managed properly.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Risk Score Dialog */}
+      <Dialog open={metricDialog === 'riskScore'} onOpenChange={() => setMetricDialog(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5" />
+              Risk Score Calculation
+            </DialogTitle>
+            <DialogDescription>
+              Step-by-step calculation of composite project risk assessment
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-indigo-50 dark:bg-indigo-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 1: Schedule Performance Risk</h4>
+              <p className="text-sm text-indigo-800 dark:text-indigo-200">Based on Schedule Performance Index (SPI):</p>
+              <div className="mt-2 text-xs">
+                <div>Current SPI: {((earnedValueMetrics as any)?.spi || 0.43).toFixed(3)}</div>
+                <div>Schedule Risk = (1 - SPI) × 5 = {((1 - ((earnedValueMetrics as any)?.spi || 0.43)) * 5).toFixed(1)}</div>
+              </div>
+            </div>
+            
+            <div className="bg-indigo-50 dark:bg-indigo-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 2: Cost Performance Risk</h4>
+              <p className="text-sm text-indigo-800 dark:text-indigo-200">Based on Cost Performance Index (CPI):</p>
+              <div className="mt-2 text-xs">
+                <div>Current CPI: {((earnedValueMetrics as any)?.cpi || 0.64).toFixed(3)}</div>
+                <div>Cost Risk = (1 - CPI) × 3 = {((1 - ((earnedValueMetrics as any)?.cpi || 0.64)) * 3).toFixed(1)}</div>
+              </div>
+            </div>
+            
+            <div className="bg-indigo-50 dark:bg-indigo-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 3: Critical Path Risk</h4>
+              <p className="text-sm text-indigo-800 dark:text-indigo-200">Based on proportion of critical tasks:</p>
+              <div className="mt-2 text-xs">
+                <div>Critical Tasks: {cpmTasksGlobal.filter(t => t.isCritical).length}</div>
+                <div>Total Tasks: {tasks.length}</div>
+                <div>Critical Ratio Risk = ({cpmTasksGlobal.filter(t => t.isCritical).length}/{tasks.length}) × 2 = {((cpmTasksGlobal.filter(t => t.isCritical).length / Math.max(tasks.length, 1)) * 2).toFixed(1)}</div>
+              </div>
+            </div>
+            
+            <div className="bg-indigo-50 dark:bg-indigo-950/20 p-4 rounded-lg">
+              <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 4: Composite Risk Score</h4>
+              <p className="text-sm text-indigo-800 dark:text-indigo-200">Total Risk = Schedule Risk + Cost Risk + Critical Path Risk</p>
+              <div className="mt-2 text-xs">
+                <div className="font-semibold">Final Risk Score: {metrics.riskScore}/10</div>
+                <div className="mt-1 text-xs">
+                  Scale: 0-3 (Low) | 4-6 (Medium) | 7-10 (High)
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* AI Analysis Dialog */}
       <AIAnalysisDialog 
