@@ -93,6 +93,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   // Handle connection point dragging (like Wrike/Smartsheet)
   const handleConnectionDragStart = (taskId: number, e: React.MouseEvent) => {
     if (!isDragMode) return;
+    console.log(`Starting drag from connection point: Task ${taskId}`);
     setDragFromTask(taskId);
     setIsDragging(true);
     e.stopPropagation();
@@ -119,7 +120,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     if (!depList.includes(dragFromTask.toString())) {
       const newDeps = [...depList, dragFromTask.toString()].join(',');
       setTaskDependencies(prev => ({ ...prev, [taskId]: newDeps }));
-      console.log(`Added dependency: Task ${dragFromTask} -> Task ${taskId}`);
+      console.log(`Successfully added dependency: Task ${dragFromTask} -> Task ${taskId}`);
     }
 
     setIsDragging(false);
@@ -132,6 +133,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   // Handle dependency line dragging
   const handleLineDragStart = (fromTaskId: number, toTaskId: number, e: React.MouseEvent) => {
     if (!isDragMode) return;
+    console.log(`Starting drag from line: ${fromTaskId} -> ${toTaskId}`);
     // Remove existing dependency
     const currentDeps = taskDependencies[toTaskId] || '';
     const depList = currentDeps.split(',').map(d => d.trim()).filter(d => d && d !== fromTaskId.toString());
@@ -300,10 +302,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         <div className="bg-white relative">
           {/* SVG Overlay for Dependency Lines */}
           <svg 
-            className="absolute left-64 top-0 pointer-events-none z-10" 
+            className="absolute left-64 top-0 z-10" 
             style={{ 
               width: 'calc(100% - 256px)', 
-              height: `${tasks.length * 80}px` 
+              height: `${tasks.length * 80}px`,
+              pointerEvents: isDragMode ? 'auto' : 'none'
             }}
           >            
             {/* Render dependency lines with drag capability */}
@@ -348,10 +351,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       x2={`${toX}%`}
                       y2={toY}
                       stroke="#6b7280"
-                      strokeWidth="1.5"
-                      opacity="0.8"
+                      strokeWidth="2"
+                      opacity="0.9"
                       strokeDasharray="4,2"
                       className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
+                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
                       onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
                     />
                     {/* Drag handle on dependency line */}
@@ -359,12 +363,47 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       <circle
                         cx={`${(fromX + toX) / 2}%`}
                         cy={(fromY + toY) / 2}
-                        r="4"
-                        fill="#6b7280"
-                        className="cursor-pointer hover:fill-blue-500"
+                        r="5"
+                        fill="#3b82f6"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        className="cursor-pointer hover:fill-blue-600"
+                        style={{ pointerEvents: 'auto' }}
                         onMouseDown={(e) => handleLineDragStart(depId, task.id, e)}
+                        title="Drag to modify dependency"
                       />
                     )}
+                    {/* Arrow head */}
+                    <defs>
+                      <marker
+                        id={`arrowhead-${task.id}-${depId}`}
+                        markerWidth="10"
+                        markerHeight="7"
+                        refX="9"
+                        refY="3.5"
+                        orient="auto"
+                      >
+                        <polygon
+                          points="0 0, 10 3.5, 0 7"
+                          fill="#6b7280"
+                        />
+                      </marker>
+                    </defs>
+                    {/* Line with arrow */}
+                    <line
+                      x1={`${fromX}%`}
+                      y1={fromY}
+                      x2={`${toX}%`}
+                      y2={toY}
+                      stroke="#6b7280"
+                      strokeWidth="2"
+                      opacity="0.9"
+                      strokeDasharray="4,2"
+                      markerEnd={`url(#arrowhead-${task.id}-${depId})`}
+                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
+                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
+                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
+                    />
                   </g>
                 );
               });
