@@ -309,25 +309,25 @@ A comprehensive web application for real estate and construction project managem
 - **ZERO TYPESCRIPT ERRORS**: All LSP diagnostics resolved with clean compilation and proper type safety
 - **EXECUTIVE TRANSPARENCY**: Each dialog provides complete calculation transparency supporting both executive understanding and technical validation
 
-### July 23, 2025 - DEPENDENCY ARROWS IMPLEMENTATION: Slim Gantt Chart Dependencies ✅
-- **DEPENDENCY ARROWS ADDED**: Enhanced Gantt chart with slim dependency arrows showing task relationships
-  - **SVG Arrow System**: Professional SVG overlay with custom arrowheads and connection paths
-  - **Slim Design**: 1.5px stroke width arrows with subtle opacity (0.8) for clean appearance
-  - **Smart Routing**: L-shaped arrow paths connecting end of predecessor to start of successor task
-  - **Visual Indicators**: Small circles at arrow start points for clear dependency identification
+### July 23, 2025 - DEPENDENCY LINES IMPLEMENTATION: Subtle Gantt Chart Dependencies ✅
+- **DEPENDENCY LINES ADDED**: Enhanced Gantt chart with subtle dependency lines showing task relationships
+  - **Simple Line System**: Clean SVG lines connecting dependent tasks without visual clutter
+  - **Subtle Design**: 1px stroke width with gray color (#9ca3af) and 60% opacity for professional appearance
+  - **Dashed Lines**: 3,3 dash pattern for clear distinction from task bars
+  - **Direct Connection**: Lines connect from task end date to dependent task start date
   - **Responsive Coordinates**: Percentage-based positioning that adapts to different screen sizes
-- **PROFESSIONAL ARROW STYLING**: Clean, executive-appropriate visual design
-  - **Indigo Color**: #6366f1 color scheme matching project design standards
-  - **Custom Arrowheads**: 6x4px triangle markers with proper orientation
-  - **Connection Logic**: Arrows connect from task end date to dependent task start date
-  - **Z-Index Layering**: Proper layering ensures arrows appear above chart background but below task bars
+- **PROFESSIONAL STYLING**: Clean, executive-appropriate visual design without distracting elements
+  - **Gray Color**: Neutral #9ca3af color scheme that doesn't compete with task data
+  - **No Arrowheads**: Simple lines without decorative elements per user preference
+  - **No Debug Elements**: Removed circles, labels, and console logging for production use
+  - **Z-Index Layering**: Proper layering ensures lines appear above chart background but below task bars
 - **AUTHENTIC DEPENDENCY DATA**: Uses real task dependencies from database schema
   - **Dependencies Field**: Comma-separated task IDs stored in task.dependencies field
   - **Dynamic Parsing**: Automatically parses dependency relationships and renders connections
-  - **Task Validation**: Only shows arrows for valid dependency relationships between existing tasks
+  - **Task Validation**: Only shows lines for valid dependency relationships between existing tasks
   - **Project Integration**: Works with authentic Brooklyn Heights and Manhattan Office project data
+- **USER PREFERENCE COMPLIANCE**: Simplified per user feedback - "no red, no arrows, just lines"
 - **ZERO TYPESCRIPT ERRORS**: Clean implementation maintaining project standards
-- **EXECUTIVE ENHANCEMENT**: Professional dependency visualization for project management decision-making
 
 ### July 23, 2025 - FINAL SYNCHRONIZATION & GRID ENHANCEMENT: Duration Columns & Budget Value Fixes ✅
 - **DURATION COLUMNS ADDED**: Enhanced task grid with comprehensive time tracking information
