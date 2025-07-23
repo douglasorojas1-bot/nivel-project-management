@@ -115,26 +115,26 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusIcon = (status: Milestone['status']) => {
     switch (status) {
       case 'completed-on-time':
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircle className="h-5 w-5 text-green-600 fill-current" />;
       case 'completed-late':
-        return <CheckCircle className="h-4 w-4 text-yellow-600" />;
+        return <AlertTriangle className="h-5 w-5 text-amber-600 fill-current" />;
       case 'at-risk':
-        return <AlertTriangle className="h-4 w-4 text-red-600" />;
+        return <AlertTriangle className="h-5 w-5 text-red-600 fill-current" />;
       case 'upcoming':
-        return <Circle className="h-4 w-4 text-gray-400" />;
+        return <Circle className="h-5 w-5 text-slate-400" />;
     }
   };
 
   const getStatusBadge = (milestone: Milestone) => {
     switch (milestone.status) {
       case 'completed-on-time':
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Completed On Time</Badge>;
+        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium">Completed On Time</Badge>;
       case 'completed-late':
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">Completed {milestone.delayDays} Days Late</Badge>;
+        return <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-medium">Completed {milestone.delayDays} Days Late</Badge>;
       case 'at-risk':
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100">At Risk - Overdue</Badge>;
+        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium">At Risk - Overdue</Badge>;
       case 'upcoming':
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Upcoming</Badge>;
+        return <Badge className="bg-slate-50 text-slate-600 border border-slate-200 font-medium">Upcoming</Badge>;
     }
   };
 
@@ -153,70 +153,76 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
 
   return (
     <div className={`relative ${className}`}>
-      {/* Vertical Timeline Line */}
-      <div className="absolute left-6 top-0 bottom-0 w-px bg-gray-300"></div>
+      {/* Enhanced Vertical Timeline Line */}
+      <div className="absolute left-7 top-0 bottom-0 w-0.5 bg-slate-300 shadow-sm"></div>
       
       {/* Milestone Items */}
-      <div className="space-y-6">
+      <div className="space-y-8">
         {milestones.map((milestone, index) => (
           <div key={milestone.id} className="relative">
-            {/* Timeline Icon */}
-            <div className="absolute left-4 top-4 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-white border-2 border-gray-300">
+            {/* Enhanced Timeline Icon with Glow Effect */}
+            <div className="absolute left-4 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white border-2 border-slate-200 shadow-md">
               {getStatusIcon(milestone.status)}
             </div>
             
-            {/* Milestone Card */}
-            <Card className="ml-12 bg-gray-50 border border-gray-200">
-              <CardContent className="p-4">
-                {/* Date and Status Header */}
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2 text-sm text-gray-600">
-                    <Calendar className="h-4 w-4" />
-                    <span>
-                      {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
+            {/* Enhanced Milestone Card */}
+            <Card className="ml-16 bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <CardContent className="p-6">
+                {/* Enhanced Date and Status Header */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3">
+                    <Calendar className="h-4 w-4 text-slate-500" />
+                    <div className="text-sm">
+                      <div className="font-semibold text-slate-900">
+                        {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
+                      </div>
                       {milestone.status === 'completed-late' && milestone.delayDays && (
-                        <span className="text-red-600 ml-1">
-                          (Original: {formatDate(milestone.plannedDate)})
-                        </span>
+                        <div className="text-red-600 text-xs mt-0.5">
+                          Original: {formatDate(milestone.plannedDate)}
+                        </div>
                       )}
-                    </span>
+                    </div>
                   </div>
                   {getStatusBadge(milestone)}
                 </div>
                 
-                {/* Title */}
-                <h3 className="text-lg font-bold text-gray-900 mb-1">
+                {/* Enhanced Title */}
+                <h3 className="text-xl font-bold text-slate-900 mb-2">
                   {milestone.title}
                 </h3>
                 
-                {/* Description */}
-                <p className="text-gray-700 text-sm mb-3">
+                {/* Enhanced Description */}
+                <p className="text-slate-600 text-sm leading-relaxed mb-4">
                   {milestone.description}
                 </p>
                 
-                {/* KPI - Budget Information for Completed Milestones */}
+                {/* Enhanced KPI - Budget Information for Completed Milestones */}
                 {(milestone.status === 'completed-on-time' || milestone.status === 'completed-late') && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-2 text-sm text-gray-600 bg-white px-3 py-2 rounded border">
-                    <DollarSign className="h-4 w-4" />
-                    <span>
-                      Budget Spent: {formatCurrency(milestone.budgetSpent)} 
-                      <span className="text-gray-500 ml-1">
-                        ({getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total)
-                      </span>
-                    </span>
+                  <div className="flex items-center space-x-3 text-sm bg-slate-50 px-4 py-3 rounded-lg border border-slate-100">
+                    <DollarSign className="h-4 w-4 text-slate-500" />
+                    <div>
+                      <div className="font-medium text-slate-900">
+                        Budget Spent: {formatCurrency(milestone.budgetSpent)} 
+                      </div>
+                      <div className="text-slate-500 text-xs">
+                        {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
+                      </div>
+                    </div>
                   </div>
                 )}
                 
-                {/* KPI - Projected Budget for Upcoming Milestones */}
+                {/* Enhanced KPI - Projected Budget for Upcoming Milestones */}
                 {milestone.status === 'upcoming' && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-2 text-sm text-gray-600 bg-blue-50 px-3 py-2 rounded border border-blue-200">
-                    <DollarSign className="h-4 w-4" />
-                    <span>
-                      Projected Budget: {formatCurrency(milestone.budgetSpent)} 
-                      <span className="text-gray-500 ml-1">
-                        ({getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total)
-                      </span>
-                    </span>
+                  <div className="flex items-center space-x-3 text-sm bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
+                    <DollarSign className="h-4 w-4 text-blue-500" />
+                    <div>
+                      <div className="font-medium text-slate-900">
+                        Projected Budget: {formatCurrency(milestone.budgetSpent)} 
+                      </div>
+                      <div className="text-slate-500 text-xs">
+                        {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
+                      </div>
+                    </div>
                   </div>
                 )}
               </CardContent>
