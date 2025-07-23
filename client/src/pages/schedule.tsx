@@ -128,32 +128,31 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         <div className="bg-white relative">
           {/* SVG Overlay for Dependency Arrows */}
           <svg 
-            className="absolute inset-0 w-full h-full pointer-events-none z-10" 
-            style={{ height: `${tasks.length * 64}px` }}
-            viewBox={`0 0 100 ${tasks.length * 64}`}
-            preserveAspectRatio="none"
+            className="absolute left-64 top-0 pointer-events-none z-10" 
+            style={{ 
+              width: 'calc(100% - 256px)', 
+              height: `${tasks.length * 64}px` 
+            }}
           >
             <defs>
               <marker
                 id="arrowhead"
-                markerWidth="6"
-                markerHeight="4"
-                refX="5"
-                refY="2"
+                markerWidth="8"
+                markerHeight="6"
+                refX="7"
+                refY="3"
                 orient="auto"
-                markerUnits="strokeWidth"
               >
                 <polygon
-                  points="0 0, 6 2, 0 4"
+                  points="0 0, 8 3, 0 6"
                   fill="#6366f1"
-                  stroke="none"
                 />
               </marker>
             </defs>
             
             {/* Render dependency arrows */}
             {tasks.map((task, taskIndex) => {
-              if (!task.dependencies) return null;
+              if (!task.dependencies || task.dependencies.trim() === '') return null;
               
               const dependencyIds = task.dependencies.split(',')
                 .map(id => parseInt(id.trim()))
@@ -165,7 +164,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 const depTask = tasks[depTaskIndex];
                 
-                // Calculate positions
+                // Calculate task positions as percentages of the timeline
                 const fromTaskStart = new Date(depTask.startDate);
                 const fromTaskEnd = new Date(depTask.endDate);
                 const fromLeft = Math.max(0, ((fromTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
@@ -175,26 +174,20 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 const toTaskStart = new Date(task.startDate);
                 const toLeft = Math.max(0, ((toTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
                 
-                // Calculate Y positions (center of task bars)
-                const fromY = (depTaskIndex * 64) + 32; // 64px row height, center at 32px
+                // Calculate Y positions (center of each task row)
+                const fromY = (depTaskIndex * 64) + 32;
                 const toY = (taskIndex * 64) + 32;
                 
-                // Calculate X positions as percentages within the chart area
-                const chartWidth = 100; // percentage of available space after task name column
-                const fromXPercent = fromRight; // End of predecessor task
-                const toXPercent = toLeft; // Start of successor task
+                // Calculate X positions within the chart area (0-100% of SVG width)
+                const fromX = fromRight;
+                const toX = toLeft;
+                const midX = (fromX + toX) / 2;
                 
-                // Convert to SVG coordinates (relative to the chart container)
-                const fromX = `${64 + fromXPercent}%`; // 64px = 256px column width
-                const toX = `${64 + toXPercent}%`; // Start of successor task
-                const midXPercent = (fromRight + toLeft) / 2;
-                const midX = `${64 + midXPercent}%`;
-                
-                // Create arrow path using percentage coordinates
-                const pathData = `M ${64 + fromRight}% ${fromY} 
-                                 L ${64 + midXPercent}% ${fromY} 
-                                 L ${64 + midXPercent}% ${toY} 
-                                 L ${64 + toLeft - 1}% ${toY}`; // -1% to account for arrowhead
+                // Create L-shaped arrow path
+                const pathData = `M ${fromX}% ${fromY} 
+                                 L ${midX}% ${fromY} 
+                                 L ${midX}% ${toY} 
+                                 L ${toX - 0.5}% ${toY}`;
                 
                 return (
                   <g key={`${task.id}-${depId}`}>
@@ -205,15 +198,14 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       fill="none"
                       markerEnd="url(#arrowhead)"
                       opacity="0.8"
-                      strokeDasharray="none"
                     />
                     {/* Start point indicator */}
                     <circle
-                      cx={`${64 + fromRight}%`}
+                      cx={`${fromX}%`}
                       cy={fromY}
                       r="2"
                       fill="#6366f1"
-                      opacity="0.7"
+                      opacity="0.6"
                     />
                   </g>
                 );
