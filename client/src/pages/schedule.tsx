@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useCallback } from "react";
 import { useParams, Link } from "wouter";
 import { useProjectData } from "@/hooks/use-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
