@@ -409,86 +409,273 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               </Card>
             </div>
 
-            {/* Engineering Analysis Tabs */}
-            <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-1 mb-4 bg-muted">
-                <TabsTrigger value="network" className="data-[state=active]:bg-background">Network Diagram</TabsTrigger>
-              </TabsList>
-              
-              {/* Network Diagram Tab */}
-              <TabsContent value="network" className="space-y-4">
+            {/* Engineering Analysis - Side by Side Layout */}
+            <div className="space-y-4">
+              {/* Summary Header */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5" />
+                    Advanced Engineering Analysis
+                  </CardTitle>
+                  <div className="flex items-center gap-6 text-sm">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 bg-red-500 rounded"></div>
+                      <span>Critical Tasks: {metrics.criticalPathTasks}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 bg-green-500 rounded"></div>
+                      <span>Non-Critical Tasks: {metrics.totalTasks - metrics.criticalPathTasks}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Timer className="h-4 w-4 text-blue-500" />
+                      <span>Total Float: {metrics.totalFloat} days</span>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+
+              {/* Side-by-Side Layout */}
+              <div className="grid grid-cols-2 gap-6">
+                {/* Left Side - CPM Network Diagram */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <GitBranch className="h-5 w-5" />
-                      Project Network Diagram (CPM)
+                      CPM Network Diagram
                     </CardTitle>
-                    <p className="text-sm text-muted-foreground">Interactive Critical Path Method network showing task dependencies, float calculations, and sequence flow</p>
+                    <p className="text-sm text-muted-foreground">Critical Path Method network with dependencies</p>
                   </CardHeader>
                   <CardContent>
-                    {/* Network Legend */}
-                    <div className="mb-6 p-4 bg-muted/50 rounded-lg">
-                      <h4 className="font-medium mb-3">Legend</h4>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                    {/* Compact Network Legend */}
+                    <div className="mb-4 p-3 bg-muted/50 rounded-lg">
+                      <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 bg-red-500 rounded border-2 border-red-600"></div>
-                          <span>Critical Path (Float = 0)</span>
+                          <div className="w-2 h-2 bg-red-500 rounded"></div>
+                          <span>Critical</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 bg-yellow-500 rounded border border-yellow-600"></div>
-                          <span>Near Critical (Float &lt; 5)</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 bg-green-500 rounded border border-green-600"></div>
-                          <span>Normal Float (&gt;= 5)</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <ArrowRight className="h-3 w-3 text-blue-500" />
-                          <span>Task Dependency</span>
+                          <div className="w-2 h-2 bg-green-500 rounded"></div>
+                          <span>Non-Critical</span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Dynamic Network Container */}
-                    <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '600px' }}>
+                    {/* Compact Network Container */}
+                    <div className="relative overflow-hidden border rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800" style={{ height: '400px' }}>
                       <NetworkDiagramCustom tasks={tasks} onTaskClick={handleTaskClick} />
-                    </div>
-
-                    {/* Network Summary */}
-                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <Card className="p-4">
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-red-600">{metrics.criticalPathTasks}</p>
-                          <p className="text-sm text-muted-foreground">Critical Tasks</p>
-                        </div>
-                      </Card>
-                      <Card className="p-4">
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-yellow-600">{metrics.nearCriticalTasks || 0}</p>
-                          <p className="text-sm text-muted-foreground">Near Critical</p>
-                        </div>
-                      </Card>
-                      <Card className="p-4">
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-green-600">{metrics.normalFloatTasks || 0}</p>
-                          <p className="text-sm text-muted-foreground">Normal Float</p>
-                        </div>
-                      </Card>
-                      <Card className="p-4">
-                        <div className="text-center">
-                          <p className="text-2xl font-bold text-blue-600">{tasks.filter(t => t.dependencies && t.dependencies.trim().length > 0).length}</p>
-                          <p className="text-sm text-muted-foreground">Dependencies</p>
-                        </div>
-                      </Card>
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
-              
 
-              
+                {/* Right Side - Advanced Timeline */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="h-5 w-5" />
+                      Advanced Timeline (Gantt Chart)
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">Analytical view with variance and performance metrics</p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Critical Path Tasks Section */}
+                      <div>
+                        <h4 className="font-semibold text-red-900 dark:text-red-100 mb-3 text-sm flex items-center gap-2">
+                          <div className="w-3 h-3 bg-red-500 rounded"></div>
+                          Critical Path Tasks ({cpmTasksGlobal.filter(t => t.isCritical).length})
+                        </h4>
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground pb-2 border-b">
+                            <div className="col-span-3">Task</div>
+                            <div className="col-span-5">Timeline</div>
+                            <div className="col-span-2">Slip</div>
+                            <div className="col-span-2">SPI</div>
+                          </div>
+                          {tasks.filter(task => {
+                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                            return cpmTask?.isCritical;
+                          }).map(task => {
+                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                            const taskPosition = getTaskPosition(task);
+                            const baselinePosition = getBaselinePosition(task);
+                            const slip = task.baselineEndDate ? 
+                              Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+                            const taskSPI = task.progress / 100; // Simplified SPI calculation
+                            
+                            return (
+                              <div key={task.id} className="grid grid-cols-12 gap-2 py-2 text-xs border-b border-muted/50">
+                                <div className="col-span-3 truncate font-medium">{task.name}</div>
+                                <div className="col-span-5 relative h-6">
+                                  {/* Timeline Container */}
+                                  <div className="absolute inset-0 bg-gray-200 dark:bg-gray-700 rounded-sm">
+                                    {/* Baseline (dashed line underneath) */}
+                                    {baselinePosition && (
+                                      <div 
+                                        className="absolute bottom-0 h-1 border-b-2 border-dashed border-gray-400"
+                                        style={{
+                                          left: `${baselinePosition.left}%`,
+                                          width: `${baselinePosition.width}%`
+                                        }}
+                                      />
+                                    )}
+                                    
+                                    {/* Main Task Bar */}
+                                    <div 
+                                      className="absolute top-1 h-4 bg-red-500 rounded-sm border border-red-600"
+                                      style={{
+                                        left: `${taskPosition.left}%`,
+                                        width: `${taskPosition.width}%`
+                                      }}
+                                    >
+                                      {/* Progress Fill */}
+                                      <div 
+                                        className="h-full bg-red-700 rounded-sm"
+                                        style={{ width: `${task.progress}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`px-1 py-0.5 rounded text-xs ${slip > 0 ? 'bg-red-100 text-red-800' : slip < 0 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+                                    {slip > 0 ? `+${slip}d` : slip < 0 ? `${slip}d` : '0d'}
+                                  </span>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`px-1 py-0.5 rounded text-xs ${taskSPI < 0.8 ? 'bg-red-100 text-red-800' : taskSPI < 1.0 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}`}>
+                                    {taskSPI.toFixed(2)}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-            </Tabs>
+                      {/* Non-Critical Tasks Section */}
+                      <div>
+                        <h4 className="font-semibold text-green-900 dark:text-green-100 mb-3 text-sm flex items-center gap-2">
+                          <div className="w-3 h-3 bg-green-500 rounded"></div>
+                          Non-Critical Tasks ({tasks.length - cpmTasksGlobal.filter(t => t.isCritical).length})
+                        </h4>
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground pb-2 border-b">
+                            <div className="col-span-3">Task</div>
+                            <div className="col-span-5">Timeline</div>
+                            <div className="col-span-2">Slip</div>
+                            <div className="col-span-2">SPI</div>
+                          </div>
+                          {tasks.filter(task => {
+                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                            return !cpmTask?.isCritical;
+                          }).map(task => {
+                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                            const taskPosition = getTaskPosition(task);
+                            const baselinePosition = getBaselinePosition(task);
+                            const slip = task.baselineEndDate ? 
+                              Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+                            const taskSPI = task.progress / 100;
+                            const taskFloat = getTaskFloat(task);
+                            
+                            return (
+                              <div key={task.id} className="grid grid-cols-12 gap-2 py-2 text-xs border-b border-muted/50">
+                                <div className="col-span-3 truncate font-medium">{task.name}</div>
+                                <div className="col-span-5 relative h-6">
+                                  {/* Timeline Container */}
+                                  <div className="absolute inset-0 bg-gray-200 dark:bg-gray-700 rounded-sm">
+                                    {/* Baseline (dashed line underneath) */}
+                                    {baselinePosition && (
+                                      <div 
+                                        className="absolute bottom-0 h-1 border-b-2 border-dashed border-gray-400"
+                                        style={{
+                                          left: `${baselinePosition.left}%`,
+                                          width: `${baselinePosition.width}%`
+                                        }}
+                                      />
+                                    )}
+                                    
+                                    {/* Main Task Bar */}
+                                    <div 
+                                      className="absolute top-1 h-4 bg-green-500 rounded-sm border border-green-600"
+                                      style={{
+                                        left: `${taskPosition.left}%`,
+                                        width: `${taskPosition.width}%`
+                                      }}
+                                    >
+                                      {/* Progress Fill */}
+                                      <div 
+                                        className="h-full bg-green-700 rounded-sm"
+                                        style={{ width: `${task.progress}%` }}
+                                      />
+                                    </div>
+                                    
+                                    {/* Float Extension (semi-transparent) */}
+                                    {taskFloat > 0 && (
+                                      <div 
+                                        className="absolute top-1 h-4 bg-green-300 opacity-50 rounded-sm"
+                                        style={{
+                                          left: `${taskPosition.left + taskPosition.width}%`,
+                                          width: `${(taskFloat / projectDuration) * 100}%`
+                                        }}
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`px-1 py-0.5 rounded text-xs ${slip > 0 ? 'bg-red-100 text-red-800' : slip < 0 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+                                    {slip > 0 ? `+${slip}d` : slip < 0 ? `${slip}d` : '0d'}
+                                  </span>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`px-1 py-0.5 rounded text-xs ${taskSPI < 0.8 ? 'bg-red-100 text-red-800' : taskSPI < 1.0 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}`}>
+                                    {taskSPI.toFixed(2)}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Detailed Legend */}
+                      <div className="mt-6 p-3 bg-muted/50 rounded-lg">
+                        <h4 className="font-medium mb-3 text-sm">Timeline Legend</h4>
+                        <div className="grid grid-cols-2 gap-3 text-xs">
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <div className="w-4 h-3 bg-red-500 rounded-sm border border-red-600"></div>
+                              <span>Critical Task Bar</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="w-4 h-3 bg-green-500 rounded-sm border border-green-600"></div>
+                              <span>Non-Critical Task Bar</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="w-4 h-3 bg-green-300 opacity-50 rounded-sm"></div>
+                              <span>Float (Available Slack)</span>
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <div className="w-4 h-1 border-b-2 border-dashed border-gray-400"></div>
+                              <span>Baseline Schedule</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="px-1 py-0.5 bg-red-100 text-red-800 rounded text-xs">+5d</span>
+                              <span>Schedule Slip</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="px-1 py-0.5 bg-yellow-100 text-yellow-800 rounded text-xs">0.85</span>
+                              <span>Task SPI</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
