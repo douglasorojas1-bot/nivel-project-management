@@ -39,17 +39,8 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
   </div>
 );
 
-// Advanced Gantt Chart View - Fixed Implementation
+// Advanced Gantt Chart View - Simplified Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
-  // Dependency management state
-  const [showDependencySettings, setShowDependencySettings] = useState(false);
-  const [isDragMode, setIsDragMode] = useState(false);
-  const [dragFromTask, setDragFromTask] = useState<number | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOverTask, setDragOverTask] = useState<number | null>(null);
-  const [taskDependencies, setTaskDependencies] = useState<Record<number, string>>(
-    tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})
-  );
   
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
@@ -90,140 +81,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
     }
   };
 
-  // Handle connection point dragging (like Wrike/Smartsheet)
-  const handleConnectionDragStart = (taskId: number, e: React.MouseEvent) => {
-    if (!isDragMode) return;
-    console.log(`Starting drag from connection point: Task ${taskId}`);
-    setDragFromTask(taskId);
-    setIsDragging(true);
-    e.stopPropagation();
-    e.preventDefault();
-  };
 
-  const handleTaskDropZone = (taskId: number, e: React.MouseEvent) => {
-    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) return;
-    setDragOverTask(taskId);
-    e.preventDefault();
-  };
-
-  const handleConnectionDrop = (taskId: number, e: React.MouseEvent) => {
-    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) {
-      setIsDragging(false);
-      setDragFromTask(null);
-      setDragOverTask(null);
-      return;
-    }
-
-    // Add dependency: dragFromTask -> taskId
-    const currentDeps = taskDependencies[taskId] || '';
-    const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()).filter(d => d) : [];
-    if (!depList.includes(dragFromTask.toString())) {
-      const newDeps = [...depList, dragFromTask.toString()].join(',');
-      setTaskDependencies(prev => ({ ...prev, [taskId]: newDeps }));
-      console.log(`Successfully added dependency: Task ${dragFromTask} -> Task ${taskId}`);
-    }
-
-    setIsDragging(false);
-    setDragFromTask(null);
-    setDragOverTask(null);
-    e.stopPropagation();
-    e.preventDefault();
-  };
-
-  // Handle dependency line dragging
-  const handleLineDragStart = (fromTaskId: number, toTaskId: number, e: React.MouseEvent) => {
-    if (!isDragMode) return;
-    console.log(`Starting drag from line: ${fromTaskId} -> ${toTaskId}`);
-    // Remove existing dependency
-    const currentDeps = taskDependencies[toTaskId] || '';
-    const depList = currentDeps.split(',').map(d => d.trim()).filter(d => d && d !== fromTaskId.toString());
-    const newDeps = depList.join(',');
-    setTaskDependencies(prev => ({ ...prev, [toTaskId]: newDeps }));
-    
-    // Start dragging from the original source
-    setDragFromTask(fromTaskId);
-    setIsDragging(true);
-    e.stopPropagation();
-    e.preventDefault();
-  };
-
-  // Handle saving dependencies
-  const saveDependencies = async () => {
-    try {
-      for (const [taskId, dependencies] of Object.entries(taskDependencies)) {
-        const response = await fetch(`/api/tasks/${taskId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dependencies })
-        });
-        if (!response.ok) throw new Error('Failed to update dependencies');
-      }
-      // Refresh the page data
-      window.location.reload();
-    } catch (error) {
-      console.error('Error saving dependencies:', error);
-    }
-  };
 
   return (
     <div className="space-y-4">
-      {/* Dependency Settings Dialog */}
-      <Dialog open={showDependencySettings} onOpenChange={setShowDependencySettings}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Dependency Settings</DialogTitle>
-            <DialogDescription>
-              Manage task dependencies. Dependencies define which tasks must be completed before others can start.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 max-h-96 overflow-y-auto">
-            {tasks.map(task => (
-              <div key={task.id} className="flex items-center space-x-4 p-3 border rounded">
-                <div className="w-64">
-                  <div className="font-medium">{task.name}</div>
-                  <div className="text-sm text-muted-foreground">Task {task.id}</div>
-                </div>
-                <div className="flex-1">
-                  <label className="text-sm font-medium">Depends on tasks:</label>
-                  <input
-                    type="text"
-                    className="w-full mt-1 px-3 py-2 border rounded-md"
-                    placeholder="Enter task IDs (e.g., 1,2,3)"
-                    value={taskDependencies[task.id] || ''}
-                    onChange={(e) => setTaskDependencies(prev => ({ 
-                      ...prev, 
-                      [task.id]: e.target.value 
-                    }))}
-                  />
-                  <div className="text-xs text-muted-foreground mt-1">
-                    Available tasks: {tasks.filter(t => t.id !== task.id).map(t => `${t.id} (${t.name})`).join(', ')}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={() => setShowDependencySettings(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => { saveDependencies(); setShowDependencySettings(false); }}>
-              Save Dependencies
-            </Button>
-          </div>
-          
-          {/* Save Changes Button when dependencies are modified */}
-          {JSON.stringify(taskDependencies) !== JSON.stringify(tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})) && (
-            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-amber-700">You have unsaved dependency changes</span>
-                <Button size="sm" onClick={saveDependencies}>Save Changes</Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Gantt Header with Dependency Controls */}
+      {/* Gantt Header */}
       <div className="bg-gray-50 p-4 rounded-lg border">
         <div className="flex justify-between items-center">
           <div>
@@ -232,35 +94,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
               Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button
-              variant={isDragMode ? "default" : "outline"}
-              size="sm"
-              onClick={() => setIsDragMode(!isDragMode)}
-              className="flex items-center gap-2"
-            >
-              <GitBranch className="w-4 h-4" />
-              {isDragMode ? "Exit Drag Mode" : "Add Dependencies"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDependencySettings(true)}
-              className="flex items-center gap-2"
-            >
-              <Settings className="w-4 h-4" />
-              Dependency Settings
-            </Button>
-          </div>
         </div>
-        {isDragMode && (
-          <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-700">
-            {isDragging && dragFromTask 
-              ? `Dragging from Task ${dragFromTask} - hover over target task and drop on connection point`
-              : "Dependency mode active: Drag from connection points (circles) or existing dependency lines to create/modify dependencies"
-            }
-          </div>
-        )}
       </div>
 
       {/* Gantt Chart */}
@@ -298,117 +132,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
           </div>
         </div>
 
-        {/* Task Rows with Dependencies */}
+        {/* Task Rows */}
         <div className="bg-white relative">
-          {/* SVG Overlay for Dependency Lines */}
-          <svg 
-            className="absolute left-64 top-0 z-10" 
-            style={{ 
-              width: 'calc(100% - 256px)', 
-              height: `${tasks.length * 80}px`,
-              pointerEvents: isDragMode ? 'auto' : 'none'
-            }}
-          >            
-            {/* Render dependency lines with drag capability */}
-            {tasks.map((task, taskIndex) => {
-              const currentDeps = taskDependencies[task.id] || task.dependencies || '';
-              if (!currentDeps || currentDeps.trim() === '') return null;
-              
-              const dependencyIds = currentDeps.split(',')
-                .map(id => parseInt(id.trim()))
-                .filter(id => !isNaN(id));
-                
-              return dependencyIds.map(depId => {
-                const depTaskIndex = tasks.findIndex(t => t.id === depId);
-                if (depTaskIndex === -1) return null;
-                
-                const depTask = tasks[depTaskIndex];
-                
-                // Calculate task positions as percentages of the timeline
-                const fromTaskStart = new Date(depTask.startDate);
-                const fromTaskEnd = new Date(depTask.endDate);
-                const fromLeft = Math.max(0, ((fromTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-                const fromWidth = Math.min(100 - fromLeft, ((fromTaskEnd.getTime() - fromTaskStart.getTime()) / projectRange) * 100);
-                const fromRight = fromLeft + fromWidth;
-                
-                const toTaskStart = new Date(task.startDate);
-                const toLeft = Math.max(0, ((toTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-                
-                // Calculate Y positions (center of each task row)
-                const fromY = (depTaskIndex * 80) + 40;
-                const toY = (taskIndex * 80) + 40;
-                
-                // Calculate X positions within the chart area
-                const fromX = fromRight;
-                const toX = toLeft;
-                
-                return (
-                  <g key={`${task.id}-${depId}`}>
-                    {/* Dependency line with drag capability */}
-                    <line
-                      x1={`${fromX}%`}
-                      y1={fromY}
-                      x2={`${toX}%`}
-                      y2={toY}
-                      stroke="#6b7280"
-                      strokeWidth="2"
-                      opacity="0.9"
-                      strokeDasharray="4,2"
-                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
-                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
-                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
-                    />
-                    {/* Drag handle on dependency line */}
-                    {isDragMode && (
-                      <circle
-                        cx={`${(fromX + toX) / 2}%`}
-                        cy={(fromY + toY) / 2}
-                        r="5"
-                        fill="#3b82f6"
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                        className="cursor-pointer hover:fill-blue-600"
-                        style={{ pointerEvents: 'auto' }}
-                        onMouseDown={(e) => handleLineDragStart(depId, task.id, e)}
-
-                      />
-                    )}
-                    {/* Arrow head */}
-                    <defs>
-                      <marker
-                        id={`arrowhead-${task.id}-${depId}`}
-                        markerWidth="10"
-                        markerHeight="7"
-                        refX="9"
-                        refY="3.5"
-                        orient="auto"
-                      >
-                        <polygon
-                          points="0 0, 10 3.5, 0 7"
-                          fill="#6b7280"
-                        />
-                      </marker>
-                    </defs>
-                    {/* Line with arrow */}
-                    <line
-                      x1={`${fromX}%`}
-                      y1={fromY}
-                      x2={`${toX}%`}
-                      y2={toY}
-                      stroke="#6b7280"
-                      strokeWidth="2"
-                      opacity="0.9"
-                      strokeDasharray="4,2"
-                      markerEnd={`url(#arrowhead-${task.id}-${depId})`}
-                      className={isDragMode ? "cursor-pointer hover:stroke-blue-500 hover:opacity-100" : ""}
-                      style={{ pointerEvents: isDragMode ? 'auto' : 'none' }}
-                      onMouseDown={isDragMode ? (e) => handleLineDragStart(depId, task.id, e) : undefined}
-                    />
-                  </g>
-                );
-              });
-            })}
-          </svg>
 
           {tasks.map((task, index) => {
             const taskStart = new Date(task.startDate);
@@ -435,12 +160,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 <div className="flex-1 relative flex items-center" style={{ minHeight: '80px' }}>
                   <div 
-                    className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 ${
-                      dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : 'opacity-80'
-                    }`}
+                    className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 opacity-80`}
                     style={{ left: `${left}%`, width: `${width}%` }}
-                    onMouseEnter={isDragMode ? (e) => handleTaskDropZone(task.id, e) : undefined}
-                    onMouseUp={isDragMode ? (e) => handleConnectionDrop(task.id, e) : undefined}
                   >
                     <div 
                       className={`h-full rounded ${getTaskColor(task.status)}`}
@@ -454,31 +175,6 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                           {task.progressPercent || 0}%
                         </span>
                       </div>
-                    )}
-                    
-                    {/* Connection points (like Wrike/Smartsheet) */}
-                    {isDragMode && (
-                      <>
-                        {/* Connection point on the right edge */}
-                        <div 
-                          className="absolute top-1/2 -right-1 w-3 h-3 bg-blue-500 rounded-full border-2 border-white cursor-pointer hover:bg-blue-600 transform -translate-y-1/2 z-30"
-                          onMouseDown={(e) => handleConnectionDragStart(task.id, e)}
-                          title={`Drag to create dependency from Task ${task.id}`}
-                        />
-                        {/* Connection point on the left edge for dropping */}
-                        <div 
-                          className={`absolute top-1/2 -left-1 w-3 h-3 rounded-full border-2 border-white transform -translate-y-1/2 z-30 ${
-                            dragOverTask === task.id && isDragging ? 'bg-green-500' : 'bg-gray-400'
-                          }`}
-                          title={`Drop zone for Task ${task.id}`}
-                        />
-                        {/* Drop zone indicator */}
-                        {dragOverTask === task.id && isDragging && dragFromTask !== task.id && (
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="text-xs text-white font-bold bg-green-600 px-1 rounded">DROP HERE</span>
-                          </div>
-                        )}
-                      </>
                     )}
                   </div>
                 </div>
