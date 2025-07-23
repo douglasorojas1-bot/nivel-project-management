@@ -24,7 +24,7 @@ export default function Schedule() {
   const [showAIDialog, setShowAIDialog] = useState(false);
 
   // Fetch all projects for the dropdown
-  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -55,7 +55,7 @@ export default function Schedule() {
     projectBudget: parseFloat(project?.totalBudget || '0'),
     isLoading,
     projectsLoading,
-    projectsCount: projects.length
+    projectsCount: (projects as Project[]).length
   });
 
 
@@ -222,7 +222,7 @@ export default function Schedule() {
                   <SelectValue placeholder="Select project" />
                 </SelectTrigger>
                 <SelectContent>
-                  {projects.map((proj: Project) => (
+                  {(projects as Project[]).map((proj: Project) => (
                     <SelectItem key={proj.id} value={proj.id.toString()}>
                       {proj.name}
                     </SelectItem>
