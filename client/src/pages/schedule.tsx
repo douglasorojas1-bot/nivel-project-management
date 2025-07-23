@@ -45,6 +45,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   const [showDependencySettings, setShowDependencySettings] = useState(false);
   const [isDragMode, setIsDragMode] = useState(false);
   const [dragFromTask, setDragFromTask] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOverTask, setDragOverTask] = useState<number | null>(null);
   const [taskDependencies, setTaskDependencies] = useState<Record<number, string>>(
     tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})
   );
@@ -86,6 +88,43 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
       case 'scheduled': return 'bg-gray-400';
       default: return 'bg-gray-300';
     }
+  };
+
+  // Handle drag operations
+  const handleDragStart = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode) return;
+    setDragFromTask(taskId);
+    setIsDragging(true);
+    e.preventDefault();
+  };
+
+  const handleDragOver = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode || !isDragging || !dragFromTask) return;
+    setDragOverTask(taskId);
+    e.preventDefault();
+  };
+
+  const handleDragEnd = (taskId: number, e: React.MouseEvent) => {
+    if (!isDragMode || !isDragging || !dragFromTask || dragFromTask === taskId) {
+      setIsDragging(false);
+      setDragFromTask(null);
+      setDragOverTask(null);
+      return;
+    }
+
+    // Add dependency: dragFromTask -> taskId
+    const currentDeps = taskDependencies[taskId] || '';
+    const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()).filter(d => d) : [];
+    if (!depList.includes(dragFromTask.toString())) {
+      const newDeps = [...depList, dragFromTask.toString()].join(',');
+      setTaskDependencies(prev => ({ ...prev, [taskId]: newDeps }));
+      console.log(`Added dependency: Task ${dragFromTask} -> Task ${taskId}`);
+    }
+
+    setIsDragging(false);
+    setDragFromTask(null);
+    setDragOverTask(null);
+    e.preventDefault();
   };
 
   // Handle saving dependencies
@@ -151,6 +190,16 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
               Save Dependencies
             </Button>
           </div>
+          
+          {/* Save Changes Button when dependencies are modified */}
+          {JSON.stringify(taskDependencies) !== JSON.stringify(tasks.reduce((acc, task) => ({ ...acc, [task.id]: task.dependencies || '' }), {})) && (
+            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-amber-700">You have unsaved dependency changes</span>
+                <Button size="sm" onClick={saveDependencies}>Save Changes</Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -186,7 +235,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
         {isDragMode && (
           <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-700">
-            Drag mode active: Click and drag from one task to another to create dependencies
+            {isDragging && dragFromTask 
+              ? `Dragging from Task ${dragFromTask} - drop on target task to create dependency`
+              : "Drag mode active: Click and drag from one task to another to create dependencies"
+            }
           </div>
         )}
       </div>
@@ -313,27 +365,17 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 <div className="flex-1 relative h-16 flex items-center">
                   <div 
-                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm z-20 ${
+                    className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 ${
                       isDragMode ? 'cursor-pointer hover:opacity-100' : ''
+                    } ${
+                      dragFromTask === task.id ? 'opacity-100 ring-2 ring-blue-400' : 'opacity-80'
+                    } ${
+                      dragOverTask === task.id && isDragging ? 'ring-2 ring-green-400 opacity-100' : ''
                     }`}
                     style={{ left: `${left}%`, width: `${width}%` }}
-                    onMouseDown={isDragMode ? (e) => {
-                      setDragFromTask(task.id);
-                      e.preventDefault();
-                    } : undefined}
-                    onMouseUp={isDragMode ? (e) => {
-                      if (dragFromTask && dragFromTask !== task.id) {
-                        // Add dependency: dragFromTask -> task
-                        const currentDeps = taskDependencies[task.id] || '';
-                        const depList = currentDeps ? currentDeps.split(',').map(d => d.trim()) : [];
-                        if (!depList.includes(dragFromTask.toString())) {
-                          const newDeps = [...depList, dragFromTask.toString()].join(',');
-                          setTaskDependencies(prev => ({ ...prev, [task.id]: newDeps }));
-                        }
-                      }
-                      setDragFromTask(null);
-                      e.preventDefault();
-                    } : undefined}
+                    onMouseDown={isDragMode ? (e) => handleDragStart(task.id, e) : undefined}
+                    onMouseEnter={isDragMode ? (e) => handleDragOver(task.id, e) : undefined}
+                    onMouseUp={isDragMode ? (e) => handleDragEnd(task.id, e) : undefined}
                   >
                     <div 
                       className={`h-full rounded ${getTaskColor(task.status)}`}
@@ -349,9 +391,21 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                       </div>
                     )}
                     
-                    {/* Drag mode indicator */}
+                    {/* Drag mode indicators */}
                     {isDragMode && (
-                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full border border-white"></div>
+                      <>
+                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full border border-white"></div>
+                        {dragFromTask === task.id && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-xs text-white font-bold bg-blue-600 px-1 rounded">DRAG</span>
+                          </div>
+                        )}
+                        {dragOverTask === task.id && isDragging && dragFromTask !== task.id && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-xs text-white font-bold bg-green-600 px-1 rounded">DROP</span>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
