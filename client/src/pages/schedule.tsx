@@ -124,8 +124,103 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
           </div>
         </div>
 
-        {/* Task Rows */}
-        <div className="bg-white">
+        {/* Task Rows with Dependencies */}
+        <div className="bg-white relative">
+          {/* SVG Overlay for Dependency Arrows */}
+          <svg 
+            className="absolute inset-0 w-full h-full pointer-events-none z-10" 
+            style={{ height: `${tasks.length * 64}px` }}
+            viewBox={`0 0 100 ${tasks.length * 64}`}
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <marker
+                id="arrowhead"
+                markerWidth="6"
+                markerHeight="4"
+                refX="5"
+                refY="2"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <polygon
+                  points="0 0, 6 2, 0 4"
+                  fill="#6366f1"
+                  stroke="none"
+                />
+              </marker>
+            </defs>
+            
+            {/* Render dependency arrows */}
+            {tasks.map((task, taskIndex) => {
+              if (!task.dependencies) return null;
+              
+              const dependencyIds = task.dependencies.split(',')
+                .map(id => parseInt(id.trim()))
+                .filter(id => !isNaN(id));
+                
+              return dependencyIds.map(depId => {
+                const depTaskIndex = tasks.findIndex(t => t.id === depId);
+                if (depTaskIndex === -1) return null;
+                
+                const depTask = tasks[depTaskIndex];
+                
+                // Calculate positions
+                const fromTaskStart = new Date(depTask.startDate);
+                const fromTaskEnd = new Date(depTask.endDate);
+                const fromLeft = Math.max(0, ((fromTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
+                const fromWidth = Math.min(100 - fromLeft, ((fromTaskEnd.getTime() - fromTaskStart.getTime()) / projectRange) * 100);
+                const fromRight = fromLeft + fromWidth;
+                
+                const toTaskStart = new Date(task.startDate);
+                const toLeft = Math.max(0, ((toTaskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
+                
+                // Calculate Y positions (center of task bars)
+                const fromY = (depTaskIndex * 64) + 32; // 64px row height, center at 32px
+                const toY = (taskIndex * 64) + 32;
+                
+                // Calculate X positions as percentages within the chart area
+                const chartWidth = 100; // percentage of available space after task name column
+                const fromXPercent = fromRight; // End of predecessor task
+                const toXPercent = toLeft; // Start of successor task
+                
+                // Convert to SVG coordinates (relative to the chart container)
+                const fromX = `${64 + fromXPercent}%`; // 64px = 256px column width
+                const toX = `${64 + toXPercent}%`; // Start of successor task
+                const midXPercent = (fromRight + toLeft) / 2;
+                const midX = `${64 + midXPercent}%`;
+                
+                // Create arrow path using percentage coordinates
+                const pathData = `M ${64 + fromRight}% ${fromY} 
+                                 L ${64 + midXPercent}% ${fromY} 
+                                 L ${64 + midXPercent}% ${toY} 
+                                 L ${64 + toLeft - 1}% ${toY}`; // -1% to account for arrowhead
+                
+                return (
+                  <g key={`${task.id}-${depId}`}>
+                    <path
+                      d={pathData}
+                      stroke="#6366f1"
+                      strokeWidth="1.5"
+                      fill="none"
+                      markerEnd="url(#arrowhead)"
+                      opacity="0.8"
+                      strokeDasharray="none"
+                    />
+                    {/* Start point indicator */}
+                    <circle
+                      cx={`${64 + fromRight}%`}
+                      cy={fromY}
+                      r="2"
+                      fill="#6366f1"
+                      opacity="0.7"
+                    />
+                  </g>
+                );
+              });
+            })}
+          </svg>
+
           {tasks.map((task, index) => {
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
@@ -133,7 +228,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+              <div key={task.id} className={`flex border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative z-0`} style={{ height: '64px' }}>
                 <div className="w-64 p-3 border-r">
                   <div className="font-medium text-sm truncate">{task.name}</div>
                   <div className="text-xs text-muted-foreground">
@@ -151,7 +246,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 
                 <div className="flex-1 relative h-16 flex items-center">
                   <div 
-                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm`}
+                    className={`absolute h-6 rounded ${getTaskColor(task.status)} opacity-80 shadow-sm z-20`}
                     style={{ left: `${left}%`, width: `${width}%` }}
                   >
                     <div 
