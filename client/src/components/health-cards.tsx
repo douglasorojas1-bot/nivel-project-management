@@ -30,27 +30,11 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   
 
   
-  // Calculate industry-standard Percent Complete using EV/Total Task Estimates (work-based)
+  // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = useMemo(() => {
-    // CRITICAL FIX: Use total task estimates, not project budget
-    const totalTaskEstimates = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    
-    if (totalTaskEstimates === 0) return 0;
-    
-    const percent = Math.round((metrics.earnedValue / totalTaskEstimates) * 100);
-    
-    // Validation: Ensure percent complete never exceeds 100%
-    if (percent > 100) {
-      console.warn('⚠️  CALCULATION ERROR: Percent complete exceeds 100%', {
-        earnedValue: metrics.earnedValue,
-        totalTaskEstimates,
-        calculatedPercent: percent
-      });
-      return 100;
-    }
-    
-    return percent;
-  }, [metrics.earnedValue, tasks]);
+    const projectBudget = totalProjectBudget || 875000;
+    return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
+  }, [metrics.earnedValue, totalProjectBudget]);
 
   // Calculate correct budget usage: actualCost / totalProjectBudget * 100
   const budgetUsage = useMemo(() => {
