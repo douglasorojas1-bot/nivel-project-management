@@ -121,8 +121,12 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
       return totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
     })() : 0;
     
-    return { timelineProgress: actualTimelineProgress, workProgress };
-  }, [tasks, project, timelineProgress]); // Depend on actual project data
+    // For PV: Calculate PV completion percentage (current PV vs maximum possible PV)
+    const totalTaskBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    const pvCompletionProgress = totalTaskBudget > 0 ? (freshMetrics.plannedValue / totalTaskBudget) * 100 : 0;
+    
+    return { timelineProgress: actualTimelineProgress, workProgress, pvCompletionProgress };
+  }, [tasks, project, timelineProgress, freshMetrics.plannedValue]); // Depend on actual project data
   
   // For AC: Calculate budget utilization (actual cost vs ACTUAL project budget) - use freshMetrics directly
   const budgetUtilization = useMemo(() => {
@@ -165,13 +169,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>Schedule Elapsed</span>
-                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
+                  <span>PV Complete</span>
+                  <span>{Math.round(progressIndicators.pvCompletionProgress)}%</span>
                 </div>
                 <div className="w-full bg-primary/20 rounded-full h-2">
                   <div 
                     className="bg-primary h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${Math.min(100, progressIndicators.timelineProgress)}%` }}
+                    style={{ width: `${Math.min(100, progressIndicators.pvCompletionProgress)}%` }}
                   />
                 </div>
               </div>
