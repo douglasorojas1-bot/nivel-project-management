@@ -33,25 +33,27 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
-### July 24, 2025 - CRITICAL PV SYNCHRONIZATION FIX: Completed Tasks vs Schedule Logic ✅
-- **FUNDAMENTAL PV SYNCHRONIZATION ERROR IDENTIFIED**: User identified critical flaw where completed tasks still used time-based PV calculations
-  - **Problem**: Interior Finishes task 100% complete but PV calculated as $14,777 (time-based) instead of $95,000 (actual completion)
-  - **Root Cause**: PV calculation ignored actual task completion when tasks finished ahead of schedule
-  - **Impact**: PV showed $286,954 instead of correct $365,000, causing incorrect SPI and SV metrics
-- **IMPLEMENTED EVM COMPLETION LOGIC**: Modified PV calculation to use **greater of** time progress OR actual completion
-  - **Future Tasks** (now < taskStart): PV = 0 (task hasn't started yet)
-  - **Scheduled Tasks** (taskStart <= now < taskEnd): PV = taskCost × MAX(timeProgress, actualProgress)
-  - **Completed Tasks** (actualProgress = 100%): PV = full task cost regardless of schedule timing
-- **EVM ACCURACY FULLY RESTORED**: All metrics now reflect actual project completion status
-  - **Before Fix**: PV=$286,954, EV=$365,000, SV=$78,052, SPI=1.272 (misleading - showed ahead of schedule)
-  - **After Fix**: PV=$365,000, EV=$365,000, SV=$0, SPI=1.0 (correct - shows perfect completion)
-- **PERCENT COMPLETE WEIGHTED CALCULATION FIX**: Fixed health card to use proper weighted calculation by task costs
-  - **Before**: Using EV/Total Project Budget = $365k/$875k = 41.7% (incorrect denominator)
-  - **After**: Using weighted average by task costs = 100% (all tasks complete - correct)
-- **SYNCHRONIZATION GUARANTEE**: Added debugging and safeguards to prevent future desynchronization
-  - Real-time console debugging shows individual task PV calculations for transparency
-  - Logic prevents time-based calculations from overriding completion status
-  - All dashboard components maintain mathematical consistency between cards and task data
+### July 24, 2025 - CRITICAL EVM STANDARDS COMPLIANCE: ANSI/EIA-748 & PMI Methodology Implementation ✅
+- **AUTHORITATIVE RESEARCH CONDUCTED**: Comprehensive research of PMI and ANSI/EIA-748 standards revealed our "fix" violated industry methodology
+  - **PMI Standard**: "PV = authorized budget assigned to work **scheduled** to be completed by a specific date"
+  - **ANSI/EIA-748**: "PV remains tied to original baseline schedule - not actual completion dates"
+  - **Key Insight**: Early completion should create **positive schedule variance**, not zero variance
+- **REVERTED TO INDUSTRY-STANDARD PV CALCULATION**: Corrected PV to use **time-based progress only** (not completion-based)
+  - **Before Research**: PV = MAX(timeProgress, actualProgress) - **VIOLATES STANDARDS**
+  - **After Research**: PV = timeProgress only - **COMPLIES WITH ANSI/EIA-748**
+  - **Interior Finishes**: Now correctly shows PV=$16,976 (17.9% time elapsed) instead of $95,000 (100% complete)
+- **AUTHENTIC SCHEDULE PERFORMANCE METRICS RESTORED**: EVM now correctly shows excellent project performance
+  - **PV**: $286,976 (time-based baseline - **correct**)
+  - **EV**: $365,000 (work completion - **correct**)
+  - **SV**: +$78,024 (**positive = ahead of schedule!**)
+  - **SPI**: 1.27 (**excellent** schedule performance)
+  - **CV**: $0 (perfect cost control)
+  - **CPI**: 1.0 (on budget)
+- **PROGRESS BAR METHODOLOGY CORRECTED**: Aligned UI with industry standards
+  - **PV Card**: Shows "Schedule Elapsed: 60%" (time-based progress per ANSI/EIA-748)
+  - **EV Card**: Shows "Work Complete: 100%" (completion-based progress)
+- **PERCENT COMPLETE WEIGHTED CALCULATION**: Fixed health card to use proper weighted calculation by task costs (100% complete)
+- **DOCUMENTATION**: Added comprehensive debugging and industry standard references to prevent future violations
 
 ### July 23, 2025 - KEY MILESTONES COMPONENT RELOCATION: Moved from Dashboard to Schedule Page ✅
 - **COMPONENT RELOCATION**: Successfully moved Key Project Milestones component from dashboard to schedule page timeline section

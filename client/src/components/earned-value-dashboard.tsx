@@ -169,13 +169,13 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
               </div>
               <div className="mt-3">
                 <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>PV Complete</span>
-                  <span>{Math.round(progressIndicators.pvCompletionProgress)}%</span>
+                  <span>Schedule Elapsed</span>
+                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
                 </div>
                 <div className="w-full bg-primary/20 rounded-full h-2">
                   <div 
                     className="bg-primary h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${Math.min(100, progressIndicators.pvCompletionProgress)}%` }}
+                    style={{ width: `${Math.min(100, progressIndicators.timelineProgress)}%` }}
                   />
                 </div>
               </div>
