@@ -75,8 +75,23 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
       timeProgress = totalDuration > 0 ? elapsedTime / totalDuration : 0;
     }
     
-    // PV = Sum of (Task's Estimated Cost × Time Progress)
-    const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
+    // CRITICAL FIX: Use the GREATER of time progress OR actual completion
+    // This ensures completed tasks reflect full PV regardless of schedule
+    const actualProgress = (task.progressPercent ?? 0) / 100;
+    const effectiveProgress = Math.max(timeProgress, actualProgress);
+    
+    // DEBUG: Log individual task PV calculations
+    if (import.meta.env.DEV) {
+      console.log(`📋 PV Task Debug: ${task.name}`);
+      console.log(`  Estimated Cost: $${estimatedCost}`);
+      console.log(`  Time Progress: ${(timeProgress * 100).toFixed(1)}%`);
+      console.log(`  Actual Progress: ${(actualProgress * 100).toFixed(1)}%`);
+      console.log(`  Effective Progress: ${(effectiveProgress * 100).toFixed(1)}%`);
+      console.log(`  Task PV: $${Math.round(estimatedCost * effectiveProgress)}`);
+    }
+    
+    // PV = Sum of (Task's Estimated Cost × Effective Progress)
+    const taskPV = Math.round(estimatedCost * effectiveProgress * 100) / 100;
     plannedValue += taskPV;
     
 
