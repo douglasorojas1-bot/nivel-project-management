@@ -18,33 +18,30 @@ import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
 
 // NEW: Modern Server Cache Architecture
-import { useProjectData } from "@/hooks/use-project-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUIState } from "@/lib/ui-state";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
+  const [showAIDialog, setShowAIDialog] = useState(false);
   
-  // NEW: Modern Server Cache Architecture
-  const { project, tasks, earnedValueMetrics, isLoading: projectLoading } = useProjectData(selectedProject);
-  const { data: projects, isLoading: projectsLoading } = useQuery({
+  // NEW: Unified Data Management - Single Source of Truth
+  const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
+  const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
   
   // Baseline snapshots data
-  const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines } = useQuery({
+  const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines, error: baselinesError } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(res => res.json()),
     staleTime: 2 * 60 * 1000, // 2 minutes
     enabled: !!selectedProject,
   });
-  
-  const {
-    ui: uiState,
-    setDialogOpen
-  } = useUIState();
 
   const isLoading = projectLoading || projectsLoading || baselinesLoading;
+  const hasError = projectError || projectsError || baselinesError;
 
   // Debug log for projects data
   useEffect(() => {
@@ -56,10 +53,10 @@ export default function Reports() {
       baselines: baselines || [],
       baselinesCount: baselines?.length || 0,
       isLoading,
+      hasError,
       timestamp: new Date()
     });
-  }, [projects, selectedProject, project, baselines, isLoading]);
-  const showAIDialog = uiState.showAIDialog;
+  }, [projects, selectedProject, project, baselines, isLoading, hasError]);
   
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {
@@ -70,6 +67,7 @@ export default function Reports() {
 
   const generateReport = (format: 'pdf' | 'excel') => {
     // This would integrate with a report generation service
+    console.log(`Generating ${format} report for project ${selectedProject}`);
   };
 
   // AI Analysis functions
@@ -166,12 +164,44 @@ export default function Reports() {
     return data.analysis || 'Complete analysis completed successfully';
   };
 
+  // Early error handling
+  if (hasError) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-96 text-center">
+          <CardHeader>
+            <CardTitle className="text-destructive">Error Loading Reports</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground mb-4">
+              There was an error loading the reports data. Please try refreshing the page.
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              Refresh Page
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return <SkeletonLoader />;
   }
 
   if (!project) {
-    return <div className="text-muted-foreground">No project found</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-96 text-center">
+          <CardHeader>
+            <CardTitle>No Project Found</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">No project data available</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -187,7 +217,7 @@ export default function Reports() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={() => setDialogOpen('showAIDialog', true)}
+                onClick={() => setShowAIDialog(true)}
                 className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
@@ -255,8 +285,6 @@ export default function Reports() {
           </p>
         </div>
 
-
-
         {/* Project Overview */}
         {project ? (
           <Card className="mb-8 shadow-medium border-border">
@@ -278,67 +306,68 @@ export default function Reports() {
                   <span className="font-medium text-card-foreground">Location:</span> {project.location}
                 </div>
                 <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Total Budget:</span> {formatCurrency(parseFloat(project.totalBudget || '0'))}
+                  <span className="font-medium text-card-foreground">Budget:</span> {formatCurrency(parseFloat(project.totalBudget))}
                 </div>
               </div>
             </CardContent>
           </Card>
         ) : null}
 
-        {/* Advanced Baseline Performance Dashboard */}
-        {!isLoading && project && (
-          <div className="mt-8">
-            <BaselinePerformanceDashboard 
-              baselines={baselines || []}
-              currentProject={{
-                ...project,
-                totalBudget: parseFloat(project.totalBudget)
-              } as any}
-              onRefresh={() => {
-                console.log('🔄 Refreshing baselines after creation');
-                refetchBaselines();
-              }}
-              onOpenWhatIf={(scheduleVariance, costVariance) => {
-                // Store variance data for What-If simulation
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('whatIfVariance', JSON.stringify({ 
-                    scheduleVariance, 
-                    costVariance,
-                    source: 'baseline-analysis',
-                    projectId: selectedProject
-                  }));
-                  // Navigate to dashboard where What-If is available
-                  window.location.href = '/dashboard';
-                }
-              }}
-            />
-          </div>
-        )}
-
         {/* Cash Flow Forecast */}
-        {project && tasks ? (
-          <div className="mt-8">
-            <CashFlowForecast 
-              tasks={tasks}
-              projectStartDate={project.startDate}
-              projectEndDate={project.endDate}
-              projectBudget={parseFloat(project.totalBudget)}
-            />
-          </div>
-        ) : null}
+        <Card className="mb-8 shadow-medium border-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-card-foreground">
+              <TrendingUp className="h-5 w-5" />
+              Cash Flow Forecast
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<CashFlowSkeleton />}>
+              <CashFlowForecast 
+                tasks={tasks || []}
+                projectStartDate={project?.startDate || new Date()}
+                projectEndDate={project?.endDate || new Date()}
+                projectBudget={parseFloat(project?.totalBudget || '0')}
+              />
+            </Suspense>
+          </CardContent>
+        </Card>
+
+        {/* Baseline Performance Dashboard */}
+        <BaselinePerformanceDashboard
+          baselines={baselines || []}
+          currentProject={{
+            ...project,
+            totalBudget: parseFloat(project.totalBudget),
+            startDate: project.startDate instanceof Date ? project.startDate.toISOString() : project.startDate,
+            endDate: project.endDate instanceof Date ? project.endDate.toISOString() : project.endDate
+          } as any}
+          onRefresh={refetchBaselines}
+          onOpenWhatIf={() => console.log('Opening What-If Analysis')}
+        />
+
+        {/* Baseline Snapshots */}
+        <BaselineSnapshots 
+          baselines={baselines || []} 
+          currentProject={{
+            ...project,
+            totalBudget: parseFloat(project.totalBudget),
+            startDate: project.startDate instanceof Date ? project.startDate.toISOString() : project.startDate,
+            endDate: project.endDate instanceof Date ? project.endDate.toISOString() : project.endDate
+          } as any}
+          onRefresh={refetchBaselines} 
+        />
+
+        {/* AI Analysis Dialog */}
+        <AIAnalysisDialog
+          open={showAIDialog}
+          onOpenChange={(open) => setShowAIDialog(open)}
+          title="AI Reports Analysis"
+          analysisButtonText="Reports Analysis"
+          runAIValidation={runReportsAnalysis}
+          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+        />
       </main>
-
-      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
-      <AIAnalysisDialog
-        open={showAIDialog}
-        onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-        title="AI Reports Analysis"
-        analysisButtonText="Reports Analysis"
-        runAIValidation={runReportsAnalysis}
-        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-
-        showChatButton={false}
-      />
     </div>
   );
 }

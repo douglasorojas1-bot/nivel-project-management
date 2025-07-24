@@ -14,6 +14,12 @@ run = ["npm", "run", "start"]
 localPort = 5000
 externalPort = 80
 
+[web]
+defaultPage = "/"
+
+[preview]
+command = "curl -s http://localhost:5000/health || echo 'Server not ready'"
+
 [workflows]
 runButton = "Project"
 

@@ -1,0 +1,251 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Task, Project } from "@shared/schema";
+import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
+import { calculateCPM } from "@/lib/cpm-calculations";
+import { useToast } from "@/hooks/use-toast";
+
+/**
+ * UNIFIED PROJECT DATA MANAGEMENT SYSTEM
+ * 
+ * This is the SINGLE SOURCE OF TRUTH for all project data across the entire application.
+ * All components on all pages must use this hook to ensure perfect synchronization.
+ * 
+ * Features:
+ * - React Query as primary data source
+ * - Automatic cache invalidation on mutations
+ * - Real-time calculated metrics
+ * - Synchronized across all pages and components
+ * - Optimistic updates for instant UI feedback
+ */
+
+interface UnifiedProjectData {
+  // Raw server data
+  project: Project | undefined;
+  tasks: Task[];
+  isLoading: boolean;
+  error: any;
+  
+  // Calculated metrics (auto-updated)
+  earnedValueMetrics: any;
+  earnedValueMetricsWithTrends: any;
+  cpmTasks: Task[];
+  percentComplete: number;
+  budgetUtilization: number;
+  timelineProgress: number;
+  totalBudget: number;
+  actualProjectBudget: number;
+  totalActualCost: number;
+  
+  // Mutation functions (auto-sync all data)
+  updateTask: (taskId: number, updates: Partial<Task>) => Promise<void>;
+  updateTaskProgress: (taskId: number, progress: number) => Promise<void>;
+  addTask: (task: Omit<Task, 'id'>) => Promise<void>;
+  deleteTask: (taskId: number) => Promise<void>;
+  updateProject: (projectId: number, updates: Partial<Project>) => Promise<void>;
+  
+  // Force refresh all data
+  refreshAll: () => Promise<void>;
+}
+
+export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // ==========================================
+  // PRIMARY DATA SOURCE - React Query
+  // ==========================================
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: [`/api/projects/${projectId}/dashboard`],
+    staleTime: 1000 * 30, // 30 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+
+  const project: Project | undefined = (data as any)?.project;
+  const tasks: Task[] = (data as any)?.tasks || [];
+
+  // ==========================================
+  // CALCULATED METRICS - Auto-updated
+  // ==========================================
+  const earnedValueMetrics = tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
+  const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
+  const cpmTasks = tasks.length > 0 ? calculateCPM(tasks) : [];
+
+  // Calculate industry-standard metrics
+  const actualProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
+  const totalActualCost = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+  
+  const percentComplete = earnedValueMetrics && actualProjectBudget > 0 
+    ? Math.round((earnedValueMetrics.earnedValue / actualProjectBudget) * 100) 
+    : 0;
+    
+  const budgetUtilization = actualProjectBudget > 0 
+    ? (totalActualCost / actualProjectBudget) * 100 
+    : 0;
+
+  const timelineProgress = project ? (() => {
+    const startDate = new Date(project.startDate);
+    const endDate = new Date(project.endDate);
+    const currentDate = new Date();
+    
+    if (currentDate < startDate) return 0;
+    if (currentDate > endDate) return 100;
+    
+    const totalDuration = endDate.getTime() - startDate.getTime();
+    const elapsedDuration = currentDate.getTime() - startDate.getTime();
+    return Math.round((elapsedDuration / totalDuration) * 100);
+  })() : 0;
+
+  // ==========================================
+  // UNIVERSAL CACHE INVALIDATION
+  // ==========================================
+  const invalidateAllData = async () => {
+    await queryClient.invalidateQueries({ 
+      predicate: (query) => {
+        const key = query.queryKey[0] as string;
+        return key.includes('/api/projects') || 
+               key.includes('/api/baselines') ||
+               key.includes('dashboard') ||
+               key.includes('portfolio');
+      }
+    });
+  };
+
+  // ==========================================
+  // MUTATION FUNCTIONS - Auto-sync everything
+  // ==========================================
+  
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error('Failed to update task');
+      return response.json();
+    },
+    onSuccess: async () => {
+      await invalidateAllData();
+      toast({ title: "Task updated", description: "All data synchronized across application" });
+    },
+    onError: (error) => {
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updateTaskProgressMutation = useMutation({
+    mutationFn: async ({ taskId, progress }: { taskId: number; progress: number }) => {
+      const response = await fetch(`/api/tasks/${taskId}/progress`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ progressPercent: progress }),
+      });
+      if (!response.ok) throw new Error('Failed to update progress');
+      return response.json();
+    },
+    onSuccess: async () => {
+      await invalidateAllData();
+      toast({ title: "Progress updated", description: "All calculations updated across application" });
+    },
+    onError: (error) => {
+      toast({ title: "Progress update failed", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const addTaskMutation = useMutation({
+    mutationFn: async (newTask: Omit<Task, 'id'>) => {
+      const response = await fetch(`/api/projects/${projectId}/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newTask),
+      });
+      if (!response.ok) throw new Error('Failed to add task');
+      return response.json();
+    },
+    onSuccess: async () => {
+      await invalidateAllData();
+      toast({ title: "Task added", description: "All views updated with new task" });
+    },
+    onError: (error) => {
+      toast({ title: "Failed to add task", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: number) => {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete task');
+      return response.json();
+    },
+    onSuccess: async () => {
+      await invalidateAllData();
+      toast({ title: "Task deleted", description: "All data synchronized" });
+    },
+    onError: (error) => {
+      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updateProjectMutation = useMutation({
+    mutationFn: async ({ projectId, updates }: { projectId: number; updates: Partial<Project> }) => {
+      const response = await fetch(`/api/projects/${projectId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error('Failed to update project');
+      return response.json();
+    },
+    onSuccess: async () => {
+      await invalidateAllData();
+      toast({ title: "Project updated", description: "All data synchronized" });
+    },
+    onError: (error) => {
+      toast({ title: "Project update failed", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // ==========================================
+  // RETURN UNIFIED DATA INTERFACE
+  // ==========================================
+  return {
+    // Raw data
+    project,
+    tasks,
+    isLoading,
+    error,
+    
+    // Calculated metrics
+    earnedValueMetrics,
+    earnedValueMetricsWithTrends,
+    cpmTasks,
+    percentComplete,
+    budgetUtilization,
+    timelineProgress,
+    totalBudget,
+    actualProjectBudget,
+    totalActualCost,
+    
+    // Mutation functions
+    updateTask: (taskId: number, updates: Partial<Task>) => 
+      updateTaskMutation.mutateAsync({ taskId, updates }),
+    updateTaskProgress: (taskId: number, progress: number) => 
+      updateTaskProgressMutation.mutateAsync({ taskId, progress }),
+    addTask: (task: Omit<Task, 'id'>) => 
+      addTaskMutation.mutateAsync(task),
+    deleteTask: (taskId: number) => 
+      deleteTaskMutation.mutateAsync(taskId),
+    updateProject: (projectId: number, updates: Partial<Project>) => 
+      updateProjectMutation.mutateAsync({ projectId, updates }),
+    
+    // Force refresh
+    refreshAll: async () => {
+      await invalidateAllData();
+      await refetch();
+    }
+  };
+} 

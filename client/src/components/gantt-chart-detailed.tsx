@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
 import { TaskDetailDrawer } from "./task-detail-drawer";
-import { useProjectData } from "@/hooks/use-project-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { 
@@ -38,8 +38,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [metricDialog, setMetricDialog] = useState<string | null>(null);
 
 
-  // Get real project data for SPI/CPI
-  const { earnedValueMetrics } = useProjectData(projectId);
+  // UNIFIED DATA MANAGEMENT - Single Source of Truth
+  const { earnedValueMetrics } = useUnifiedProjectData(projectId);
 
   // Data preparation function - ensures complete data for AI analysis
   const prepareDataForAnalysis = async () => {

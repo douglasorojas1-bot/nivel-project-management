@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useParams } from "wouter";
-import { useProjectData } from "@/hooks/use-project-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { Navigation } from "@/components/navigation";
 import { Task, Project } from "@shared/schema";
@@ -156,7 +156,7 @@ export default function SchedulePage() {
   });
 
   // Fetch project data for the selected project
-  const { project, tasks, earnedValueMetrics, isLoading, error } = useProjectData(selectedProjectId);
+  const { project, tasks, earnedValueMetrics, isLoading, error } = useUnifiedProjectData(selectedProjectId);
 
   // Calculate schedule metrics
   const scheduleMetrics = useMemo(() => {

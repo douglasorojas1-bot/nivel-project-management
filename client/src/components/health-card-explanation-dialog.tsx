@@ -7,41 +7,40 @@ import { Progress } from "@/components/ui/progress";
 import { calculateCompleteEarnedValueMetrics, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { PieChart, Clock, DollarSign, BarChart } from "lucide-react";
-import { useDashboardState } from "@/lib/dashboard-state";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface HealthCardExplanationDialogProps {
-  tasks: Task[];
-  projectEndDate: Date | string;
+  projectId: number;
   cardType: 'status' | 'progress' | 'budget' | 'schedule' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function HealthCardExplanationDialog({ 
-  tasks: propTasks, 
-  projectEndDate, 
+  projectId,
   cardType, 
   open, 
   onOpenChange 
 }: HealthCardExplanationDialogProps) {
-  // Use centralized dashboard state for real-time synchronization
-  const { tasks: centralizedTasks } = useDashboardState();
-  const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
+  // UNIFIED DATA MANAGEMENT - Single Source of Truth
+  const { tasks, project, earnedValueMetrics } = useUnifiedProjectData(projectId);
+  const projectEndDate = project?.endDate || new Date();
   
-  // Memoized calculations that update when tasks change
-  const metrics = useMemo(() => {
-    const freshMetrics = calculateCompleteEarnedValueMetrics(tasks);
+  // Use unified metrics - no need to recalculate
+  const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
+  
+  // Log real-time updates for verification
+  useMemo(() => {
     console.log('🏥 Health Card Dialog - Real-time Metrics Update:', {
       cardType,
-      spi: freshMetrics.schedulePerformanceIndex,
-      cpi: freshMetrics.costPerformanceIndex,
-      sv: freshMetrics.scheduleVariance,
-      cv: freshMetrics.costVariance
+      spi: metrics.schedulePerformanceIndex,
+      cpi: metrics.costPerformanceIndex,
+      sv: metrics.scheduleVariance,
+      cv: metrics.costVariance
     });
-    return freshMetrics;
-  }, [tasks, open, cardType]);
+  }, [metrics, cardType, open]);
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
-  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate), [projectEndDate]);
+  const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
   
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = useMemo(() => {

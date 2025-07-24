@@ -2,55 +2,40 @@ import { useState, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, DollarSign, PieChart, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
-import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, getProjectStatus, formatCurrency } from "@/lib/earned-value";
+import { getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
-import { useDashboardState } from "@/lib/dashboard-state";
-import { useProjectStore } from "@/stores/projectStore";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface HealthCardsProps {
-  tasks: Task[];
-  projectEndDate: Date | string;
-  totalProjectBudget?: number;
+  projectId: number;
 }
 
-export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudget }: HealthCardsProps) {
+export function HealthCards({ projectId }: HealthCardsProps) {
   const [selectedCard, setSelectedCard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
   
-  // Use centralized dashboard state for real-time synchronization
-  const { tasks: centralizedTasks } = useDashboardState();
-  const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
+  // UNIFIED DATA MANAGEMENT - Single Source of Truth
+  const {
+    tasks,
+    project,
+    earnedValueMetrics,
+    earnedValueMetricsWithTrends,
+    percentComplete,
+    budgetUtilization,
+    timelineProgress
+  } = useUnifiedProjectData(projectId);
   
-  // Memoized calculations that update when tasks change
-  const metrics = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
-  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1), [tasks]);
-  const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
+  // Use project data from unified source
+  const projectEndDate = project?.endDate || new Date();
+  const totalProjectBudget = project ? parseFloat(project.totalBudget) : 875000;
+
+  // Calculate remaining time and status based on unified data
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
-  
-
-  
-  // Calculate industry-standard Percent Complete using weighted average by task cost
-  const percentComplete = useMemo(() => {
-    const totalTaskCosts = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    if (totalTaskCosts === 0) return 0;
-    
-    // Weighted calculation: Sum of (Task Cost × Task Progress %) ÷ Sum of Task Costs × 100%
-    const weightedProgress = tasks.reduce((sum, task) => {
-      const taskCost = parseFloat(task.estimatedCost || '0');
-      const taskProgress = task.progressPercent || 0;
-      return sum + (taskCost * taskProgress);
-    }, 0);
-    
-    return Math.round((weightedProgress / totalTaskCosts));
-  }, [tasks]);
-
-  // Calculate correct budget usage: actualCost / totalProjectBudget * 100
-  const budgetUsage = useMemo(() => {
-    // Always use actual project budget ($875,000), not task sum
-    const actualProjectBudget = totalProjectBudget || 875000;
-    return Math.round((metrics.actualCost / actualProjectBudget) * 100);
-  }, [metrics.actualCost, totalProjectBudget]);
+  const status = useMemo(() => {
+    if (!earnedValueMetrics) return 'unknown';
+    return getProjectStatus(earnedValueMetrics.schedulePerformanceIndex, earnedValueMetrics.costPerformanceIndex);
+  }, [earnedValueMetrics]);
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -79,6 +64,25 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
 
   const statusInfo = getStatusInfo(status);
 
+  // Loading state
+  if (!project || !tasks.length) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {[...Array(4)].map((_, i) => (
+          <Card key={i} className="card-depth">
+            <CardContent className="p-5">
+              <div className="animate-pulse">
+                <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
+                <div className="h-8 bg-muted rounded w-1/2 mb-2"></div>
+                <div className="h-3 bg-muted rounded w-2/3"></div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Percent Complete - Industry-standard cost-weighted metric (EV/Budget) */}
@@ -93,21 +97,28 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
                 <dt className="flex items-center justify-between">
                   <span className="text-sm font-medium text-hierarchy-secondary truncate">Percent Complete</span>
                   <div aria-live="polite" aria-label="Percent Complete trend indicator">
-                    <TrendIndicator 
-                      trend={metricsWithTrends.trends.percentComplete} 
-                      size="sm"
-                      formatValue={(value) => `${value.toFixed(1)}%`}
-                    />
+                    {earnedValueMetricsWithTrends?.trends?.percentComplete && (
+                      <TrendIndicator 
+                        trend={earnedValueMetricsWithTrends.trends.percentComplete} 
+                        size="sm"
+                        formatValue={(value) => `${value.toFixed(1)}%`}
+                      />
+                    )}
                   </div>
                 </dt>
-                <dd className="text-lg font-data text-card-foreground">{percentComplete}%</dd>
+                <dd className="mt-1 text-3xl font-bold text-hierarchy-primary">
+                  {percentComplete}%
+                </dd>
+                <dd className="text-sm text-hierarchy-secondary">
+                  Cost-weighted completion
+                </dd>
               </dl>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Overall Status - Enhanced with real-time metrics */}
+      {/* Project Status - Overall health indicator */}
       <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
@@ -116,21 +127,12 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Project Status</span>
-                  <div className="text-xs text-hierarchy-tertiary">
-                    SPI: {metrics.schedulePerformanceIndex.toFixed(2)} | CPI: {metrics.costPerformanceIndex.toFixed(2)}
-                  </div>
-                </dt>
-                <dd className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-hierarchy-primary">{statusInfo.text}</span>
-                  <div aria-live="polite" aria-label="Project Status trend indicator">
-                    <TrendIndicator 
-                      trend={metricsWithTrends.trends.percentComplete} 
-                      size="sm"
-                      showValue={false}
-                    />
-                  </div>
+                <dt className="text-sm font-medium text-hierarchy-secondary truncate">Project Status</dt>
+                <dd className="mt-1 text-3xl font-bold text-hierarchy-primary">
+                  {statusInfo.text}
+                </dd>
+                <dd className="text-sm text-hierarchy-secondary">
+                  Based on SPI & CPI
                 </dd>
               </dl>
             </div>
@@ -138,47 +140,32 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
         </CardContent>
       </Card>
 
-      {/* Schedule Variance */}
-      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <Clock className={`h-6 w-6 ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
-            </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Schedule Variance</span>
-                  <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Schedule Performance Index">
-                    SPI: {metrics.schedulePerformanceIndex.toFixed(2)}
-                  </div>
-                </dt>
-                <dd className={`text-lg font-semibold ${metrics.scheduleVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
-                  {formatCurrency(metrics.scheduleVariance)}
-                </dd>
-              </dl>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Budget Usage */}
+      {/* Budget Usage - Actual spending vs total budget */}
       <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <DollarSign className={`h-6 w-6 ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`} />
+              <DollarSign className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
                 <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Cost Variance</span>
-                  <div className="text-xs text-hierarchy-tertiary" aria-live="polite" aria-label="Cost Performance Index">
-                    CPI: {metrics.costPerformanceIndex.toFixed(2)}
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Budget Usage</span>
+                  <div aria-live="polite" aria-label="Budget usage trend indicator">
+                    {earnedValueMetricsWithTrends?.trends?.actualCost && (
+                      <TrendIndicator 
+                        trend={earnedValueMetricsWithTrends.trends.actualCost} 
+                        size="sm"
+                        formatValue={(value) => formatCurrency(value)}
+                      />
+                    )}
                   </div>
                 </dt>
-                <dd className={`text-lg font-semibold ${metrics.costVariance < 0 ? 'text-red-500' : 'text-green-500'}`}>
-                  {formatCurrency(metrics.costVariance)}
+                <dd className="mt-1 text-3xl font-bold text-hierarchy-primary">
+                  {Math.round(budgetUtilization)}%
+                </dd>
+                <dd className="text-sm text-hierarchy-secondary">
+                  {formatCurrency(earnedValueMetrics?.actualCost || 0)} of {formatCurrency(totalProjectBudget)}
                 </dd>
               </dl>
             </div>
@@ -186,13 +173,46 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
         </CardContent>
       </Card>
 
-      <HealthCardExplanationDialog 
-        tasks={tasks}
-        projectEndDate={projectEndDate}
-        cardType={selectedCard}
-        open={selectedCard !== null}
-        onOpenChange={(open) => !open && setSelectedCard(null)}
-      />
+      {/* Schedule - Days remaining until completion */}
+      <Card className="cursor-pointer card-depth transition-all duration-300" onClick={() => setSelectedCard('schedule')}>
+        <CardContent className="p-5">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <Clock className="h-6 w-6 text-primary" />
+            </div>
+            <div className="ml-5 w-0 flex-1">
+              <dl>
+                <dt className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-hierarchy-secondary truncate">Schedule</span>
+                  <div aria-live="polite" aria-label="Schedule performance trend indicator">
+                    {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
+                      <TrendIndicator 
+                        trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
+                        size="sm"
+                        formatValue={(value) => value.toFixed(3)}
+                      />
+                    )}
+                  </div>
+                </dt>
+                <dd className="mt-1 text-3xl font-bold text-hierarchy-primary">
+                  {daysRemaining}
+                </dd>
+                <dd className="text-sm text-hierarchy-secondary">
+                  {daysRemaining === 1 ? 'day remaining' : 'days remaining'}
+                </dd>
+              </dl>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+             {/* Health Card Explanation Dialog */}
+       <HealthCardExplanationDialog
+         projectId={projectId}
+         cardType={selectedCard}
+         open={selectedCard !== null}
+         onOpenChange={(open) => !open && setSelectedCard(null)}
+       />
     </div>
   );
 }

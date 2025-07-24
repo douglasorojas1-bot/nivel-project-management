@@ -8,33 +8,35 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateCompleteEarnedValueMetrics, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
 import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from "lucide-react";
-import { useDashboardState } from "@/lib/dashboard-state";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface MetricExplanationDialogProps {
+  projectId: number;
   metricType: 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function MetricExplanationDialog({ metricType, open, onOpenChange }: MetricExplanationDialogProps) {
-  // Use centralized dashboard state for always-fresh data
-  const { tasks } = useDashboardState();
+export function MetricExplanationDialog({ projectId, metricType, open, onOpenChange }: MetricExplanationDialogProps) {
+  // UNIFIED DATA MANAGEMENT - Single Source of Truth
+  const { tasks, earnedValueMetrics } = useUnifiedProjectData(projectId);
   
   // State for collapsible step-by-step calculations
   const [showDetails, setShowDetails] = useState(false);
   
-  // Calculate fresh metrics for this dialog - force recalculation when dialog opens
-  const metrics = useMemo(() => {
-    const freshMetrics = calculateCompleteEarnedValueMetrics(tasks);
+  // Use unified metrics - no need to recalculate
+  const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
+  
+  // Log real-time updates for verification
+  useMemo(() => {
     console.log('📊 Step-by-Step Dialog Metrics Update:', {
       metricType,
-      pv: freshMetrics.plannedValue,
-      ev: freshMetrics.earnedValue,
-      ac: freshMetrics.actualCost,
+      pv: metrics.plannedValue,
+      ev: metrics.earnedValue,
+      ac: metrics.actualCost,
       taskCount: tasks.length
     });
-    return freshMetrics;
-  }, [tasks, open, metricType]);
+  }, [metrics, metricType, open, tasks.length]);
   
 
 

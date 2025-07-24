@@ -39,13 +39,14 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { useProjectStore } from "@/stores/projectStore";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { insertTaskSchema, Task } from "@shared/schema";
 
 interface EditTaskDialogProps {
   task: Task;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  projectId: number;
 }
 
 const editTaskSchema = insertTaskSchema.extend({
@@ -53,10 +54,10 @@ const editTaskSchema = insertTaskSchema.extend({
   endDate: z.date(),
 });
 
-export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps) {
+export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { updateTask } = useProjectStore();
+  const { updateTask } = useUnifiedProjectData(projectId);
 
   const form = useForm<z.infer<typeof editTaskSchema>>({
     resolver: zodResolver(editTaskSchema),

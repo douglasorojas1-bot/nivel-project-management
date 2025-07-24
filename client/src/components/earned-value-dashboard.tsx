@@ -2,49 +2,26 @@ import { useState, useEffect, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends, formatCurrency, calculatePlannedValue, calculateWorkProgress, calculateTimelineProgress } from "@/lib/earned-value";
+import { formatCurrency } from "@/lib/earned-value";
 import { MetricExplanationDialog } from "@/components/metric-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
-import { useDashboardState } from "@/lib/dashboard-state";
-import { useProjectData } from "@/hooks/use-project-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface EarnedValueDashboardProps {
-  tasks: Task[];
+  projectId: number;
 }
 
-export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardProps) {
-  // STEP 2: Single Source of Truth - Centralized State Management
-  const { tasks, metrics, setTasks } = useDashboardState();
-  
-  // Get actual project data for correct timeline progress calculation
-  const { project, timelineProgress } = useProjectData(1);
-  
-  // Initialize dashboard state with prop tasks
-  useEffect(() => {
+export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
+  // UNIFIED DATA MANAGEMENT - Single Source of Truth
+  const {
+    tasks,
+    project,
+    earnedValueMetrics: metrics,
+    earnedValueMetricsWithTrends: trendsData,
+    timelineProgress
+  } = useUnifiedProjectData(projectId);
 
-    setTasks(propTasks);
-  }, [propTasks, setTasks]);
-  
-  // STEP 3: Pure Calculation Functions - Calculate fresh values when tasks change
-  const freshMetrics = useMemo(() => {
-    const freshWorkProgress = calculateWorkProgress(tasks);
-    const freshTimelineProgress = calculateTimelineProgress(tasks);
-    const freshCompleteMetrics = calculateCompleteEarnedValueMetrics(tasks);
-    
-
-    
-    return {
-      workProgress: freshWorkProgress,
-      timelineProgress: freshTimelineProgress,
-      ...freshCompleteMetrics
-    };
-  }, [tasks]);
-  
-  const metricsWithTrends = useMemo(() => calculateEarnedValueWithTrends(tasks, 1, parseFloat(project?.totalBudget || '875000')), [tasks, project?.totalBudget]);
-  
-
-  
   // Initialize with metric values to ensure they display immediately
   const [animatedValues, setAnimatedValues] = useState({
     plannedValue: 0,
@@ -56,378 +33,303 @@ export function EarnedValueDashboard({ tasks: propTasks }: EarnedValueDashboardP
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
   const [dialogKey, setDialogKey] = useState(0);
 
-  // STEP 4: Update Handler - Main function responsible for updating dashboard
+  // Update animated values when metrics change
   useEffect(() => {
-
-    
-    // Set values immediately for display
-    setAnimatedValues({
-      plannedValue: freshMetrics.plannedValue,
-      earnedValue: freshMetrics.earnedValue,
-      actualCost: freshMetrics.actualCost,
-      spi: freshMetrics.schedulePerformanceIndex,
-      cpi: freshMetrics.costPerformanceIndex
-    });
-
-    // Force dialog remount when tasks change
-    setDialogKey(prev => prev + 1);
-  }, [freshMetrics]);
-
-  // Initial setup - set values immediately when component mounts
-  useEffect(() => {
-    if (freshMetrics.plannedValue || freshMetrics.earnedValue || freshMetrics.actualCost) {
+    if (metrics) {
       setAnimatedValues({
-        plannedValue: freshMetrics.plannedValue,
-        earnedValue: freshMetrics.earnedValue,
-        actualCost: freshMetrics.actualCost,
-        spi: freshMetrics.schedulePerformanceIndex,
-        cpi: freshMetrics.costPerformanceIndex
+        plannedValue: metrics.plannedValue,
+        earnedValue: metrics.earnedValue,
+        actualCost: metrics.actualCost,
+        spi: metrics.schedulePerformanceIndex,
+        cpi: metrics.costPerformanceIndex
       });
+      setDialogKey(prev => prev + 1);
     }
-  }, []); // Run only once on mount
+  }, [metrics]);
 
-  // Calculate meaningful progress indicators for each metric - recalculate when tasks and animated values change
+  // Calculate meaningful progress indicators for each metric
   const progressIndicators = useMemo(() => {
-    const currentDate = new Date();
+    if (!metrics) return {};
     
-    // For PV: Use actual project timeline progress from useProjectData hook
-    const actualTimelineProgress = project && timelineProgress ? timelineProgress : 0;
+    // For PV: Use actual project timeline progress
+    const actualTimelineProgress = timelineProgress || 0;
     
-    // Debug timeline progress calculation with ACTUAL project dates
-    if (project) {
-      console.log('🔄 PV Timeline Progress Debug:', {
-        projectStart: new Date(project.startDate).toDateString(),
-        projectEnd: new Date(project.endDate).toDateString(),
-        today: currentDate.toDateString(),
-        totalDurationDays: Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)),
-        elapsedDurationDays: Math.round((currentDate.getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)),
-        timelineProgress: actualTimelineProgress.toFixed(2) + '%'
-      });
-    }
+    // For EV: Calculate based on task completion
+    const taskProgressSum = tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0);
+    const averageTaskProgress = tasks.length > 0 ? taskProgressSum / tasks.length : 0;
     
-    // For EV: Calculate work completion progress (weighted average by task cost)
-    const workProgress = tasks.length > 0 ? (() => {
-      let totalWeightedProgress = 0;
-      let totalWeight = 0;
-      
-      tasks.forEach(task => {
-        const estimatedCost = parseFloat(task.estimatedCost || '0');
-        const progress = task.progressPercent ?? 0;
-        
-        totalWeightedProgress += progress * estimatedCost;
-        totalWeight += estimatedCost;
-      });
-      
-      return totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
-    })() : 0;
+    // For AC: Calculate spending rate based on actual costs
+    const totalProjectBudget = parseFloat(project?.totalBudget || '875000');
+    const actualCostProgress = totalProjectBudget > 0 ? (metrics.actualCost / totalProjectBudget) * 100 : 0;
     
-    // For PV: Calculate PV completion percentage (current PV vs maximum possible PV)
-    const totalTaskBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-    const pvCompletionProgress = totalTaskBudget > 0 ? (freshMetrics.plannedValue / totalTaskBudget) * 100 : 0;
-    
-    return { timelineProgress: actualTimelineProgress, workProgress, pvCompletionProgress };
-  }, [tasks, project, timelineProgress, freshMetrics.plannedValue]); // Depend on actual project data
-  
-  // For AC: Calculate budget utilization (actual cost vs ACTUAL project budget) - use freshMetrics directly
-  const budgetUtilization = useMemo(() => {
-    // Use ACTUAL project budget ($875,000), not task sum
-    const actualProjectBudget = 875000;
-    return actualProjectBudget > 0 ? (freshMetrics.actualCost / actualProjectBudget) * 100 : 0;
-  }, [freshMetrics.actualCost]);
+    return {
+      pv: Math.min(100, actualTimelineProgress),
+      ev: Math.min(100, averageTaskProgress),
+      ac: Math.min(100, actualCostProgress)
+    };
+  }, [metrics, timelineProgress, tasks, project]);
 
-  return (
-    <TooltipProvider>
-      <Card className="shadow-medium border-border">
-        <CardHeader>
-          <CardTitle className="flex items-center text-card-foreground">
-            <TrendingUp className="mr-2 h-5 w-5 text-primary" />
-            Earned Value Analysis
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
+  // Handle dialog close
+  const handleDialogClose = () => {
+    setSelectedMetric(null);
+  };
+
+  const openMetricDialog = (metric: 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi') => {
+    setSelectedMetric(metric);
+  };
+
+  // Loading or no data state
+  if (!metrics || !tasks.length) {
+    return (
+      <Card className="card-depth">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-hierarchy-primary">Earned Value Analysis</CardTitle>
         </CardHeader>
         <CardContent>
-          {/* EV Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
-            {/* Planned Value Card - Enhanced with professional dark mode */}
-            <div 
-              className="text-center p-5 border border-border rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 card-hover shadow-soft transition-all duration-300 cursor-pointer"
-              onClick={() => setSelectedMetric('pv')}
-            >
+          <div className="text-center py-8 text-muted-foreground">
+            No task data available for earned value analysis
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="card-depth">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-hierarchy-primary flex items-center justify-between">
+            <span>Earned Value Analysis</span>
+            <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-muted-foreground">Planned Value (PV)</span>
-                    <Info className="h-3 w-3 text-muted-foreground" />
-                  </div>
+                  <button className="text-muted-foreground hover:text-foreground transition-colors">
+                    <Info className="h-4 w-4" />
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p className="max-w-xs">The budget for work scheduled to be completed by a specific date. This is how much work should be done according to the plan.</p>
+                  <p>Industry-standard earned value management metrics</p>
                 </TooltipContent>
               </Tooltip>
-              <div className="text-2xl font-data text-primary transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.plannedValue)}
-              </div>
-              <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>Schedule Elapsed</span>
-                  <span>{Math.round(progressIndicators.timelineProgress)}%</span>
-                </div>
-                <div className="w-full bg-primary/20 rounded-full h-2">
-                  <div 
-                    className="bg-primary h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${Math.min(100, progressIndicators.timelineProgress)}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Earned Value Card - Enhanced with professional dark mode */}
-            <div 
-              className="text-center p-5 border border-border rounded-lg bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 card-hover shadow-soft transition-all duration-300 cursor-pointer"
-              onClick={() => setSelectedMetric('ev')}
+            </TooltipProvider>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Core Metrics Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Planned Value (PV) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('pv')}
             >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-muted-foreground">Earned Value (EV)</span>
-                    <Info className="h-3 w-3 text-muted-foreground" />
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Planned Value (PV)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {formatCurrency(animatedValues.plannedValue)}
+                    </p>
                   </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The authorized budget for work actually completed by a specific date. This represents the value of work you've finished so far.</p>
-                </TooltipContent>
-              </Tooltip>
-              <div className="text-2xl font-data text-green-600 dark:text-green-400 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.earnedValue)}
-              </div>
-              <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>Work Complete</span>
-                  <span>{Math.round(progressIndicators.workProgress)}%</span>
+                  <div className="text-right">
+                    <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                      <span className="text-blue-600 dark:text-blue-400 text-sm font-semibold">
+                        {Math.round(progressIndicators.pv || 0)}%
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-full bg-green-600/20 rounded-full h-2">
-                  <div 
-                    className="bg-green-600 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${progressIndicators.workProgress}%` }}
-                  />
-                </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
-            {/* Actual Cost Card - Enhanced with professional dark mode */}
-            <div 
-              className="text-center p-5 border border-border rounded-lg bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 card-hover shadow-soft transition-all duration-300 cursor-pointer"
-              onClick={() => setSelectedMetric('ac')}
+            {/* Earned Value (EV) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('ev')}
             >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center justify-center space-x-1 cursor-help">
-                    <span className="text-sm font-medium text-muted-foreground">Actual Cost (AC)</span>
-                    <Info className="h-3 w-3 text-muted-foreground" />
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Earned Value (EV)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {formatCurrency(animatedValues.earnedValue)}
+                    </p>
+                    {trendsData?.trends?.earnedValue && (
+                      <TrendIndicator 
+                        trend={trendsData.trends.earnedValue} 
+                        size="sm"
+                        formatValue={(value) => formatCurrency(value)}
+                      />
+                    )}
                   </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">The actual cost incurred for work completed by a specific date. This is what you've actually spent so far on the project.</p>
-                </TooltipContent>
-              </Tooltip>
-              <div className="text-2xl font-data text-red-600 dark:text-red-400 transition-all duration-300 mt-2">
-                {formatCurrency(animatedValues.actualCost)}
-              </div>
-              <div className="mt-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>Budget Utilization</span>
-                  <span>{Math.round(budgetUtilization)}%</span>
+                  <div className="text-right">
+                    <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                      <span className="text-green-600 dark:text-green-400 text-sm font-semibold">
+                        {Math.round(progressIndicators.ev || 0)}%
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-full bg-red-600/20 rounded-full h-2">
-                  <div 
-                    className="bg-red-600 h-2 rounded-full transition-all duration-1500 ease-out"
-                    style={{ width: `${budgetUtilization}%` }}
-                  />
+              </CardContent>
+            </Card>
+
+            {/* Actual Cost (AC) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('ac')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Actual Cost (AC)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {formatCurrency(animatedValues.actualCost)}
+                    </p>
+                    {trendsData?.trends?.actualCost && (
+                      <TrendIndicator 
+                        trend={trendsData.trends.actualCost} 
+                        size="sm"
+                        formatValue={(value) => formatCurrency(value)}
+                      />
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                      <span className="text-orange-600 dark:text-orange-400 text-sm font-semibold">
+                        {Math.round(progressIndicators.ac || 0)}%
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-
-
-
+              </CardContent>
+            </Card>
           </div>
 
-          {/* Performance Indicators */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Schedule Performance Index */}
-            <div 
-              className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg cursor-pointer ${
-                metrics.schedulePerformanceIndex < 0.9 
-                  ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
-                  : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
-              }`}
-              onClick={() => setSelectedMetric('spi')}
+          {/* Performance Indices */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Schedule Performance Index (SPI) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('spi')}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  {metrics.schedulePerformanceIndex < 0.9 ? (
-                    <TriangleAlert className="text-red-500 mr-2 h-5 w-5" />
-                  ) : (
-                    <CheckCircle className="text-green-500 mr-2 h-5 w-5" />
-                  )}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex items-center space-x-1 cursor-help">
-                        <span className={`text-sm font-medium ${
-                          metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                        }`}>
-                          Schedule Performance Index
-                        </span>
-                        <Info className="h-3 w-3 text-gray-400" />
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p className="max-w-xs">SPI = EV / PV. Shows schedule efficiency. 1.0 = on schedule, above 1.0 = ahead of schedule, below 1.0 = behind schedule.</p>
-                    </TooltipContent>
-                  </Tooltip>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Schedule Performance (SPI)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {animatedValues.spi.toFixed(3)}
+                    </p>
+                    {trendsData?.trends?.schedulePerformanceIndex && (
+                      <TrendIndicator 
+                        trend={trendsData.trends.schedulePerformanceIndex} 
+                        size="sm"
+                        formatValue={(value) => value.toFixed(3)}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center">
+                    {animatedValues.spi >= 1.0 ? (
+                      <CheckCircle className="h-6 w-6 text-success" />
+                    ) : (
+                      <TriangleAlert className="h-6 w-6 text-warning" />
+                    )}
+                  </div>
                 </div>
-                <div aria-live="polite" aria-label="Schedule Performance Index trend">
-                  <TrendIndicator 
-                    trend={metricsWithTrends.trends.spi} 
-                    size="sm"
-                  />
-                </div>
-              </div>
-              <div className="relative w-12 h-12 mt-3">
-                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
-                  />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className={metrics.schedulePerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
-                    strokeDasharray={`${Math.min(animatedValues.spi * 100, 100)} 100`}
-                    style={{
-                      transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
-                    }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className={`text-xs font-bold ${
-                    metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                  }`}>
-                    {Math.round(metrics.schedulePerformanceIndex * 100)}%
-                  </span>
-                </div>
-              </div>
-              <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
-                metrics.schedulePerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-              }`}>
-                {metrics.schedulePerformanceIndex.toFixed(2)}
-              </div>
-              <div className="text-xs text-gray-444">
-                {metrics.schedulePerformanceIndex < 0.9 ? 'Behind schedule' : 'On or ahead of schedule'}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
-            {/* Cost Performance Index */}
-            <div 
-              className={`p-4 border rounded-lg transition-all duration-500 hover:shadow-lg cursor-pointer ${
-                metrics.costPerformanceIndex < 0.9 
-                  ? 'bg-gradient-to-br from-red-50 to-red-100 border-red-200' 
-                  : 'bg-gradient-to-br from-green-50 to-green-100 border-green-200'
-              }`}
-              onClick={() => setSelectedMetric('cpi')}
+            {/* Cost Performance Index (CPI) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('cpi')}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  {metrics.costPerformanceIndex < 0.9 ? (
-                    <TriangleAlert className="text-red-500 mr-2 h-5 w-5" />
-                  ) : (
-                    <CheckCircle className="text-green-500 mr-2 h-5 w-5" />
-                  )}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex items-center space-x-1 cursor-help">
-                        <span className={`text-sm font-medium ${
-                          metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                        }`}>
-                          Cost Performance Index
-                        </span>
-                        <Info className="h-3 w-3 text-gray-400" />
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p className="max-w-xs">CPI = EV / AC. Shows cost efficiency. 1.0 = on budget, above 1.0 = under budget, below 1.0 = over budget.</p>
-                    </TooltipContent>
-                  </Tooltip>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Cost Performance (CPI)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {animatedValues.cpi.toFixed(3)}
+                    </p>
+                    {trendsData?.trends?.costPerformanceIndex && (
+                      <TrendIndicator 
+                        trend={trendsData.trends.costPerformanceIndex} 
+                        size="sm"
+                        formatValue={(value) => value.toFixed(3)}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center">
+                    {animatedValues.cpi >= 1.0 ? (
+                      <CheckCircle className="h-6 w-6 text-success" />
+                    ) : (
+                      <TriangleAlert className="h-6 w-6 text-warning" />
+                    )}
+                  </div>
                 </div>
-                <div aria-live="polite" aria-label="Cost Performance Index trend">
-                  <TrendIndicator 
-                    trend={metricsWithTrends.trends.cpi} 
-                    size="sm"
-                  />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Variance Analysis */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Schedule Variance (SV) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('sv')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Schedule Variance (SV)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {formatCurrency(metrics.scheduleVariance)}
+                    </p>
+                  </div>
+                  <div className="flex items-center">
+                    {metrics.scheduleVariance >= 0 ? (
+                      <TrendingUp className="h-6 w-6 text-success" />
+                    ) : (
+                      <TriangleAlert className="h-6 w-6 text-warning" />
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="relative w-12 h-12 mt-3">
-                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 40 40">
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className={metrics.costPerformanceIndex < 0.9 ? 'text-red-200' : 'text-green-200'}
-                  />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className={metrics.costPerformanceIndex < 0.9 ? 'text-red-500' : 'text-green-500'}
-                    strokeDasharray={`${Math.min(animatedValues.cpi * 100, 100)} 100`}
-                    style={{
-                      transition: 'stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1)'
-                    }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className={`text-xs font-bold ${
-                    metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-                  }`}>
-                    {Math.round(metrics.costPerformanceIndex * 100)}%
-                  </span>
+              </CardContent>
+            </Card>
+
+            {/* Cost Variance (CV) */}
+            <Card 
+              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              onClick={() => openMetricDialog('cv')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-hierarchy-secondary">Cost Variance (CV)</p>
+                    <p className="text-2xl font-bold text-hierarchy-primary">
+                      {formatCurrency(metrics.costVariance)}
+                    </p>
+                  </div>
+                  <div className="flex items-center">
+                    {metrics.costVariance >= 0 ? (
+                      <TrendingUp className="h-6 w-6 text-success" />
+                    ) : (
+                      <TriangleAlert className="h-6 w-6 text-warning" />
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className={`mt-2 text-2xl font-bold transition-all duration-300 ${
-                metrics.costPerformanceIndex < 0.9 ? 'text-red-700' : 'text-green-700'
-              }`}>
-                {metrics.costPerformanceIndex.toFixed(2)}
-              </div>
-              <div className="text-xs text-gray-444">
-                {metrics.costPerformanceIndex < 0.9 ? 'Over budget' : 'Under or on budget'}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
         </CardContent>
       </Card>
 
-      <MetricExplanationDialog 
-        metricType={selectedMetric}
-        open={selectedMetric !== null}
-        onOpenChange={(open) => !open && setSelectedMetric(null)}
-      />
-    </TooltipProvider>
+             {/* Metric Explanation Dialog */}
+       <MetricExplanationDialog
+         key={dialogKey}
+         projectId={projectId}
+         open={selectedMetric !== null}
+         onOpenChange={handleDialogClose}
+         metricType={selectedMetric}
+       />
+    </div>
   );
 }

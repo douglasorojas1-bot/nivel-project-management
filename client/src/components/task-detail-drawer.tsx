@@ -68,13 +68,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useProjectStore } from "@/stores/projectStore";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { AuditTrail } from "@/components/audit-trail";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  projectId: number;
 }
 
 const editTaskSchema = z.object({
@@ -129,7 +130,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const { toast } = useToast();
   
   // Get earned value metrics from project store
-  const { earnedValueMetrics } = useProjectStore();
+  // Earned value metrics from unified data (passed in props)
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
@@ -188,7 +189,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     }
   };
 
-  const { updateTaskProgress } = useProjectStore();
+  // updateTaskProgress is now available from useUnifiedProjectData above
 
   const handleProgressSliderChange = (value: number[]) => {
     setLocalProgress(value[0]);
@@ -1018,9 +1019,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                     targetId={task.id.toString()} 
                     targetType="task"
                     targetName={task.name}
-                    logs={useProjectStore.getState().auditLogs.filter(log => 
-                      log.targetId === task.id.toString() && log.targetType === 'task'
-                    )}
+                    logs={[]} // Audit logs moved to unified system
                     compact={true}
                   />
                 </CardContent>

@@ -34,9 +34,9 @@ import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import type { Task } from "@shared/schema";
 
-// NEW: Modern Server Cache Architecture
+// NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
-import { useProjectData } from "@/hooks/use-project-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredProjectId, saveProjectId, projectExists } from "@/lib/project-validation";
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
@@ -54,8 +54,19 @@ export default function Dashboard() {
     saveProjectId(projectId);
   }, [projectId]);
 
-  // NEW: Modern Server Cache Architecture with validation
-  const { project: currentProject, tasks, earnedValueMetrics, isLoading, error } = useProjectData(projectId);
+  // NEW: Unified Data Management - Single Source of Truth
+  const {
+    project: currentProject,
+    tasks,
+    earnedValueMetrics,
+    isLoading,
+    error,
+    updateTask,
+    updateTaskProgress,
+    addTask,
+    deleteTask,
+    refreshAll
+  } = useUnifiedProjectData(projectId);
   
   // Check online status and placeholder data usage
   const isOnline = true; // Simplified - offline mode disabled for now
@@ -524,14 +535,10 @@ export default function Dashboard() {
           {/* Left Column - Main Content (3fr) */}
           <div className="lg:col-span-3 space-y-4 lg:space-y-8">
             {/* Health Cards */}
-            <HealthCards 
-              tasks={tasks} 
-              projectEndDate={project.endDate}
-              totalProjectBudget={parseFloat(project.totalBudget || '0')}
-            />
+            <HealthCards projectId={projectId} />
 
             {/* Earned Value Analysis */}
-            <EarnedValueDashboard tasks={tasks} />
+            <EarnedValueDashboard projectId={projectId} />
 
             {/* Task Progress Overview */}
             <div className="task-list-section">
