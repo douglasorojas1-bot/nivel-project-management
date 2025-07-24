@@ -62,7 +62,7 @@ import { formatDate } from "@/lib/date-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useUpdateTask, useUpdateTaskProgress, useDeleteTask } from "@/lib/server-data";
+import { useUpdateTask, useUpdateTaskProgress, useUpdateTaskCost, useDeleteTask } from "@/lib/server-data";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -121,6 +121,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
   const [isEditingTask, setIsEditingTask] = useState(false);
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const [localEstimatedCost, setLocalEstimatedCost] = useState(task?.estimatedCost || "0");
+  const [localActualCost, setLocalActualCost] = useState(task?.actualCost || "0");
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -147,10 +150,12 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     defaultValues: formDefaults,
   });
 
-  // Update local progress and form when task changes using memoized defaults
+  // Update local progress, budget values, and form when task changes using memoized defaults
   useEffect(() => {
     if (task) {
       setLocalProgress(task.progressPercent || 0);
+      setLocalEstimatedCost(task.estimatedCost || "0");
+      setLocalActualCost(task.actualCost || "0");
       form.reset(formDefaults);
     }
   }, [task, form, formDefaults]);
@@ -163,6 +168,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
 
   // Enhanced delete task mutation with proper error handling
   const deleteTaskMutation = useDeleteTask();
+
+  // Enhanced budget/cost update mutation
+  const costMutation = useUpdateTaskCost();
 
   const handleProgressUpdate = () => {
     if (task) {
@@ -210,6 +218,20 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
     }
   };
 
+  const handleBudgetUpdate = () => {
+    if (task) {
+      const estimatedCost = parseFloat(localEstimatedCost) || 0;
+      const actualCost = parseFloat(localActualCost) || 0;
+      
+      costMutation.mutate({
+        taskId: task.id,
+        estimatedCost,
+        actualCost,
+        projectId: task.projectId
+      });
+    }
+  };
+
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
     if (task) {
       editTaskMutation.mutate({
@@ -218,8 +240,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
           ...data,
           startDate: data.startDate.toISOString(),
           endDate: data.endDate.toISOString(),
-          estimatedCost: parseFloat(data.estimatedCost),
-          actualCost: parseFloat(data.actualCost),
+          estimatedCost: data.estimatedCost,
+          actualCost: data.actualCost,
         },
         projectId: task.projectId
       });
@@ -805,42 +827,121 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-sm text-muted-foreground mb-1">Allocated Budget</div>
-                        <div className="text-lg font-semibold">{formatCurrency(budgetAllocated)}</div>
-                      </div>
-                      <div>
-                        <div className="text-sm text-muted-foreground mb-1">Spent to Date</div>
-                        <div className="text-lg font-semibold">{formatCurrency(budgetUsed)}</div>
-                      </div>
-                      <div>
-                        <div className="text-sm text-muted-foreground mb-1">Remaining Budget</div>
-                        <div className={`text-lg font-semibold ${budgetRemaining < 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          {formatCurrency(budgetRemaining)}
+                    {isEditingBudget ? (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-2">Estimated Cost</div>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">$</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={localEstimatedCost}
+                                onChange={(e) => setLocalEstimatedCost(e.target.value)}
+                                placeholder="0.00"
+                                className="pl-8 h-10"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-2">Actual Cost</div>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">$</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={localActualCost}
+                                onChange={(e) => setLocalActualCost(e.target.value)}
+                                placeholder="0.00"
+                                className="pl-8 h-10"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button 
+                            onClick={handleBudgetUpdate}
+                            disabled={costMutation.isPending}
+                            className="flex-1 gap-2"
+                          >
+                            {costMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Saving...
+                              </>
+                            ) : (
+                              <>
+                                <Save className="h-4 w-4" />
+                                Save Budget
+                              </>
+                            )}
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            onClick={() => {
+                              setIsEditingBudget(false);
+                              setLocalEstimatedCost(task.estimatedCost || "0");
+                              setLocalActualCost(task.actualCost || "0");
+                            }}
+                            className="flex-1"
+                          >
+                            Cancel
+                          </Button>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-sm text-muted-foreground mb-1">Budget Utilization</div>
-                        <div className="text-lg font-semibold">{budgetUtilization.toFixed(1)}%</div>
-                      </div>
-                    </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-1">Allocated Budget</div>
+                            <div className="text-lg font-semibold">{formatCurrency(budgetAllocated)}</div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-1">Spent to Date</div>
+                            <div className="text-lg font-semibold">{formatCurrency(budgetUsed)}</div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-1">Remaining Budget</div>
+                            <div className={`text-lg font-semibold ${budgetRemaining < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {formatCurrency(budgetRemaining)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-muted-foreground mb-1">Budget Utilization</div>
+                            <div className="text-lg font-semibold">{budgetUtilization.toFixed(1)}%</div>
+                          </div>
+                        </div>
 
-                    <div>
-                      <div className="flex justify-between text-sm text-muted-foreground mb-2">
-                        <span>Budget Usage</span>
-                        <span>{budgetUtilization.toFixed(1)}%</span>
-                      </div>
-                      <Progress 
-                        value={Math.min(100, budgetUtilization)} 
-                        className="h-2"
-                      />
-                      {budgetUtilization > 100 && (
-                        <div className="text-xs text-red-600 mt-1">
-                          Over budget by {formatCurrency(budgetUsed - budgetAllocated)}
+                        <div>
+                          <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                            <span>Budget Usage</span>
+                            <span>{budgetUtilization.toFixed(1)}%</span>
+                          </div>
+                          <Progress 
+                            value={Math.min(100, budgetUtilization)} 
+                            className="h-2"
+                          />
+                          {budgetUtilization > 100 && (
+                            <div className="text-xs text-red-600 mt-1">
+                              Over budget by {formatCurrency(budgetUsed - budgetAllocated)}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
+
+                        <Button 
+                          onClick={() => setIsEditingBudget(true)}
+                          variant="outline" 
+                          className="w-full"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Update Budget & Costs
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -812,7 +812,7 @@ export function useCreateProgressUpdate() {
       if (data.taskId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
         // Also invalidate project data to update dashboard metrics
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId || 1) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context?.projectId || 1) });
       }
     },
   });
