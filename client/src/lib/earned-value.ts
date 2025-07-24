@@ -46,15 +46,30 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   const currentDate = fixedDate || getCurrentUtcDate();
   let plannedValue = 0;
   
+  // CRITICAL FIX: Add validation for empty tasks array
+  if (!tasks || tasks.length === 0) {
+    console.warn('⚠️  CALCULATION ERROR: No tasks provided to calculatePlannedValue');
+    return 0;
+  }
+  
   tasks.forEach(task => {
     const estimatedCost = safeParseFloat(task.estimatedCost);
+    
+    // CRITICAL FIX: Skip tasks with zero or invalid estimated cost
+    if (estimatedCost <= 0) {
+      if (import.meta.env.DEV) {
+        console.warn(`Task ${task.id} has invalid estimated cost: ${task.estimatedCost}`);
+      }
+      return; // Skip this task
+    }
+    
     const startDate = parseTaskDateToUtc(task.startDate);
     const endDate = parseTaskDateToUtc(task.endDate);
     
     // Validate dates
-    if (endDate < startDate) {
+    if (endDate <= startDate) {
       if (import.meta.env.DEV) {
-        console.warn(`Task ${task.id} has end date before start date`);
+        console.warn(`Task ${task.id} has invalid date range: ${task.startDate} to ${task.endDate}`);
       }
       return; // Skip this task
     }
@@ -65,25 +80,39 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
     if (currentDate < startDate) {
       // Task hasn't started yet
       timeProgress = 0;
-    } else if (currentDate > endDate) {
+    } else if (currentDate >= endDate) {
       // Task should be complete based on schedule
       timeProgress = 1;
     } else {
       // Task is in progress - calculate time elapsed
       const totalDuration = endDate.getTime() - startDate.getTime();
       const elapsedTime = currentDate.getTime() - startDate.getTime();
-      timeProgress = totalDuration > 0 ? elapsedTime / totalDuration : 0;
+      timeProgress = totalDuration > 0 ? Math.max(0, Math.min(1, elapsedTime / totalDuration)) : 0;
     }
     
     // PV = Sum of (Task's Estimated Cost × Time Progress)
-    const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
+    const taskPV = estimatedCost * timeProgress;
     plannedValue += taskPV;
     
-
+    // Debug logging for verification
+    if (import.meta.env.DEV && timeProgress > 0) {
+      console.debug(`Task ${task.id} PV contribution:`, {
+        estimatedCost,
+        timeProgress: (timeProgress * 100).toFixed(1) + '%',
+        taskPV: taskPV.toFixed(2)
+      });
+    }
   });
   
-
-  return Math.round(plannedValue * 100) / 100;
+  // CRITICAL FIX: Add validation for final result
+  const result = Math.round(plannedValue * 100) / 100;
+  
+  if (result < 0) {
+    console.warn('⚠️  CALCULATION ERROR: Negative planned value calculated', { plannedValue: result });
+    return 0;
+  }
+  
+  return result;
 }
 
 export function calculateEarnedValue(tasks: Task[]): number {
