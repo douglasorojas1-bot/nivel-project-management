@@ -30,11 +30,20 @@ export function HealthCards({ tasks: propTasks, projectEndDate, totalProjectBudg
   
 
   
-  // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
+  // Calculate industry-standard Percent Complete using weighted average by task cost
   const percentComplete = useMemo(() => {
-    const projectBudget = totalProjectBudget || 875000;
-    return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
-  }, [metrics.earnedValue, totalProjectBudget]);
+    const totalTaskCosts = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    if (totalTaskCosts === 0) return 0;
+    
+    // Weighted calculation: Sum of (Task Cost × Task Progress %) ÷ Sum of Task Costs × 100%
+    const weightedProgress = tasks.reduce((sum, task) => {
+      const taskCost = parseFloat(task.estimatedCost || '0');
+      const taskProgress = task.progressPercent || 0;
+      return sum + (taskCost * taskProgress);
+    }, 0);
+    
+    return Math.round((weightedProgress / totalTaskCosts));
+  }, [tasks]);
 
   // Calculate correct budget usage: actualCost / totalProjectBudget * 100
   const budgetUsage = useMemo(() => {
