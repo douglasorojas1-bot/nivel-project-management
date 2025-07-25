@@ -13,7 +13,7 @@ import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioTeaser } from "@/components/portfolio-teaser";
-import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
+import { AIBAR } from "@/components/frigade-ai-widget";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { 
@@ -481,8 +481,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Frigade-style AI Analysis Widget */}
-        <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
+        {/* AI Analysis Widget */}
+        <AIBAR onClick={() => setShowAIDialog(true)} />
       </div>
     );
   }
@@ -649,8 +649,8 @@ export default function Dashboard() {
         </Dialog>
       )}
 
-      {/* Frigade-style AI Analysis Widget */}
-      <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
+      {/* AI Analysis Widget */}
+      <AIBAR onClick={() => setShowAIDialog(true)} />
     </div>
   );
 }

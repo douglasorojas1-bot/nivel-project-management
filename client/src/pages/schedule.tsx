@@ -13,7 +13,7 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
-import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
+import { AIBAR } from "@/components/frigade-ai-widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
@@ -2027,13 +2027,6 @@ export default function Schedule() {
             
             {/* Project Selector */}
             <div className="flex items-center space-x-4">
-              <Button
-                onClick={() => setShowAIDialog(true)}
-                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                AI Analysis
-              </Button>
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
                 <SelectTrigger className="w-64">
                   <SelectValue placeholder="Select project" />
@@ -2144,8 +2137,8 @@ export default function Schedule() {
         showChatButton={false}
       />
 
-      {/* Frigade-style AI Analysis Widget */}
-      <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
+      {/* AI Analysis Widget */}
+      <AIBAR onClick={() => setShowAIDialog(true)} />
     </div>
   );
 }

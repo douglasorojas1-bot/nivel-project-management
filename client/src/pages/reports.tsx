@@ -16,7 +16,7 @@ import { Navigation } from "@/components/navigation";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
-import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
+import { AIBAR } from "@/components/frigade-ai-widget";
 
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -217,13 +217,6 @@ export default function Reports() {
               <Navigation currentPage="reports" projectId={selectedProject} />
             </div>
             <div className="flex items-center space-x-4">
-              <Button
-                onClick={() => setShowAIDialog(true)}
-                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                AI Analysis
-              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -369,8 +362,8 @@ export default function Reports() {
           runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         />
 
-        {/* Frigade-style AI Analysis Widget */}
-        <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
+        {/* AI Analysis Widget */}
+        <AIBAR onClick={() => setShowAIDialog(true)} />
       </main>
     </div>
   );

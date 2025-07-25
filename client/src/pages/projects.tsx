@@ -15,7 +15,7 @@ import { Navigation } from "@/components/navigation";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
-import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
+import { AIBAR } from "@/components/frigade-ai-widget";
 
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
@@ -180,13 +180,6 @@ export default function Projects() {
               <Navigation currentPage="projects" projectId={1} />
             </div>
             <div className="flex items-center space-x-4">
-              <Button
-                onClick={() => setDialogOpen('showAIDialog', true)}
-                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                AI Analysis
-              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -329,8 +322,8 @@ export default function Projects() {
         showChatButton={false}
       />
 
-      {/* Frigade-style AI Analysis Widget */}
-      <FrigadeAIWidget onClick={() => setDialogOpen('showAIDialog', true)} />
+      {/* AI Analysis Widget */}
+      <AIBAR onClick={() => setDialogOpen('showAIDialog', true)} />
     </div>
   );
 }

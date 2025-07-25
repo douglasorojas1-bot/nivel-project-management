@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Bot, ChevronRight } from "lucide-react";
 
-interface FrigadeAIWidgetProps {
+interface AIBARProps {
   onClick: () => void;
   className?: string;
 }
 
-export function FrigadeAIWidget({ onClick, className = "" }: FrigadeAIWidgetProps) {
+export function AIBAR({ onClick, className = "" }: AIBARProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
