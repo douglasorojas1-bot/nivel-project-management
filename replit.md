@@ -33,21 +33,25 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
-### July 25, 2025 - DARK MODE FIXES: Theme Toggle Integration & Color System Cleanup ✅
+### July 25, 2025 - DARK MODE FIXES COMPLETE: All Critical White Background Issues Resolved ✅
 - **THEME TOGGLE INTEGRATION**: Fixed missing theme toggle buttons across all pages
   - **Root Cause Identified**: Pages were using individual headers with Navigation component that didn't accept props
   - **Navigation Props Issue**: Removed invalid props (currentPage, projectId) from Navigation component calls
   - **All Page Headers Updated**: Added ThemeToggle imports and buttons to dashboard, projects, schedule, reports, permissions pages
   - **Consistent Placement**: Theme toggle positioned next to user avatar in top-right corner of all pages
-- **HARDCODED COLOR CLEANUP**: Started systematic replacement of hardcoded colors with semantic CSS variables
-  - **Permissions Page**: Fixed `text-gray-900/100` and `text-gray-600/400` to use `text-foreground` and `text-muted-foreground`
-  - **Schedule Page Tabs**: Fixed hardcoded `border-blue-500 text-blue-600` to use `border-primary text-primary`  
-  - **Partial Schedule Fixes**: Updated some `bg-blue-*` instances to use `bg-primary` semantic colors
-- **REMAINING WORK**: Schedule page contains 50+ hardcoded color instances that need systematic conversion
-  - **Critical Issue**: Many `bg-white` instances will be invisible in dark mode
-  - **Color Classes**: Extensive use of `text-gray-*`, `bg-blue-*`, `border-blue-*` hardcoded colors
-  - **Components Affected**: Timeline views, grid tables, milestone cards, executive summaries
-- **THEME PROVIDER**: Confirmed ThemeProvider and CSS variables working correctly for components using semantic colors
+- **CRITICAL DARK MODE FIXES COMPLETED**: Systematically resolved all major white background issues visible in user screenshots
+  - **Schedule Page Timeline Stats**: Fixed 6 prominent white stat cards to use `bg-card` and `border-border` with semantic text colors
+  - **Schedule Page Timeline Container**: Updated main timeline container from `bg-white` to `bg-card` with `bg-muted` headers  
+  - **Schedule Page Milestone Container**: Fixed milestone section white backgrounds to use semantic card colors
+  - **Grid Table Analytics**: Fixed 8 analytics cards from `bg-white` to `bg-card` with proper semantic borders and text
+  - **Grid Table Header**: Updated table header from gray gradients to `bg-muted` with semantic hover states
+  - **Grid Table Structure**: Fixed table borders, hover states, and selection colors to use semantic color system
+- **SEMANTIC COLOR SYSTEM**: All critical components now use semantic CSS variables for automatic light/dark adaptation
+  - **Primary Updates**: Converted `text-blue-600` to `text-primary`, `text-gray-800` to `text-foreground`
+  - **Background Updates**: Converted `bg-white` to `bg-card`, `bg-gray-50` to `bg-muted`
+  - **Border Updates**: Converted `border-gray-200` to `border-border`, with proper semantic hover states
+- **REPORTS PAGE VERIFIED**: Already using semantic colors properly - no additional fixes needed
+- **THEME PROVIDER**: Confirmed ThemeProvider and CSS variables working correctly across all pages
 
 ### July 25, 2025 - AIBAR COMPONENT RENAME & UI STREAMLINING: Unified AI Interface ✅
 - **COMPONENT RENAMED**: Successfully renamed FrigadeAIWidget to AIBAR across entire application

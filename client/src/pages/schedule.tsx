@@ -412,34 +412,34 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         
         {/* Enhanced Project Overview Stats */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
-            <div className="text-lg font-semibold text-gray-800">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
-            <div className="text-xs text-blue-600">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
+            <div className="text-lg font-semibold text-foreground">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
+            <div className="text-xs text-primary">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
           </div>
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
-            <div className="text-lg font-semibold text-blue-600">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
+            <div className="text-lg font-semibold text-primary">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
             <div className="text-xs text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}% timeline</div>
           </div>
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
             <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
             <div className="text-xs text-orange-600">{Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% remaining</div>
           </div>
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
             <div className="text-lg font-semibold text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
             <div className="text-xs text-muted-foreground">vs plan</div>
           </div>
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">SPI</div>
             <div className={`text-lg font-semibold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
               {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
             </div>
             <div className="text-xs text-muted-foreground">performance</div>
           </div>
-          <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">CPI</div>
             <div className={`text-lg font-semibold ${earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
               {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
@@ -450,11 +450,11 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
       </div>
 
       {/* Enhanced Project Phases Timeline */}
-      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
-        <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b p-4">
+      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
+        <div className="bg-muted border-b p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="font-semibold text-gray-800">Project Phases Timeline</h4>
+              <h4 className="font-semibold text-foreground">Project Phases Timeline</h4>
               <p className="text-sm text-muted-foreground mt-1">Interactive phase view with dependencies, resources, and budget tracking</p>
             </div>
             <div className="flex items-center space-x-4 text-xs">
@@ -722,11 +722,11 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
       </div>
 
       {/* Enhanced Key Project Milestones */}
-      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
-        <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b p-4">
+      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
+        <div className="bg-muted border-b p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="font-semibold text-gray-800">Key Project Milestones</h4>
+              <h4 className="font-semibold text-foreground">Key Project Milestones</h4>
               <p className="text-sm text-muted-foreground mt-1">Track major project phases and completion milestones</p>
             </div>
             <div className="text-xs text-muted-foreground">
@@ -1517,35 +1517,35 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
         {/* Analytics Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Total Tasks</div>
-            <div className="text-lg font-bold text-blue-600">{analytics.totalTasks}</div>
+            <div className="text-lg font-bold text-primary">{analytics.totalTasks}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Completed</div>
             <div className="text-lg font-bold text-green-600">{analytics.completedTasks}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">At Risk</div>
             <div className="text-lg font-bold text-red-600">{analytics.atRiskTasks}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Overdue</div>
             <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Est. Budget</div>
-            <div className="text-lg font-bold text-gray-700">{formatCurrency(analytics.totalEstimated)}</div>
+            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalEstimated)}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Actual Cost</div>
-            <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</div>
+            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalActual)}</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Avg Progress</div>
-            <div className="text-lg font-bold text-blue-700">{analytics.avgProgress.toFixed(0)}%</div>
+            <div className="text-lg font-bold text-primary">{analytics.avgProgress.toFixed(0)}%</div>
           </div>
-          <div className="bg-white p-3 rounded border shadow-sm">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Budget Var</div>
             <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
               {analytics.budgetVariance.toFixed(1)}%
@@ -1728,33 +1728,33 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       )}
 
       {/* Enhanced Data Table with Mobile Responsiveness */}
-      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
+      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[1000px]">
-            <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
+            <thead className="bg-muted border-b-2 border-border">
               <tr>
-                <th className="w-12 p-3 sticky left-0 bg-gradient-to-r from-gray-50 to-gray-100 z-10">
+                <th className="w-12 p-3 sticky left-0 bg-muted z-10">
                   <button 
                     onClick={handleSelectAll}
-                    className="p-1 rounded hover:bg-gray-200 transition-colors"
+                    className="p-1 rounded hover:bg-accent transition-colors"
                   >
-                    {selectAll ? <CheckSquare className="w-4 h-4 text-blue-600" /> : <Square className="w-4 h-4" />}
+                    {selectAll ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
                   </button>
                 </th>
                 {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                   <th
                     key={column.key}
-                    className={`text-left p-3 font-semibold border-r cursor-pointer hover:bg-gray-200 transition-colors ${
-                      index === 0 ? 'sticky left-12 bg-gradient-to-r from-gray-50 to-gray-100 z-10' : ''
+                    className={`text-left p-3 font-semibold border-r border-border cursor-pointer hover:bg-accent transition-colors ${
+                      index === 0 ? 'sticky left-12 bg-muted z-10' : ''
                     }`}
                     onClick={() => handleSort(column.key)}
                   >
                     <div className="flex items-center space-x-1">
-                      <span className="text-gray-700">{column.label}</span>
+                      <span className="text-foreground">{column.label}</span>
                       {sortConfig?.key === column.key && (
                         sortConfig.direction === 'asc' ? 
-                        <ChevronUp className="w-4 h-4 text-blue-600" /> : 
-                        <ChevronDown className="w-4 h-4 text-blue-600" />
+                        <ChevronUp className="w-4 h-4 text-primary" /> : 
+                        <ChevronDown className="w-4 h-4 text-primary" />
                       )}
                     </div>
                   </th>
@@ -1781,8 +1781,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                     return (
                       <tr 
                         key={task.id} 
-                        className={`border-b transition-all duration-200 ${rowColor} group ${
-                          selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
+                        className={`border-b border-border transition-all duration-200 ${rowColor} group ${
+                          selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''
                         }`}
                       >
                         <td className="p-3 sticky left-0 bg-inherit z-10">
