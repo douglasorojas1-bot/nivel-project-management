@@ -74,11 +74,11 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 
   const getTaskColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-500';
-      case 'active': return 'bg-blue-500';
-      case 'at-risk': return 'bg-red-500';
-      case 'scheduled': return 'bg-gray-400';
-      default: return 'bg-gray-300';
+      case 'complete': return 'bg-green-500 dark:bg-green-600';
+      case 'active': return 'bg-blue-500 dark:bg-blue-600';
+      case 'at-risk': return 'bg-red-500 dark:bg-red-600';
+      case 'scheduled': return 'bg-muted-foreground';
+      default: return 'bg-muted';
     }
   };
 
@@ -87,7 +87,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   return (
     <div className="space-y-4">
       {/* Gantt Header */}
-      <div className="bg-gray-50 p-4 rounded-lg border">
+      <div className="bg-card p-4 rounded-lg border">
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
@@ -101,9 +101,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
       {/* Gantt Chart */}
       <div className="border rounded-lg overflow-hidden">
         {/* Timeline Header */}
-        <div className="bg-gray-100 border-b">
+        <div className="bg-muted border-b">
           <div className="flex">
-            <div className="w-64 p-3 border-r bg-gray-50 font-medium">Task Name</div>
+            <div className="w-64 p-3 border-r bg-card font-medium">Task Name</div>
             <div className="flex-1 relative h-12">
               {monthHeaders.map((header, index) => (
                 <div 
@@ -111,8 +111,8 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                   className="absolute top-0 h-full flex items-center"
                   style={{ left: `${header.position}%` }}
                 >
-                  <div className="w-px h-full bg-gray-300"></div>
-                  <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap ml-1">
+                  <div className="w-px h-full bg-border"></div>
+                  <div className="absolute top-1 text-xs text-muted-foreground whitespace-nowrap ml-1">
                     {header.label}
                   </div>
                 </div>
@@ -121,10 +121,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
               {/* Today line */}
               {todayPosition >= 0 && todayPosition <= 100 && (
                 <div 
-                  className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
+                  className="absolute top-0 h-full w-0.5 bg-destructive z-10"
                   style={{ left: `${todayPosition}%` }}
                 >
-                  <div className="absolute -top-1 text-xs font-semibold text-red-600 whitespace-nowrap transform -translate-x-1/2">
+                  <div className="absolute -top-1 text-xs font-semibold text-destructive whitespace-nowrap transform -translate-x-1/2">
                     Today
                   </div>
                 </div>
@@ -134,7 +134,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
 
         {/* Task Rows */}
-        <div className="bg-white relative">
+        <div className="bg-card relative">
 
           {tasks.map((task, index) => {
             const taskStart = new Date(task.startDate);
@@ -143,17 +143,17 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} relative`} style={{ minHeight: '80px' }}>
-                <div className="w-64 p-4 border-r border-gray-200 flex flex-col justify-center">
+              <div key={task.id} className={`flex border-b border-border ${index % 2 === 0 ? 'bg-card' : 'bg-muted/50'} relative`} style={{ minHeight: '80px' }}>
+                <div className="w-64 p-4 border-r border-border flex flex-col justify-center">
                   <div className="font-medium text-sm mb-1 leading-tight">{task.name}</div>
                   <div className="text-xs text-muted-foreground mb-1">
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </div>
                   <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                    task.status === 'complete' ? 'bg-green-100 text-green-800' :
-                    task.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                    task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
-                    'bg-gray-100 text-gray-800'
+                    task.status === 'complete' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
+                    task.status === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
+                    task.status === 'at-risk' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
+                    'bg-muted text-muted-foreground'
                   }`}>
                     {task.status}
                   </div>
