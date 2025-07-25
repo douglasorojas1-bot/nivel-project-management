@@ -240,7 +240,7 @@ export default function Reports() {
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Project:</span>
               <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                <SelectTrigger className="w-[280px] h-9 form-input-dark">
+                <SelectTrigger className="w-[280px] h-9">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>
@@ -260,11 +260,11 @@ export default function Reports() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('pdf')}>
+            <Button variant="outline" onClick={() => generateReport('pdf')}>
               <Download className="mr-2 h-4 w-4" />
               Export PDF
             </Button>
-            <Button variant="outline" className="btn-secondary-dark" onClick={() => generateReport('excel')}>
+            <Button variant="outline" onClick={() => generateReport('excel')}>
               <FileText className="mr-2 h-4 w-4" />
               Export Excel
             </Button>

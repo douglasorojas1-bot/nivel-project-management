@@ -172,7 +172,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                     {/* Progress text */}
                     {width > 15 && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-xs text-white font-medium">
+                        <span className="text-xs text-primary-foreground font-medium">
                           {task.progressPercent || 0}%
                         </span>
                       </div>
@@ -230,7 +230,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: project.startDate,
         endDate: tasks.find(t => t.name.toLowerCase().includes('permit'))?.endDate || new Date(projectStart.getTime() + (projectRange * 0.15)),
         status: 'complete',
-        color: 'bg-green-500',
+        color: 'bg-green-500 dark:bg-green-600',
         dependencies: [],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))
       },
@@ -240,7 +240,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.1)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.25)),
         status: 'complete',
-        color: 'bg-blue-500',
+        color: 'bg-blue-500 dark:bg-blue-600',
         dependencies: ['planning'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('demo') || t.name.toLowerCase().includes('site'))
       },
@@ -250,7 +250,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.2)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.7)),
         status: 'active',
-        color: 'bg-orange-500',
+        color: 'bg-orange-500 dark:bg-orange-600',
         dependencies: ['demolition'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))
       },
@@ -260,7 +260,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.6)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.95)),
         status: 'scheduled',
-        color: 'bg-purple-500',
+        color: 'bg-purple-500 dark:bg-purple-600',
         dependencies: ['structural'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('interior') || t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('paint'))
       },
@@ -270,7 +270,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.9)),
         endDate: project.endDate,
         status: 'scheduled',
-        color: 'bg-gray-500',
+        color: 'bg-muted-foreground',
         dependencies: ['finishes'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('final') || t.name.toLowerCase().includes('inspection') || t.name.toLowerCase().includes('handover'))
       }
@@ -574,7 +574,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         <div className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
                           phase.status === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
                           phase.status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                          'bg-gray-100 text-gray-800 border-gray-200'
+                          'bg-muted text-muted-foreground border-border'
                         }`}>
                           {phase.status.toUpperCase()}
                         </div>
@@ -605,7 +605,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                       </div>
                     </div>
                     
-                    <div className="flex-1 relative h-16 bg-gray-100 rounded-lg border hover:shadow-sm transition-shadow">
+                    <div className="flex-1 relative h-16 bg-muted rounded-lg border hover:shadow-sm transition-shadow">
                       {/* Phase background */}
                       <div 
                         className={`absolute h-full rounded-lg ${phase.color} opacity-30 border transition-all duration-200 hover:opacity-40`}
@@ -751,7 +751,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg ${
                           isCompleted ? 'bg-green-100 border-2 border-green-300' :
                           isCurrent ? 'bg-blue-100 border-2 border-blue-300 animate-pulse' :
-                          'bg-gray-100 border-2 border-gray-300'
+                          'bg-muted border-2 border-muted-foreground'
                         }`}>
                           {milestone.icon}
                         </div>
@@ -762,7 +762,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                           <div className={`px-2 py-1 rounded text-xs font-medium ${
                             isCompleted ? 'bg-green-100 text-green-800' :
                             isCurrent ? 'bg-blue-100 text-blue-800' :
-                            'bg-gray-100 text-gray-800'
+                            'bg-muted text-muted-foreground'
                           }`}>
                             {isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Upcoming'}
                           </div>
@@ -1399,7 +1399,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
             value === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
             value === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
             value === 'at-risk' ? 'bg-red-100 text-red-800 border-red-200' :
-            'bg-gray-100 text-gray-800 border-gray-200'
+            'bg-muted text-muted-foreground border-border'
           }`}>
             {value}
           </span>
@@ -1764,8 +1764,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
               {Object.entries(groupedTasks).map(([groupName, groupTasks]) => (
                 <React.Fragment key={groupName}>
                   {groupBy !== 'none' && (
-                    <tr className="bg-gray-100 border-b">
-                      <td colSpan={allColumns.filter(col => visibleColumns.has(col.key)).length + 1} className="p-3 font-semibold text-gray-700">
+                    <tr className="bg-muted border-b">
+                      <td colSpan={allColumns.filter(col => visibleColumns.has(col.key)).length + 1} className="p-3 font-semibold text-foreground">
                         {groupName} ({groupTasks.length} tasks)
                       </td>
                     </tr>
@@ -2020,7 +2020,7 @@ export default function Schedule() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer">ProjectRojas</h1>
               </Link>
               <Navigation currentPage="schedule" projectId={selectedProjectId} />
             </div>

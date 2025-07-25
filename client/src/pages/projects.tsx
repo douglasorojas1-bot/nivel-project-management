@@ -272,14 +272,14 @@ export default function Projects() {
                       
                       <div className="pt-4 space-y-2">
                         <Link href={`/project/${project.id}`}>
-                          <Button variant="outline" className="w-full btn-secondary-dark">
+                          <Button variant="outline" className="w-full">
                             <Eye className="mr-2 h-4 w-4" />
                             View Dashboard
                           </Button>
                         </Link>
                         <Button 
                           variant="ghost" 
-                          className="w-full btn-secondary-dark" 
+                          className="w-full" 
                           onClick={() => setEditingProject(project)}
                         >
                           <Edit className="mr-2 h-4 w-4" />
