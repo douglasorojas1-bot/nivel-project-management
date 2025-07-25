@@ -3,6 +3,7 @@ import { useParams, Link } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import Navigation from "@/components/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -2039,6 +2040,10 @@ export default function Schedule() {
                   ))}
                 </SelectContent>
               </Select>
+              <ThemeToggle />
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                <span className="text-primary-foreground text-sm font-medium">JD</span>
+              </div>
             </div>
           </div>
         </div>

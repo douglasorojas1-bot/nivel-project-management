@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useProjectStore } from "@/stores/projectStore";
 import Navigation from "@/components/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Link } from "wouter";
 
 export default function Permissions() {
@@ -68,6 +69,12 @@ export default function Permissions() {
                 <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
               <Navigation currentPage="settings" />
+            </div>
+            <div className="flex items-center space-x-4">
+              <ThemeToggle />
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                <span className="text-primary-foreground text-sm font-medium">JD</span>
+              </div>
             </div>
           </div>
         </div>
