@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -191,6 +191,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
   const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
   const [showMilestoneDetails, setShowMilestoneDetails] = useState(false);
+  const [showResourceAllocation, setShowResourceAllocation] = useState(true);
   
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
@@ -198,90 +199,141 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
   const projectRange = projectEnd.getTime() - projectStart.getTime();
   const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
 
+  // Enhanced resource allocation calculation
+  const getResourceAllocation = (phase: any) => {
+    const resources = {
+      'Project Planning & Permits': { team: 'Planning Team', count: 3, utilization: 85, lead: 'PM', skillLevel: 'Senior' },
+      'Demolition & Site Prep': { team: 'Demo Crew', count: 6, utilization: 95, lead: 'Demo Lead', skillLevel: 'Skilled' },
+      'Structural & MEP Work': { team: 'Construction', count: 12, utilization: 90, lead: 'Site Manager', skillLevel: 'Mixed' },
+      'Interior Finishes': { team: 'Finish Crew', count: 8, utilization: 80, lead: 'Finish Lead', skillLevel: 'Skilled' },
+      'Final Inspections & Handover': { team: 'QA Team', count: 4, utilization: 70, lead: 'QA Manager', skillLevel: 'Expert' }
+    };
+    return resources[phase.name as keyof typeof resources] || { team: 'General', count: 4, utilization: 75, lead: 'TBD', skillLevel: 'Mixed' };
+  };
+
+  // Budget burn rate calculation
+  const getBudgetBurnRate = (phase: any) => {
+    const phaseBudget = phase.tasks.reduce((sum: number, t: any) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0);
+    const phaseActual = phase.tasks.reduce((sum: number, t: any) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0);
+    const burnRate = phaseBudget > 0 ? (phaseActual / phaseBudget) * 100 : 0;
+    const variance = burnRate - getPhaseProgress(phase);
+    return { phaseBudget, phaseActual, burnRate, variance };
+  };
+
   // Group tasks into major phases for high-level view
   const getProjectPhases = () => {
     const phases = [
       {
+        id: 'planning',
         name: "Project Planning & Permits",
         startDate: project.startDate,
         endDate: tasks.find(t => t.name.toLowerCase().includes('permit'))?.endDate || new Date(projectStart.getTime() + (projectRange * 0.15)),
         status: 'complete',
         color: 'bg-green-500',
+        dependencies: [],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))
       },
       {
+        id: 'demolition',
         name: "Demolition & Site Prep",
         startDate: new Date(projectStart.getTime() + (projectRange * 0.1)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.25)),
         status: 'complete',
         color: 'bg-blue-500',
+        dependencies: ['planning'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('demo') || t.name.toLowerCase().includes('site'))
       },
       {
+        id: 'structural',
         name: "Structural & MEP Work",
         startDate: new Date(projectStart.getTime() + (projectRange * 0.2)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.7)),
         status: 'active',
         color: 'bg-orange-500',
+        dependencies: ['demolition'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))
       },
       {
+        id: 'finishes',
         name: "Interior Finishes",
         startDate: new Date(projectStart.getTime() + (projectRange * 0.6)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.95)),
         status: 'scheduled',
         color: 'bg-purple-500',
+        dependencies: ['structural'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('interior') || t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('paint'))
       },
       {
+        id: 'final',
         name: "Final Inspections & Handover",
         startDate: new Date(projectStart.getTime() + (projectRange * 0.9)),
         endDate: project.endDate,
         status: 'scheduled',
         color: 'bg-gray-500',
+        dependencies: ['finishes'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('final') || t.name.toLowerCase().includes('inspection') || t.name.toLowerCase().includes('handover'))
       }
     ];
     return phases;
   };
 
-  // Get major milestones
+  // Enhanced major milestones with types and dependencies
   const getMajorMilestones = () => {
     return [
       {
+        id: 'kickoff',
         name: "Project Kickoff",
         date: project.startDate,
         type: "start",
         icon: "🚀",
-        description: "Project initiation and planning phase begins"
+        priority: "high",
+        description: "Project initiation and planning phase begins",
+        dependencies: [],
+        deliverables: ["Project Charter", "Initial Risk Assessment"]
       },
       {
+        id: 'permits',
         name: "Permits Approved",
         date: new Date(projectStart.getTime() + (projectRange * 0.15)),
         type: "milestone",
         icon: "📋",
-        description: "All permits and approvals secured"
+        priority: "critical",
+        description: "All permits and approvals secured",
+        dependencies: ['kickoff'],
+        deliverables: ["Building Permits", "Regulatory Approvals"]
       },
       {
+        id: 'construction',
         name: "Construction Start",
         date: new Date(projectStart.getTime() + (projectRange * 0.25)),
         type: "milestone",
         icon: "🏗️",
-        description: "Physical construction work begins"
+        priority: "high",
+        description: "Physical construction work begins",
+        dependencies: ['permits'],
+        deliverables: ["Site Mobilization", "Safety Setup"]
       },
       {
+        id: 'structure',
         name: "Structure Complete",
         date: new Date(projectStart.getTime() + (projectRange * 0.6)),
         type: "milestone",
         icon: "🏢",
-        description: "Structural and MEP work finished"
+        priority: "high",
+        description: "Structural and MEP work finished",
+        dependencies: ['construction'],
+        deliverables: ["Structural Completion", "MEP Rough-in"]
       },
       {
+        id: 'completion',
         name: "Project Completion",
         date: project.endDate,
         type: "end",
         icon: "🎉",
-        description: "Final handover and project closure"
+        priority: "critical",
+        description: "Final handover and project closure",
+        dependencies: ['structure'],
+        deliverables: ["Final Inspections", "Client Handover"]
       }
     ];
   };
@@ -296,10 +348,11 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
     return Math.round(totalProgress / phase.tasks.length);
   };
 
-  // Generate quarterly markers for executive view
+  // Enhanced quarterly markers with weather/season indicators
   const generateQuarterlyMarkers = () => {
     const markers = [];
     const quarters = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 90)); // 90 days per quarter
+    const seasons = ['❄️ Winter', '🌸 Spring', '☀️ Summer', '🍂 Fall'];
     
     for (let i = 0; i <= quarters; i++) {
       const markerDate = new Date(projectStart);
@@ -307,10 +360,13 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
       const position = ((markerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
       
       if (position >= 0 && position <= 100) {
+        const seasonIndex = Math.floor((markerDate.getMonth() / 3)) % 4;
         markers.push({
           position,
           label: `Q${i + 1} ${markerDate.getFullYear()}`,
-          date: markerDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+          date: markerDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+          season: seasons[seasonIndex],
+          weatherImpact: seasonIndex === 0 ? 'high' : seasonIndex === 2 ? 'medium' : 'low' // Winter high impact, Summer medium, Spring/Fall low
         });
       }
     }
@@ -327,10 +383,19 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
           <div>
             <h3 className="text-xl font-semibold text-gray-800">Executive Project Timeline</h3>
             <div className="text-sm text-muted-foreground">
-              High-level view of major phases and milestones • Real-time performance tracking
+              High-level view of major phases and milestones • Real-time performance tracking • Resource allocation analysis
             </div>
           </div>
           <div className="flex space-x-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setShowResourceAllocation(!showResourceAllocation)}
+              className="border-purple-200 hover:border-purple-300"
+            >
+              <Users className="w-4 h-4 mr-1" />
+              {showResourceAllocation ? 'Hide' : 'Show'} Resources
+            </Button>
             <Button 
               variant="outline" 
               size="sm"
@@ -348,48 +413,77 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
             <div className="text-lg font-semibold text-gray-800">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
+            <div className="text-xs text-blue-600">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
           </div>
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
             <div className="text-lg font-semibold text-blue-600">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
+            <div className="text-xs text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}% timeline</div>
           </div>
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
             <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
+            <div className="text-xs text-orange-600">{Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% remaining</div>
           </div>
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
             <div className="text-lg font-semibold text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
+            <div className="text-xs text-muted-foreground">vs plan</div>
           </div>
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">SPI</div>
             <div className={`text-lg font-semibold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
               {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
             </div>
+            <div className="text-xs text-muted-foreground">performance</div>
           </div>
           <div className="bg-white p-3 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
             <div className="text-xs font-medium text-muted-foreground">CPI</div>
             <div className={`text-lg font-semibold ${earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
               {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
             </div>
+            <div className="text-xs text-muted-foreground">efficiency</div>
           </div>
         </div>
       </div>
 
-      {/* Project Phases Timeline */}
-      <div className="bg-white border rounded-lg overflow-hidden">
-        <div className="bg-gray-50 border-b p-3">
-          <h4 className="font-medium">Project Phases Timeline</h4>
+      {/* Enhanced Project Phases Timeline */}
+      <div className="bg-white border rounded-lg overflow-hidden shadow-sm">
+        <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-semibold text-gray-800">Project Phases Timeline</h4>
+              <p className="text-sm text-muted-foreground mt-1">Interactive phase view with dependencies, resources, and budget tracking</p>
+            </div>
+            <div className="flex items-center space-x-4 text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-green-500 rounded"></div>
+                <span>Complete</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-orange-500 rounded"></div>
+                <span>Active</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gray-400 rounded"></div>
+                <span>Scheduled</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ArrowRight className="w-3 h-3 text-blue-500" />
+                <span>Dependencies</span>
+              </div>
+            </div>
+          </div>
         </div>
         
-        <div className="p-4">
-          {/* Timeline Scale */}
+        <div className="p-6">
+          {/* Enhanced Timeline Scale */}
           <div className="relative mb-8">
-            <div className="h-12 bg-gray-100 rounded relative overflow-hidden">
+            <div className="h-16 bg-gradient-to-r from-gray-50 to-gray-100 rounded relative overflow-hidden border">
               {quarterlyMarkers.map((marker, index) => (
                 <div 
                   key={index}
-                  className="absolute top-0 h-full flex items-center"
+                  className="absolute top-0 h-full flex items-start"
                   style={{ left: `${marker.position}%` }}
                 >
                   <div className="w-px h-full bg-gray-400"></div>
@@ -399,25 +493,54 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                   <div className="absolute top-6 text-xs text-gray-500 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
                     {marker.date}
                   </div>
+                  <div className="absolute top-10 text-xs whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                    {marker.season}
+                  </div>
+                  {marker.weatherImpact === 'high' && (
+                    <div className="absolute top-0 w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                  )}
                 </div>
               ))}
               
-              {/* Today marker */}
+              {/* Enhanced Today marker */}
               {todayPosition >= 0 && todayPosition <= 100 && (
                 <div 
                   className="absolute top-0 h-full w-1 bg-red-500 z-10 rounded"
                   style={{ left: `${todayPosition}%` }}
                 >
-                  <div className="absolute -top-8 text-xs font-bold text-red-600 whitespace-nowrap transform -translate-x-1/2 bg-white px-2 py-1 rounded shadow border">
+                  <div className="absolute -top-10 text-xs font-bold text-red-600 whitespace-nowrap transform -translate-x-1/2 bg-white px-2 py-1 rounded shadow border">
                     TODAY
                   </div>
+                  <div className="absolute top-0 w-3 h-3 bg-red-500 rounded-full -ml-1 animate-pulse"></div>
                 </div>
               )}
+
+              {/* Milestone diamonds */}
+              {milestones.map((milestone, index) => {
+                const milestonePosition = ((new Date(milestone.date).getTime() - projectStart.getTime()) / projectRange) * 100;
+                const isCompleted = new Date(milestone.date) < today;
+                return (
+                  <div
+                    key={index}
+                    className="absolute top-2 z-20"
+                    style={{ left: `${milestonePosition}%` }}
+                  >
+                    <div className={`w-4 h-4 transform rotate-45 border-2 ${
+                      isCompleted ? 'bg-green-500 border-green-600' : 
+                      milestone.priority === 'critical' ? 'bg-red-500 border-red-600' : 
+                      'bg-blue-500 border-blue-600'
+                    } shadow-md`}></div>
+                    <div className="absolute -bottom-6 text-xs font-medium whitespace-nowrap transform -translate-x-1/2 ml-2">
+                      {milestone.icon}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Enhanced Major Project Phases */}
-          <div className="space-y-6">
+          <div className="space-y-8">
             {phases.map((phase, index) => {
               const phaseStart = new Date(phase.startDate);
               const phaseEnd = new Date(phase.endDate);
@@ -427,17 +550,19 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
               const isSelected = selectedPhase === index;
               const phaseRisk = progress < 50 && phase.status === 'active' ? 'high' : 
                                progress < 80 && phase.status === 'active' ? 'medium' : 'low';
+              const resources = getResourceAllocation(phase);
+              const budget = getBudgetBurnRate(phase);
               
               return (
                 <div key={index} className="relative">
                   <div 
-                    className={`flex items-center space-x-4 mb-2 p-3 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-50 ${
+                    className={`flex items-center space-x-4 mb-3 p-4 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-50 ${
                       isSelected ? 'bg-blue-50 border-2 border-blue-200' : 'border border-transparent'
                     }`}
                     onClick={() => setSelectedPhase(isSelected ? null : index)}
                   >
-                    <div className="w-80">
-                      <div className="flex items-center space-x-2">
+                    <div className="w-96">
+                      <div className="flex items-center space-x-3 mb-2">
                         <div className="font-semibold text-sm">{phase.name}</div>
                         {phaseRisk === 'high' && (
                           <AlertCircle className="w-4 h-4 text-red-500" />
@@ -445,39 +570,65 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         {phaseRisk === 'medium' && (
                           <Clock className="w-4 h-4 text-yellow-500" />
                         )}
+                        <div className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
+                          phase.status === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
+                          phase.status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                          'bg-gray-100 text-gray-800 border-gray-200'
+                        }`}>
+                          {phase.status.toUpperCase()}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground mb-1">
                         {formatDate(phase.startDate)} - {formatDate(phase.endDate)}
                       </div>
-                      <div className="text-xs text-muted-foreground flex items-center space-x-2">
-                        <span>{phase.tasks.length} tasks</span>
-                        <span>•</span>
-                        <span>{progress}% complete</span>
-                        <span>•</span>
-                        <span className={`font-medium ${
-                          phaseRisk === 'high' ? 'text-red-600' : 
-                          phaseRisk === 'medium' ? 'text-yellow-600' : 'text-green-600'
-                        }`}>
-                          {phaseRisk} risk
-                        </span>
+                      <div className="grid grid-cols-2 gap-4 text-xs">
+                        <div>
+                          <div className="text-muted-foreground flex items-center space-x-2">
+                            <span>{phase.tasks.length} tasks</span>
+                            <span>•</span>
+                            <span className="font-semibold">{progress}% complete</span>
+                            <span>•</span>
+                            <span className={`font-medium ${
+                              phaseRisk === 'high' ? 'text-red-600' : 
+                              phaseRisk === 'medium' ? 'text-yellow-600' : 'text-green-600'
+                            }`}>
+                              {phaseRisk} risk
+                            </span>
+                          </div>
+                        </div>
+                        {showResourceAllocation && (
+                          <div className="text-muted-foreground">
+                            <span className="font-medium">{resources.team}</span> • {resources.count} people • {resources.utilization}% util.
+                          </div>
+                        )}
                       </div>
                     </div>
                     
-                    <div className="flex-1 relative h-14 bg-gray-100 rounded-lg border hover:shadow-sm transition-shadow">
+                    <div className="flex-1 relative h-16 bg-gray-100 rounded-lg border hover:shadow-sm transition-shadow">
+                      {/* Phase background */}
                       <div 
                         className={`absolute h-full rounded-lg ${phase.color} opacity-30 border transition-all duration-200 hover:opacity-40`}
                         style={{ left: `${left}%`, width: `${width}%` }}
                       />
+                      
+                      {/* Progress fill with gradient */}
                       <div 
                         className={`absolute h-full rounded-lg ${phase.color} shadow-md transition-all duration-200`}
-                        style={{ left: `${left}%`, width: `${width * (progress / 100)}%` }}
+                        style={{ 
+                          left: `${left}%`, 
+                          width: `${width * (progress / 100)}%`,
+                          background: `linear-gradient(90deg, ${phase.color.replace('bg-', 'rgb(var(--')}, ${phase.color.replace('bg-', 'rgb(var(--')} 80%)`
+                        }}
                       />
                       
-                      {/* Enhanced phase label */}
-                      {width > 15 && (
-                        <div className="absolute inset-0 flex items-center justify-center">
+                      {/* Enhanced phase label with progress and budget */}
+                      {width > 20 && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
                           <span className="text-xs font-bold text-white drop-shadow-sm">
                             {progress}%
+                          </span>
+                          <span className="text-xs text-white/90 drop-shadow-sm">
+                            {formatCurrency(budget.phaseActual)}/{formatCurrency(budget.phaseBudget)}
                           </span>
                         </div>
                       )}
@@ -488,44 +639,73 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                           <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
                         </div>
                       )}
-                    </div>
-                    
-                    <div className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
-                      phase.status === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
-                      phase.status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                      'bg-gray-100 text-gray-800 border-gray-200'
-                    }`}>
-                      {phase.status.toUpperCase()}
+
+                      {/* Budget variance indicator */}
+                      {Math.abs(budget.variance) > 10 && (
+                        <div className={`absolute bottom-1 right-1 text-xs px-1 rounded ${
+                          budget.variance > 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                        }`}>
+                          {budget.variance > 0 ? '+' : ''}{budget.variance.toFixed(0)}%
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {/* Dependency arrows */}
+                  {phase.dependencies.length > 0 && index > 0 && (
+                    <div className="absolute -top-2 left-96 z-10">
+                      <ArrowRight className="w-4 h-4 text-blue-500" />
+                      <div className="absolute -top-5 -left-8 text-xs text-blue-600 whitespace-nowrap">
+                        depends on {phase.dependencies.join(', ')}
+                      </div>
+                    </div>
+                  )}
                   
                   {/* Expandable Phase Details */}
                   {isSelected && (
-                    <div className="mt-4 ml-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                      <h5 className="font-semibold text-sm mb-3">Phase Details</h5>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="mt-4 ml-4 p-6 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h5 className="font-semibold text-sm mb-4">Phase Details</h5>
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         <div>
-                          <div className="text-xs font-medium text-muted-foreground">Tasks Breakdown</div>
-                          <div className="text-sm">
-                            Completed: {phase.tasks.filter(t => t.status === 'complete').length}<br/>
-                            Active: {phase.tasks.filter(t => t.status === 'active').length}<br/>
-                            Pending: {phase.tasks.filter(t => t.status === 'scheduled').length}
+                          <div className="text-xs font-medium text-muted-foreground mb-2">Tasks Breakdown</div>
+                          <div className="text-sm space-y-1">
+                            <div>✅ Completed: {phase.tasks.filter(t => t.status === 'complete').length}</div>
+                            <div>🔄 Active: {phase.tasks.filter(t => t.status === 'active').length}</div>
+                            <div>⏳ Pending: {phase.tasks.filter(t => t.status === 'scheduled').length}</div>
+                            <div>⚠️ At Risk: {phase.tasks.filter(t => t.status === 'at-risk').length}</div>
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs font-medium text-muted-foreground">Budget Status</div>
-                          <div className="text-sm">
-                            Estimated: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0))}<br/>
-                            Actual: {formatCurrency(phase.tasks.reduce((sum, t) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0))}<br/>
-                            Variance: {((phase.tasks.reduce((sum, t) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0) / 
-                                       Math.max(1, phase.tasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0)) - 1) * 100).toFixed(1)}%
+                          <div className="text-xs font-medium text-muted-foreground mb-2">Budget Status</div>
+                          <div className="text-sm space-y-1">
+                            <div>📊 Estimated: {formatCurrency(budget.phaseBudget)}</div>
+                            <div>💰 Actual: {formatCurrency(budget.phaseActual)}</div>
+                            <div className={`font-medium ${budget.variance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              📈 Variance: {budget.variance > 0 ? '+' : ''}{budget.variance.toFixed(1)}%
+                            </div>
+                            <div>⚡ Burn Rate: {budget.burnRate.toFixed(1)}%</div>
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs font-medium text-muted-foreground">Critical Tasks</div>
-                          <div className="text-sm max-h-16 overflow-y-auto">
-                            {phase.tasks.filter(t => t.status === 'active').slice(0, 3).map(task => (
-                              <div key={task.id} className="truncate">{task.name}</div>
+                          <div className="text-xs font-medium text-muted-foreground mb-2">Resource Allocation</div>
+                          <div className="text-sm space-y-1">
+                            <div>👥 Team: {resources.team}</div>
+                            <div>📊 Count: {resources.count} people</div>
+                            <div>⚡ Utilization: {resources.utilization}%</div>
+                            <div>👤 Lead: {resources.lead}</div>
+                            <div>🎯 Skill Level: {resources.skillLevel}</div>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs font-medium text-muted-foreground mb-2">Critical Tasks</div>
+                          <div className="text-sm max-h-20 overflow-y-auto space-y-1">
+                            {phase.tasks.filter(t => t.status === 'active' || t.status === 'at-risk').slice(0, 4).map(task => (
+                              <div key={task.id} className="truncate flex items-center gap-1">
+                                <span className={`w-2 h-2 rounded-full ${
+                                  task.status === 'at-risk' ? 'bg-red-500' : 'bg-blue-500'
+                                }`}></span>
+                                {task.name}
+                              </div>
                             ))}
                           </div>
                         </div>

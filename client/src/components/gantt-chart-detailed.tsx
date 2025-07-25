@@ -307,14 +307,18 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const metrics = calculateScheduleMetrics;
   const tasksAtRisk = tasks.filter(t => t.status === 'at-risk');
 
-  // Debug log to verify dialog state
-  console.log('🔧 Engineering Dialog State:', {
-    open,
-    selectedTab,
-    metricsCalculated: !!metrics,
-    tasksCount: tasks.length,
-    criticalPathLength: metrics.criticalPathLength
-  });
+  // Performance optimization: avoid console.log in production
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔧 Engineering Dialog State:', {
+        open,
+        selectedTab,
+        metricsCalculated: !!metrics,
+        tasksCount: tasks.length,
+        criticalPathLength: metrics.criticalPathLength
+      });
+    }
+  }, [open, selectedTab]);
 
   return (
     <>

@@ -31,9 +31,8 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     cpi: 0
   });
   const [selectedMetric, setSelectedMetric] = useState<'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'spi' | 'cpi' | null>(null);
-  const [dialogKey, setDialogKey] = useState(0);
 
-  // Update animated values when metrics change
+  // Update animated values when metrics change (memoized to prevent excessive updates)
   useEffect(() => {
     if (metrics) {
       setAnimatedValues({
@@ -43,7 +42,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
         spi: metrics.schedulePerformanceIndex,
         cpi: metrics.costPerformanceIndex
       });
-      setDialogKey(prev => prev + 1);
+      // Removed dialogKey update - this was causing unnecessary re-renders and blinking
     }
   }, [metrics]);
 
@@ -324,7 +323,6 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
              {/* Metric Explanation Dialog */}
        <MetricExplanationDialog
-         key={dialogKey}
          projectId={projectId}
          open={selectedMetric !== null}
          onOpenChange={handleDialogClose}

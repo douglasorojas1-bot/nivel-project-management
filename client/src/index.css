@@ -649,3 +649,8 @@
     }
   }
 }
+
+/* Custom override for task detail drawer overlay */
+.task-detail-drawer .bg-black\/80 {
+  background: transparent !important;
+}

@@ -1,13 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
 import { Task } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
-import { TaskDetailDrawer } from "./task-detail-drawer";
 
 
 interface TaskListEfficientProps {
@@ -25,14 +24,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "scheduled">(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewDensity, setViewDensity] = useState<'normal' | 'compact'>('normal');
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const itemsPerPage = viewDensity === 'compact' ? 20 : 15;
 
-  // Handle task click - opens unified task detail drawer
+  // Handle task click - opens unified task detail drawer managed by Dashboard
   const handleTaskClick = (task: Task) => {
-    setSelectedTask(task);
-    setIsTaskDetailOpen(true);
     onEditTask?.(task);
   };
 
@@ -348,13 +343,6 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
           </div>
         )}
       </CardContent>
-      
-      {/* Unified Task Detail Drawer */}
-      <TaskDetailDrawer
-        task={selectedTask}
-        open={isTaskDetailOpen}
-        onOpenChange={setIsTaskDetailOpen}
-      />
     </Card>
   );
 }

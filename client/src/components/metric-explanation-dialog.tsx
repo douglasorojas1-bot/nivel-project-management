@@ -27,16 +27,19 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
   // Use unified metrics - no need to recalculate
   const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
   
-  // Log real-time updates for verification
-  useMemo(() => {
-    console.log('📊 Step-by-Step Dialog Metrics Update:', {
-      metricType,
-      pv: metrics.plannedValue,
-      ev: metrics.earnedValue,
-      ac: metrics.actualCost,
-      taskCount: tasks.length
-    });
-  }, [metrics, metricType, open, tasks.length]);
+  // Performance optimization: avoid logging on every render
+  // Only log in development when dialog opens
+  useEffect(() => {
+    if (open && process.env.NODE_ENV === 'development') {
+      console.log('📊 Step-by-Step Dialog Opening:', {
+        metricType,
+        pv: metrics.plannedValue,
+        ev: metrics.earnedValue,
+        ac: metrics.actualCost,
+        taskCount: tasks.length
+      });
+    }
+  }, [open, metricType]);
   
 
 
@@ -150,8 +153,8 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
       return result;
     });
     
-    // Log for debugging when PV dialog is open
-    if (metricType === 'pv' && open) {
+    // Performance optimization: avoid console.log in production useMemo
+    if (metricType === 'pv' && open && process.env.NODE_ENV === 'development') {
       console.log('📊 PV Task Breakdown:', breakdown.map(t => ({
         name: t.name,
         timeProgress: `${t.timeProgress.toFixed(1)}%`,

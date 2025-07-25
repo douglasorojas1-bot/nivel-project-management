@@ -281,14 +281,16 @@ interface ExplanationData {
 
     const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
     
-    console.log('📊 Baseline Analytics Debug:', {
-      selectedBaseline,
-      selectedId: selected?.id,
-      selectedSPI: selected?.spi,
-      selectedCPI: selected?.cpi,
-      selectedData: selected,
-      allBaselines: baselines
-    });
+    if (process.env.NODE_ENV === 'development') {
+      console.log('📊 Baseline Analytics Debug:', {
+        selectedBaseline,
+        selectedId: selected?.id,
+        selectedSPI: selected?.spi,
+        selectedCPI: selected?.cpi,
+        selectedData: selected,
+        allBaselines: baselines
+      });
+    }
     
     // Performance trend analysis
     const sortedBaselines = [...baselines].sort((a, b) => 

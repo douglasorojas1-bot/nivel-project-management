@@ -309,7 +309,11 @@ export default function Projects() {
       <EditProjectDialog 
         project={editingProject}
         open={!!editingProject}
-        onOpenChange={(open) => !open && setEditingProject(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingProject(null);
+          }
+        }}
       />
 
       {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}

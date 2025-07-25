@@ -392,6 +392,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         task={selectedTask} 
         open={taskDetailOpen} 
         onOpenChange={setTaskDetailOpen} 
+        projectId={projectId}
       />
     </>
   );

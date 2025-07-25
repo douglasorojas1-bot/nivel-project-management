@@ -117,7 +117,7 @@ const formatCurrencyInput = (value: string): string => {
   return value.replace(/[^0-9.]/g, '').replace(/\.{2,}/g, '.');
 };
 
-export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerProps) {
+export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDetailDrawerProps) {
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
@@ -130,7 +130,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   const { toast } = useToast();
   
   // Get earned value metrics from project store
-  // Earned value metrics from unified data (passed in props)
+  const { earnedValueMetrics, updateTaskProgress } = useUnifiedProjectData(projectId);
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
@@ -371,8 +371,13 @@ export function TaskDetailDrawer({ task, open, onOpenChange }: TaskDetailDrawerP
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-[90vh] max-w-2xl ml-auto">
+    <Drawer open={open} onOpenChange={onOpenChange} className="no-overlay">
+      <style jsx global>{`
+        .no-overlay > .fixed.inset-0.z-50.bg-black\/80 {
+          background: transparent !important;
+        }
+      `}</style>
+      <DrawerContent className="h-[90vh] max-w-2xl ml-auto task-detail-drawer">
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center justify-between">
             <div className="flex items-center gap-3">

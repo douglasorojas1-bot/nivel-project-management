@@ -13,6 +13,7 @@ import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AiChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioTeaser } from "@/components/portfolio-teaser";
+import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { 
@@ -447,13 +448,6 @@ export default function Dashboard() {
                 <Navigation currentPage="dashboard" projectId={projectId} />
               </div>
               <div className="flex items-center space-x-4">
-                <Button
-                  onClick={() => setShowAIDialog(true)}
-                  className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-                >
-                  <Bot className="h-4 w-4 mr-2" />
-                  AI Analysis
-                </Button>
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                   <span className="text-primary-foreground text-sm font-medium">JD</span>
                 </div>
@@ -486,6 +480,9 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Frigade-style AI Analysis Widget */}
+        <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
       </div>
     );
   }
@@ -503,13 +500,6 @@ export default function Dashboard() {
               <Navigation currentPage="dashboard" projectId={projectId} />
             </div>
             <div className="flex items-center space-x-4">
-              <Button
-                onClick={() => setShowAIDialog(true)}
-                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                AI Analysis
-              </Button>
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -631,6 +621,7 @@ export default function Dashboard() {
           // Clear task reference when dialog closes to prevent memory leaks
           if (!open) setDetailTask(null);
         }}
+        projectId={detailTask?.projectId || projectId}
       />
 
       {/* Scenario Builder Modal */}
@@ -657,6 +648,9 @@ export default function Dashboard() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Frigade-style AI Analysis Widget */}
+      <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
     </div>
   );
 }

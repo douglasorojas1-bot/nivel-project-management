@@ -37,7 +37,9 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
   
   // Calculate real-time portfolio metrics
   useEffect(() => {
-    console.log('🚀 Portfolio useEffect TRIGGERED - Dependencies:', { projectId: project.id, tasksLength: tasks.length, totalBudget: project.totalBudget });
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🚀 Portfolio useEffect TRIGGERED - Dependencies:', { projectId: project.id, tasksLength: tasks.length, totalBudget: project.totalBudget });
+    }
     
     const fetchPortfolioMetrics = async () => {
       try {

@@ -32,6 +32,40 @@ export function GanttChart({ tasks }: GanttChartProps) {
     setIsTaskDetailOpen(true);
   };
 
+  // Enhanced resource allocation for tasks
+  const getTaskResource = (task: Task) => {
+    const resourceMap = {
+      'permits': { icon: '📋', team: 'Planning', lead: 'PM', priority: 'critical', effort: '40hrs' },
+      'demo': { icon: '🔨', team: 'Demo Crew', lead: 'Demo Lead', priority: 'high', effort: '120hrs' },
+      'structural': { icon: '🏗️', team: 'Structure', lead: 'Site Mgr', priority: 'high', effort: '200hrs' },
+      'electrical': { icon: '⚡', team: 'Electrical', lead: 'Electrician', priority: 'medium', effort: '80hrs' },
+      'plumbing': { icon: '🔧', team: 'Plumbing', lead: 'Plumber', priority: 'medium', effort: '60hrs' },
+      'interior': { icon: '🎨', team: 'Finishes', lead: 'Finish Lead', priority: 'medium', effort: '100hrs' },
+      'inspection': { icon: '✅', team: 'QA', lead: 'Inspector', priority: 'critical', effort: '20hrs' }
+    };
+    
+    const taskType = task.name.toLowerCase();
+    const matchedType = Object.keys(resourceMap).find(type => taskType.includes(type));
+    return resourceMap[matchedType as keyof typeof resourceMap] || 
+           { icon: '⚙️', team: 'General', lead: 'TBD', priority: 'medium', effort: '50hrs' };
+  };
+
+  // Enhanced budget variance calculation
+  const getBudgetVariance = (task: Task) => {
+    const estimated = parseFloat(task.estimatedCost?.toString() || '0');
+    const actual = parseFloat(task.actualCost?.toString() || '0');
+    if (estimated === 0) return { variance: 0, status: 'normal' };
+    const variance = ((actual - estimated) / estimated) * 100;
+    const status = variance > 15 ? 'over' : variance < -15 ? 'under' : 'normal';
+    return { variance: Math.round(variance), status };
+  };
+
+  // Enhanced task dependencies mapping
+  const getTaskDependencies = (task: Task) => {
+    if (!task.dependencies) return [];
+    return task.dependencies.split(',').map(dep => parseInt(dep.trim())).filter(id => !isNaN(id));
+  };
+
   // EXECUTIVE CRITICAL PATH ANALYSIS: Calculate critical path and task float
   const getCriticalPathAnalysis = () => {
     const taskMap = new Map(tasks.map(task => [task.id, task]));
@@ -279,10 +313,10 @@ export function GanttChart({ tasks }: GanttChartProps) {
         </div>
       </CardHeader>
       <CardContent className="p-0">
-        {/* Clean Timeline Header */}
+        {/* Enhanced Timeline Header */}
         <div className="bg-muted/30 border-b border-border px-6 py-3">
-          <div className="grid grid-cols-12 gap-2">
-            <div className="col-span-3 text-sm font-semibold text-foreground">Task Name</div>
+          <div className="grid grid-cols-16 gap-2">
+            <div className="col-span-4 text-sm font-semibold text-foreground">Task & Resource</div>
             <div className="col-span-8 relative">
               <div className="flex justify-between text-xs text-muted-foreground font-medium">
                 {months.map((month, index) => (
@@ -291,55 +325,57 @@ export function GanttChart({ tasks }: GanttChartProps) {
               </div>
             </div>
             <div className="col-span-1 text-sm font-semibold text-foreground text-center">Progress</div>
+            <div className="col-span-1 text-sm font-semibold text-foreground text-center">Effort</div>
+            <div className="col-span-1 text-sm font-semibold text-foreground text-center">Budget</div>
+            <div className="col-span-1 text-sm font-semibold text-foreground text-center">Priority</div>
           </div>
         </div>
 
-        {/* Timeline Rows */}
+        {/* Enhanced Timeline Rows */}
         <div className="max-h-[600px] overflow-y-auto">
           {tasks.map((task) => {
             const riskAnalysis = getRiskAnalysis(task);
             const taskPos = getTaskPosition(task);
             const baselinePos = getBaselinePosition(task);
             const isCriticalPath = criticalPath.includes(task.id);
+            const resource = getTaskResource(task);
+            const budgetVariance = getBudgetVariance(task);
+            const dependencies = getTaskDependencies(task);
             
             return (
-              <div key={task.id} className="grid grid-cols-12 gap-2 items-center px-6 py-4 hover:bg-muted/20 transition-colors border-b border-border/50">
-                <div className="col-span-3">
+              <div key={task.id} className="grid grid-cols-16 gap-2 items-center px-6 py-4 hover:bg-muted/20 transition-colors border-b border-border/50">
+                <div className="col-span-4">
                   <div className="flex items-center gap-3">
-                    {/* Dynamic icon based on actual task performance */}
+                    {/* Enhanced task type icon */}
                     <div className={`p-2 rounded-lg ${
                       riskAnalysis.riskLevel === 'high' ? 'bg-red-100 dark:bg-red-900/30' :
                       riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
                       riskAnalysis.riskLevel === 'low' ? 'bg-green-100 dark:bg-green-900/30' :
                       'bg-gray-100 dark:bg-gray-900/30'
                     }`}>
-                      {/* Dynamic icon based on risk analysis */}
-                      {riskAnalysis.riskLevel === 'high' ? 
-                        <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" /> :
-                       riskAnalysis.riskLevel === 'medium' ? 
-                        <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" /> :
-                       task.status === 'complete' ? 
-                        <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" /> :
-                       <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />}
+                      <span className="text-lg">{resource.icon}</span>
                     </div>
-                    <div>
-                      <div className="text-sm font-medium text-foreground">{task.name}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {formatDate(task.startDate)} → {formatDate(task.endDate)}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-foreground truncate">{task.name}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
+                        <span className="truncate">{formatDate(task.startDate)} → {formatDate(task.endDate)}</span>
                         {/* Show schedule variance if behind */}
                         {baselinePos && taskPos.left > baselinePos.left && (
-                          <span className="text-red-600 ml-2">({Math.round((taskPos.left - baselinePos.left) * 2.27)} days late)</span>
+                          <span className="text-red-600 whitespace-nowrap">+{Math.round((taskPos.left - baselinePos.left) * 2.27)}d</span>
                         )}
+                      </div>
+                      <div className="text-xs text-blue-600 font-medium truncate">
+                        👤 {resource.team} • {resource.lead}
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="col-span-8">
-                  <div className="relative h-12 bg-muted/50 rounded-lg overflow-hidden cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => handleTaskClick(task)}>
-                    {/* Baseline shadow (if schedule slipped) - shows original planned schedule */}
+                  <div className="relative h-14 bg-muted/50 rounded-lg overflow-hidden cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => handleTaskClick(task)}>
+                    {/* Baseline shadow (if schedule slipped) */}
                     {baselinePos && Math.abs(taskPos.left - baselinePos.left) > 1 && (
                       <div
-                        className="absolute top-2 bottom-2 bg-gray-400/20 rounded border border-gray-400/30"
+                        className="absolute top-3 bottom-3 bg-gray-400/20 rounded border border-gray-400/30"
                         style={{
                           left: `${baselinePos.left}%`,
                           width: `${baselinePos.width}%`
@@ -347,29 +383,29 @@ export function GanttChart({ tasks }: GanttChartProps) {
                       />
                     )}
                     
-                    {/* Main task bar - dynamically colored based on performance */}
+                    {/* Main task bar with enhanced styling */}
                     <div
-                      className={`absolute top-2 bottom-2 rounded-md shadow-sm ${
-                        riskAnalysis.riskLevel === 'high' ? 'bg-red-500' :
-                        riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-500' :
-                        task.status === 'complete' ? 'bg-green-500' :
-                        task.status === 'active' ? 'bg-blue-500' :
-                        'bg-gray-400'
+                      className={`absolute top-3 bottom-3 rounded-md shadow-lg ${
+                        riskAnalysis.riskLevel === 'high' ? 'bg-gradient-to-r from-red-500 to-red-600' :
+                        riskAnalysis.riskLevel === 'medium' ? 'bg-gradient-to-r from-yellow-500 to-orange-500' :
+                        task.status === 'complete' ? 'bg-gradient-to-r from-green-500 to-green-600' :
+                        task.status === 'active' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
+                        'bg-gradient-to-r from-gray-400 to-gray-500'
                       } ${isCriticalPath ? 'ring-2 ring-red-500 ring-offset-1' : ''}`}
                       style={{
                         left: `${taskPos.left}%`,
                         width: `${taskPos.width}%`
                       }}
                     >
-                      {/* Progress fill */}
+                      {/* Progress fill with pattern */}
                       <div
                         className="absolute left-0 top-0 bottom-0 bg-black/20 rounded-md"
                         style={{ width: `${task.progressPercent}%` }}
                       />
                       
-                      {/* Progress text */}
+                      {/* Progress text with enhanced visibility */}
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-xs font-semibold text-white drop-shadow-sm">
+                        <span className="text-xs font-bold text-white drop-shadow-md">
                           {task.progressPercent}%
                         </span>
                       </div>
@@ -380,11 +416,25 @@ export function GanttChart({ tasks }: GanttChartProps) {
                           Critical
                         </div>
                       )}
+
+                      {/* Dependencies indicator */}
+                      {dependencies.length > 0 && (
+                        <div className="absolute -left-2 top-0 bottom-0 flex items-center">
+                          <div className="w-1 h-6 bg-blue-400 rounded-full"></div>
+                        </div>
+                      )}
                     </div>
+
+                    {/* Dependency arrows (simplified) */}
+                    {dependencies.length > 0 && (
+                      <div className="absolute left-0 top-1 text-blue-500">
+                        <div className="text-xs font-medium">← {dependencies.length}</div>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="col-span-1 flex items-center justify-center">
-                  <div className={`text-2xl font-bold ${
+                  <div className={`text-lg font-bold ${
                     task.progressPercent === 100 ? 'text-green-600' :
                     task.progressPercent >= 50 ? 'text-blue-600' :
                     task.progressPercent > 0 ? 'text-yellow-600' :
@@ -393,23 +443,116 @@ export function GanttChart({ tasks }: GanttChartProps) {
                     {task.progressPercent}%
                   </div>
                 </div>
+                <div className="col-span-1 flex items-center justify-center">
+                  <div className="text-xs font-medium text-center">
+                    <div className="text-blue-600">{resource.effort}</div>
+                    <div className="text-muted-foreground">effort</div>
+                  </div>
+                </div>
+                <div className="col-span-1 flex items-center justify-center">
+                  <div className={`text-xs font-bold text-center ${
+                    budgetVariance.status === 'over' ? 'text-red-600' :
+                    budgetVariance.status === 'under' ? 'text-green-600' :
+                    'text-gray-600'
+                  }`}>
+                    <div>{budgetVariance.variance}%</div>
+                    <div className="text-muted-foreground font-normal">variance</div>
+                  </div>
+                </div>
+                <div className="col-span-1 flex items-center justify-center">
+                  <div className={`px-2 py-1 rounded text-xs font-bold border ${
+                    resource.priority === 'critical' ? 'bg-red-100 text-red-800 border-red-200' :
+                    resource.priority === 'high' ? 'bg-orange-100 text-orange-800 border-orange-200' :
+                    'bg-blue-100 text-blue-800 border-blue-200'
+                  }`}>
+                    {resource.priority.charAt(0).toUpperCase()}
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
       </CardContent>
       
-      {/* Professional Footer */}
+      {/* Enhanced Professional Footer with Legend */}
       <div className="bg-muted/30 border-t border-border px-6 py-4">
-        <div className="flex items-center justify-between">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Task Statistics */}
           <div className="text-sm text-muted-foreground">
-            <span className="font-medium">{tasks.length}</span> total tasks • 
-            <span className="font-medium text-green-600 ml-2">{tasks.filter(t => t.status === 'complete').length}</span> complete • 
-            <span className="font-medium text-yellow-600 ml-2">{tasks.filter(t => t.status === 'at-risk').length}</span> at risk
+            <div className="font-semibold mb-2">Project Overview</div>
+            <div className="space-y-1">
+              <div><span className="font-medium">{tasks.length}</span> total tasks</div>
+              <div><span className="font-medium text-green-600">{tasks.filter(t => t.status === 'complete').length}</span> complete</div>
+              <div><span className="font-medium text-blue-600">{tasks.filter(t => t.status === 'active').length}</span> active</div>
+              <div><span className="font-medium text-red-600">{tasks.filter(t => t.status === 'at-risk').length}</span> at risk</div>
+            </div>
           </div>
+
+          {/* Visual Legend */}
           <div className="text-sm text-muted-foreground">
-            Click any task for detailed information
+            <div className="font-semibold mb-2">Visual Legend</div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gradient-to-r from-red-500 to-red-600 rounded"></div>
+                <span>High Risk</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gradient-to-r from-yellow-500 to-orange-500 rounded"></div>
+                <span>Medium Risk</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gradient-to-r from-green-500 to-green-600 rounded"></div>
+                <span>Complete</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded"></div>
+                <span>Active</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-3 bg-blue-400 rounded-full"></div>
+                <span>Has Dependencies</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-gray-400/20 rounded border border-gray-400/30"></div>
+                <span>Baseline</span>
+              </div>
+            </div>
           </div>
+
+          {/* Priority & Resource Legend */}
+          <div className="text-sm text-muted-foreground">
+            <div className="font-semibold mb-2">Priorities & Resources</div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 bg-red-100 text-red-800 border border-red-200 rounded text-center text-xs font-bold">C</div>
+                <span>Critical</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 bg-orange-100 text-orange-800 border border-orange-200 rounded text-center text-xs font-bold">H</div>
+                <span>High</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>📋</span>
+                <span>Planning</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>🔨</span>
+                <span>Construction</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>⚡</span>
+                <span>Electrical</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>🎨</span>
+                <span>Finishes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="mt-4 pt-3 border-t border-border/50 text-center text-sm text-muted-foreground">
+          Click any task for detailed information • Hover for tooltips • Budget variance shows cost over/under estimates
         </div>
       </div>
       
@@ -418,6 +561,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
         task={selectedTask}
         open={isTaskDetailOpen}
         onOpenChange={setIsTaskDetailOpen}
+        projectId={selectedTask?.projectId || 1}
       />
       
       {/* Detailed Engineering View */}

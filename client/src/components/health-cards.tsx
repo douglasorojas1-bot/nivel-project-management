@@ -211,7 +211,11 @@ export function HealthCards({ projectId }: HealthCardsProps) {
          projectId={projectId}
          cardType={selectedCard}
          open={selectedCard !== null}
-         onOpenChange={(open) => !open && setSelectedCard(null)}
+         onOpenChange={(open) => {
+           if (!open) {
+             setSelectedCard(null);
+           }
+         }}
        />
     </div>
   );

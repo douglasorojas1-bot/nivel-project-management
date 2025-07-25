@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { Task, Project } from "@shared/schema";
 import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
@@ -57,7 +58,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/projects/${projectId}/dashboard`],
     staleTime: 1000 * 30, // 30 seconds
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // Prevent excessive refetches that cause blinking
     refetchOnReconnect: true,
   });
 
@@ -65,26 +66,48 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const tasks: Task[] = (data as any)?.tasks || [];
 
   // ==========================================
-  // CALCULATED METRICS - Auto-updated
+  // CALCULATED METRICS - Memoized to prevent re-renders
   // ==========================================
-  const earnedValueMetrics = tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
-  const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
-  const cpmTasks = tasks.length > 0 ? calculateCPM(tasks) : [];
+  const earnedValueMetrics = useMemo(() => {
+    return tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
+  }, [tasks]);
 
-  // Calculate industry-standard metrics
-  const actualProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
-  const totalActualCost = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+  const earnedValueMetricsWithTrends = useMemo(() => {
+    return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
+  }, [tasks, projectId]);
+
+  const cpmTasks = useMemo(() => {
+    return tasks.length > 0 ? calculateCPM(tasks) : [];
+  }, [tasks]);
+
+  // Calculate industry-standard metrics with memoization
+  const actualProjectBudget = useMemo(() => {
+    return project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
+  }, [project?.totalBudget]);
+
+  const totalActualCost = useMemo(() => {
+    return tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+  }, [tasks]);
+
+  const totalBudget = useMemo(() => {
+    return tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+  }, [tasks]);
   
-  const percentComplete = earnedValueMetrics && actualProjectBudget > 0 
-    ? Math.round((earnedValueMetrics.earnedValue / actualProjectBudget) * 100) 
-    : 0;
+  const percentComplete = useMemo(() => {
+    return earnedValueMetrics && actualProjectBudget > 0 
+      ? Math.round((earnedValueMetrics.earnedValue / actualProjectBudget) * 100) 
+      : 0;
+  }, [earnedValueMetrics, actualProjectBudget]);
     
-  const budgetUtilization = actualProjectBudget > 0 
-    ? (totalActualCost / actualProjectBudget) * 100 
-    : 0;
+  const budgetUtilization = useMemo(() => {
+    return actualProjectBudget > 0 
+      ? (totalActualCost / actualProjectBudget) * 100 
+      : 0;
+  }, [actualProjectBudget, totalActualCost]);
 
-  const timelineProgress = project ? (() => {
+  const timelineProgress = useMemo(() => {
+    if (!project) return 0;
+    
     const startDate = new Date(project.startDate);
     const endDate = new Date(project.endDate);
     const currentDate = new Date();
@@ -95,7 +118,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     const totalDuration = endDate.getTime() - startDate.getTime();
     const elapsedDuration = currentDate.getTime() - startDate.getTime();
     return Math.round((elapsedDuration / totalDuration) * 100);
-  })() : 0;
+  }, [project]);
 
   // ==========================================
   // UNIVERSAL CACHE INVALIDATION
@@ -119,7 +142,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const updateTaskMutation = useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
       const response = await fetch(`/api/tasks/${taskId}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
       });
@@ -138,7 +161,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const updateTaskProgressMutation = useMutation({
     mutationFn: async ({ taskId, progress }: { taskId: number; progress: number }) => {
       const response = await fetch(`/api/tasks/${taskId}/progress`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ progressPercent: progress }),
       });

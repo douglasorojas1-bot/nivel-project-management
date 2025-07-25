@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,16 +29,19 @@ export function HealthCardExplanationDialog({
   // Use unified metrics - no need to recalculate
   const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
   
-  // Log real-time updates for verification
-  useMemo(() => {
-    console.log('🏥 Health Card Dialog - Real-time Metrics Update:', {
-      cardType,
-      spi: metrics.schedulePerformanceIndex,
-      cpi: metrics.costPerformanceIndex,
-      sv: metrics.scheduleVariance,
-      cv: metrics.costVariance
-    });
-  }, [metrics, cardType, open]);
+  // Performance optimization: avoid logging on every render
+  // Only log in development when dialog opens
+  useEffect(() => {
+    if (open && process.env.NODE_ENV === 'development') {
+      console.log('🏥 Health Card Dialog - Opening with:', {
+        cardType,
+        spi: metrics.schedulePerformanceIndex,
+        cpi: metrics.costPerformanceIndex,
+        sv: metrics.scheduleVariance,
+        cv: metrics.costVariance
+      });
+    }
+  }, [open, cardType]);
   const status = useMemo(() => getProjectStatus(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex), [metrics]);
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
   
