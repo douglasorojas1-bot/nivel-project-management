@@ -76,7 +76,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
   const getTaskColor = (status: string) => {
     switch (status) {
       case 'complete': return 'bg-green-500 dark:bg-green-600';
-      case 'active': return 'bg-blue-500 dark:bg-blue-600';
+      case 'active': return 'bg-primary';
       case 'at-risk': return 'bg-red-500 dark:bg-red-600';
       case 'scheduled': return 'bg-muted-foreground';
       default: return 'bg-muted';
@@ -152,7 +152,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                   </div>
                   <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
                     task.status === 'complete' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
-                    task.status === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
+                    task.status === 'active' ? 'bg-primary/10 text-primary' :
                     task.status === 'at-risk' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
                     'bg-muted text-muted-foreground'
                   }`}>
@@ -241,7 +241,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.1)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.25)),
         status: 'complete',
-        color: 'bg-blue-500 dark:bg-blue-600',
+        color: 'bg-primary',
         dependencies: ['planning'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('demo') || t.name.toLowerCase().includes('site'))
       },
@@ -383,7 +383,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
       <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 p-6 rounded-lg border shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-xl font-semibold text-gray-800">Executive Project Timeline</h3>
+            <h3 className="text-xl font-semibold text-foreground">Executive Project Timeline</h3>
             <div className="text-sm text-muted-foreground">
               High-level view of major phases and milestones • Real-time performance tracking • Resource allocation analysis
             </div>
@@ -2023,7 +2023,7 @@ export default function Schedule() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-primary cursor-pointer">ProjectRojas</h1>
               </Link>
-              <Navigation currentPage="schedule" projectId={selectedProjectId} />
+              <Navigation />
             </div>
             
             {/* Project Selector */}
@@ -2111,7 +2111,7 @@ export default function Schedule() {
                     onClick={() => setActiveView(view)}
                     className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
                       activeView === view
-                        ? 'border-blue-500 text-blue-600'
+                        ? 'border-primary text-primary'
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >

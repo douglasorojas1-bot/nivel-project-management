@@ -446,7 +446,7 @@ export default function Dashboard() {
                 <Link href="/">
                   <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
                 </Link>
-                <Navigation currentPage="dashboard" projectId={projectId} />
+                <Navigation />
               </div>
               <div className="flex items-center space-x-4">
                 <ThemeToggle />

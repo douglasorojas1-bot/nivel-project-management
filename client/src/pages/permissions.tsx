@@ -68,7 +68,7 @@ export default function Permissions() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
-              <Navigation currentPage="settings" />
+              <Navigation />
             </div>
             <div className="flex items-center space-x-4">
               <ThemeToggle />
@@ -83,10 +83,10 @@ export default function Permissions() {
       {/* Content */}
       <div className="mx-12 sm:mx-16 lg:mx-18 my-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+        <h1 className="text-3xl font-bold text-foreground">
           Project Settings
         </h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-2">
+        <p className="text-muted-foreground mt-2">
           Manage user access, roles, and monitor project activity
         </p>
       </div>
