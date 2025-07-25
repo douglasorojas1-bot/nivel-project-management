@@ -1,39 +1,94 @@
-import { Link } from "wouter";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Link, useLocation } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { 
+  LayoutDashboard, 
+  FolderKanban, 
+  Calendar, 
+  BarChart3, 
+  Settings,
+  Menu,
+  X
+} from 'lucide-react';
+import { useState } from 'react';
 
-interface NavigationProps {
-  currentPage: "dashboard" | "projects" | "schedule" | "reports" | "settings";
-  projectId?: number;
-}
+const navItems = [
+  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/projects', icon: FolderKanban, label: 'Projects' },
+  { to: '/schedule', icon: Calendar, label: 'Schedule' },
+  { to: '/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/permissions', icon: Settings, label: 'Permissions' },
+];
 
-export function Navigation({ currentPage, projectId = 1 }: NavigationProps) {
-  const getNavItemClass = (page: string) => {
-    if (page === currentPage) {
-      return "text-primary border-b-2 border-primary px-1 pb-4 text-sm font-ui nav-link-dark active";
-    }
-    return "text-muted-foreground hover:text-foreground px-1 pb-4 text-sm font-ui nav-link-dark transition-all duration-200";
-  };
+export default function Navigation() {
+  const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex items-center space-x-6">
-      <nav className="hidden md:ml-8 md:flex md:space-x-8">
-        <Link href="/" className={getNavItemClass("dashboard")}>
-          Dashboard
-        </Link>
-        <Link href="/projects" className={getNavItemClass("projects")}>
-          Projects
-        </Link>
-        <Link href={`/schedule/${projectId}`} className={getNavItemClass("schedule")}>
-          Schedule
-        </Link>
-        <Link href={`/reports/${projectId}`} className={getNavItemClass("reports")}>
-          Reports
-        </Link>
-        <Link href="/settings" className={getNavItemClass("settings")}>
-          Settings
-        </Link>
-      </nav>
-      <ThemeToggle />
-    </div>
+    <nav className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <span className="text-xl font-bold text-foreground">ProjectRojas</span>
+            </div>
+          </div>
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center space-x-4">
+            {navItems.map(({ to, icon: Icon, label }) => (
+              <Link
+                key={to}
+                to={to}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  location.pathname === to
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
+              >
+                <Icon className="inline-block w-4 h-4 mr-2" />
+                {label}
+              </Link>
+            ))}
+            <ThemeToggle />
+          </div>
+
+          {/* Mobile menu button */}
+          <div className="md:hidden flex items-center space-x-2">
+            <ThemeToggle />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            >
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation */}
+      {mobileMenuOpen && (
+        <div className="md:hidden">
+          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-card border-t border-border">
+            {navItems.map(({ to, icon: Icon, label }) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                  location.pathname === to
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
+              >
+                <Icon className="inline-block w-4 h-4 mr-3" />
+                {label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </nav>
   );
 }

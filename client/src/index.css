@@ -14,39 +14,62 @@
 
 :root {
   --background: 0 0% 100%;
-  --foreground: 20 14.3% 4.1%;
-  --muted: 60 4.8% 95.9%;
-  --muted-foreground: 25 5.3% 44.7%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 20 14.3% 4.1%;
+  --foreground: 222.2 84% 4.9%;
   --card: 0 0% 100%;
-  --card-foreground: 20 14.3% 4.1%;
-  --border: 20 5.9% 90%;
-  --input: 20 5.9% 90%;
-  --primary: 207 90% 54%; /* #1976D2 */
-  --primary-foreground: 211 100% 99%;
-  --secondary: 60 4.8% 95.9%;
-  --secondary-foreground: 24 9.8% 10%;
-  --accent: 60 4.8% 95.9%;
-  --accent-foreground: 24 9.8% 10%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 84% 4.9%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222.2 84% 4.9%;
   --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 60 9.1% 97.8%;
-  --ring: 20 14.3% 4.1%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
   --radius: 0.5rem;
-  
-  /* Custom project colors */
-  --success: 123 47% 50%; /* #4CAF50 */
-  --warning: 36 100% 56%; /* #FF9800 */
-  --error: 4 90% 58%; /* #F44336 */
-  --surface: 0 0% 98%; /* #FAFAFA */
-  
-  /* Enhanced UX colors */
-  --primary-light: 207 90% 61%; /* Lighter primary for hover states */
-  --primary-dark: 207 90% 47%; /* Darker primary for active states */
-  --surface-elevated: 0 0% 100%; /* Pure white for elevated cards */
-  --shadow-soft: 0 0% 0% / 0.05; /* Subtle shadow */
-  --shadow-medium: 0 0% 0% / 0.1; /* Medium shadow */
-  --shadow-strong: 0 0% 0% / 0.15; /* Strong shadow */
+  --chart-1: 12 76% 61%;
+  --chart-2: 173 58% 39%;
+  --chart-3: 197 37% 24%;
+  --chart-4: 43 74% 66%;
+  --chart-5: 27 87% 67%;
+
+  /* Enhanced semantic color system */
+  --surface: 0 0% 100%;           /* Elevated surfaces */
+  --surface-elevated: 0 0% 98%;   /* Cards, modals */
+  --surface-hover: 210 40% 94%;   /* Hover states */
+  --surface-active: 210 40% 92%;  /* Active states */
+
+  --text-primary: 222.2 84% 4.9%;    /* Primary text */
+  --text-secondary: 215.4 16.3% 46.9%; /* Secondary text */
+  --text-muted: 215.4 16.3% 56.9%;     /* Muted text */
+  --text-placeholder: 215.4 16.3% 66.9%; /* Placeholder text */
+
+  /* Functional colors */
+  --success: 142 76% 36%;          /* #22C55E - Success green */
+  --warning: 38 92% 50%;           /* #F59E0B - Warning amber */
+  --error: 0 84% 60%;              /* #EF4444 - Error red */
+  --info: 217 91% 60%;             /* #3B82F6 - Info blue */
+
+  /* Shadow system */
+  --shadow-soft: 220 43% 11% / 0.1;      /* Subtle shadows */
+  --shadow-medium: 220 43% 11% / 0.15;   /* Standard shadows */
+  --shadow-strong: 220 43% 11% / 0.25;   /* Pronounced shadows */
+
+  /* Sidebar colors */
+  --sidebar-background: 0 0% 98%;
+  --sidebar-foreground: 240 5.3% 26.1%;
+  --sidebar-primary: 240 5.9% 10%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 240 4.8% 95.9%;
+  --sidebar-accent-foreground: 240 5.9% 10%;
+  --sidebar-border: 220 13% 91%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
 }
 
 .dark {
@@ -71,32 +94,32 @@
   --destructive-foreground: 0 0% 100%;
   --ring: 0 0% 40%;              /* Focus rings */
   --radius: 0.5rem;
-  
+
   /* Functional status colors for Asana-inspired theme */
   --success: 123 47% 55%;        /* #4CAF50 - Green status indicator */
   --warning: 36 100% 60%;        /* #FF9800 - Orange status indicator */
   --error: 4 90% 65%;            /* #F44336 - Red status indicator */
   --surface: 218 6% 12.5%;       /* #202123 - Surface matches cards */
-  
+
   /* Enhanced depth and elevation system */
   --primary-light: 207 90% 61%;
   --primary-dark: 207 90% 47%;
   --surface-elevated: 218 6% 16%; /* Elevated surface (lighter) */
   --surface-hover: 218 6% 20%;   /* Hover state */
   --surface-active: 218 6% 24%;  /* Active state */
-  
+
   /* Enhanced shadow system for premium dark mode depth */
   --shadow-soft: 0 0% 0% / 0.3;    /* Soft shadows for subtle elevation */
   --shadow-medium: 0 0% 0% / 0.4;  /* Medium shadows for cards */
   --shadow-strong: 0 0% 0% / 0.5;  /* Strong shadows for elevated elements */
   --shadow-premium: 0 0% 0% / 0.6; /* Premium shadows for maximum depth */
-  
+
   /* Text color hierarchy for optimal readability */
   --text-primary: 0 0% 98%;      /* #FAFAFA - High contrast main text */
   --text-secondary: 0 0% 85%;    /* #D9D9D9 - Secondary text */
   --text-muted: 0 0% 65%;        /* #A6A6A6 - Muted text */
   --text-placeholder: 0 0% 55%;  /* #8C8C8C - Placeholder text */
-  
+
   /* Chart colors optimized for Asana-inspired dark mode */
   --chart-1: 220 70% 50%;
   --chart-2: 160 60% 45%;
@@ -124,7 +147,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  
+
   /* Dark mode body background - Asana-inspired canvas */
   .dark body {
     background: hsl(var(--background)); /* #151618 - Dark gray canvas */
@@ -141,21 +164,21 @@
   .text-error {
     color: hsl(var(--error));
   }
-  
+
   /* WCAG AA compliant contrast improvement */
   .text-gray-444 {
     color: #444444;
   }
-  
+
   /* Override all problematic gray text colors for WCAG AA compliance */
   .text-gray-400 {
     color: #444444 !important;
   }
-  
+
   .text-gray-500 {
     color: #444444 !important;
   }
-  
+
   .text-gray-600 {
     color: #444444 !important;
   }
@@ -171,12 +194,12 @@
   .bg-surface {
     background-color: hsl(var(--surface));
   }
-  
+
   /* Enhanced UX utility classes */
   .bg-surface-elevated {
     background-color: hsl(var(--surface-elevated));
   }
-  
+
   /* Professional Typography Classes */
   .font-executive {
     font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -184,164 +207,164 @@
     letter-spacing: -0.025em;
     line-height: 1.2;
   }
-  
+
   .font-data {
     font-family: 'Roboto', 'Inter', monospace;
     font-weight: 500;
     font-feature-settings: 'tnum';
     letter-spacing: 0.05em;
   }
-  
+
   .font-heading {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 700;
     letter-spacing: -0.05em;
     line-height: 1.1;
   }
-  
+
   .font-body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 400;
     letter-spacing: 0.01em;
     line-height: 1.5;
   }
-  
+
   .font-ui {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1.4;
   }
-  
+
   /* Enhanced Depth Styling System for Asana-inspired dark mode */
   .card-depth {
     @apply bg-card border-border shadow-md;
     border-width: 1px;
     border-style: solid;
   }
-  
+
   .btn-primary-depth {
     @apply bg-primary text-primary-foreground hover:bg-primary/90 focus:ring-2 focus:ring-primary/50;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   }
-  
+
   .btn-secondary-depth {
     @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
-  
+
   .input-depth {
     @apply bg-input border-border focus:border-primary/50 focus:ring-2 focus:ring-primary/20;
     border-width: 1px;
     border-style: solid;
   }
-  
+
   .list-item-depth {
     @apply bg-card hover:bg-muted/50 border-b border-border;
     transition: background-color 0.2s ease;
   }
-  
+
   /* Text hierarchy classes for Asana-inspired design */
   .text-hierarchy-primary {
     @apply text-foreground;
     font-weight: 600;
   }
-  
+
   .text-hierarchy-secondary {
     @apply text-muted-foreground;
     font-weight: 500;
   }
-  
+
   .text-hierarchy-muted {
     @apply text-muted-foreground;
     font-weight: 400;
     opacity: 0.8;
   }
-  
+
   /* Semantic color utility classes for Asana-inspired theme */
   .text-success {
     color: hsl(var(--success));
   }
-  
+
   .text-warning {
     color: hsl(var(--warning));
   }
-  
+
   .text-error {
     color: hsl(var(--error));
   }
-  
+
   .bg-success {
     background-color: hsl(var(--success));
   }
-  
+
   .bg-warning {
     background-color: hsl(var(--warning));
   }
-  
+
   .bg-error {
     background-color: hsl(var(--error));
   }
-  
+
   .bg-success\/10 {
     background-color: hsl(var(--success) / 0.1);
   }
-  
+
   .bg-warning\/10 {
     background-color: hsl(var(--warning) / 0.1);
   }
-  
+
   .bg-error\/10 {
     background-color: hsl(var(--error) / 0.1);
   }
-  
+
   .bg-primary\/10 {
     background-color: hsl(var(--primary) / 0.1);
   }
-  
+
   .border-success\/20 {
     border-color: hsl(var(--success) / 0.2);
   }
-  
+
   .border-warning\/20 {
     border-color: hsl(var(--warning) / 0.2);
   }
-  
+
   .border-error\/20 {
     border-color: hsl(var(--error) / 0.2);
   }
-  
+
   .border-primary\/20 {
     border-color: hsl(var(--primary) / 0.2);
   }
-  
+
   .font-ui {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1.4;
   }
-  
+
   /* Professional shadow system with proper dark mode support */
   .shadow-soft {
     box-shadow: 0 1px 3px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
   }
-  
+
   .shadow-medium {
     box-shadow: 0 4px 6px -1px hsla(var(--shadow-medium)), 0 2px 4px -1px hsla(var(--shadow-medium));
   }
-  
+
   .shadow-strong {
     box-shadow: 0 8px 16px -4px hsla(var(--shadow-strong)), 0 4px 8px -2px hsla(var(--shadow-strong));
   }
-  
+
   /* Enhanced card elevation for dark mode */
   .card-elevated {
     background-color: hsl(var(--surface-elevated));
     box-shadow: 0 2px 8px -2px hsla(var(--shadow-medium)), 0 4px 16px -4px hsla(var(--shadow-strong));
     border: 1px solid hsl(var(--border));
   }
-  
+
   /* Enhanced hover states for dark mode */
   .card-hover:hover {
     background-color: hsl(var(--surface-hover));
@@ -349,55 +372,55 @@
     box-shadow: 0 4px 12px -2px hsla(var(--shadow-medium)), 0 8px 24px -4px hsla(var(--shadow-strong));
     transition: all 0.2s ease-in-out;
   }
-  
+
   /* Form element enhancements for dark mode */
   .form-input-dark {
     background-color: hsl(var(--input));
     border: 1px solid hsl(var(--border));
     color: hsl(var(--text-primary));
   }
-  
+
   .form-input-dark:focus {
     border-color: hsl(var(--primary));
     box-shadow: 0 0 0 2px hsla(var(--primary), 0.2);
   }
-  
+
   .form-input-dark::placeholder {
     color: hsl(var(--text-placeholder));
   }
-  
+
   /* Enhanced button styles for dark mode */
   .btn-secondary-dark {
     background-color: hsl(var(--secondary));
     border: 1px solid hsl(var(--border));
     color: hsl(var(--text-primary));
   }
-  
+
   .btn-secondary-dark:hover {
     background-color: hsl(var(--surface-hover));
     border-color: hsl(var(--accent));
   }
-  
+
   /* Progress bar enhancements for dark mode */
   .progress-track-dark {
     background-color: hsl(var(--muted));
   }
-  
+
   /* Navigation link enhancements for dark mode */
   .nav-link-dark {
     color: hsl(var(--text-secondary));
   }
-  
+
   .nav-link-dark:hover {
     color: hsl(var(--text-primary));
     background-color: hsl(var(--surface-hover));
   }
-  
+
   .nav-link-dark.active {
     color: hsl(var(--primary));
     background-color: hsl(var(--surface-active));
   }
-  
+
   .shadow-strong {
     box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
   }
@@ -405,30 +428,30 @@
   .shadow-premium {
     box-shadow: 0 8px 16px 0 hsla(var(--shadow-premium)), 0 16px 32px 0 hsla(var(--shadow-strong));
   }
-  
+
   /* Enhanced hover states */
   .hover-lift {
     transition: all 0.2s ease-in-out;
   }
-  
+
   .hover-lift:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 25px -8px hsla(var(--shadow-medium));
   }
-  
+
   /* Improved button styles */
   .btn-primary-enhanced {
     background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-dark)) 100%);
     border: none;
     transition: all 0.3s ease;
   }
-  
+
   .btn-primary-enhanced:hover {
     background: linear-gradient(135deg, hsl(var(--primary-light)) 0%, hsl(var(--primary)) 100%);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px hsla(var(--primary) / 0.3);
   }
-  
+
   /* Professional card styling */
   .dashboard-card {
     background: white;
@@ -438,12 +461,12 @@
     border: 1px solid hsl(var(--border));
     transition: all 0.2s ease-in-out;
   }
-  
+
   .dashboard-card:hover {
     box-shadow: 0 4px 12px 0 hsla(var(--shadow-medium));
     transform: translateY(-1px);
   }
-  
+
   /* Improved focus states for accessibility */
   .focus-ring {
     outline: 2px solid hsl(var(--primary));
@@ -451,7 +474,7 @@
   }
 
   /* Premium Dark Mode Enhancements */
-  
+
   /* Enhanced button depth and interactivity */
   .btn-primary-depth {
     background-color: hsl(var(--primary));
@@ -616,11 +639,11 @@
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     border: 1px solid #e0e0e0;
   }
-  
+
   .dashboard-card .card-header {
     padding: 20px 20px 0 20px;
   }
-  
+
   .dashboard-card .card-content {
     padding: 20px;
   }
@@ -633,7 +656,7 @@
       grid-template-columns: 1fr;
       gap: 16px;
     }
-    
+
     .dashboard-container {
       padding: 16px;
     }
@@ -643,7 +666,7 @@
     .dashboard-container {
       padding: 12px;
     }
-    
+
     .card {
       padding: 16px;
     }
