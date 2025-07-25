@@ -11,7 +11,7 @@ import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bo
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
-import { Navigation } from "@/components/navigation";
+import Navigation from "@/components/navigation";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";

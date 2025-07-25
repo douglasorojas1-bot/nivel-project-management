@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
-import { Navigation } from "@/components/navigation";
+import Navigation from "@/components/navigation";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";

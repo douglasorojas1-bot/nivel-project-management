@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useParams } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Navigation } from "@/components/navigation";
+import Navigation from "@/components/navigation";
 import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

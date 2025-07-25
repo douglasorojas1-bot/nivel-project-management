@@ -18,7 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useProjectStore } from "@/stores/projectStore";
-import { Navigation } from "@/components/navigation";
+import Navigation from "@/components/navigation";
 import { Link } from "wouter";
 
 export default function Permissions() {

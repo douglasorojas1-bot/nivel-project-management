@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
 import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
-import { Navigation } from "@/components/navigation";
+import Navigation from "@/components/navigation";
 import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
