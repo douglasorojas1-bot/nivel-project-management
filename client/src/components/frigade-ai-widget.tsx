@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bot, Sparkles } from "lucide-react";
+import { Bot, ChevronRight } from "lucide-react";
 
 interface FrigadeAIWidgetProps {
   onClick: () => void;
@@ -10,45 +10,35 @@ export function FrigadeAIWidget({ onClick, className = "" }: FrigadeAIWidgetProp
   const [isHovered, setIsHovered] = useState(false);
 
   return (
-    <div className={`fixed bottom-8 right-8 z-50 ${className}`}>
+    <div className={`fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 ${className}`}>
       <button
         onClick={onClick}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`
-          bg-gradient-to-r from-indigo-500 to-purple-600
-          hover:from-indigo-600 hover:to-purple-700
-          text-white font-medium
+          bg-gray-800 hover:bg-gray-700
+          text-white
           shadow-lg hover:shadow-xl
-          rounded-full px-6 py-4
-          transition-all duration-300 ease-out
+          rounded-xl px-4 py-3
+          transition-all duration-200 ease-out
           flex items-center gap-3
-          group
-          transform
-          ${isHovered ? 'scale-105 shadow-2xl' : 'hover:scale-105'}
+          min-w-[200px]
+          ${isHovered ? 'transform scale-105' : ''}
         `}
       >
-        {/* Icon with subtle animation */}
-        <div className="relative">
-          <Bot className="h-5 w-5" />
-          <Sparkles 
-            className={`h-3 w-3 absolute -top-1 -right-1 transition-transform duration-300 ${
-              isHovered ? 'rotate-12 scale-110' : ''
-            }`} 
-          />
+        {/* Icon with dark blue rounded square background */}
+        <div className="bg-blue-800 rounded-lg p-2 flex items-center justify-center">
+          <Bot className="h-4 w-4 text-white" />
         </div>
         
-        {/* Text that appears on hover */}
-        <span className={`
-          transition-all duration-300 ease-out overflow-hidden whitespace-nowrap
-          ${isHovered ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'}
-        `}>
-          AI Project Analysis
+        {/* Main text */}
+        <span className="text-sm font-medium flex-1 text-left">
+          AI Analysis
         </span>
+        
+        {/* Chevron arrow */}
+        <ChevronRight className="h-4 w-4 text-gray-300" />
       </button>
-      
-      {/* Floating pulse indicator */}
-      <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-pulse shadow-lg"></div>
     </div>
   );
 }
