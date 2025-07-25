@@ -16,6 +16,7 @@ import { Navigation } from "@/components/navigation";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
+import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
 
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -367,6 +368,9 @@ export default function Reports() {
           runAIValidation={runReportsAnalysis}
           runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         />
+
+        {/* Frigade-style AI Analysis Widget */}
+        <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
       </main>
     </div>
   );

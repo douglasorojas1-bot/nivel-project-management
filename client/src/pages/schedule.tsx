@@ -13,6 +13,7 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
@@ -2142,6 +2143,9 @@ export default function Schedule() {
         runCompleteApplicationAnalysis={runCompleteAppAnalysis}
         showChatButton={false}
       />
+
+      {/* Frigade-style AI Analysis Widget */}
+      <FrigadeAIWidget onClick={() => setShowAIDialog(true)} />
     </div>
   );
 }

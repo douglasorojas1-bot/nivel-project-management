@@ -15,6 +15,7 @@ import { Navigation } from "@/components/navigation";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
+import { FrigadeAIWidget } from "@/components/frigade-ai-widget";
 
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
@@ -327,6 +328,9 @@ export default function Projects() {
 
         showChatButton={false}
       />
+
+      {/* Frigade-style AI Analysis Widget */}
+      <FrigadeAIWidget onClick={() => setDialogOpen('showAIDialog', true)} />
     </div>
   );
 }
