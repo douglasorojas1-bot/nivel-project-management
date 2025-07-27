@@ -11,7 +11,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { AiChatInterface } from "@/components/ai-chat-interface";
+import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -608,12 +608,24 @@ export default function Dashboard() {
         </div>
       </AIAnalysisDialog>
 
-      {/* AI Chat Interface */}
-      <AiChatInterface
-        projectData={{ project, tasks }}
-        open={showAIChat}
-        onOpenChange={setShowAIChat}
-      />
+      {/* AI Chat Dialog */}
+      <Dialog open={showAIChat} onOpenChange={setShowAIChat}>
+        <DialogContent className="max-w-2xl h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bot className="w-5 h-5 text-blue-500" />
+              AI Assistant Chat
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0">
+            <AIChatInterface
+              projectId={projectId}
+              userId={1}
+              height="h-full"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Task Detail Drawer */}
       <TaskDetailDrawer
