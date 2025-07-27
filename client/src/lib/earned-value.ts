@@ -48,8 +48,8 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   
   tasks.forEach(task => {
     const estimatedCost = safeParseFloat(task.estimatedCost);
-    const startDate = parseTaskDateToUtc(task.startDate);
-    const endDate = parseTaskDateToUtc(task.endDate);
+    const startDate = parseTaskDateToUtc(task.startDate.toString());
+    const endDate = parseTaskDateToUtc(task.endDate.toString());
     
     // Validate dates
     if (endDate < startDate) {
@@ -78,13 +78,7 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
     // ANSI/EIA-748 STANDARD: PV must be time-based only (not completion-based)
     // "PV remains tied to original baseline schedule - not actual completion dates"
     
-    // DEBUG: Log individual task PV calculations  
-    if (import.meta.env.DEV) {
-      console.log(`📋 PV Task Debug: ${task.name}`);
-      console.log(`  Estimated Cost: $${estimatedCost}`);
-      console.log(`  Time Progress: ${(timeProgress * 100).toFixed(1)}%`);
-      console.log(`  Task PV: $${Math.round(estimatedCost * timeProgress)}`);
-    }
+    // Removed excessive debug logging to prevent memory issues
     
     // PV = Sum of (Task's Estimated Cost × Time Progress ONLY)
     const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
@@ -152,8 +146,8 @@ export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): numb
   const currentDate = fixedDate || getCurrentUtcDate();
   
   // Find project start and end dates with timezone-safe parsing
-  const projectStart = new Date(Math.min(...tasks.map(t => parseTaskDateToUtc(t.startDate).getTime())));
-  const projectEnd = new Date(Math.max(...tasks.map(t => parseTaskDateToUtc(t.endDate).getTime())));
+  const projectStart = new Date(Math.min(...tasks.map(t => parseTaskDateToUtc(t.startDate.toString()).getTime())));
+  const projectEnd = new Date(Math.max(...tasks.map(t => parseTaskDateToUtc(t.endDate.toString()).getTime())));
   
   // Calculate timeline progress: (today - start) ÷ (finish - start) × 100
   const totalDuration = projectEnd.getTime() - projectStart.getTime();
@@ -182,17 +176,7 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
   const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;
   const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
 
-  // DEBUG: Log EVM calculations for verification
-  if (import.meta.env.DEV) {
-    console.log('🔍 EVM Calculation Debug:');
-    console.log('  PV (Planned Value):', plannedValue);
-    console.log('  EV (Earned Value):', earnedValue);
-    console.log('  AC (Actual Cost):', actualCost);
-    console.log('  SV (Schedule Variance):', scheduleVariance, '= EV - PV =', earnedValue, '-', plannedValue);
-    console.log('  CV (Cost Variance):', costVariance, '= EV - AC =', earnedValue, '-', actualCost);
-    console.log('  SPI (Schedule Performance Index):', schedulePerformanceIndex, '= EV/PV =', earnedValue + '/' + plannedValue);
-    console.log('  CPI (Cost Performance Index):', costPerformanceIndex, '= EV/AC =', earnedValue + '/' + actualCost);
-  }
+  // Removed excessive debug logging to prevent memory issues
 
   return {
     plannedValue: Math.round(plannedValue * 100) / 100,
