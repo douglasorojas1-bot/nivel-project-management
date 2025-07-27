@@ -39,7 +39,12 @@ function calculateTotalFloat(tasks: any[]): number {
     }
   });
   
-  // Reduced logging to prevent memory issues
+  console.log('🔧 Total Float Calculation:', {
+    totalTasks: tasks.length,
+    incompleteTasks: tasks.filter(t => (t.progressPercent || 0) < 100).length,
+    spi: spi.toFixed(3),
+    totalFloat: totalFloat.toFixed(1)
+  });
   
   return totalFloat;
 }
@@ -79,7 +84,20 @@ function calculateResourceEfficiency(tasks: any[]): number {
     (criticalWorkEfficiency * 0.15)   // Critical work progress
   );
   
-  // Reduced logging to prevent memory issues
+  console.log('🔧 Enhanced Resource Efficiency (Strategic Analysis):', {
+    spi: spi.toFixed(3),
+    cpi: cpi.toFixed(3),
+    scheduleEfficiency: scheduleEfficiency.toFixed(1) + '%',
+    costEfficiency: costEfficiency.toFixed(1) + '%',
+    valueDeliveryEfficiency: valueDeliveryEfficiency.toFixed(1) + '%',
+    criticalWorkEfficiency: criticalWorkEfficiency.toFixed(1) + '%',
+    strategicEfficiency: strategicEfficiency.toFixed(1) + '%',
+    analysis: {
+      totalTaskValue: totalTaskValue,
+      completedTaskValue: completedTaskValue,
+      highValueTasksCount: highValueTasks.length
+    }
+  });
   
   return Math.round(strategicEfficiency);
 }
@@ -118,7 +136,17 @@ function calculateTaskCompletionPatternAnalysis(tasks: any[]): any {
   const frontLoadingRisk = (valueCompletionBias > 30 || chronologicalCompletionBias > 30) ? 'HIGH' : 
                           (valueCompletionBias > 15 || chronologicalCompletionBias > 15) ? 'MEDIUM' : 'LOW';
   
-  // Reduced logging to prevent memory issues
+  console.log('📊 Task Completion Pattern Analysis:', {
+    lowValueTasks: lowValueTasks.length,
+    highValueTasks: highValueTasks.length,
+    lowValueCompletion: lowValueCompletion.toFixed(1) + '%',
+    highValueCompletion: highValueCompletion.toFixed(1) + '%',
+    earlyTasksCompletion: earlyTasksCompletion.toFixed(1) + '%',
+    lateTasksCompletion: lateTasksCompletion.toFixed(1) + '%',
+    valueCompletionBias: valueCompletionBias.toFixed(1) + '%',
+    chronologicalCompletionBias: chronologicalCompletionBias.toFixed(1) + '%',
+    frontLoadingRisk: frontLoadingRisk
+  });
   
   return {
     lowValueTasks: lowValueTasks.length,
