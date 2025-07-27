@@ -10,18 +10,6 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  
-  .touch-none { 
-    touch-action: none; 
-  }
-  
-  .cursor-grab { 
-    cursor: grab; 
-  }
-  
-  .cursor-grabbing { 
-    cursor: grabbing; 
-  }
 }
 
 :root {
