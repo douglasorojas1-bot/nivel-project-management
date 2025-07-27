@@ -68,6 +68,145 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     };
   }, [metrics, timelineProgress, tasks, project]);
 
+  // Performance-based dynamic styling for earned value cards
+  const getEVCardColors = (cardType: 'pv' | 'ev' | 'ac') => {
+    const spi = metrics?.schedulePerformanceIndex || 0;
+    const cpi = metrics?.costPerformanceIndex || 0;
+    
+    switch (cardType) {
+      case 'pv':
+        // Planned Value - neutral blue theme
+        return {
+          border: 'border-blue-200',
+          bg: 'bg-gradient-to-br from-blue-50 to-blue-100',
+          circle: 'bg-blue-100 dark:bg-blue-900/30',
+          circleText: 'text-blue-600 dark:text-blue-400',
+          value: 'text-blue-700',
+          accent: 'bg-blue-500'
+        };
+      
+      case 'ev':
+        // Earned Value - performance-based green/yellow/red
+        if (spi >= 1.0) return {
+          border: 'border-green-200',
+          bg: 'bg-gradient-to-br from-green-50 to-green-100',
+          circle: 'bg-green-100 dark:bg-green-900/30',
+          circleText: 'text-green-600 dark:text-green-400',
+          value: 'text-green-700',
+          accent: 'bg-green-500'
+        };
+        if (spi >= 0.8) return {
+          border: 'border-yellow-200',
+          bg: 'bg-gradient-to-br from-yellow-50 to-yellow-100',
+          circle: 'bg-yellow-100 dark:bg-yellow-900/30',
+          circleText: 'text-yellow-600 dark:text-yellow-400',
+          value: 'text-yellow-700',
+          accent: 'bg-yellow-500'
+        };
+        return {
+          border: 'border-red-200',
+          bg: 'bg-gradient-to-br from-red-50 to-red-100',
+          circle: 'bg-red-100 dark:bg-red-900/30',
+          circleText: 'text-red-600 dark:text-red-400',
+          value: 'text-red-700',
+          accent: 'bg-red-500'
+        };
+      
+      case 'ac':
+        // Actual Cost - performance-based on CPI
+        if (cpi >= 1.0) return {
+          border: 'border-green-200',
+          bg: 'bg-gradient-to-br from-green-50 to-green-100',
+          circle: 'bg-green-100 dark:bg-green-900/30',
+          circleText: 'text-green-600 dark:text-green-400',
+          value: 'text-green-700',
+          accent: 'bg-green-500'
+        };
+        if (cpi >= 0.8) return {
+          border: 'border-orange-200',
+          bg: 'bg-gradient-to-br from-orange-50 to-orange-100',
+          circle: 'bg-orange-100 dark:bg-orange-900/30',
+          circleText: 'text-orange-600 dark:text-orange-400',
+          value: 'text-orange-700',
+          accent: 'bg-orange-500'
+        };
+        return {
+          border: 'border-red-200',
+          bg: 'bg-gradient-to-br from-red-50 to-red-100',
+          circle: 'bg-red-100 dark:bg-red-900/30',
+          circleText: 'text-red-600 dark:text-red-400',
+          value: 'text-red-700',
+          accent: 'bg-red-500'
+        };
+    }
+  };
+
+  const pvColors = getEVCardColors('pv');
+  const evColors = getEVCardColors('ev');
+  const acColors = getEVCardColors('ac');
+
+  // Performance indicators color functions
+  const getPerformanceIndicatorColors = (indicatorType: 'spi' | 'cpi') => {
+    const value = indicatorType === 'spi' 
+      ? metrics?.schedulePerformanceIndex || 0 
+      : metrics?.costPerformanceIndex || 0;
+    
+    if (value >= 1.0) return {
+      border: 'border-green-200',
+      bg: 'bg-gradient-to-br from-green-50 to-green-100',
+      value: 'text-green-700',
+      icon: 'text-green-600',
+      accent: 'bg-green-500'
+    };
+    if (value >= 0.8) return {
+      border: 'border-yellow-200',
+      bg: 'bg-gradient-to-br from-yellow-50 to-yellow-100',
+      value: 'text-yellow-700',
+      icon: 'text-yellow-600',
+      accent: 'bg-yellow-500'
+    };
+    return {
+      border: 'border-red-200',
+      bg: 'bg-gradient-to-br from-red-50 to-red-100',
+      value: 'text-red-700',
+      icon: 'text-red-600',
+      accent: 'bg-red-500'
+    };
+  };
+
+  const getVarianceColors = (varianceType: 'sv' | 'cv') => {
+    const value = varianceType === 'sv' 
+      ? metrics?.scheduleVariance || 0 
+      : metrics?.costVariance || 0;
+    
+    if (value >= 0) return {
+      border: 'border-green-200',
+      bg: 'bg-gradient-to-br from-green-50 to-green-100',
+      value: 'text-green-700',
+      icon: 'text-green-600',
+      accent: 'bg-green-500'
+    };
+    if (value >= -50000) return { // Less than $50k negative variance
+      border: 'border-orange-200',
+      bg: 'bg-gradient-to-br from-orange-50 to-orange-100',
+      value: 'text-orange-700',
+      icon: 'text-orange-600',
+      accent: 'bg-orange-500'
+    };
+    return {
+      border: 'border-red-200',
+      bg: 'bg-gradient-to-br from-red-50 to-red-100',
+      value: 'text-red-700',
+      icon: 'text-red-600',
+      accent: 'bg-red-500'
+    };
+  };
+
+  const spiColors = getPerformanceIndicatorColors('spi');
+  const cpiColors = getPerformanceIndicatorColors('cpi');
+  const svColors = getVarianceColors('sv');
+  const cvColors = getVarianceColors('cv');
+
   // Handle dialog close
   const handleDialogClose = () => {
     setSelectedMetric(null);
@@ -118,20 +257,20 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Planned Value (PV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${pvColors.border} ${pvColors.bg}`}
               onClick={() => openMetricDialog('pv')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Planned Value (PV)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Planned Value (PV)</p>
+                    <p className={`text-2xl font-bold ${pvColors.value}`}>
                       {formatCurrency(animatedValues.plannedValue)}
                     </p>
                   </div>
                   <div className="text-right">
-                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-          <span className="text-primary text-sm font-semibold">
+                    <div className={`w-12 h-12 rounded-full ${pvColors.circle} flex items-center justify-center`}>
+                      <span className={`${pvColors.circleText} text-sm font-semibold`}>
                         {Math.round(progressIndicators.pv || 0)}%
                       </span>
                     </div>
@@ -142,14 +281,14 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Earned Value (EV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${evColors.border} ${evColors.bg}`}
               onClick={() => openMetricDialog('ev')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Earned Value (EV)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Earned Value (EV)</p>
+                    <p className={`text-2xl font-bold ${evColors.value}`}>
                       {formatCurrency(animatedValues.earnedValue)}
                     </p>
                     {trendsData?.trends?.earnedValue && (
@@ -161,8 +300,8 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     )}
                   </div>
                   <div className="text-right">
-                    <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                      <span className="text-green-600 dark:text-green-400 text-sm font-semibold">
+                    <div className={`w-12 h-12 rounded-full ${evColors.circle} flex items-center justify-center`}>
+                      <span className={`${evColors.circleText} text-sm font-semibold`}>
                         {Math.round(progressIndicators.ev || 0)}%
                       </span>
                     </div>
@@ -173,14 +312,14 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Actual Cost (AC) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${acColors.border} ${acColors.bg}`}
               onClick={() => openMetricDialog('ac')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Actual Cost (AC)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Actual Cost (AC)</p>
+                    <p className={`text-2xl font-bold ${acColors.value}`}>
                       {formatCurrency(animatedValues.actualCost)}
                     </p>
                     {trendsData?.trends?.actualCost && (
@@ -192,8 +331,8 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     )}
                   </div>
                   <div className="text-right">
-                    <div className="w-12 h-12 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
-                      <span className="text-orange-600 dark:text-orange-400 text-sm font-semibold">
+                    <div className={`w-12 h-12 rounded-full ${acColors.circle} flex items-center justify-center`}>
+                      <span className={`${acColors.circleText} text-sm font-semibold`}>
                         {Math.round(progressIndicators.ac || 0)}%
                       </span>
                     </div>
@@ -207,14 +346,14 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Performance Index (SPI) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${spiColors.border} ${spiColors.bg}`}
               onClick={() => openMetricDialog('spi')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Schedule Performance (SPI)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Schedule Performance (SPI)</p>
+                    <p className={`text-2xl font-bold ${spiColors.value}`}>
                       {animatedValues.spi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.schedulePerformanceIndex && (
@@ -226,11 +365,13 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     )}
                   </div>
                   <div className="flex items-center">
-                    {animatedValues.spi >= 1.0 ? (
-                      <CheckCircle className="h-6 w-6 text-success" />
-                    ) : (
-                      <TriangleAlert className="h-6 w-6 text-warning" />
-                    )}
+                    <div className={`p-2 rounded-full ${spiColors.accent} bg-opacity-10`}>
+                      {animatedValues.spi >= 1.0 ? (
+                        <CheckCircle className={`h-6 w-6 ${spiColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-6 w-6 ${spiColors.icon}`} />
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -238,14 +379,14 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Cost Performance Index (CPI) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cpiColors.border} ${cpiColors.bg}`}
               onClick={() => openMetricDialog('cpi')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Cost Performance (CPI)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Cost Performance (CPI)</p>
+                    <p className={`text-2xl font-bold ${cpiColors.value}`}>
                       {animatedValues.cpi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.costPerformanceIndex && (
@@ -257,11 +398,13 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     )}
                   </div>
                   <div className="flex items-center">
-                    {animatedValues.cpi >= 1.0 ? (
-                      <CheckCircle className="h-6 w-6 text-success" />
-                    ) : (
-                      <TriangleAlert className="h-6 w-6 text-warning" />
-                    )}
+                    <div className={`p-2 rounded-full ${cpiColors.accent} bg-opacity-10`}>
+                      {animatedValues.cpi >= 1.0 ? (
+                        <CheckCircle className={`h-6 w-6 ${cpiColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-6 w-6 ${cpiColors.icon}`} />
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -272,23 +415,25 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Variance (SV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${svColors.border} ${svColors.bg}`}
               onClick={() => openMetricDialog('sv')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Schedule Variance (SV)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Schedule Variance (SV)</p>
+                    <p className={`text-2xl font-bold ${svColors.value}`}>
                       {formatCurrency(metrics.scheduleVariance)}
                     </p>
                   </div>
                   <div className="flex items-center">
-                    {metrics.scheduleVariance >= 0 ? (
-                      <TrendingUp className="h-6 w-6 text-success" />
-                    ) : (
-                      <TriangleAlert className="h-6 w-6 text-warning" />
-                    )}
+                    <div className={`p-2 rounded-full ${svColors.accent} bg-opacity-10`}>
+                      {metrics.scheduleVariance >= 0 ? (
+                        <TrendingUp className={`h-6 w-6 ${svColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-6 w-6 ${svColors.icon}`} />
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -296,23 +441,25 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Cost Variance (CV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-card"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cvColors.border} ${cvColors.bg}`}
               onClick={() => openMetricDialog('cv')}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-hierarchy-secondary">Cost Variance (CV)</p>
-                    <p className="text-2xl font-bold text-hierarchy-primary">
+                    <p className="text-sm font-medium text-muted-foreground">Cost Variance (CV)</p>
+                    <p className={`text-2xl font-bold ${cvColors.value}`}>
                       {formatCurrency(metrics.costVariance)}
                     </p>
                   </div>
                   <div className="flex items-center">
-                    {metrics.costVariance >= 0 ? (
-                      <TrendingUp className="h-6 w-6 text-success" />
-                    ) : (
-                      <TriangleAlert className="h-6 w-6 text-warning" />
-                    )}
+                    <div className={`p-2 rounded-full ${cvColors.accent} bg-opacity-10`}>
+                      {metrics.costVariance >= 0 ? (
+                        <TrendingUp className={`h-6 w-6 ${cvColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-6 w-6 ${cvColors.icon}`} />
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>

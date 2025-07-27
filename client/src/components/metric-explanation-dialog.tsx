@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateCompleteEarnedValueMetrics, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
-import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from "lucide-react";
+import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown, ChevronDown, ChevronRight, CheckCircle2, Play, AlertTriangle, Calendar } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface MetricExplanationDialogProps {
@@ -27,6 +27,39 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
   // Use unified metrics - no need to recalculate
   const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
   
+  // Dynamic status icon function
+  const getTaskStatusIcon = (status: string) => {
+    switch (status) {
+      case 'complete':
+      case 'completed':
+        return <CheckCircle2 className="h-4 w-4 text-green-600" />;
+      case 'active':
+        return <Play className="h-4 w-4 text-blue-600" />;
+      case 'at-risk':
+      case 'critical':
+        return <AlertTriangle className="h-4 w-4 text-orange-600" />;
+      case 'scheduled':
+      default:
+        return <Calendar className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  const getTaskStatusColor = (status: string) => {
+    switch (status) {
+      case 'complete':
+      case 'completed':
+        return 'text-green-600 bg-green-50 border-green-200';
+      case 'active':
+        return 'text-blue-600 bg-blue-50 border-blue-200';
+      case 'at-risk':
+      case 'critical':
+        return 'text-orange-600 bg-orange-50 border-orange-200';
+      case 'scheduled':
+      default:
+        return 'text-gray-600 bg-gray-50 border-gray-200';
+    }
+  };
+  
   // Performance optimization: avoid logging on every render
   // Only log in development when dialog opens
   useEffect(() => {
@@ -36,10 +69,21 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
         pv: metrics.plannedValue,
         ev: metrics.earnedValue,
         ac: metrics.actualCost,
-        taskCount: tasks.length
+        taskCount: tasks.length,
+        taskStatuses: tasks.map(t => ({ id: t.id, name: t.name, status: t.status, progress: t.progressPercent }))
       });
     }
-  }, [open, metricType]);
+  }, [open, metricType, tasks]);
+
+  // Debug: Log when tasks change to verify reactivity
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔄 Task data updated in MetricExplanationDialog:', {
+        tasksCount: tasks.length,
+        statuses: tasks.map(t => `${t.name}: ${t.status}`)
+      });
+    }
+  }, [tasks]);
   
 
 
@@ -373,12 +417,13 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 <CardContent>
                   <div className="space-y-4">
                     {taskBreakdown.map((task, index) => (
-                      <div key={task.id} className="border border-gray-200 rounded-lg p-4">
+                      <div key={`${task.id}-${task.status}-${task.progressPercent}`} className="border border-gray-200 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="font-medium">{task.name}</div>
-                          <Badge variant={task.status === 'complete' ? 'default' : task.status === 'active' ? 'secondary' : 'outline'}>
-                            {task.status}
-                          </Badge>
+                          <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${getTaskStatusColor(task.status)}`}>
+                            {getTaskStatusIcon(task.status)}
+                            <span className="text-sm font-medium capitalize">{task.status}</span>
+                          </div>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">

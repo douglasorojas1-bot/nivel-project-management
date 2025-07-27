@@ -145,20 +145,40 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
           </CardTitle>
         </CardHeader>
         <CardContent className="p-5 space-y-3">
-          <Button onClick={onAddTask} variant="outline" size="sm" className="w-full justify-start">
-            <Plus className="mr-2 h-4 w-4" />
+          <Button 
+            onClick={onAddTask} 
+            className="w-full justify-start h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
+          >
+            <div className="p-1.5 rounded-lg bg-white bg-opacity-20 mr-3">
+              <Plus className="h-4 w-4 text-white" />
+            </div>
             Add Task
           </Button>
-          <Button onClick={onLogExpense} variant="outline" size="sm" className="w-full justify-start">
-            <Receipt className="mr-2 h-4 w-4" />
+          <Button 
+            onClick={onLogExpense} 
+            className="w-full justify-start h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
+          >
+            <div className="p-1.5 rounded-lg bg-white bg-opacity-20 mr-3">
+              <Receipt className="h-4 w-4 text-white" />
+            </div>
             Log Expense
           </Button>
-          <Button onClick={onUpdateProgress} variant="outline" size="sm" className="w-full justify-start">
-            <TrendingUp className="mr-2 h-4 w-4" />
+          <Button 
+            onClick={onUpdateProgress} 
+            className="w-full justify-start h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
+          >
+            <div className="p-1.5 rounded-lg bg-white bg-opacity-20 mr-3">
+              <TrendingUp className="h-4 w-4 text-white" />
+            </div>
             Update Progress
           </Button>
-          <Button onClick={onGenerateReport} variant="outline" size="sm" className="w-full justify-start">
-            <FileText className="mr-2 h-4 w-4" />
+          <Button 
+            onClick={onGenerateReport} 
+            className="w-full justify-start h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
+          >
+            <div className="p-1.5 rounded-lg bg-white bg-opacity-20 mr-3">
+              <FileText className="h-4 w-4 text-white" />
+            </div>
             Generate Report
           </Button>
         </CardContent>

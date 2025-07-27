@@ -219,40 +219,45 @@ export function PortfolioTeaser({
         </div>
 
         {/* Actions Footer */}
-        <div className="flex justify-between items-center pt-2 mt-4">
-          <Link href="/projects">
-            <Button 
-              variant="link" 
-              className="text-primary hover:text-primary/80 p-0 h-auto font-medium"
-              onClick={() => {
-                // Set portfolio view mode when navigating
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('portfolioViewMode', 'portfolio');
-                }
-              }}
-            >
-              View Full Portfolio
-              <ArrowRight className="ml-1 h-4 w-4" />
-            </Button>
-          </Link>
-          <div className="flex gap-1 flex-shrink-0">
+        <div className="space-y-3 pt-2 mt-4">
+          {/* Top Row - Navigation and Baseline */}
+          <div className="flex justify-between items-center">
+            <Link href="/projects" className="flex-shrink-0">
+              <Button 
+                variant="link" 
+                className="text-primary hover:text-primary/80 p-0 h-auto font-medium text-sm"
+                onClick={() => {
+                  // Set portfolio view mode when navigating
+                  if (typeof window !== 'undefined') {
+                    localStorage.setItem('portfolioViewMode', 'portfolio');
+                  }
+                }}
+              >
+                View Full Portfolio
+                <ArrowRight className="ml-1 h-4 w-4" />
+              </Button>
+            </Link>
             <Link href="/reports">
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-2"
+                className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-4 py-2 h-9 w-32"
               >
                 Baseline History
               </Button>
             </Link>
+          </div>
+          
+          {/* Bottom Row - AI Insights (Full Width) */}
+          <div className="w-full">
             <Button 
               variant="outline" 
               size="sm" 
-              className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 px-2"
+              className="w-full text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-4 py-2 h-9"
               onClick={onAIInsights}
             >
-              <Sparkles className="mr-1 h-3 w-3" />
-              <span className="text-xs">AI Insights</span>
+              <Sparkles className="mr-2 h-3 w-3" />
+              AI Insights
             </Button>
           </div>
         </div>

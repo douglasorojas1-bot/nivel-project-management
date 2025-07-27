@@ -978,34 +978,46 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-3">
-                    <Button variant="outline" className="justify-start" onClick={handleEditTask}>
-                      <Edit className="h-4 w-4 mr-2" />
+                    <Button 
+                      className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md" 
+                      onClick={handleEditTask}
+                    >
+                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
+                        <Edit className="h-4 w-4 text-white" />
+                      </div>
                       Edit Task
                     </Button>
                     <Button 
-                      variant="outline" 
-                      className="justify-start text-red-600 hover:text-red-700"
+                      className="justify-start h-10 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 border-2 border-red-500 hover:border-red-400 text-white hover:text-red-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
                       onClick={handleDeleteTask}
                       disabled={deleteTaskMutation.isPending}
                     >
                       {deleteTaskMutation.isPending ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
+                            <Loader2 className="h-4 w-4 text-white animate-spin" />
+                          </div>
                           Deleting...
                         </>
                       ) : (
                         <>
-                          <Trash2 className="h-4 w-4 mr-2" />
+                          <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
+                            <Trash2 className="h-4 w-4 text-white" />
+                          </div>
                           Delete Task
                         </>
                       )}
                     </Button>
-                    <Button variant="outline" className="justify-start">
-                      <DollarSign className="h-4 w-4 mr-2" />
+                    <Button className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md">
+                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
+                        <DollarSign className="h-4 w-4 text-white" />
+                      </div>
                       Log Expense
                     </Button>
-                    <Button variant="outline" className="justify-start">
-                      <MessageSquare className="h-4 w-4 mr-2" />
+                    <Button className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md">
+                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
+                        <MessageSquare className="h-4 w-4 text-white" />
+                      </div>
                       Add Comment
                     </Button>
                   </div>

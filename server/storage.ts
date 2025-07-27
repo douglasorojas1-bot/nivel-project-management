@@ -293,7 +293,20 @@ export class MemStorage implements IStorage {
     const task = this.tasks.get(id);
     if (!task) return undefined;
 
+    // Apply the updates
     const updatedTask = { ...task, ...updateData };
+    
+    // Business Logic: Auto-update status based on progress
+    if (updateData.progressPercent !== undefined) {
+      if (updateData.progressPercent >= 100) {
+        // Task is complete - automatically set status to complete
+        updatedTask.status = 'complete';
+      } else if (updateData.progressPercent > 0 && task.status === 'scheduled') {
+        // Task has started - automatically set status to active
+        updatedTask.status = 'active';
+      }
+    }
+    
     this.tasks.set(id, updatedTask);
     return updatedTask;
   }
