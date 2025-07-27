@@ -29,6 +29,7 @@ interface ViewProps {
   tasks: Task[];
   project: Project;
   earnedValueMetrics: any;
+  updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
 }
 
 // ============================================================================
@@ -960,7 +961,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 };
 
 // Enhanced Editable Grid View (Spreadsheet-like)
-const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
+const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask }) => {
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
@@ -1182,6 +1183,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   const bulkUpdateStatus = async (newStatus: string) => {
     setBulkOperationLoading(true);
     try {
+      if (!updateTask) {
+        throw new Error('Update function not available');
+      }
       const updatePromises = Array.from(selectedTasks).map(taskId =>
         updateTask(taskId, { status: newStatus })
       );
@@ -1210,6 +1214,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   const bulkAdjustDates = async (daysDelta: number) => {
     setBulkOperationLoading(true);
     try {
+      if (!updateTask) {
+        throw new Error('Update function not available');
+      }
       const updatePromises = Array.from(selectedTasks).map(taskId => {
         const task = enhancedTasks.find(t => t.id === taskId);
         if (!task) return Promise.resolve();
@@ -1220,8 +1227,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         newEndDate.setDate(newEndDate.getDate() + daysDelta);
         
         return updateTask(taskId, { 
-          startDate: newStartDate.toISOString(),
-          endDate: newEndDate.toISOString()
+          startDate: newStartDate.toISOString() as any,
+          endDate: newEndDate.toISOString() as any
         });
       });
       
@@ -2241,7 +2248,7 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
+              {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'cpm' && <CmpView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
             </CardContent>
