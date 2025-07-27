@@ -139,7 +139,7 @@ export default function Schedule() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <AIBAR />
+      <AIBAR onClick={() => setShowAIAnalysis(true)} />
       
       {/* Header */}
       <div className="border-b bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/50">
@@ -218,14 +218,7 @@ export default function Schedule() {
             <div className="space-y-6">
               {/* Project Timeline */}
               <ProjectTimeline 
-                projectStart={projectStart}
-                projectEnd={projectEnd}
-                phases={phases}
-                initialDate={new Date()}
-                onDateChange={(date) => {
-                  // Handle date changes for what-if scenarios
-                  console.log('Timeline date changed:', date);
-                }}
+                tasks={tasks}
               />
 
               {/* Key Milestones */}
@@ -323,8 +316,10 @@ export default function Schedule() {
       <AIAnalysisDialog 
         open={showAIAnalysis}
         onOpenChange={setShowAIAnalysis}
-        projectId={projectId}
-        tasks={tasks}
+        title="Schedule Analysis"
+        analysisButtonText="Analyze Schedule"
+        runAIValidation={async () => "Schedule analysis will be available soon."}
+        runCompleteApplicationAnalysis={async () => "Complete schedule analysis will be available soon."}
       />
     </div>
   );
