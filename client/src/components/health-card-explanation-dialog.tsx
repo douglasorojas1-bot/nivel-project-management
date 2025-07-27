@@ -79,21 +79,21 @@ export function HealthCardExplanationDialog({
         };
       case 'budget':
         return {
-          title: "Cost Variance",
+          title: "Budget Usage",
           icon: <DollarSign className="h-5 w-5" />,
-          value: formatCurrency(metrics.costVariance),
-          description: metrics.costVariance >= 0 ? "Project is under budget" : "Project is over budget",
-          formula: "CV = EV - AC (Earned Value - Actual Cost)",
-          color: metrics.costVariance >= 0 ? 'green' : 'red'
+          value: `${Math.round(totalBudgetUsed)}%`,
+          description: "Percentage of total project budget that has been spent",
+          formula: "Budget Usage = (Actual Cost ÷ Total Project Budget) × 100%",
+          color: totalBudgetUsed <= 80 ? 'green' : totalBudgetUsed <= 100 ? 'yellow' : 'red'
         };
       case 'schedule':
         return {
-          title: "Schedule Variance",
+          title: "Schedule",
           icon: <Clock className="h-5 w-5" />,
-          value: formatCurrency(metrics.scheduleVariance),
-          description: metrics.scheduleVariance >= 0 ? "Project is ahead of schedule" : "Project is behind schedule",
-          formula: "SV = EV - PV (Earned Value - Planned Value)",
-          color: metrics.scheduleVariance >= 0 ? 'green' : 'red'
+          value: `${daysRemaining}`,
+          description: daysRemaining > 0 ? `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} remaining until project completion` : "Project completion date has passed",
+          formula: "Days Remaining = Project End Date - Current Date",
+          color: daysRemaining > 30 ? 'green' : daysRemaining > 7 ? 'yellow' : 'red'
         };
       default:
         return null;
@@ -257,68 +257,188 @@ export function HealthCardExplanationDialog({
               )}
 
               {cardType === 'budget' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-muted-foreground">Planned Value</div>
-                      <div className="text-xl font-bold">{formatCurrency(metrics.plannedValue)}</div>
-                      <div className="text-sm">What should have been spent by now</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-muted-foreground">Actual Cost</div>
-                      <div className="text-xl font-bold">{formatCurrency(metrics.actualCost)}</div>
-                      <div className="text-sm">What has actually been spent</div>
+                <div className="space-y-6">
+                  {/* Budget Usage Summary */}
+                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+                    <div className="text-lg font-bold text-primary mb-2">Budget Usage: {(totalBudgetUsed || 0).toFixed(1)}%</div>
+                    <div className="text-sm text-muted-foreground">
+                      This represents how much of your total project budget has been spent to date.
                     </div>
                   </div>
-                  <div className="mt-4">
-                    <div className="text-sm text-muted-foreground mb-2">Budget Utilization Calculation</div>
-                    <div className="text-lg">
-                      {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(875000)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
+
+                  {/* Step-by-Step Calculation */}
+                  <div className="space-y-3">
+                    <div className="text-base font-semibold">Step-by-Step Calculation:</div>
+                    
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-primary">
+                      <div className="text-sm font-medium mb-1">Step 1: Total Project Budget</div>
+                      <div className="text-lg font-mono">{formatCurrency(875000)}</div>
+                      <div className="text-xs text-muted-foreground">The total approved budget for this project</div>
+                    </div>
+
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-orange-500">
+                      <div className="text-sm font-medium mb-1">Step 2: Actual Costs Incurred</div>
+                      <div className="text-lg font-mono">{formatCurrency(metrics.actualCost)}</div>
+                      <div className="text-xs text-muted-foreground">Sum of all expenses paid to date across all tasks</div>
+                    </div>
+
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-green-500">
+                      <div className="text-sm font-medium mb-1">Step 3: Calculate Usage Percentage</div>
+                      <div className="text-lg font-mono">
+                        {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(875000)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
+                      </div>
+                      <div className="text-xs text-muted-foreground">Actual costs divided by total budget, expressed as percentage</div>
                     </div>
                   </div>
-                  <div className="mt-4 p-3 bg-muted rounded">
+
+                  {/* Budget Breakdown */}
+                  <div className="space-y-3">
+                    <div className="text-base font-semibold">Budget Breakdown:</div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded">
+                        <div className="text-sm text-green-700 dark:text-green-300">Remaining Budget</div>
+                        <div className="text-xl font-bold text-green-800 dark:text-green-200">
+                          {formatCurrency(875000 - metrics.actualCost)}
+                        </div>
+                        <div className="text-sm text-green-600 dark:text-green-400">
+                          {(((875000 - metrics.actualCost) / 875000) * 100).toFixed(1)}% remaining
+                        </div>
+                      </div>
+                      <div className="bg-orange-50 dark:bg-orange-950/20 p-3 rounded">
+                        <div className="text-sm text-orange-700 dark:text-orange-300">Cost Performance</div>
+                        <div className="text-xl font-bold text-orange-800 dark:text-orange-200">
+                          CPI: {metrics.costPerformanceIndex.toFixed(2)}
+                        </div>
+                        <div className="text-sm text-orange-600 dark:text-orange-400">
+                          Getting ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢ value per $1 spent
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Explanation */}
+                  <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                     <div className="text-sm">
-                      <div className="font-medium mb-1">Budget Utilization: {(totalBudgetUsed || 0).toFixed(1)}% of total project budget spent</div>
-                      <div className="text-destructive font-medium">
-                        ⚠️ Cost Performance: CPI = {metrics.costPerformanceIndex.toFixed(2)} (Getting ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢ of value per $1 spent)
-                      </div>
-                      <div className="text-destructive mt-1">
-                        Cost Variance: {formatCurrency(metrics.costVariance)} - Project is significantly over budget for work completed
-                      </div>
+                      <div className="font-medium text-blue-900 dark:text-blue-100 mb-2">What This Means:</div>
+                      <ul className="space-y-1 text-blue-800 dark:text-blue-200 text-sm">
+                        <li>• You've spent {(totalBudgetUsed || 0).toFixed(1)}% of your total project budget</li>
+                        <li>• {formatCurrency(875000 - metrics.actualCost)} remains available for future expenses</li>
+                        <li>• Cost variance: {formatCurrency(metrics.costVariance)} {metrics.costVariance >= 0 ? '(under budget)' : '(over budget for work completed)'}</li>
+                        <li>• This percentage helps track whether spending aligns with project progress</li>
+                      </ul>
                     </div>
                   </div>
                 </div>
               )}
 
               {cardType === 'schedule' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-muted-foreground">Earned Value</div>
-                      <div className="text-lg font-bold">
-                        {formatCurrency(metrics.earnedValue)}
-                      </div>
+                <div className="space-y-6">
+                  {/* Schedule Summary */}
+                  <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                    <div className="text-lg font-bold text-blue-800 dark:text-blue-200 mb-2">
+                      {daysRemaining} Days Remaining
                     </div>
-                    <div>
-                      <div className="text-sm text-muted-foreground">Planned Value</div>
-                      <div className="text-lg font-bold">
-                        {formatCurrency(metrics.plannedValue)}
+                    <div className="text-sm text-blue-700 dark:text-blue-300">
+                      Time left until the project's scheduled completion date.
+                    </div>
+                  </div>
+
+                  {/* Step-by-Step Calculation */}
+                  <div className="space-y-3">
+                    <div className="text-base font-semibold">Step-by-Step Calculation:</div>
+                    
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-blue-500">
+                      <div className="text-sm font-medium mb-1">Step 1: Project End Date</div>
+                      <div className="text-lg font-mono">
+                        {new Date(projectEndDate).toLocaleDateString('en-US', { 
+                          weekday: 'long', 
+                          year: 'numeric', 
+                          month: 'long', 
+                          day: 'numeric' 
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">The planned completion date for this project</div>
+                    </div>
+
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-purple-500">
+                      <div className="text-sm font-medium mb-1">Step 2: Today's Date</div>
+                      <div className="text-lg font-mono">
+                        {new Date().toLocaleDateString('en-US', { 
+                          weekday: 'long', 
+                          year: 'numeric', 
+                          month: 'long', 
+                          day: 'numeric' 
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Current date for calculation reference</div>
+                    </div>
+
+                    <div className="bg-muted/50 p-3 rounded border-l-4 border-green-500">
+                      <div className="text-sm font-medium mb-1">Step 3: Calculate Days Difference</div>
+                      <div className="text-lg font-mono">
+                        Project End Date - Today = {daysRemaining} days
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        ({Math.ceil((new Date(projectEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} calendar days)
                       </div>
                     </div>
                   </div>
-                  <div className="mt-4">
-                    <div className="text-sm text-muted-foreground">Schedule Variance Calculation</div>
-                    <div className="text-lg">
-                      {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)} = {formatCurrency(metrics.scheduleVariance)}
+
+                  {/* Timeline Breakdown */}
+                  <div className="space-y-3">
+                    <div className="text-base font-semibold">Timeline Breakdown:</div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded">
+                        <div className="text-sm text-green-700 dark:text-green-300">Project Duration</div>
+                        <div className="text-xl font-bold text-green-800 dark:text-green-200">
+                          {Math.ceil((new Date(projectEndDate).getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days
+                        </div>
+                        <div className="text-sm text-green-600 dark:text-green-400">Total project length</div>
+                      </div>
+                      <div className="bg-orange-50 dark:bg-orange-950/20 p-3 rounded">
+                        <div className="text-sm text-orange-700 dark:text-orange-300">Days Elapsed</div>
+                        <div className="text-xl font-bold text-orange-800 dark:text-orange-200">
+                          {Math.ceil((new Date().getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days
+                        </div>
+                        <div className="text-sm text-orange-600 dark:text-orange-400">Time already passed</div>
+                      </div>
                     </div>
                   </div>
-                  <div className="mt-4 p-3 bg-muted rounded">
+
+                  {/* Schedule Performance */}
+                  <div className="space-y-3">
+                    <div className="text-base font-semibold">Schedule Performance:</div>
+                    <div className="bg-muted/50 p-3 rounded">
+                      <div className="text-sm font-medium mb-2">Schedule Performance Index (SPI)</div>
+                      <div className="text-lg font-mono text-center py-2">
+                        SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)} = {metrics.schedulePerformanceIndex.toFixed(2)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Earned Value ÷ Planned Value = Performance ratio
+                      </div>
+                    </div>
+                    
+                    <div className="bg-muted/50 p-3 rounded">
+                      <div className="text-sm font-medium mb-2">Schedule Variance</div>
+                      <div className="text-lg font-mono text-center py-2">
+                        SV = {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)} = {formatCurrency(metrics.scheduleVariance)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Earned Value - Planned Value = Work ahead/behind schedule
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Explanation */}
+                  <div className="bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
                     <div className="text-sm">
-                      <strong>Schedule Status:</strong> {
-                        metrics.scheduleVariance >= 0 
-                          ? "Positive schedule variance indicates the project is ahead of schedule"
-                          : "Negative schedule variance indicates the project is behind schedule"
-                      }
+                      <div className="font-medium text-yellow-900 dark:text-yellow-100 mb-2">What This Means:</div>
+                      <ul className="space-y-1 text-yellow-800 dark:text-yellow-200 text-sm">
+                        <li>• You have {daysRemaining} days left to complete the project</li>
+                        <li>• {Math.round((daysRemaining / Math.ceil((new Date(projectEndDate).getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))) * 100)}% of the original timeline remains</li>
+                        <li>• Schedule performance: {metrics.schedulePerformanceIndex >= 1.0 ? 'On or ahead of schedule' : 'Behind schedule'} (SPI: {metrics.schedulePerformanceIndex.toFixed(2)})</li>
+                        <li>• {metrics.scheduleVariance >= 0 ? 'Project is ahead by' : 'Project is behind by'} {formatCurrency(Math.abs(metrics.scheduleVariance))} worth of work</li>
+                      </ul>
                     </div>
                   </div>
                 </div>
