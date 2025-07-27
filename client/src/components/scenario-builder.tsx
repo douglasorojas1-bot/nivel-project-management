@@ -9,6 +9,7 @@ import { Sparkles, CloudRain, TrendingUp, AlertTriangle, Loader2 } from 'lucide-
 import { useToast } from '@/hooks/use-toast';
 import { Task } from '@shared/schema';
 import { useProjectStore } from '@/stores/projectStore';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -52,6 +53,78 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   
   const { toast } = useToast();
   const { addAuditLog } = useProjectStore();
+
+  // NEW: Dynamic Scenario Management
+  const queryClient = useQueryClient();
+  
+  // Load existing scenarios for this task
+  const { data: savedScenarios = [], isLoading: scenariosLoading } = useQuery({
+    queryKey: ['/api/tasks', task.id, 'scenarios'],
+    queryFn: () => fetch(`/api/tasks/${task.id}/scenarios`).then(res => res.json()),
+    staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+
+  // Mutation for saving scenarios
+  const saveScenarioMutation = useMutation({
+    mutationFn: async (scenarioData: {
+      name: string;
+      description?: string;
+      parameters: any;
+      results: any;
+    }) => {
+      const response = await fetch(`/api/tasks/${task.id}/scenarios`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...scenarioData,
+          projectId: task.projectId,
+          taskId: task.id,
+          parameters: JSON.stringify(scenarioData.parameters),
+          results: JSON.stringify(scenarioData.results),
+        }),
+      });
+      if (!response.ok) throw new Error('Failed to save scenario');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks', task.id, 'scenarios'] });
+      toast({
+        title: "Scenario Saved",
+        description: "Scenario analysis has been saved successfully"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to save scenario",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mutation for deleting scenarios
+  const deleteScenarioMutation = useMutation({
+    mutationFn: async (scenarioId: number) => {
+      const response = await fetch(`/api/scenarios/${scenarioId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete scenario');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks', task.id, 'scenarios'] });
+      toast({
+        title: "Scenario Deleted",
+        description: "Scenario has been deleted successfully"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete scenario",
+        variant: "destructive"
+      });
+    }
+  });
 
   // CRITICAL FIX: AbortController for cleanup
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -98,26 +171,76 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     const weatherImpactFactor = weatherImpact * 0.002; // Weather has 0.2% SPI impact per day
     
     const newSPI = Math.max(0.1, baseSPI - durationImpactFactor - weatherImpactFactor);
-    const newCPI = Math.max(0.1, baseCPI + costImpactFactor);
-    const newSV = baseSV - (durationAdj * 1000) - (weatherImpact * 2000); // $1k per day impact
-    const newCV = baseCV - costAdj;
+    const newCPI = Math.max(0.1, baseCPI - costImpactFactor);
+    const newSV = baseSV - (durationAdj * 1000); // $1000 SV per day delay
+    const newCV = baseCV - costAdj; // Direct cost impact
     
     // Calculate new end date
     const originalEndDate = new Date(task.endDate);
-    const adjustedEndDate = new Date(originalEndDate);
-    adjustedEndDate.setDate(adjustedEndDate.getDate() + durationAdj + weatherImpact);
+    const newEndDate = new Date(originalEndDate);
+    newEndDate.setDate(newEndDate.getDate() + durationAdj + weatherImpact);
     
     return {
       spi: newSPI,
       cpi: newCPI,
       sv: newSV,
       cv: newCV,
-      newEndDate: adjustedEndDate.toLocaleDateString(),
+      newEndDate: newEndDate.toISOString().split('T')[0],
       totalCostImpact: costAdj
     };
   };
 
   const impacts = calculateImpacts();
+
+  // NEW: Enhanced save scenario function
+  const handleSaveScenario = async () => {
+    const scenarioName = `${task.name} - Scenario ${new Date().toLocaleDateString()}`;
+    const scenarioParams = {
+      durationAdj,
+      costAdj,
+      weatherImpact,
+      baseSPI: earnedValueMetrics?.schedulePerformanceIndex || 0.404,
+      baseCPI: earnedValueMetrics?.costPerformanceIndex || 0.644,
+      timestamp: new Date().toISOString()
+    };
+
+    await saveScenarioMutation.mutateAsync({
+      name: scenarioName,
+      description: summary || `Analysis with ${durationAdj} day duration change, $${costAdj} cost impact, ${weatherImpact} weather days`,
+      parameters: scenarioParams,
+      results: impacts
+    });
+
+    // Log to audit trail
+    addAuditLog({
+      user: "Current User",
+      action: "Scenario Created",
+      details: `Created scenario analysis for ${task.name}`,
+      category: "analysis"
+    });
+  };
+
+  // Load saved scenario
+  const loadScenario = (scenario: any) => {
+    try {
+      const params = JSON.parse(scenario.parameters);
+      setDurationAdj(params.durationAdj || 0);
+      setCostAdj(params.costAdj || 0);
+      setWeatherImpact(params.weatherImpact || 0);
+      setSummary(scenario.description || '');
+      
+      toast({
+        title: "Scenario Loaded",
+        description: `Loaded scenario: ${scenario.name}`
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to load scenario",
+        variant: "destructive"
+      });
+    }
+  };
 
   const explain = async () => {
     // CRITICAL FIX: Prevent concurrent requests
@@ -403,6 +526,44 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       <div className="text-sm text-gray-600">
         Test adjustments for: <strong>{task.name}</strong>
       </div>
+
+      {/* NEW: Saved Scenarios Section */}
+      {savedScenarios.length > 0 && (
+        <Card>
+          <CardContent className="pt-4">
+            <h4 className="text-lg font-semibold mb-3">📚 Saved Scenarios</h4>
+            <div className="grid gap-2 max-h-32 overflow-y-auto">
+              {savedScenarios.map((scenario: any) => (
+                <div key={scenario.id} className="flex items-center justify-between p-2 border rounded hover:bg-gray-50">
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">{scenario.name}</p>
+                    <p className="text-xs text-gray-500">{scenario.description}</p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => loadScenario(scenario)}
+                      className="text-xs"
+                    >
+                      Load
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => deleteScenarioMutation.mutate(scenario.id)}
+                      className="text-xs text-red-600 hover:text-red-700"
+                      disabled={deleteScenarioMutation.isPending}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
       
       <div className="space-y-6">
           {/* Current Status */}
@@ -629,6 +790,19 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                   <Sparkles className="mr-2 h-4 w-4" />
                 )}
                 Explain Impact
+              </Button>
+              <Button 
+                onClick={handleSaveScenario} 
+                disabled={saveScenarioMutation.isPending} 
+                variant="default"
+                className="flex items-center"
+              >
+                {saveScenarioMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  "💾"
+                )}
+                Save Scenario
               </Button>
             </div>
             

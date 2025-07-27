@@ -24,7 +24,7 @@ export function EarnedValueDashboardStatic({ tasks }: EarnedValueDashboardProps)
             <TrendingUp className="mr-2 h-5 w-5" />
             Earned Value Analysis
           </CardTitle>
-          <p className="text-sm text-gray-500">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
+          <p className="text-sm text-muted-foreground">Integrated project performance tracking - compares planned work, completed work, and actual costs to predict project health</p>
         </CardHeader>
         <CardContent>
           {/* EV Metrics Cards */}

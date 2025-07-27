@@ -144,20 +144,20 @@ export function HealthCardExplanationDialog({
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <div className="text-sm text-gray-600">Current Value</div>
+                  <div className="text-sm text-muted-foreground">Current Value</div>
                   <div className={`text-3xl font-bold text-${details.color}-600`}>
                     {details.value}
                   </div>
                 </div>
                 <div>
-                  <div className="text-sm text-gray-600">Calculation</div>
-                  <div className="text-lg font-mono bg-gray-100 p-2 rounded">
+                                  <div className="text-sm text-muted-foreground">Calculation</div>
+                <div className="text-lg font-mono bg-muted p-2 rounded">
                     {details.formula}
                   </div>
                 </div>
               </div>
               <div className="mt-4">
-                <div className="text-sm text-gray-600">Explanation</div>
+                <div className="text-sm text-muted-foreground">Explanation</div>
                 <div className="text-base">{details.description}</div>
               </div>
             </CardContent>
@@ -190,22 +190,22 @@ export function HealthCardExplanationDialog({
                   
                   {/* Real-time Performance Summary */}
                   <div className="grid grid-cols-2 gap-4 mt-4">
-                    <div className="p-3 bg-blue-50 rounded">
-                      <div className="text-sm font-medium text-blue-800">Work Progress</div>
-                      <div className="text-lg font-bold text-blue-900">{getDetailedMetrics().workCompleted}</div>
-                      <div className="text-xs text-blue-600">Average task completion</div>
+                    <div className="p-3 bg-primary/10 rounded">
+                      <div className="text-sm font-medium text-primary">Work Progress</div>
+                      <div className="text-lg font-bold text-primary">{getDetailedMetrics().workCompleted}</div>
+                      <div className="text-xs text-primary">Average task completion</div>
                     </div>
-                    <div className="p-3 bg-green-50 rounded">
-                      <div className="text-sm font-medium text-green-800">Budget Usage</div>
-                      <div className="text-lg font-bold text-green-900">{getDetailedMetrics().budgetUtilized}</div>
-                      <div className="text-xs text-green-600">Of total project budget spent</div>
+                    <div className="p-3 bg-success/10 rounded">
+                      <div className="text-sm font-medium text-success">Budget Usage</div>
+                      <div className="text-lg font-bold text-success">{getDetailedMetrics().budgetUtilized}</div>
+                      <div className="text-xs text-success">Of total project budget spent</div>
                     </div>
                   </div>
 
-                  <div className="mt-4 p-3 bg-gray-50 rounded">
+                  <div className="mt-4 p-3 bg-muted rounded">
                     <div className="text-sm font-semibold mb-2">Real-time Status Analysis</div>
                     <div className="text-sm">{getStatusExplanation()}</div>
-                    <div className="mt-2 text-xs text-gray-600">
+                    <div className="mt-2 text-xs text-muted-foreground">
                       Schedule: {getDetailedMetrics().scheduleHealth} | Budget: {getDetailedMetrics().costHealth}
                     </div>
                   </div>
@@ -216,16 +216,16 @@ export function HealthCardExplanationDialog({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-sm text-gray-600">Percent Complete</div>
+                      <div className="text-sm text-muted-foreground">Percent Complete</div>
                       <div className="text-lg font-bold">{percentComplete}%</div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-600">Days Remaining</div>
+                      <div className="text-sm text-muted-foreground">Days Remaining</div>
                       <div className="text-lg font-bold">{daysRemaining} days</div>
                     </div>
                   </div>
                   {tasks.map((task) => (
-                    <div key={task.id} className="border border-gray-200 rounded p-3">
+                    <div key={task.id} className="border border-border rounded p-3">
                       <div className="flex justify-between items-center mb-2">
                         <span className="font-medium">{task.name}</span>
                         <Badge variant={task.status === 'complete' ? 'default' : 'secondary'}>
@@ -235,11 +235,11 @@ export function HealthCardExplanationDialog({
                       <Progress value={task.progressPercent ?? 0} className="h-2" />
                     </div>
                   ))}
-                  <div className="mt-4 p-3 bg-gray-50 rounded">
+                  <div className="mt-4 p-3 bg-muted rounded">
                     <div className="text-sm">
                       <strong>Percent Complete Calculation:</strong> Industry-standard EV/Budget = {percentComplete}%
                       <br />
-                      <span className="text-gray-600">({formatCurrency(metrics.earnedValue)} earned value ÷ {formatCurrency(875000)} total budget)</span>
+                      <span className="text-muted-foreground">({formatCurrency(metrics.earnedValue)} earned value ÷ {formatCurrency(875000)} total budget)</span>
                     </div>
                     <div className="text-sm mt-2">
                       <strong>Schedule Performance Status:</strong> {
@@ -249,7 +249,7 @@ export function HealthCardExplanationDialog({
                         `CRITICAL - Severely behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})`
                       }
                     </div>
-                    <div className="text-sm mt-1 text-red-600">
+                    <div className="text-sm mt-1 text-destructive">
                       <strong>⚠️ Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)} - Project is {Math.abs(metrics.scheduleVariance / 1000).toFixed(0)}k behind planned work
                     </div>
                   </div>
@@ -260,29 +260,29 @@ export function HealthCardExplanationDialog({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-sm text-gray-600">Planned Value</div>
+                      <div className="text-sm text-muted-foreground">Planned Value</div>
                       <div className="text-xl font-bold">{formatCurrency(metrics.plannedValue)}</div>
                       <div className="text-sm">What should have been spent by now</div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-600">Actual Cost</div>
+                      <div className="text-sm text-muted-foreground">Actual Cost</div>
                       <div className="text-xl font-bold">{formatCurrency(metrics.actualCost)}</div>
                       <div className="text-sm">What has actually been spent</div>
                     </div>
                   </div>
                   <div className="mt-4">
-                    <div className="text-sm text-gray-600 mb-2">Budget Utilization Calculation</div>
+                    <div className="text-sm text-muted-foreground mb-2">Budget Utilization Calculation</div>
                     <div className="text-lg">
                       {formatCurrency(metrics.actualCost)} ÷ {formatCurrency(875000)} × 100 = {(totalBudgetUsed || 0).toFixed(1)}%
                     </div>
                   </div>
-                  <div className="mt-4 p-3 bg-gray-50 rounded">
+                  <div className="mt-4 p-3 bg-muted rounded">
                     <div className="text-sm">
                       <div className="font-medium mb-1">Budget Utilization: {(totalBudgetUsed || 0).toFixed(1)}% of total project budget spent</div>
-                      <div className="text-red-600 font-medium">
+                      <div className="text-destructive font-medium">
                         ⚠️ Cost Performance: CPI = {metrics.costPerformanceIndex.toFixed(2)} (Getting ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢ of value per $1 spent)
                       </div>
-                      <div className="text-red-600 mt-1">
+                      <div className="text-destructive mt-1">
                         Cost Variance: {formatCurrency(metrics.costVariance)} - Project is significantly over budget for work completed
                       </div>
                     </div>
@@ -294,25 +294,25 @@ export function HealthCardExplanationDialog({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-sm text-gray-600">Earned Value</div>
+                      <div className="text-sm text-muted-foreground">Earned Value</div>
                       <div className="text-lg font-bold">
                         {formatCurrency(metrics.earnedValue)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-600">Planned Value</div>
+                      <div className="text-sm text-muted-foreground">Planned Value</div>
                       <div className="text-lg font-bold">
                         {formatCurrency(metrics.plannedValue)}
                       </div>
                     </div>
                   </div>
                   <div className="mt-4">
-                    <div className="text-sm text-gray-600">Schedule Variance Calculation</div>
+                    <div className="text-sm text-muted-foreground">Schedule Variance Calculation</div>
                     <div className="text-lg">
                       {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)} = {formatCurrency(metrics.scheduleVariance)}
                     </div>
                   </div>
-                  <div className="mt-4 p-3 bg-gray-50 rounded">
+                  <div className="mt-4 p-3 bg-muted rounded">
                     <div className="text-sm">
                       <strong>Schedule Status:</strong> {
                         metrics.scheduleVariance >= 0 

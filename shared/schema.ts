@@ -135,9 +135,125 @@ export const validateTaskProgressConsistency = (progressPercent: number, actualC
   return Math.abs(expectedCostRatio - actualCostRatio) <= 0.5;
 };
 
+// NEW: Dynamic User Management Tables
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  roleId: integer("role_id").references(() => roles.id, { onDelete: "set null" }),
+  lastActive: timestamp("last_active").defaultNow(),
+  status: text("status").notNull().default("active"), // active, inactive, suspended
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  validEmail: check("valid_email", sql`${table.email} LIKE '%@%'`),
+  validStatus: check("valid_status", sql`${table.status} IN ('active', 'inactive', 'suspended')`),
+}));
+
+export const roles = pgTable("roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description").notNull(),
+  permissions: text("permissions").notNull(), // JSON string of permissions array
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// NEW: Dynamic Chat Message Persistence
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  message: text("message").notNull(),
+  role: text("role").notNull(), // user, assistant, system
+  context: text("context"), // JSON string for additional context
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  validRole: check("valid_role", sql`${table.role} IN ('user', 'assistant', 'system')`),
+}));
+
+// NEW: Dynamic Scenario Analysis Persistence
+export const scenarios = pgTable("scenarios", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  parameters: text("parameters").notNull(), // JSON string of scenario parameters
+  results: text("results").notNull(), // JSON string of calculated impacts
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// NEW: Schema validation for dynamic entities
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  lastActive: true,
+}).extend({
+  name: z.string().min(1, "Name is required").max(100, "Name too long"),
+  email: z.string().email("Valid email is required"),
+  status: z.enum(["active", "inactive", "suspended"]).default("active"),
+});
+
+export const insertRoleSchema = createInsertSchema(roles).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  name: z.string().min(1, "Role name is required").max(50, "Role name too long"),
+  description: z.string().min(1, "Role description is required").max(200, "Description too long"),
+  permissions: z.string().refine(val => {
+    try {
+      JSON.parse(val);
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Permissions must be valid JSON"),
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  message: z.string().min(1, "Message is required").max(5000, "Message too long"),
+  role: z.enum(["user", "assistant", "system"]),
+  context: z.string().optional(),
+});
+
+export const insertScenarioSchema = createInsertSchema(scenarios).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  name: z.string().min(1, "Scenario name is required").max(100, "Name too long"),
+  description: z.string().max(500, "Description too long").optional(),
+  parameters: z.string().refine(val => {
+    try {
+      JSON.parse(val);
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Parameters must be valid JSON"),
+  results: z.string().refine(val => {
+    try {
+      JSON.parse(val);
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Results must be valid JSON"),
+});
+
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
 export type InsertProgressUpdate = z.infer<typeof insertProgressUpdateSchema>;
 export type ProgressUpdate = typeof progressUpdates.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertRole = z.infer<typeof insertRoleSchema>;
+export type Role = typeof roles.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertScenario = z.infer<typeof insertScenarioSchema>;
+export type Scenario = typeof scenarios.$inferSelect;

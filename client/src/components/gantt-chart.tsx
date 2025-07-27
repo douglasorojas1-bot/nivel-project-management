@@ -306,7 +306,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
               <span className="text-foreground font-medium">High Risk</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-gray-400/20 rounded border border-gray-400/30"></div>
+              <div className="w-4 h-4 bg-muted rounded border border-border"></div>
               <span className="text-foreground font-medium">Original Plan</span>
             </div>
           </div>
@@ -348,10 +348,10 @@ export function GanttChart({ tasks }: GanttChartProps) {
                   <div className="flex items-center gap-3">
                     {/* Enhanced task type icon */}
                     <div className={`p-2 rounded-lg ${
-                      riskAnalysis.riskLevel === 'high' ? 'bg-red-100 dark:bg-red-900/30' :
-                      riskAnalysis.riskLevel === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
-                      riskAnalysis.riskLevel === 'low' ? 'bg-green-100 dark:bg-green-900/30' :
-                      'bg-gray-100 dark:bg-gray-900/30'
+                              riskAnalysis.riskLevel === 'high' ? 'bg-error/10' :
+        riskAnalysis.riskLevel === 'medium' ? 'bg-warning/10' :
+        riskAnalysis.riskLevel === 'low' ? 'bg-success/10' :
+        'bg-muted'
                     }`}>
                       <span className="text-lg">{resource.icon}</span>
                     </div>
@@ -375,7 +375,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                     {/* Baseline shadow (if schedule slipped) */}
                     {baselinePos && Math.abs(taskPos.left - baselinePos.left) > 1 && (
                       <div
-                        className="absolute top-3 bottom-3 bg-gray-400/20 rounded border border-gray-400/30"
+                        className="absolute top-3 bottom-3 bg-muted rounded border border-border"
                         style={{
                           left: `${baselinePos.left}%`,
                           width: `${baselinePos.width}%`
@@ -438,7 +438,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                     task.progressPercent === 100 ? 'text-green-600' :
                     task.progressPercent >= 50 ? 'text-blue-600' :
                     task.progressPercent > 0 ? 'text-yellow-600' :
-                    'text-gray-400'
+                    'text-muted-foreground'
                   }`}>
                     {task.progressPercent}%
                   </div>
@@ -453,7 +453,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                   <div className={`text-xs font-bold text-center ${
                     budgetVariance.status === 'over' ? 'text-red-600' :
                     budgetVariance.status === 'under' ? 'text-green-600' :
-                    'text-gray-600'
+                    'text-foreground'
                   }`}>
                     <div>{budgetVariance.variance}%</div>
                     <div className="text-muted-foreground font-normal">variance</div>
@@ -513,7 +513,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
                 <span>Has Dependencies</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-gray-400/20 rounded border border-gray-400/30"></div>
+                <div className="w-3 h-3 bg-muted rounded border border-border"></div>
                 <span>Baseline</span>
               </div>
             </div>

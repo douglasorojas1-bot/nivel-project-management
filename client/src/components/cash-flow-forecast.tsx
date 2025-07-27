@@ -222,7 +222,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       </div>
 
       {/* Cash Flow Chart */}
-      <Card>
+      <Card className="bg-card">
         <CardHeader>
           <CardTitle className="flex items-center">
             <TrendingUp className="mr-2 h-5 w-5" />
@@ -313,7 +313,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 {/* Executive "Today" reference line */}
                 <ReferenceLine 
                   x={todayMarker} 
-                  stroke="#f59e0b" 
+                  stroke="hsl(var(--warning))" 
                   strokeWidth={3}
                   strokeDasharray="8 4"
                   label={{ 
@@ -321,12 +321,12 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                     position: "top",
                     offset: 5,
                     style: { 
-                      fill: "#f59e0b", 
+                      fill: "hsl(var(--warning))", 
                       fontSize: "12px", 
                       fontWeight: "700",
                       textAnchor: "middle",
                       dominantBaseline: "middle",
-                      background: "white",
+                      background: "hsl(var(--card))",
                       padding: "4px 8px",
                       borderRadius: "4px"
                     }
@@ -337,21 +337,21 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 <Line 
                   type="monotone" 
                   dataKey="plannedCumulative" 
-                  stroke="#2563eb" 
+                  stroke="hsl(var(--primary))" 
                   strokeWidth={4}
                   name="Planned Spend"
                   strokeDasharray="8 4"
                   dot={{ 
-                    fill: "#2563eb", 
+                    fill: "hsl(var(--primary))", 
                     strokeWidth: 2, 
                     r: 5,
                     fillOpacity: 0.8 
                   }}
                   activeDot={{ 
                     r: 8, 
-                    fill: "#2563eb", 
+                    fill: "hsl(var(--primary))", 
                     strokeWidth: 3,
-                    stroke: "#ffffff"
+                    stroke: "hsl(var(--card))"
                   }}
                 />
                 
@@ -359,20 +359,20 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 <Line 
                   type="monotone" 
                   dataKey="actualCumulative" 
-                  stroke="#dc2626" 
+                  stroke="hsl(var(--destructive))" 
                   strokeWidth={4}
                   name="Actual Spend"
                   dot={{ 
-                    fill: "#dc2626", 
+                    fill: "hsl(var(--destructive))", 
                     strokeWidth: 2, 
                     r: 5,
                     fillOpacity: 0.8 
                   }}
                   activeDot={{ 
                     r: 8, 
-                    fill: "#dc2626", 
+                    fill: "hsl(var(--destructive))", 
                     strokeWidth: 3,
-                    stroke: "#ffffff"
+                    stroke: "hsl(var(--card))"
                   }}
                 />
               </LineChart>
@@ -380,7 +380,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
           </div>
           
           {/* Executive Analysis */}
-          <div className="mt-6 p-5 bg-gradient-to-r from-blue-50/50 to-purple-50/50 border border-border rounded-lg">
+          <div className="mt-6 p-5 bg-muted border border-border rounded-lg">
             <h4 className="font-semibold text-hierarchy-primary mb-3 flex items-center">
               <TrendingUp className="w-4 h-4 mr-2 text-primary" />
               Executive Cash Flow Analysis

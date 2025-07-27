@@ -67,7 +67,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center">
-            <Bot className="h-5 w-5 mr-2 text-blue-950" />
+            <Bot className="h-5 w-5 mr-2 text-primary" />
             {props.title}
           </DialogTitle>
           <div className="flex gap-3 mt-3">
@@ -76,7 +76,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
               disabled={isLoading} 
               variant="outline" 
               size="sm" 
-              className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
+              className="flex items-center gap-2 border-border hover:border-primary/50"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BarChart3 className="w-4 h-4" />}
               {isLoading ? 'Analyzing...' : props.analysisButtonText}
@@ -85,7 +85,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
               onClick={() => handleAnalysis(props.runCompleteApplicationAnalysis)} 
               disabled={isLoading} 
               size="sm" 
-              className="flex items-center gap-2 bg-blue-900 hover:bg-blue-950 text-white"
+              className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4" />}
               {isLoading ? 'Generating...' : 'Generate Report'}
@@ -96,9 +96,9 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
                 disabled={isLoading}
                 variant="outline" 
                 size="sm" 
-                className="flex items-center gap-2 border-blue-200 hover:border-blue-300"
+                className="flex items-center gap-2 border-border hover:border-primary/50"
               >
-                <Sparkles className="w-4 h-4 text-blue-950" />
+                <Sparkles className="w-4 h-4 text-primary" />
                 Chat with AI
               </Button>
             )}
@@ -106,12 +106,12 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
         </DialogHeader>
         
         {isLoading && (
-          <div className="p-4 bg-blue-50 rounded flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-            <span className="text-blue-800">Grok AI is analyzing your project...</span>
+          <div className="p-4 bg-primary/10 rounded flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+            <span className="text-primary">Grok AI is analyzing your project...</span>
           </div>
         )}
-        {result && !isLoading && <p className="p-4 bg-blue-50 rounded whitespace-pre-wrap">{result}</p>}
+        {result && !isLoading && <p className="p-4 bg-primary/10 rounded whitespace-pre-wrap">{result}</p>}
         
         {props.children}
       </DialogContent>

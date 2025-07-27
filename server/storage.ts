@@ -1,4 +1,4 @@
-import { projects, tasks, progressUpdates, type Project, type Task, type ProgressUpdate, type InsertProject, type InsertTask, type InsertProgressUpdate } from "@shared/schema";
+import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -20,15 +20,43 @@ export interface IStorage {
 
   // Dashboard Data
   getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[] } | undefined>;
+
+  // NEW: Users Management
+  getAllUsers(): Promise<User[]>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: number): Promise<void>;
+
+  // NEW: Roles Management
+  getAllRoles(): Promise<Role[]>;
+  createRole(role: InsertRole): Promise<Role>;
+
+  // NEW: Chat Messages
+  getChatMessages(projectId: number): Promise<ChatMessage[]>;
+  saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  clearChatMessages(projectId: number): Promise<void>;
+
+  // NEW: Scenarios
+  getScenarios(taskId: number): Promise<Scenario[]>;
+  saveScenario(scenario: InsertScenario): Promise<Scenario>;
+  deleteScenario(id: number): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private projects: Map<number, Project>;
   private tasks: Map<number, Task>;
   private progressUpdates: Map<number, ProgressUpdate>;
+  private users: Map<number, User>;
+  private roles: Map<number, Role>;
+  private chatMessages: Map<number, ChatMessage>;
+  private scenarios: Map<number, Scenario>;
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
+  private currentUserId: number;
+  private currentRoleId: number;
+  private currentChatMessageId: number;
+  private currentScenarioId: number;
   
   // Add baselines property for in-memory storage
   public baselines: any[] = [];
@@ -37,12 +65,21 @@ export class MemStorage implements IStorage {
     this.projects = new Map();
     this.tasks = new Map();
     this.progressUpdates = new Map();
+    this.users = new Map();
+    this.roles = new Map();
+    this.chatMessages = new Map();
+    this.scenarios = new Map();
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
+    this.currentUserId = 1;
+    this.currentRoleId = 1;
+    this.currentChatMessageId = 1;
+    this.currentScenarioId = 1;
 
     // Initialize with sample project
     this.initializeSampleData();
+    this.initializeSampleUsersAndRoles();
   }
 
   private initializeSampleData() {
@@ -300,6 +337,188 @@ export class MemStorage implements IStorage {
     
     const tasks = await this.getTasksByProject(projectId);
     return { project, tasks };
+  }
+
+  // =========================================================================
+  // NEW: User Management Implementation
+  // =========================================================================
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const user: User = {
+      id: this.currentUserId++,
+      ...userData,
+      lastActive: new Date(),
+      createdAt: new Date(),
+    };
+    this.users.set(user.id, user);
+    return user;
+  }
+
+  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const existingUser = this.users.get(id);
+    if (!existingUser) return undefined;
+
+    const updatedUser: User = {
+      ...existingUser,
+      ...userData,
+      lastActive: new Date(),
+    };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async deleteUser(id: number): Promise<void> {
+    this.users.delete(id);
+  }
+
+  // =========================================================================
+  // NEW: Role Management Implementation
+  // =========================================================================
+
+  async getAllRoles(): Promise<Role[]> {
+    return Array.from(this.roles.values());
+  }
+
+  async createRole(roleData: InsertRole): Promise<Role> {
+    const role: Role = {
+      id: this.currentRoleId++,
+      ...roleData,
+      createdAt: new Date(),
+    };
+    this.roles.set(role.id, role);
+    return role;
+  }
+
+  // =========================================================================
+  // NEW: Chat Message Implementation
+  // =========================================================================
+
+  async getChatMessages(projectId: number): Promise<ChatMessage[]> {
+    return Array.from(this.chatMessages.values())
+      .filter(msg => msg.projectId === projectId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  async saveChatMessage(messageData: InsertChatMessage): Promise<ChatMessage> {
+    const message: ChatMessage = {
+      id: this.currentChatMessageId++,
+      ...messageData,
+      createdAt: new Date(),
+    };
+    this.chatMessages.set(message.id, message);
+    return message;
+  }
+
+  async clearChatMessages(projectId: number): Promise<void> {
+    const messagesToDelete = Array.from(this.chatMessages.entries())
+      .filter(([_, msg]) => msg.projectId === projectId)
+      .map(([id, _]) => id);
+    
+    messagesToDelete.forEach(id => this.chatMessages.delete(id));
+  }
+
+  // =========================================================================
+  // NEW: Scenario Analysis Implementation
+  // =========================================================================
+
+  async getScenarios(taskId: number): Promise<Scenario[]> {
+    return Array.from(this.scenarios.values())
+      .filter(scenario => scenario.taskId === taskId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async saveScenario(scenarioData: InsertScenario): Promise<Scenario> {
+    const scenario: Scenario = {
+      id: this.currentScenarioId++,
+      ...scenarioData,
+      createdAt: new Date(),
+    };
+    this.scenarios.set(scenario.id, scenario);
+    return scenario;
+  }
+
+  async deleteScenario(id: number): Promise<void> {
+    this.scenarios.delete(id);
+  }
+
+  // Initialize sample users and roles
+  private initializeSampleUsersAndRoles() {
+    // Sample roles
+    const sampleRoles: Role[] = [
+      {
+        id: 1,
+        name: "Project Manager",
+        description: "Full project management access with all permissions",
+        permissions: JSON.stringify(["create", "read", "update", "delete", "manage_users", "approve_budgets"]),
+        createdAt: new Date(),
+      },
+      {
+        id: 2,
+        name: "Engineer",
+        description: "Technical tasks and schedule management",
+        permissions: JSON.stringify(["create", "read", "update", "view_reports"]),
+        createdAt: new Date(),
+      },
+      {
+        id: 3,
+        name: "Contributor",
+        description: "Basic task updates and progress reporting",
+        permissions: JSON.stringify(["read", "update_progress"]),
+        createdAt: new Date(),
+      },
+    ];
+
+    // Sample users
+    const sampleUsers: User[] = [
+      {
+        id: 1,
+        name: "Sarah Chen",
+        email: "sarah.chen@company.com",
+        roleId: 1,
+        status: "active",
+        lastActive: new Date(),
+        createdAt: new Date(),
+      },
+      {
+        id: 2,
+        name: "Mike Rodriguez",
+        email: "mike.rodriguez@company.com", 
+        roleId: 2,
+        status: "active",
+        lastActive: new Date(),
+        createdAt: new Date(),
+      },
+      {
+        id: 3,
+        name: "Emma Wilson",
+        email: "emma.wilson@company.com",
+        roleId: 3,
+        status: "active",
+        lastActive: new Date(),
+        createdAt: new Date(),
+      },
+      {
+        id: 4,
+        name: "David Park",
+        email: "david.park@company.com",
+        roleId: 2,
+        status: "inactive",
+        lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
+        createdAt: new Date(),
+      },
+    ];
+
+    // Store sample data
+    sampleRoles.forEach(role => this.roles.set(role.id, role));
+    sampleUsers.forEach(user => this.users.set(user.id, user));
+
+    // Update counters
+    this.currentRoleId = Math.max(...sampleRoles.map(r => r.id)) + 1;
+    this.currentUserId = Math.max(...sampleUsers.map(u => u.id)) + 1;
   }
 }
 

@@ -130,8 +130,8 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                      <span className="text-blue-600 dark:text-blue-400 text-sm font-semibold">
+                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+          <span className="text-primary text-sm font-semibold">
                         {Math.round(progressIndicators.pv || 0)}%
                       </span>
                     </div>

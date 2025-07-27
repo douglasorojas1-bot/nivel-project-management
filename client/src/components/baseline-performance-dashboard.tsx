@@ -373,7 +373,7 @@ interface ExplanationData {
           <Button 
             onClick={createBaseline} 
             disabled={isCreatingBaseline}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-primary hover:bg-primary/90"
           >
             {isCreatingBaseline ? (
               <>
@@ -394,15 +394,15 @@ interface ExplanationData {
   return (
     <div className="space-y-6">
       {/* Executive Summary Header */}
-      <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+      <Card className="border-primary/20 bg-primary/5">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-2xl text-blue-950 flex items-center gap-2">
+              <CardTitle className="text-2xl text-foreground flex items-center gap-2">
                 <Activity className="h-6 w-6" />
                 Performance Intelligence Dashboard
               </CardTitle>
-              <p className="text-blue-700 mt-1">Advanced baseline analytics and predictive insights</p>
+              <p className="text-primary mt-1">Advanced baseline analytics and predictive insights</p>
             </div>
             <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
               {riskLevel.level} RISK
@@ -421,16 +421,16 @@ interface ExplanationData {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Performance Score</p>
-                <p className="text-2xl font-bold text-blue-600">
+                <p className="text-2xl font-bold text-primary">
                   {Math.round(performanceScore)}%
                 </p>
               </div>
-              <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
-                <BarChart3 className="h-6 w-6 text-blue-600" />
+              <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center">
+                <BarChart3 className="h-6 w-6 text-primary" />
               </div>
             </div>
             <Progress value={performanceScore} className="mt-2" />
-            <p className="text-xs text-blue-600 mt-1">Click to see calculation</p>
+            <p className="text-xs text-primary mt-1">Click to see calculation</p>
           </CardContent>
         </Card>
 
@@ -538,7 +538,7 @@ interface ExplanationData {
                   <Button 
                     onClick={createBaseline}
                     disabled={isCreatingBaseline}
-                    className="bg-blue-600 hover:bg-blue-700"
+                    className="bg-primary hover:bg-primary/90"
                   >
                     {isCreatingBaseline ? (
                       <>
@@ -634,8 +634,8 @@ interface ExplanationData {
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-blue-600" />
-                      <span className="text-lg font-bold text-blue-600">
+                                      <CheckCircle2 className="h-4 w-4 text-primary" />
+                <span className="text-lg font-bold text-primary">
                         {selected.progressPercent}%
                       </span>
                       <span className="text-sm text-gray-500">complete</span>
@@ -650,7 +650,7 @@ interface ExplanationData {
                 <Button 
                   onClick={generateAIInsights}
                   disabled={isAnalyzing}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   <Sparkles className="mr-2 h-4 w-4" />
                   {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
@@ -891,7 +891,7 @@ interface ExplanationData {
                           </ul>
                         </div>
                       </div>
-                      <div className="mt-4 p-3 bg-white rounded border border-blue-200">
+                      <div className="mt-4 p-3 bg-card rounded border border-primary/20">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium text-blue-800">Recovery Success Probability:</span>
                           <span className="text-lg font-bold text-blue-600">{Math.round(performanceScore)}%</span>
@@ -927,43 +927,43 @@ interface ExplanationData {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Calculator className="h-5 w-5 text-blue-600" />
+              <Calculator className="h-5 w-5 text-primary" />
               {explanationData?.title}
             </DialogTitle>
           </DialogHeader>
           {explanationData && (
             <div className="space-y-4">
               {/* Current Value */}
-              <Card className="bg-blue-50">
+              <Card className="bg-primary/10">
                 <CardContent className="p-4">
                   <div className="text-center">
-                    <p className="text-sm text-blue-700 mb-1">Current Value</p>
-                    <p className="text-3xl font-bold text-blue-900">{explanationData.score}</p>
+                    <p className="text-sm text-primary mb-1">Current Value</p>
+                    <p className="text-3xl font-bold text-primary">{explanationData.score}</p>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Calculation */}
               <div className="space-y-2">
-                <h4 className="font-semibold text-gray-900">Calculation Formula:</h4>
-                <div className="bg-gray-50 p-3 rounded font-mono text-sm">
+                <h4 className="font-semibold text-foreground">Calculation Formula:</h4>
+                <div className="bg-muted p-3 rounded font-mono text-sm">
                   {explanationData.calculation}
                 </div>
               </div>
 
               {/* Explanation */}
               <div className="space-y-2">
-                <h4 className="font-semibold text-gray-900">What This Means:</h4>
-                <p className="text-gray-700">{explanationData.explanation}</p>
+                <h4 className="font-semibold text-foreground">What This Means:</h4>
+                <p className="text-foreground">{explanationData.explanation}</p>
               </div>
 
               {/* Detailed Breakdown */}
               <div className="space-y-2">
-                <h4 className="font-semibold text-gray-900">Detailed Breakdown:</h4>
+                <h4 className="font-semibold text-foreground">Detailed Breakdown:</h4>
                 <ul className="space-y-1">
                   {explanationData.details?.map((detail: string, index: number) => (
-                    <li key={index} className="text-sm text-gray-600 flex items-start gap-2">
-                      <span className="text-blue-600 mt-1">•</span>
+                    <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                      <span className="text-primary mt-1">•</span>
                       <span>{detail}</span>
                     </li>
                   ))}

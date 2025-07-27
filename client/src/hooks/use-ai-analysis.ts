@@ -1,6 +1,6 @@
 
 import { useState, useCallback } from 'react';
-import { useProjectData } from './use-project-data';
+import { useUnifiedProjectData } from './use-unified-project-data';
 
 interface UseAIAnalysisProps {
   projectId: number;
@@ -14,7 +14,7 @@ export function useAIAnalysis({ projectId, pageType }: UseAIAnalysisProps) {
   const [showAIDialog, setShowAIDialog] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
 
-  const { project, tasks } = useProjectData(projectId);
+  const { project, tasks } = useUnifiedProjectData(projectId);
 
   const runPageSpecificAnalysis = useCallback(async () => {
     if (!project || !tasks) {

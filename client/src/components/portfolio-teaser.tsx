@@ -68,10 +68,10 @@ export function PortfolioTeaser({
   };
 
   return (
-    <Card className="card-depth overflow-hidden border-slate-200 dark:border-slate-700 shadow-sm">
-      <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-t-lg">
+    <Card className="card-depth overflow-hidden border-border shadow-sm">
+      <CardHeader className="bg-card border-b border-border rounded-t-lg">
         <CardTitle className="text-lg text-hierarchy-primary flex items-center gap-2">
-          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <BarChart3 className="w-4 h-4 text-white" />
           </div>
           Portfolio Health
@@ -83,7 +83,7 @@ export function PortfolioTeaser({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-900 border-blue-200 cursor-help">
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 cursor-help">
                   Total: {totalProjects}
                 </Badge>
               </TooltipTrigger>
@@ -96,7 +96,7 @@ export function PortfolioTeaser({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge className="bg-green-100 text-green-900 border-green-200 cursor-help">
+                <Badge className="bg-success/10 text-success border-success/20 cursor-help">
                   Active: {activeProjects}
                 </Badge>
               </TooltipTrigger>
@@ -109,7 +109,7 @@ export function PortfolioTeaser({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge className="bg-orange-100 text-orange-900 border-orange-200 cursor-help">
+                <Badge className="bg-warning/10 text-warning border-warning/20 cursor-help">
                   High Risk: {highRiskCount}
                 </Badge>
               </TooltipTrigger>
@@ -123,7 +123,7 @@ export function PortfolioTeaser({
         {/* Executive Health Dots - Step 2 Specification */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-gray-700">Schedule Health</span>
+                            <span className="text-sm font-medium text-foreground">Schedule Health</span>
             <div className="flex items-center gap-2">
               <TooltipProvider>
                 <Tooltip>
@@ -145,12 +145,12 @@ export function PortfolioTeaser({
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <span className="text-sm font-bold text-blue-900">{averageSPI.toFixed(2)}</span>
+              <span className="text-sm font-bold text-primary">{averageSPI.toFixed(2)}</span>
             </div>
           </div>
 
           <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-gray-700">Budget Health</span>
+                            <span className="text-sm font-medium text-foreground">Budget Health</span>
             <div className="flex items-center gap-2">
               <TooltipProvider>
                 <Tooltip>
@@ -172,12 +172,12 @@ export function PortfolioTeaser({
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <span className="text-sm font-bold text-blue-900">{averageCPI.toFixed(2)}</span>
+              <span className="text-sm font-bold text-primary">{averageCPI.toFixed(2)}</span>
             </div>
           </div>
 
           <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-gray-700">Avg Progress</span>
+                            <span className="text-sm font-medium text-foreground">Avg Progress</span>
             <div className="flex items-center gap-2">
               <TooltipProvider>
                 <Tooltip>
@@ -199,21 +199,21 @@ export function PortfolioTeaser({
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <span className="text-sm font-bold text-blue-900">{averageProgress}%</span>
+              <span className="text-sm font-bold text-primary">{averageProgress}%</span>
             </div>
           </div>
         </div>
 
         {/* Interactive AI Insight Box */}
         <div 
-          className="p-3 bg-blue-100 rounded-lg border border-blue-200 cursor-pointer hover:bg-blue-200 transition-colors"
+          className="p-3 bg-primary/10 rounded-lg border border-primary/20 cursor-pointer hover:bg-primary/20 transition-colors"
           onClick={handleAIInsightClick}
         >
           <div className="flex items-start gap-2">
-            <Sparkles className="h-4 w-4 text-purple-600 mt-0.5 flex-shrink-0" />
+            <Sparkles className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
             <div>
-              <p className="text-sm text-gray-700 font-medium">{generateAIInsight()}</p>
-              <p className="text-xs text-blue-600 mt-1">↗ Click for what-if simulation</p>
+                              <p className="text-sm text-foreground font-medium">{generateAIInsight()}</p>
+              <p className="text-xs text-primary mt-1">↗ Click for what-if simulation</p>
             </div>
           </div>
         </div>
@@ -223,7 +223,7 @@ export function PortfolioTeaser({
           <Link href="/projects">
             <Button 
               variant="link" 
-              className="text-blue-700 hover:text-blue-950 p-0 h-auto font-medium"
+              className="text-primary hover:text-primary/80 p-0 h-auto font-medium"
               onClick={() => {
                 // Set portfolio view mode when navigating
                 if (typeof window !== 'undefined') {
@@ -240,7 +240,7 @@ export function PortfolioTeaser({
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 text-xs px-2"
+                className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-2"
               >
                 Baseline History
               </Button>
@@ -248,7 +248,7 @@ export function PortfolioTeaser({
             <Button 
               variant="outline" 
               size="sm" 
-              className="text-blue-950 border-blue-200 hover:border-blue-300 hover:bg-blue-50 px-2"
+              className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 px-2"
               onClick={onAIInsights}
             >
               <Sparkles className="mr-1 h-3 w-3" />

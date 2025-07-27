@@ -260,7 +260,7 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
       )}
 
       {/* Baseline Selection Card */}
-      <Card className="bg-white shadow-sm">
+      <Card className="bg-card shadow-sm">
         <CardContent className="p-6">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
@@ -295,20 +295,20 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-blue-600" />
+            <Clock className="h-5 w-5 text-primary" />
             Historical Variance Analysis
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Variance Comparison Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-4 border-l-4 border-l-blue-500">
+            <Card className="bg-card p-4 border-l-4 border-l-primary">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Schedule Variance</p>
+                  <p className="text-sm text-muted-foreground">Schedule Variance</p>
                   <p className={`text-2xl font-bold ${getVarianceColor(selected.scheduleVariance, true)}`}>
                     {selected.scheduleVariance > 0 ? '+' : ''}{selected.scheduleVariance} days
                   </p>
@@ -319,10 +319,10 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
               </div>
             </Card>
 
-            <Card className="p-4 border-l-4 border-l-green-500">
+            <Card className="bg-card p-4 border-l-4 border-l-success">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Cost Variance</p>
+                  <p className="text-sm text-muted-foreground">Cost Variance</p>
                   <p className={`text-2xl font-bold ${getVarianceColor(selected.costVariance)}`}>
                     {selected.costVariance > 0 ? '+' : ''}${selected.costVariance.toLocaleString()}
                   </p>
@@ -333,29 +333,29 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
               </div>
             </Card>
 
-            <Card className="p-4 border-l-4 border-l-purple-500">
+            <Card className="bg-card p-4 border-l-4 border-l-primary">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">SPI vs Baseline</p>
-                  <p className={`text-2xl font-bold ${selected.spi >= 1.0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <p className="text-sm text-muted-foreground">SPI vs Baseline</p>
+                  <p className={`text-2xl font-bold ${selected.spi >= 1.0 ? 'text-success' : 'text-error'}`}>
                     {selected.spi.toFixed(2)}
                   </p>
                 </div>
-                <div className={selected.spi >= 1.0 ? 'text-green-600' : 'text-red-600'}>
+                <div className={selected.spi >= 1.0 ? 'text-success' : 'text-error'}>
                   {selected.spi >= 1.0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
                 </div>
               </div>
             </Card>
 
-            <Card className="p-4 border-l-4 border-l-orange-500">
+            <Card className="bg-card p-4 border-l-4 border-l-warning">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">CPI vs Baseline</p>
-                  <p className={`text-2xl font-bold ${selected.cpi >= 1.0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <p className="text-sm text-muted-foreground">CPI vs Baseline</p>
+                  <p className={`text-2xl font-bold ${selected.cpi >= 1.0 ? 'text-success' : 'text-error'}`}>
                     {selected.cpi.toFixed(2)}
                   </p>
                 </div>
-                <div className={selected.cpi >= 1.0 ? 'text-green-600' : 'text-red-600'}>
+                <div className={selected.cpi >= 1.0 ? 'text-success' : 'text-error'}>
                   {selected.cpi >= 1.0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
                 </div>
               </div>
@@ -403,20 +403,20 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
 
           {/* Baseline Details */}
           {selected && (
-            <Card className="bg-gray-50">
+            <Card className="bg-muted">
               <CardContent className="p-4">
-                <h4 className="font-semibold text-gray-900 mb-3">Baseline Details: {selected.name}</h4>
+                <h4 className="font-semibold text-foreground mb-3">Baseline Details: {selected.name}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-600">Created:</span>
+                    <span className="text-muted-foreground">Created:</span>
                     <div className="font-medium">{formatDate(selected.createdAt)}</div>
                   </div>
                   <div>
-                    <span className="text-gray-600">Progress:</span>
+                    <span className="text-muted-foreground">Progress:</span>
                     <div className="font-medium">{selected.progressPercent}%</div>
                   </div>
                   <div>
-                    <span className="text-gray-600">Budget:</span>
+                    <span className="text-muted-foreground">Budget:</span>
                     <div className="font-medium">${selected.totalBudget.toLocaleString()}</div>
                   </div>
                   <div>

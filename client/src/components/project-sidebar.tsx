@@ -98,28 +98,28 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
         </CardHeader>
         <CardContent className="p-5 space-y-4">
           <div className="space-y-3">
-            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
               <span className="text-sm font-medium text-hierarchy-secondary">Budget Used</span>
               <span className="font-semibold text-hierarchy-primary">
                 {formatCurrency(totalSpent)} / {formatCurrency(totalBudget)}
               </span>
             </div>
             
-            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
               <span className="text-sm font-medium text-hierarchy-secondary">Remaining</span>
-              <span className={`font-semibold ${remainingBudget >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              <span className={`font-semibold ${remainingBudget >= 0 ? 'text-success' : 'text-error'}`}>
                 {formatCurrency(remainingBudget)}
               </span>
             </div>
             
-            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
               <span className="text-sm font-medium text-hierarchy-secondary">Days Remaining</span>
               <Badge variant={daysRemaining <= 30 ? "destructive" : "secondary"} className="text-xs">
                 {daysRemaining} days
               </Badge>
             </div>
             
-            <div className="flex justify-between items-center p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
               <span className="text-sm font-medium text-hierarchy-secondary">Active Tasks</span>
               <span className="font-semibold text-hierarchy-primary">
                 {tasks.filter(task => task.status === 'active' || task.status === 'at-risk').length} of {tasks.length}

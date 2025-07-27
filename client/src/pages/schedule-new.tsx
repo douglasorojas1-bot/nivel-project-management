@@ -11,6 +11,7 @@ import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/earned-value";
@@ -38,16 +39,23 @@ const CpmView: React.FC<ViewProps> = ({ tasks }) => (
 );
 
 // Advanced Gantt Chart View
-const GanttView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => (
-  <div>
-    <GanttChartDetailed 
-      tasks={tasks} 
-      projectId={project.id} 
-      projectEndDate={project.endDate} 
-      earnedValueMetrics={earnedValueMetrics}
-    />
-  </div>
-);
+const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
+  const [ganttOpen, setGanttOpen] = useState(false);
+  
+  return (
+    <div>
+      <Button onClick={() => setGanttOpen(true)} className="mb-4">
+        Open Gantt Chart
+      </Button>
+      <GanttChartDetailed 
+        tasks={tasks} 
+        projectId={project.id}
+        open={ganttOpen}
+        onOpenChange={setGanttOpen}
+      />
+    </div>
+  );
+};
 
 // Simple Timeline View 
 const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => (
@@ -70,13 +78,13 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project }) => (
         return (
           <div key={task.id} className="flex items-center space-x-4">
             <div className="w-48 text-sm font-medium truncate">{task.name}</div>
-            <div className="flex-1 relative h-6 bg-slate-100 rounded">
+            <div className="flex-1 relative h-6 bg-muted rounded">
               <div 
-                className="absolute h-full bg-blue-500 rounded"
+                className="absolute h-full bg-primary rounded"
                 style={{ left: `${left}%`, width: `${width}%` }}
               >
                 <div 
-                  className="h-full bg-blue-700 rounded"
+                  className="h-full bg-primary/80 rounded"
                   style={{ width: `${task.progressPercent || 0}%` }}
                 />
               </div>
@@ -114,7 +122,7 @@ const GridView: React.FC<ViewProps> = ({ tasks }) => (
               <div className="flex items-center space-x-2">
                 <div className="w-16 h-2 bg-slate-200 rounded">
                   <div 
-                    className="h-full bg-blue-500 rounded"
+                    className="h-full bg-primary rounded"
                     style={{ width: `${task.progressPercent || 0}%` }}
                   />
                 </div>
@@ -123,10 +131,10 @@ const GridView: React.FC<ViewProps> = ({ tasks }) => (
             </td>
             <td className="py-3 px-4">
               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                task.status === 'complete' ? 'bg-green-100 text-green-800' :
-                task.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
-                'bg-gray-100 text-gray-800'
+                task.status === 'complete' ? 'bg-success/10 text-success' :
+                task.status === 'active' ? 'bg-primary/10 text-primary' :
+                task.status === 'at-risk' ? 'bg-error/10 text-error' :
+                'bg-muted text-muted-foreground'
               }`}>
                 {task.status}
               </span>
@@ -279,15 +287,16 @@ export default function SchedulePage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-blue-600 cursor-pointer">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
-              <Navigation currentPage="schedule" projectId={selectedProjectId} />
+              <Navigation />
             </div>
             
             <div className="flex items-center space-x-4">
+              <ThemeToggle />
               <Button
                 onClick={() => setShowAIDialog(true)}
-                className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg px-4 py-2"
               >
                 <Bot className="h-4 w-4 mr-2" />
                 AI Analysis
@@ -336,7 +345,7 @@ export default function SchedulePage() {
           {/* Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {metricCards.map(card => (
-              <Card key={card.title}>
+              <Card key={card.title} className="bg-card">
                 <CardContent className="p-6">
                   <p className="text-sm font-medium text-muted-foreground">{card.title}</p>
                   <p className="mt-1 text-3xl font-semibold text-card-foreground">{card.value}</p>
@@ -346,7 +355,7 @@ export default function SchedulePage() {
           </div>
 
           {/* View Switcher and Content */}
-          <Card>
+          <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
                 {(['gantt', 'cpm', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
@@ -355,7 +364,7 @@ export default function SchedulePage() {
                     onClick={() => setActiveView(view)}
                     className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
                       activeView === view
-                        ? 'border-blue-500 text-blue-600'
+                        ? 'border-primary text-primary'
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
@@ -376,10 +385,11 @@ export default function SchedulePage() {
       <AIAnalysisDialog
         open={showAIDialog}
         onOpenChange={setShowAIDialog}
-        onPageAnalysis={runScheduleAnalysis}
-        onCompleteAppAnalysis={runCompleteAppAnalysis}
-        dialogTitle="Schedule Analysis"
-        analysisContext={`${project.name} - Schedule Management`}
+        title="Schedule Analysis"
+        analysisButtonText="Schedule Analysis"
+        runAIValidation={runScheduleAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+        showChatButton={true}
       />
     </div>
   );

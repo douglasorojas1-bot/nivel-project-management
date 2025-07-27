@@ -1828,6 +1828,192 @@ Format your response as a clear, professional summary suitable for executive rev
   // Setup advanced baseline routes
   setupAdvancedBaselineRoutes(app);
 
+  // =========================================================================
+  // NEW: DYNAMIC USER MANAGEMENT API ENDPOINTS
+  // =========================================================================
+  
+  // Get all users with their roles
+  app.get("/api/users", async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Failed to fetch users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Create new user
+  app.post("/api/users", async (req, res) => {
+    try {
+      const user = await storage.createUser(req.body);
+      res.status(201).json(user);
+    } catch (error) {
+      console.error("Failed to create user:", error);
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
+  // Update user
+  app.patch("/api/users/:id", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const user = await storage.updateUser(userId, req.body);
+      res.json(user);
+    } catch (error) {
+      console.error("Failed to update user:", error);
+      res.status(500).json({ error: "Failed to update user" });
+    }
+  });
+
+  // Delete user
+  app.delete("/api/users/:id", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      await storage.deleteUser(userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Failed to delete user:", error);
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  // Get all roles
+  app.get("/api/roles", async (req, res) => {
+    try {
+      const roles = await storage.getAllRoles();
+      res.json(roles);
+    } catch (error) {
+      console.error("Failed to fetch roles:", error);
+      res.status(500).json({ error: "Failed to fetch roles" });
+    }
+  });
+
+  // Create new role
+  app.post("/api/roles", async (req, res) => {
+    try {
+      const role = await storage.createRole(req.body);
+      res.status(201).json(role);
+    } catch (error) {
+      console.error("Failed to create role:", error);
+      res.status(500).json({ error: "Failed to create role" });
+    }
+  });
+
+  // =========================================================================
+  // NEW: DYNAMIC CHAT MESSAGE PERSISTENCE API
+  // =========================================================================
+  
+  // Get chat messages for a project
+  app.get("/api/projects/:projectId/chat", async (req, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const messages = await storage.getChatMessages(projectId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Failed to fetch chat messages:", error);
+      res.status(500).json({ error: "Failed to fetch chat messages" });
+    }
+  });
+
+  // Save new chat message
+  app.post("/api/projects/:projectId/chat", async (req, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const messageData = { ...req.body, projectId };
+      const message = await storage.saveChatMessage(messageData);
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Failed to save chat message:", error);
+      res.status(500).json({ error: "Failed to save chat message" });
+    }
+  });
+
+  // Clear chat history for a project
+  app.delete("/api/projects/:projectId/chat", async (req, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      await storage.clearChatMessages(projectId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Failed to clear chat messages:", error);
+      res.status(500).json({ error: "Failed to clear chat messages" });
+    }
+  });
+
+  // =========================================================================
+  // NEW: DYNAMIC SCENARIO ANALYSIS PERSISTENCE API
+  // =========================================================================
+  
+  // Get scenarios for a task
+  app.get("/api/tasks/:taskId/scenarios", async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const scenarios = await storage.getScenarios(taskId);
+      res.json(scenarios);
+    } catch (error) {
+      console.error("Failed to fetch scenarios:", error);
+      res.status(500).json({ error: "Failed to fetch scenarios" });
+    }
+  });
+
+  // Save new scenario analysis
+  app.post("/api/tasks/:taskId/scenarios", async (req, res) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const scenarioData = { ...req.body, taskId };
+      const scenario = await storage.saveScenario(scenarioData);
+      res.status(201).json(scenario);
+    } catch (error) {
+      console.error("Failed to save scenario:", error);
+      res.status(500).json({ error: "Failed to save scenario" });
+    }
+  });
+
+  // Delete scenario
+  app.delete("/api/scenarios/:id", async (req, res) => {
+    try {
+      const scenarioId = parseInt(req.params.id);
+      await storage.deleteScenario(scenarioId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Failed to delete scenario:", error);
+      res.status(500).json({ error: "Failed to delete scenario" });
+    }
+  });
+
+  // =========================================================================
+  // NEW: AI CHAT API ENDPOINT
+  // =========================================================================
+  
+  // AI Chat endpoint for general conversations
+  app.post("/api/ai/chat", async (req, res) => {
+    try {
+      const { message, projectId, context } = req.body;
+      
+      // In a real implementation, this would call your AI service
+      // For now, we'll return a mock response
+      const responses = [
+        "Based on your project data, I can help you analyze performance and identify areas for improvement.",
+        "That's an interesting question about your construction project. Let me analyze the current status.",
+        "I see you're looking for insights. Based on the project metrics, here are some recommendations.",
+        "Great question! Looking at your earned value metrics and schedule performance, I can provide some guidance.",
+        "I'd be happy to help with that. Let me review your project's current state and provide actionable insights."
+      ];
+      
+      const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+      
+      res.json({ 
+        message: randomResponse,
+        context: context || 'general_chat',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Failed to process AI chat:", error);
+      res.status(500).json({ error: "Failed to process AI chat request" });
+    }
+  });
+
   // Add error handler middleware at the end
   app.use(errorHandler);
 

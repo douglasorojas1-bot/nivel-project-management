@@ -99,15 +99,15 @@ export function PerformanceAlertSystem({
       case 'critical': return 'bg-red-500';
       case 'warning': return 'bg-yellow-500';
       case 'info': return 'bg-blue-500';
-      default: return 'bg-gray-500';
+      default: return 'bg-muted-foreground';
     }
   };
 
   if (alerts.length === 0) {
     return (
-      <Alert className="border-green-200 bg-green-50 dark:bg-green-900/20">
-        <CheckCircle2 className="h-4 w-4 text-green-600" />
-        <AlertDescription className="text-green-700 dark:text-green-400">
+      <Alert className="border-success/20 bg-success/10">
+        <CheckCircle2 className="h-4 w-4 text-success" />
+        <AlertDescription className="text-success">
           Project performance is within acceptable thresholds. No alerts at this time.
         </AlertDescription>
       </Alert>

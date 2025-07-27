@@ -39,18 +39,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
 
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
-  const { earnedValueMetrics } = useUnifiedProjectData(projectId);
+  const { earnedValueMetrics, project, tasks: projectTasks } = useUnifiedProjectData(projectId);
 
   // Data preparation function - ensures complete data for AI analysis
   const prepareDataForAnalysis = async () => {
     try {
-      // Fetch complete project data first
-      const response = await fetch(`/api/projects/${projectId}/dashboard`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch project data');
+      if (!project || !projectTasks) {
+        throw new Error('Project data not available');
       }
-      
-      const { project, tasks: projectTasks } = await response.json();
       
       // Clean and prepare project data
       const cleanProject = {

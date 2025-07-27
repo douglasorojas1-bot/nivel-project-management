@@ -47,9 +47,9 @@ export function DataFreshnessIndicator({
   };
 
   const getStatusColor = () => {
-    if (isLoading) return 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800';
-    if (isStale) return 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800';
-    return 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-200 dark:border-green-800';
+    if (isLoading) return 'bg-primary/10 text-primary border-primary/20';
+    if (isStale) return 'bg-warning/10 text-warning border-warning/20';
+    return 'bg-success/10 text-success border-success/20';
   };
 
   return (

@@ -204,7 +204,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           e.stopPropagation();
                           handleTaskClick(task);
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-blue-50 hover:text-blue-600 ml-2"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-primary/10 hover:text-primary ml-2"
                       >
                         <Edit className="h-3 w-3" />
                       </Button>
@@ -212,21 +212,21 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     
                     {/* Task info grid - Enhanced with duration columns */}
                     <div className="grid grid-cols-6 gap-2 mb-3 text-xs">
-                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2">
-                        <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 mb-1">
+                      <div className="bg-muted rounded p-2">
+                        <div className="flex items-center gap-1 text-muted-foreground mb-1">
                           <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
                         </div>
-                        <div className="font-semibold text-gray-900 dark:text-gray-100">
+                        <div className="font-semibold text-foreground">
                           {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-gray-50 dark:bg-gray-700 rounded p-2">
-                        <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 mb-1">
+                      <div className="bg-muted rounded p-2">
+                        <div className="flex items-center gap-1 text-muted-foreground mb-1">
                           <Clock className="h-3 w-3" />
                           <span className="font-medium">Duration</span>
                         </div>
-                        <div className="font-semibold text-gray-900 dark:text-gray-100">
+                        <div className="font-semibold text-foreground">
                           {taskDurationDays} days
                         </div>
                       </div>
@@ -239,12 +239,12 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           {daysRemaining > 0 ? `${daysRemaining}` : task.status === 'complete' ? 'Done' : 'Overdue'}
                         </div>
                       </div>
-                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded p-2">
-                        <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400 mb-1">
+                      <div className="bg-primary/10 rounded p-2">
+                        <div className="flex items-center gap-1 text-primary mb-1">
                           <DollarSign className="h-3 w-3" />
                           <span className="font-medium">Est. Budget</span>
                         </div>
-                        <div className="font-semibold text-blue-900 dark:text-blue-200">
+                        <div className="font-semibold text-primary">
                           ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
                         </div>
                       </div>
@@ -269,7 +269,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     </div>
                     
                     {/* Progress section */}
-                    <div className="bg-gray-50 dark:bg-gray-700 rounded p-2.5">
+                    <div className="bg-muted rounded p-2.5">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-medium text-gray-444 dark:text-gray-400">Progress: {task.progressPercent}%</span>
                         <span className="text-xs text-gray-444 dark:text-gray-400">
@@ -280,7 +280,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                         <div 
                           className={`h-2 rounded-full transition-all duration-300 ${
                             task.status === 'complete' ? 'bg-green-500' :
-                            task.status === 'active' ? 'bg-blue-500' :
+                            task.status === 'active' ? 'bg-primary' :
                             task.status === 'at-risk' ? 'bg-yellow-500' :
                             'bg-gray-400'
                           }`}
@@ -293,7 +293,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                   {/* Status indicator line */}
                   <div className={`absolute top-0 left-0 w-full h-0.5 ${
                     task.status === 'complete' ? 'bg-green-500' :
-                    task.status === 'active' ? 'bg-blue-500' :
+                                            task.status === 'active' ? 'bg-primary' :
                     task.status === 'at-risk' ? 'bg-yellow-500' :
                     'bg-gray-400'
                   }`}></div>
@@ -306,7 +306,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between mt-6 pt-4 border-t">
-            <div className="text-sm text-gray-500">
+            <div className="text-sm text-muted-foreground">
               Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredTasks.length)} of {filteredTasks.length} tasks
             </div>
             <div className="flex items-center space-x-2">

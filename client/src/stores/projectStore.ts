@@ -44,7 +44,7 @@ interface ProjectState {
   
   // Audit trail actions
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
-  getAuditLogs: (targetId?: string, targetType?: string) => AuditLog[];
+  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system') => AuditLog[];
   
   // Recalculation triggers
   recalculateMetrics: () => void;
@@ -242,22 +242,22 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }));
   },
   
-  getAuditLogs: (filter?: { targetId?: string; targetType?: 'task' | 'project' | 'user' | 'system' }) => {
+  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system') => {
     const { auditLogs } = get();
     
-    if (!filter) {
+    if (!targetId && !targetType) {
       return auditLogs;
     }
     
     return auditLogs.filter(log => {
-      if (filter.targetId && filter.targetType) {
-        return log.targetId === filter.targetId && log.targetType === filter.targetType;
+      if (targetId && targetType) {
+        return log.targetId === targetId && log.targetType === targetType;
       }
-      if (filter.targetId) {
-        return log.targetId === filter.targetId;
+      if (targetId) {
+        return log.targetId === targetId;
       }
-      if (filter.targetType) {
-        return log.targetType === filter.targetType;
+      if (targetType) {
+        return log.targetType === targetType;
       }
       return false;
     });

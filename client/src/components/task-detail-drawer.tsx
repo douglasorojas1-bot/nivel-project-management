@@ -353,7 +353,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'complete': return 'bg-green-500';
-      case 'active': return 'bg-blue-500';
+              case 'active': return 'bg-primary';
       case 'at-risk': return 'bg-yellow-500';
       case 'critical': return 'bg-red-500';
       default: return 'bg-gray-500';
@@ -569,14 +569,14 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                         name="estimatedCost"
                         render={({ field }) => (
                           <FormItem>
-                            <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
-                              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-2">
+                                    <div className="bg-primary/10 rounded-lg p-3">
+          <div className="flex items-center gap-2 text-primary mb-2">
                                 <DollarSign className="h-3 w-3" />
                                 <FormLabel className="text-xs font-medium m-0">Budget</FormLabel>
                               </div>
                               <FormControl>
                                 <div className="relative">
-                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">$</span>
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
                                   <Input
                                     type="text"
                                     placeholder="0.00"
@@ -604,7 +604,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                               </div>
                               <FormControl>
                                 <div className="relative">
-                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">$</span>
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
                                   <Input
                                     type="text"
                                     placeholder="0.00"

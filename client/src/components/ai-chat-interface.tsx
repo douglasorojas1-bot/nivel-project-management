@@ -1,271 +1,280 @@
-import { useState, useRef, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { MessageSquare, Send, Loader2, Bot, User, X } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useRef, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Send, Bot, User, Loader2, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+// NEW: Dynamic Data Management
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
+  id: number;
+  role: 'user' | 'assistant' | 'system';
+  message: string;
+  projectId: number | null;
+  userId: number | null;
+  context: string | null;
+  createdAt: Date;
 }
 
-interface ProjectData {
-  project: {
-    id: number;
-    name: string;
-    description: string;
-    location: string;
-    totalBudget: number;
-    startDate: string;
-    endDate: string;
-  };
-  tasks: Array<{
-    id: number;
-    name: string;
-    progressPercent: number;
-    estimatedCost: number;
-    actualCost: number;
-    startDate: string;
-    endDate: string;
-    status: string;
-  }>;
+interface AIChatInterfaceProps {
+  projectId?: number;
+  userId?: number;
+  height?: string;
 }
 
-interface AiChatInterfaceProps {
-  projectData: ProjectData;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-export function AiChatInterface({ projectData, open, onOpenChange }: AiChatInterfaceProps) {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      role: 'assistant',
-      content: `Hello! I'm your AI project assistant. I can help you analyze your ${projectData?.project?.name || 'project'} data, answer questions about budget, schedule, risks, and provide insights. What would you like to know?`,
-      timestamp: new Date(),
-    },
-  ]);
-  const [input, setInput] = useState('');
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
-
-  const chatMutation = useMutation({
-    mutationFn: async (question: string) => {
-      console.log('🚀 Chat mutation starting...');
-      try {
-        const response = await fetch('/api/ai/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            question,
-            projectData,
-            conversationHistory: messages.slice(-5), // Last 5 messages for context
-          }),
-        });
-        
-        console.log('🌐 Raw fetch response:', response);
-        
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        console.log('📦 Parsed JSON data:', data);
-        return data;
-      } catch (error) {
-        console.error('❌ Chat mutation error:', error);
-        throw error;
-      }
-    },
-    onSuccess: (data) => {
-      console.log('💬 Chat success - Raw data:', data);
-      console.log('💬 Chat success - Response field:', data.response);
-      console.log('💬 Chat success - Data keys:', Object.keys(data || {}));
-      
-      const responseContent = data?.response || data?.analysis || data?.content || `[Response received but no content field found. Keys: ${Object.keys(data || {}).join(', ')}]`;
-      console.log('💬 Final response content:', responseContent);
-      
-      const assistantMessage: Message = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: responseContent,
-        timestamp: new Date(),
-      };
-      
-      console.log('💬 Adding assistant message:', assistantMessage);
-      setMessages(prev => {
-        const updated = [...prev, assistantMessage];
-        console.log('💬 Updated messages array:', updated);
-        return updated;
-      });
-    },
-    onError: (error: Error) => {
-      console.error('Chat error details:', error);
-      
-      // Extract meaningful error message
-      let errorMessage = "I'm having trouble processing your request.";
-      
-      if (error?.message?.includes('timeout')) {
-        errorMessage = "Your question is taking longer than expected to process. Try asking a simpler or more specific question.";
-      } else if (error?.message?.includes('AI analysis timed out')) {
-        errorMessage = "The AI analysis timed out. Please try asking a more specific question.";
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
-      
-      toast({
-        title: "Chat Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
-      
-      // Add error message to chat
-      const errorChatMessage: Message = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: `I apologize, but I encountered an issue: ${errorMessage}
-
-Try asking:
-• "What's the project budget status?"
-• "How is the schedule performance?"
-• "What are the main risks?"`,
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, errorChatMessage]);
-    },
+export function AIChatInterface({ projectId = 1, userId = 1, height = "h-[400px]" }: AIChatInterfaceProps) {
+  // NEW: Dynamic Message Management - Replace local state with API calls
+  const { data: messages = [], isLoading: messagesLoading, error: messagesError } = useQuery<Message[]>({
+    queryKey: ['/api/projects', projectId, 'chat'],
+    queryFn: () => fetch(`/api/projects/${projectId}/chat`).then(res => res.json()),
+    staleTime: 30 * 1000, // 30 seconds
+    refetchOnWindowFocus: false,
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || chatMutation.isPending) return;
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input.trim(),
-      timestamp: new Date(),
-    };
+  // Local UI state only
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-    setMessages(prev => [...prev, userMessage]);
-    setInput('');
-    chatMutation.mutate(input.trim());
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit(e);
+  // NEW: Mutation for saving messages
+  const saveMessageMutation = useMutation({
+    mutationFn: async (messageData: { role: 'user' | 'assistant' | 'system'; message: string; context?: string }) => {
+      const response = await fetch(`/api/projects/${projectId}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...messageData,
+          projectId,
+          userId,
+        }),
+      });
+      if (!response.ok) throw new Error('Failed to save message');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'chat'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to save message",
+        variant: "destructive"
+      });
     }
-  };
+  });
 
+  // NEW: Mutation for clearing chat history
+  const clearChatMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/projects/${projectId}/chat`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to clear chat');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'chat'] });
+      toast({
+        title: "Chat Cleared",
+        description: "Chat history has been cleared"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error", 
+        description: "Failed to clear chat",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Auto-scroll to bottom when messages change
   useEffect(() => {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
   }, [messages]);
 
-  if (!open) return null;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      // Save user message
+      await saveMessageMutation.mutateAsync({
+        role: 'user',
+        message: userMessage,
+        context: JSON.stringify({ projectId, timestamp: new Date(), interface: 'chat_interface' })
+      });
+
+      // Call AI API for response
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: userMessage,
+          projectId,
+          context: 'chat_interface'
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to get AI response');
+      
+      const aiResponse = await response.json();
+
+      // Save AI response
+      await saveMessageMutation.mutateAsync({
+        role: 'assistant', 
+        message: aiResponse.message || 'Sorry, I encountered an error processing your request.',
+        context: JSON.stringify({ projectId, timestamp: new Date(), aiModel: 'claude', interface: 'chat_interface' })
+      });
+
+    } catch (error) {
+      console.error('Chat error:', error);
+      
+      // Save error message
+      await saveMessageMutation.mutateAsync({
+        role: 'assistant',
+        message: 'Sorry, I encountered an error. Please try again.',
+        context: JSON.stringify({ projectId, error: true, timestamp: new Date(), interface: 'chat_interface' })
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const handleClearChat = () => {
+    clearChatMutation.mutate();
+  };
+
+  if (messagesLoading) {
+    return (
+      <Card className={`w-full ${height} flex items-center justify-center`}>
+        <Loader2 className="h-6 w-6 animate-spin" />
+        <span className="ml-2">Loading chat history...</span>
+      </Card>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <Card className="w-full max-w-2xl h-[600px] flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-blue-600" />
-            AI Project Assistant
+    <Card className={`w-full ${height} flex flex-col`}>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg font-semibold flex items-center">
+            <Bot className="w-5 h-5 mr-2 text-blue-500" />
+            AI Assistant
           </CardTitle>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-8 w-8 p-0"
+            onClick={handleClearChat}
+            disabled={clearChatMutation.isPending || messages.length === 0}
+            className="h-8"
           >
-            <X className="h-4 w-4" />
+            <Trash2 className="h-3 w-3" />
           </Button>
-        </CardHeader>
-        
-        <CardContent className="flex-1 flex flex-col space-y-4 p-4">
-          <div ref={scrollAreaRef} className="flex-1 overflow-y-auto pr-4">
-            <div className="space-y-4">
-              {messages.map((message) => {
-                console.log('🎨 Rendering message:', message.id, message.content?.substring(0, 50));
-                return (
+        </div>
+      </CardHeader>
+      
+      <CardContent className="flex-1 flex flex-col space-y-4 p-0">
+        <ScrollArea ref={scrollAreaRef} className="flex-1 px-4">
+          <div className="space-y-4">
+            {messages.length === 0 ? (
+              <div className="text-center text-muted-foreground py-8">
+                <Bot className="h-8 w-8 mx-auto mb-3 opacity-50" />
+                <p className="text-sm">Start a conversation!</p>
+                <p className="text-xs mt-1">Ask about your project or construction topics.</p>
+              </div>
+            ) : (
+              messages.map((msg) => (
                 <div
-                  key={message.id}
-                  className={`flex items-start gap-3 ${
-                    message.role === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
+                  key={msg.id}
+                  className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
                 >
-                  {message.role === 'assistant' && (
-                    <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Bot className="h-4 w-4 text-blue-600" />
+                  <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${
+                    msg.role === 'user' ? 'bg-blue-500' : 'bg-green-500'
+                  }`}>
+                    {msg.role === 'user' ? (
+                      <User className="h-3 w-3 text-white" />
+                    ) : (
+                      <Bot className="h-3 w-3 text-white" />
+                    )}
+                  </div>
+                  <div className={`flex-1 max-w-[80%] ${
+                    msg.role === 'user' ? 'text-right' : 'text-left'
+                  }`}>
+                    <div className={`inline-block p-2 rounded-lg text-sm ${
+                      msg.role === 'user' 
+                        ? 'bg-blue-500 text-white' 
+                        : 'bg-muted text-foreground'
+                    }`}>
+                      <p className="whitespace-pre-wrap">{msg.message}</p>
                     </div>
-                  )}
-                  
-                  <div
-                    className={`max-w-[80%] rounded-lg p-3 ${
-                      message.role === 'user'
-                        ? 'bg-blue-600 text-white ml-auto'
-                        : 'bg-gray-100 dark:bg-gray-800'
-                    }`}
-                  >
-                    <p className="text-sm whitespace-pre-wrap">{message.content || '[Empty message]'}</p>
-                    <p className="text-xs opacity-70 mt-1">
-                      {message.timestamp.toLocaleTimeString()}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {new Date(msg.createdAt).toLocaleTimeString()}
                     </p>
                   </div>
-                  
-                  {message.role === 'user' && (
-                    <div className="flex-shrink-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-                      <User className="h-4 w-4 text-white" />
+                </div>
+              ))
+            )}
+            
+            {isLoading && (
+              <div className="flex gap-3">
+                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                  <Bot className="h-3 w-3 text-white" />
+                </div>
+                <div className="flex-1">
+                  <div className="inline-block p-2 rounded-lg bg-muted">
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <p className="text-sm">Thinking...</p>
                     </div>
-                  )}
-                </div>
-              );
-              })}
-              
-              {chatMutation.isPending && (
-                <div className="flex items-start gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                    <Bot className="h-4 w-4 text-blue-600" />
-                  </div>
-                  <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-3 flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-sm">Thinking...</span>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-          
-          <form onSubmit={handleSubmit} className="flex gap-2">
+        </ScrollArea>
+        
+        <div className="px-4 pb-4">
+          <div className="flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask about your project data, budget, schedule, risks..."
-              className="flex-1"
-              disabled={chatMutation.isPending}
+              onKeyPress={handleKeyPress}
+              placeholder="Ask me anything..."
+              disabled={isLoading}
+              className="flex-1 text-sm"
             />
             <Button 
-              type="submit" 
-              size="icon"
-              disabled={!input.trim() || chatMutation.isPending}
+              onClick={handleSend} 
+              disabled={isLoading || !input.trim()}
+              size="sm"
+              className="px-3"
             >
-              <Send className="h-4 w-4" />
+              {isLoading ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Send className="h-3 w-3" />
+              )}
             </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

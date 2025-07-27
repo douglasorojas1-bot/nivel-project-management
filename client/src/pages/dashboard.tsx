@@ -499,9 +499,10 @@ export default function Dashboard() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
-              <Navigation currentPage="dashboard" projectId={projectId} />
+              <Navigation />
             </div>
             <div className="flex items-center space-x-4">
+              <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
@@ -599,8 +600,8 @@ export default function Dashboard() {
         showChatButton={true}
         onChatClick={() => setShowAIChat(true)}
       >
-        <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-          <p className="text-sm text-blue-700">
+        <div className="mt-4 p-3 bg-primary/10 rounded-lg">
+          <p className="text-sm text-primary">
             <strong>Executive Analysis:</strong> Get comprehensive insights on project health, 
             earned value metrics, schedule performance, and risk assessment.
           </p>

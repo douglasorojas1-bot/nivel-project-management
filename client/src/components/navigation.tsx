@@ -1,16 +1,11 @@
 import { Link, useLocation } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { 
   LayoutDashboard, 
   FolderKanban, 
   Calendar, 
   BarChart3, 
-  Settings,
-  Menu,
-  X
+  Settings
 } from 'lucide-react';
-import { useState } from 'react';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -22,73 +17,23 @@ const navItems = [
 
 export default function Navigation() {
   const [location] = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50">
-      <div className="mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <span className="text-xl font-bold text-foreground">ProjectRojas</span>
-            </div>
-          </div>
-
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-4">
-            {navItems.map(({ to, icon: Icon, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  location === to
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <Icon className="inline-block w-4 h-4 mr-2" />
-                {label}
-              </Link>
-            ))}
-            <ThemeToggle />
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden flex items-center space-x-2">
-            <ThemeToggle />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Navigation */}
-      {mobileMenuOpen && (
-        <div className="md:hidden">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-card border-t border-border">
-            {navItems.map(({ to, icon: Icon, label }) => (
-              <Link
-                key={to}
-                to={to}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${
-                  location === to
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <Icon className="inline-block w-4 h-4 mr-3" />
-                {label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+    <nav className="flex items-center space-x-4">
+      {navItems.map(({ to, icon: Icon, label }) => (
+        <Link
+          key={to}
+          to={to}
+          className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+            location === to
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+          }`}
+        >
+          <Icon className="inline-block w-4 h-4 mr-2" />
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

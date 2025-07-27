@@ -75,9 +75,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 
   const getTaskColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-500 dark:bg-green-600';
+      case 'complete': return 'bg-success';
       case 'active': return 'bg-primary';
-      case 'at-risk': return 'bg-red-500 dark:bg-red-600';
+      case 'at-risk': return 'bg-error';
       case 'scheduled': return 'bg-muted-foreground';
       default: return 'bg-muted';
     }
@@ -151,9 +151,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </div>
                   <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                    task.status === 'complete' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
+                    task.status === 'complete' ? 'bg-success/10 text-success' :
                     task.status === 'active' ? 'bg-primary/10 text-primary' :
-                    task.status === 'at-risk' ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
+                    task.status === 'at-risk' ? 'bg-error/10 text-error' :
                     'bg-muted text-muted-foreground'
                   }`}>
                     {task.status}
@@ -231,7 +231,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: project.startDate,
         endDate: tasks.find(t => t.name.toLowerCase().includes('permit'))?.endDate || new Date(projectStart.getTime() + (projectRange * 0.15)),
         status: 'complete',
-        color: 'bg-green-500 dark:bg-green-600',
+        color: 'bg-success',
         dependencies: [],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))
       },
@@ -251,7 +251,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.2)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.7)),
         status: 'active',
-        color: 'bg-orange-500 dark:bg-orange-600',
+        color: 'bg-warning',
         dependencies: ['demolition'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))
       },
@@ -261,7 +261,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         startDate: new Date(projectStart.getTime() + (projectRange * 0.6)),
         endDate: new Date(projectStart.getTime() + (projectRange * 0.95)),
         status: 'scheduled',
-        color: 'bg-purple-500 dark:bg-purple-600',
+        color: 'bg-primary',
         dependencies: ['structural'],
         tasks: tasks.filter(t => t.name.toLowerCase().includes('interior') || t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('paint'))
       },
@@ -380,7 +380,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
   return (
     <div className="space-y-6">
       {/* Enhanced Executive Timeline Header */}
-      <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 p-6 rounded-lg border shadow-sm">
+      <div className="bg-card p-6 rounded-lg border border-border shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-xl font-semibold text-foreground">Executive Project Timeline</h3>
@@ -393,7 +393,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
               variant="outline" 
               size="sm"
               onClick={() => setShowResourceAllocation(!showResourceAllocation)}
-              className="border-purple-200 hover:border-purple-300"
+              className="border-border hover:border-primary/50"
             >
               <Users className="w-4 h-4 mr-1" />
               {showResourceAllocation ? 'Hide' : 'Show'} Resources
@@ -402,7 +402,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
               variant="outline" 
               size="sm"
               onClick={() => setShowMilestoneDetails(!showMilestoneDetails)}
-              className="border-purple-200 hover:border-purple-300"
+              className="border-border hover:border-primary/50"
             >
               <Calendar className="w-4 h-4 mr-1" />
               {showMilestoneDetails ? 'Hide' : 'Show'} Details
@@ -467,11 +467,11 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                 <span>Active</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-gray-400 rounded"></div>
+                <div className="w-3 h-3 bg-muted-foreground rounded"></div>
                 <span>Scheduled</span>
               </div>
               <div className="flex items-center gap-2">
-                <ArrowRight className="w-3 h-3 text-blue-500" />
+                <ArrowRight className="w-3 h-3 text-primary" />
                 <span>Dependencies</span>
               </div>
             </div>
@@ -481,18 +481,18 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         <div className="p-6">
           {/* Enhanced Timeline Scale */}
           <div className="relative mb-8">
-            <div className="h-16 bg-gradient-to-r from-gray-50 to-gray-100 rounded relative overflow-hidden border">
+                          <div className="h-16 bg-muted rounded relative overflow-hidden border border-border">
               {quarterlyMarkers.map((marker, index) => (
                 <div 
                   key={index}
                   className="absolute top-0 h-full flex items-start"
                   style={{ left: `${marker.position}%` }}
                 >
-                  <div className="w-px h-full bg-gray-400"></div>
-                  <div className="absolute top-1 text-xs font-medium text-gray-700 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                  <div className="w-px h-full bg-border"></div>
+                  <div className="absolute top-1 text-xs font-medium text-foreground whitespace-nowrap transform -translate-x-1/2 ml-0.5">
                     {marker.label}
                   </div>
-                  <div className="absolute top-6 text-xs text-gray-500 whitespace-nowrap transform -translate-x-1/2 ml-0.5">
+                  <div className="absolute top-6 text-xs text-muted-foreground whitespace-nowrap transform -translate-x-1/2 ml-0.5">
                     {marker.date}
                   </div>
                   <div className="absolute top-10 text-xs whitespace-nowrap transform -translate-x-1/2 ml-0.5">
@@ -510,7 +510,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                   className="absolute top-0 h-full w-1 bg-red-500 z-10 rounded"
                   style={{ left: `${todayPosition}%` }}
                 >
-                  <div className="absolute -top-10 text-xs font-bold text-red-600 whitespace-nowrap transform -translate-x-1/2 bg-white px-2 py-1 rounded shadow border">
+                  <div className="absolute -top-10 text-xs font-bold text-destructive whitespace-nowrap transform -translate-x-1/2 bg-card px-2 py-1 rounded shadow border border-border">
                     TODAY
                   </div>
                   <div className="absolute top-0 w-3 h-3 bg-red-500 rounded-full -ml-1 animate-pulse"></div>
@@ -530,7 +530,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                     <div className={`w-4 h-4 transform rotate-45 border-2 ${
                       isCompleted ? 'bg-green-500 border-green-600' : 
                       milestone.priority === 'critical' ? 'bg-red-500 border-red-600' : 
-                      'bg-blue-500 border-blue-600'
+                      'bg-primary border-primary'
                     } shadow-md`}></div>
                     <div className="absolute -bottom-6 text-xs font-medium whitespace-nowrap transform -translate-x-1/2 ml-2">
                       {milestone.icon}
@@ -558,8 +558,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
               return (
                 <div key={index} className="relative">
                   <div 
-                    className={`flex items-center space-x-4 mb-3 p-4 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-50 ${
-                      isSelected ? 'bg-blue-50 border-2 border-blue-200' : 'border border-transparent'
+                    className={`flex items-center space-x-4 mb-3 p-4 rounded-lg transition-all duration-200 cursor-pointer hover:bg-muted ${
+                      isSelected ? 'bg-primary/10 border-2 border-primary' : 'border border-transparent'
                     }`}
                     onClick={() => setSelectedPhase(isSelected ? null : index)}
                   >
@@ -573,8 +573,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                           <Clock className="w-4 h-4 text-yellow-500" />
                         )}
                         <div className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${
-                          phase.status === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
-                          phase.status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                          phase.status === 'complete' ? 'bg-success/10 text-success border-success/20' :
+                          phase.status === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
                           'bg-muted text-muted-foreground border-border'
                         }`}>
                           {phase.status.toUpperCase()}
@@ -626,10 +626,10 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                       {/* Enhanced phase label with progress and budget */}
                       {width > 20 && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-xs font-bold text-white drop-shadow-sm">
+                          <span className="text-xs font-bold text-primary-foreground drop-shadow-sm">
                             {progress}%
                           </span>
-                          <span className="text-xs text-white/90 drop-shadow-sm">
+                          <span className="text-xs text-primary-foreground/90 drop-shadow-sm">
                             {formatCurrency(budget.phaseActual)}/{formatCurrency(budget.phaseBudget)}
                           </span>
                         </div>
@@ -656,8 +656,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                   {/* Dependency arrows */}
                   {phase.dependencies.length > 0 && index > 0 && (
                     <div className="absolute -top-2 left-96 z-10">
-                      <ArrowRight className="w-4 h-4 text-blue-500" />
-                      <div className="absolute -top-5 -left-8 text-xs text-blue-600 whitespace-nowrap">
+                                    <ArrowRight className="w-4 h-4 text-primary" />
+              <div className="absolute -top-5 -left-8 text-xs text-primary whitespace-nowrap">
                         depends on {phase.dependencies.join(', ')}
                       </div>
                     </div>
@@ -665,7 +665,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                   
                   {/* Expandable Phase Details */}
                   {isSelected && (
-                    <div className="mt-4 ml-4 p-6 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="mt-4 ml-4 p-6 bg-muted border border-border rounded-lg">
                       <h5 className="font-semibold text-sm mb-4">Phase Details</h5>
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         <div>
@@ -704,7 +704,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                             {phase.tasks.filter(t => t.status === 'active' || t.status === 'at-risk').slice(0, 4).map(task => (
                               <div key={task.id} className="truncate flex items-center gap-1">
                                 <span className={`w-2 h-2 rounded-full ${
-                                  task.status === 'at-risk' ? 'bg-red-500' : 'bg-blue-500'
+                                  task.status === 'at-risk' ? 'bg-error' : 'bg-primary'
                                 }`}></span>
                                 {task.name}
                               </div>
@@ -750,8 +750,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                     <div key={index} className="flex items-center space-x-4 py-4 border-b last:border-b-0">
                       <div className="flex-shrink-0">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg ${
-                          isCompleted ? 'bg-green-100 border-2 border-green-300' :
-                          isCurrent ? 'bg-blue-100 border-2 border-blue-300 animate-pulse' :
+                          isCompleted ? 'bg-success/10 border-2 border-success/30' :
+                          isCurrent ? 'bg-primary/10 border-2 border-primary/30 animate-pulse' :
                           'bg-muted border-2 border-muted-foreground'
                         }`}>
                           {milestone.icon}
@@ -761,8 +761,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         <div className="flex items-center justify-between">
                           <h5 className="font-semibold text-sm">{milestone.name}</h5>
                           <div className={`px-2 py-1 rounded text-xs font-medium ${
-                            isCompleted ? 'bg-green-100 text-green-800' :
-                            isCurrent ? 'bg-blue-100 text-blue-800' :
+                            isCompleted ? 'bg-success/10 text-success' :
+                            isCurrent ? 'bg-primary/10 text-primary' :
                             'bg-muted text-muted-foreground'
                           }`}>
                             {isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Upcoming'}
@@ -772,7 +772,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                         <div className="text-xs text-muted-foreground mt-2">
                           Target: {formatDate(milestone.date)}
                           {isCompleted && (
-                            <span className="ml-2 text-green-600">✓ On schedule</span>
+                            <span className="ml-2 text-success">✓ On schedule</span>
                           )}
                         </div>
                       </div>
@@ -791,8 +791,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
       </div>
       
       {/* Performance Summary Card */}
-      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border rounded-lg p-6 shadow-sm">
-        <h4 className="font-semibold text-gray-800 mb-4">Timeline Performance Summary</h4>
+      <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
+                        <h4 className="font-semibold text-foreground mb-4">Timeline Performance Summary</h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
             <div className={`text-3xl font-bold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
@@ -815,7 +815,7 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
             </div>
           </div>
           <div className="text-center">
-            <div className="text-3xl font-bold text-blue-600">📊</div>
+                          <div className="text-3xl font-bold text-primary">📊</div>
             <div className="text-sm font-medium mt-2">Overall Health</div>
             <div className="text-xs text-muted-foreground">
               {((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
@@ -1053,18 +1053,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
     setBulkOperationLoading(true);
     try {
       const updatePromises = Array.from(selectedTasks).map(taskId =>
-        fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: newStatus })
-        })
+        updateTask(taskId, { status: newStatus })
       );
       
       await Promise.all(updatePromises);
-      
-      // Invalidate queries to refresh data
-      await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
       
       setSelectedTasks(new Set());
       setSelectAll(false);
@@ -1097,13 +1089,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         newStartDate.setDate(newStartDate.getDate() + daysDelta);
         newEndDate.setDate(newEndDate.getDate() + daysDelta);
         
-        return fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            startDate: newStartDate.toISOString(),
-            endDate: newEndDate.toISOString()
-          })
+        return updateTask(taskId, { 
+          startDate: newStartDate.toISOString(),
+          endDate: newEndDate.toISOString()
         });
       });
       
@@ -1326,7 +1314,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
             type="number"
             min="0"
             max="100"
-            className="w-full px-2 py-1 border rounded text-sm"
+            className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
             value={editValues[key] || value || 0}
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
@@ -1339,7 +1327,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
           <input
             type="number"
             step="0.01"
-            className="w-full px-2 py-1 border rounded text-sm"
+            className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
             value={editValues[key] || value || 0}
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
@@ -1351,7 +1339,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         return (
           <input
             type="text"
-            className="w-full px-2 py-1 border rounded text-sm"
+            className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
             value={editValues[key] || value || ''}
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
@@ -1364,11 +1352,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
     // Conditional formatting - row color based on task status
     const getRowClassName = () => {
-      if (task.riskLevel === 'high') return 'bg-red-50 hover:bg-red-100';
-      if (task.riskLevel === 'medium') return 'bg-yellow-50 hover:bg-yellow-100';
-      if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100';
-      if (task.daysRemaining < 0) return 'bg-red-100 hover:bg-red-150';
-      return 'hover:bg-gray-50';
+      if (task.riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
+      if (task.riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
+      if (task.status === 'complete') return 'bg-success/10 hover:bg-success/20';
+      if (task.daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
+      return 'hover:bg-muted';
     };
 
     // Enhanced display with conditional formatting
@@ -1381,11 +1369,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
           </span>
         );
       } else if (field === 'progressPercent') {
-        const progressColor = task.scheduleVariance < -15 ? 'bg-red-500' : 
-                             task.scheduleVariance > 10 ? 'bg-green-500' : 'bg-blue-500';
+        const progressColor = task.scheduleVariance < -15 ? 'bg-error' : 
+                             task.scheduleVariance > 10 ? 'bg-success' : 'bg-primary';
         return (
           <div className="flex items-center space-x-2">
-            <div className="w-20 h-3 bg-slate-200 rounded">
+            <div className="w-20 h-3 bg-muted rounded">
               <div 
                 className={`h-full rounded ${progressColor}`}
                 style={{ width: `${Math.min(100, value || 0)}%` }}
@@ -1397,9 +1385,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       } else if (field === 'status') {
         return (
           <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-            value === 'complete' ? 'bg-green-100 text-green-800 border-green-200' :
-            value === 'active' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-            value === 'at-risk' ? 'bg-red-100 text-red-800 border-red-200' :
+            value === 'complete' ? 'bg-success/10 text-success border-success/20' :
+            value === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
+            value === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
             'bg-muted text-muted-foreground border-border'
           }`}>
             {value}
@@ -1414,24 +1402,24 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         );
       } else if (field === 'daysRemaining') {
         const dayColor = value < 0 ? 'text-red-600 font-bold' :
-                        value < 3 ? 'text-yellow-600 font-semibold' : 'text-gray-700';
+                        value < 3 ? 'text-warning font-semibold' : 'text-foreground';
         return <span className={dayColor}>{value}</span>;
       } else if (field === 'budgetVariance') {
         const varianceColor = value > 20 ? 'text-red-600 font-bold' :
                              value > 0 ? 'text-yellow-600' :
-                             value < -10 ? 'text-green-600' : 'text-gray-700';
+                             value < -10 ? 'text-success' : 'text-foreground';
         return <span className={varianceColor}>{value.toFixed(1)}%</span>;
       } else if (field === 'scheduleVariance') {
         const scheduleColor = value < -15 ? 'text-red-600 font-bold' :
                              value < -5 ? 'text-yellow-600' :
-                             value > 10 ? 'text-green-600' : 'text-gray-700';
+                             value > 10 ? 'text-success' : 'text-foreground';
         return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
       } else if (field === 'riskLevel') {
         return (
           <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-            value === 'high' ? 'bg-red-100 text-red-800 border-red-200' :
-            value === 'medium' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-            'bg-green-100 text-green-800 border-green-200'
+            value === 'high' ? 'bg-error/10 text-error border-error/20' :
+            value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
+            'bg-success/10 text-success border-success/20'
           }`}>
             {value}
           </span>
@@ -1454,7 +1442,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
   return (
     <div className="space-y-6">
       {/* Enhanced Header with Controls */}
-      <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-lg border">
+      <div className="bg-card p-6 rounded-lg border border-border">
         <div className="flex justify-between items-start mb-4">
           <div>
             <h3 className="text-xl font-semibold mb-2">Advanced Task Grid</h3>
@@ -1484,7 +1472,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
               </Button>
               
               {showColumnSettings && (
-                <div className="absolute right-0 top-10 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 w-64">
+                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
                   <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {allColumns.map(column => (
@@ -1493,7 +1481,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                           type="checkbox"
                           checked={visibleColumns.has(column.key)}
                           onChange={() => toggleColumnVisibility(column.key)}
-                          className="rounded"
+                          className="rounded border-border bg-background checked:bg-primary checked:border-primary"
                         />
                         <span>{column.label}</span>
                       </label>
@@ -1606,11 +1594,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         <div className="flex flex-wrap gap-3 mb-4">
           <div className="flex-1 min-w-64">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <input
                 type="text"
                 placeholder="Search tasks..."
-                className="w-full pl-10 pr-4 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 border border-border rounded-lg text-sm bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -1630,14 +1618,14 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
             <input
               type="date"
               placeholder="Start date"
-              className="px-3 py-2 border rounded text-sm w-36"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
               value={dateRangeFilter.start}
               onChange={(e) => setDateRangeFilter({...dateRangeFilter, start: e.target.value})}
             />
             <input
               type="date"
               placeholder="End date"
-              className="px-3 py-2 border rounded text-sm w-36"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
               value={dateRangeFilter.end}
               onChange={(e) => setDateRangeFilter({...dateRangeFilter, end: e.target.value})}
             />
@@ -1659,12 +1647,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
 
       {/* Enhanced Bulk Actions Panel */}
       {selectedTasks.size > 0 && (
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4 shadow-sm">
+        <div className="bg-muted border border-border rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                <CheckSquare className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-medium text-blue-800">
+                              <CheckSquare className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
                   {selectedTasks.size} task{selectedTasks.size !== 1 ? 's' : ''} selected
                 </span>
               </div>
@@ -1772,11 +1760,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                     </tr>
                   )}
                   {groupTasks.map((task: any, index: number) => {
-                    const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-400' :
-                                   task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-400' :
-                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-400' :
-                                   task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-150 border-l-4 border-red-500' :
-                                   'hover:bg-gray-50 border-l-4 border-transparent';
+                    const rowColor = task.riskLevel === 'high' ? 'bg-error/10 hover:bg-error/20 border-l-4 border-error' :
+                                   task.riskLevel === 'medium' ? 'bg-warning/10 hover:bg-warning/20 border-l-4 border-warning' :
+                                   task.status === 'complete' ? 'bg-success/10 hover:bg-success/20 border-l-4 border-success' :
+                                   task.daysRemaining < 0 ? 'bg-error/20 hover:bg-error/30 border-l-4 border-error' :
+                                   'hover:bg-muted border-l-4 border-transparent';
                     
                     return (
                       <tr 
@@ -1785,14 +1773,14 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                           selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''
                         }`}
                       >
-                        <td className="p-3 sticky left-0 bg-inherit z-10">
+                        <td className="p-3 sticky left-0 bg-card z-10">
                           <button 
                             onClick={() => handleTaskSelection(task.id)}
-                            className="p-1 rounded hover:bg-gray-200 transition-colors"
+                            className="p-1 rounded hover:bg-muted transition-colors"
                           >
                             {selectedTasks.has(task.id) ? 
-                              <CheckSquare className="w-4 h-4 text-blue-600" /> : 
-                              <Square className="w-4 h-4 group-hover:text-blue-600" />
+                                              <CheckSquare className="w-4 h-4 text-primary" /> :
+                <Square className="w-4 h-4 group-hover:text-primary" />
                             }
                           </button>
                         </td>
@@ -1800,8 +1788,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
                           <td 
                             key={column.key} 
                             className={`border-r p-3 ${
-                              index === 0 ? 'sticky left-12 bg-inherit z-10' : ''
-                            } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-blue-300' : ''}`}
+                              index === 0 ? 'sticky left-12 bg-card z-10' : ''
+                            } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-primary/30' : ''}`}
                           >
                             {renderEditableCell(task, column.key, task[column.key as keyof typeof task])}
                           </td>
@@ -1816,7 +1804,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
         </div>
         
         {sortedTasks.length === 0 && (
-          <div className="p-8 text-center text-gray-500">
+                          <div className="p-8 text-center text-muted-foreground">
             <p>No tasks match your current filters.</p>
             <Button 
               variant="outline" 
@@ -1835,7 +1823,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       </div>
 
       {/* Enhanced Tips and Help */}
-      <div className="bg-gray-50 p-4 rounded-lg border">
+                  <div className="bg-muted p-4 rounded-lg border border-border">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-muted-foreground">
           <div>
             <p className="font-semibold mb-1">Editing:</p>
@@ -1853,8 +1841,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
       </div>
       
       {/* Enhanced Status Bar */}
-      <div className="bg-gray-50 border rounded-lg p-3">
-        <div className="flex items-center justify-between text-xs text-gray-600">
+      <div className="bg-muted border border-border rounded-lg p-3">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -1866,8 +1854,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project }) => {
             </div>
             {(searchTerm || Object.keys(filters).length > 0 || dateRangeFilter.start || dateRangeFilter.end) && (
               <div className="flex items-center space-x-2">
-                <Filter className="w-3 h-3 text-blue-600" />
-                <span className="text-blue-600 font-medium">Filters active</span>
+                              <Filter className="w-3 h-3 text-primary" />
+              <span className="text-primary font-medium">Filters active</span>
               </div>
             )}
           </div>
@@ -1905,7 +1893,7 @@ export default function Schedule() {
   });
 
   // Fetch project data for the selected project
-  const { project, tasks, earnedValueMetrics, isLoading, error } = useUnifiedProjectData(selectedProjectId);
+  const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline');
 
   // AI Analysis functions
@@ -2102,7 +2090,7 @@ export default function Schedule() {
           </div>
 
           {/* View Switcher and Content */}
-          <Card>
+          <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
                 {(['gantt', 'cpm', 'grid', 'timeline'] as ScheduleView[]).map((view) => (

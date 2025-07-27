@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Bot, Wifi, WifiOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SyncValidationDialog } from './sync-validation-dialog';
-import { useProjectData } from '@/hooks/use-project-data';
+import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 
 export function SyncStatusIndicator() {
   const [isConnected, setIsConnected] = useState(true);
@@ -13,7 +13,7 @@ export function SyncStatusIndicator() {
   const [showValidationDialog, setShowValidationDialog] = useState(false);
   
   // Get project data for validation
-  const { project, tasks } = useProjectData(1);
+  const { project, tasks } = useUnifiedProjectData(1);
 
   const handleAIValidation = async () => {
     if (!project || !tasks?.length) {
@@ -34,7 +34,7 @@ export function SyncStatusIndicator() {
     <>
       <div className="fixed bottom-4 right-4 z-50 flex items-center space-x-2">
         {/* Sync Status Indicator */}
-        <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 rounded-full px-3 py-2 shadow-lg border border-gray-200 dark:border-gray-700">
+        <div className="flex items-center space-x-2 bg-card rounded-full px-3 py-2 shadow-lg border border-border">
           <div className={cn(
             "w-2 h-2 rounded-full",
             isConnected ? "bg-green-500" : "bg-red-500"
@@ -44,7 +44,7 @@ export function SyncStatusIndicator() {
           ) : (
             <WifiOff className="w-4 h-4 text-red-600" />
           )}
-          <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-xs font-medium text-foreground">
             {isConnected ? 'Synced' : 'Offline'}
           </span>
         </div>
@@ -52,7 +52,7 @@ export function SyncStatusIndicator() {
         {/* AI Validation Button */}
         <Button
           onClick={handleAIValidation}
-          disabled={isValidating || !projectData?.project}
+          disabled={isValidating || !project}
           className={cn(
             "rounded-full w-12 h-12 p-0 shadow-lg transition-all duration-200 hover:scale-110",
             "bg-blue-900 hover:bg-blue-950 text-white border-2 border-blue-400"
@@ -71,7 +71,7 @@ export function SyncStatusIndicator() {
       <SyncValidationDialog
         open={showValidationDialog}
         onOpenChange={setShowValidationDialog}
-        projectData={projectData}
+        projectData={{ project, tasks }}
       />
     </>
   );

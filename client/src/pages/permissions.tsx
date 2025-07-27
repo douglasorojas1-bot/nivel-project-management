@@ -207,27 +207,27 @@ export default function Permissions() {
                       <span>Peak Hours</span>
                       <span className="font-medium">9 AM - 11 AM</span>
                     </div>
-                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600" style={{ width: '75%' }} />
-                    </div>
+                                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-primary" style={{ width: '75%' }} />
+                </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-2">
                       <span>Weekend Activity</span>
                       <span className="font-medium">12%</span>
                     </div>
-                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-green-600" style={{ width: '12%' }} />
-                    </div>
+                                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-success" style={{ width: '12%' }} />
+                </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-2">
                       <span>Mobile Access</span>
                       <span className="font-medium">34%</span>
                     </div>
-                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-600" style={{ width: '34%' }} />
-                    </div>
+                                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-primary" style={{ width: '34%' }} />
+                </div>
                   </div>
                 </div>
               </CardContent>
@@ -238,23 +238,23 @@ export default function Permissions() {
                 <CardTitle>Permission Usage</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm font-medium">View Projects</span>
-                    <Badge>247 uses</Badge>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm font-medium">Edit Tasks</span>
-                    <Badge>156 uses</Badge>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm font-medium">View Reports</span>
-                    <Badge>89 uses</Badge>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm font-medium">System Settings</span>
-                    <Badge variant="secondary">12 uses</Badge>
-                  </div>
+                            <div className="space-y-3">
+              <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <span className="text-sm font-medium">View Projects</span>
+                <Badge>247 uses</Badge>
+              </div>
+                                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <span className="text-sm font-medium">Edit Tasks</span>
+                <Badge>156 uses</Badge>
+              </div>
+                                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <span className="text-sm font-medium">View Reports</span>
+                <Badge>89 uses</Badge>
+              </div>
+                                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <span className="text-sm font-medium">System Settings</span>
+                <Badge variant="secondary">12 uses</Badge>
+              </div>
                 </div>
               </CardContent>
             </Card>

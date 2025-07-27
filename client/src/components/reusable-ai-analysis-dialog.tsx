@@ -145,7 +145,7 @@ export function ReusableAIAnalysisDialog({
             <div className="flex items-center justify-center py-8">
               <div className="flex items-center gap-3">
                 <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-muted-foreground">
                   Running AI analysis...
                 </span>
               </div>
@@ -167,7 +167,7 @@ export function ReusableAIAnalysisDialog({
           )}
 
           {!analysisResult && !loading && !error && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-muted-foreground">
               <Bot className="h-12 w-12 mx-auto mb-3 opacity-50" />
               <p>Select an analysis option above to get AI insights</p>
             </div>

@@ -216,26 +216,26 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-              <div className="bg-gray-50 p-4 rounded-lg font-mono text-sm">
+              <div className="bg-muted p-4 rounded-lg font-mono text-sm">
                 {metricType === 'pv' && (
                   <div className="space-y-2">
-                    <div className="font-bold text-blue-600">Planned Value (PV) Calculation:</div>
+                    <div className="font-bold text-primary">Planned Value (PV) Calculation:</div>
                     {taskBreakdown.map((task, index) => (
-                      <div key={task.id} className="pl-4 border-l-2 border-blue-200">
+                      <div key={task.id} className="pl-4 border-l-2 border-primary/30">
                         <div className="font-medium">{task.name}:</div>
-                        <div className="text-gray-700">
+                        <div className="text-foreground">
                           {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% (time elapsed) = {formatCurrency(task.taskPV)}
                         </div>
-                        <div className="text-xs text-gray-500 pl-2">
+                        <div className="text-xs text-muted-foreground pl-2">
                           Time Progress: {task.timeProgress.toFixed(1)}% (schedule) | Work Progress: {task.progress.toFixed(1)}% (actual)
                         </div>
                       </div>
                     ))}
                     <div className="border-t pt-2 mt-2">
-                      <div className="font-bold text-blue-600">
+                      <div className="font-bold text-primary">
                         Total PV = {formatCurrency(taskBreakdown.reduce((sum, task) => sum + task.taskPV, 0))}
                       </div>
-                      <div className="text-xs text-gray-500 mt-1 space-y-1">
+                      <div className="text-xs text-muted-foreground mt-1 space-y-1">
                         <div>✅ PV calculation uses time elapsed (schedule-based), not work progress</div>
                         <div>📅 PV represents what <strong>should have been completed</strong> by now according to the original schedule</div>
                         <div>💼 EV represents what <strong>was actually completed</strong> by now (uses work progress %)</div>
@@ -247,22 +247,22 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 
                 {metricType === 'ev' && (
                   <div className="space-y-2">
-                    <div className="font-bold text-green-600">Earned Value (EV) Calculation:</div>
+                    <div className="font-bold text-success">Earned Value (EV) Calculation:</div>
                     {taskBreakdown.map((task, index) => (
-                      <div key={task.id} className="pl-4 border-l-2 border-green-200">
+                      <div key={task.id} className="pl-4 border-l-2 border-success/30">
                         <div className="font-medium">{task.name}:</div>
-                        <div className="text-gray-700">
+                        <div className="text-foreground">
                           {formatCurrency(task.estimatedCost)} × {task.progress.toFixed(1)}% (work completed) = {formatCurrency(task.taskEV)}
                         </div>
-                        <div className="text-xs text-gray-500 pl-2">
+                        <div className="text-xs text-muted-foreground pl-2">
                           Work Progress: {task.progress.toFixed(1)}% (used for EV calculation)
                         </div>
                       </div>
                     ))}
-                    <div className="border-t pt-2 mt-2 font-bold text-green-600">
+                    <div className="border-t pt-2 mt-2 font-bold text-success">
                       Total EV = {taskBreakdown.map(t => formatCurrency(t.taskEV)).join(' + ')}
                     </div>
-                    <div className="text-lg font-bold text-green-600">
+                    <div className="text-lg font-bold text-success">
                       Total EV = {formatCurrency(metrics.earnedValue)}
                     </div>
                   </div>
@@ -270,19 +270,19 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 
                 {metricType === 'ac' && (
                   <div className="space-y-2">
-                    <div className="font-bold text-red-600">Actual Cost (AC) Calculation:</div>
+                    <div className="font-bold text-destructive">Actual Cost (AC) Calculation:</div>
                     {taskBreakdown.map((task, index) => (
-                      <div key={task.id} className="pl-4 border-l-2 border-red-200">
+                      <div key={task.id} className="pl-4 border-l-2 border-destructive/30">
                         <div className="font-medium">{task.name}:</div>
-                        <div className="text-gray-700">
+                        <div className="text-foreground">
                           Actual Cost = {formatCurrency(task.taskAC)}
                         </div>
                       </div>
                     ))}
-                    <div className="border-t pt-2 mt-2 font-bold text-red-600">
+                    <div className="border-t pt-2 mt-2 font-bold text-destructive">
                       Total AC = {taskBreakdown.map(t => formatCurrency(t.taskAC)).join(' + ')}
                     </div>
-                    <div className="text-lg font-bold text-red-600">
+                    <div className="text-lg font-bold text-destructive">
                       Total AC = {formatCurrency(metrics.actualCost)}
                     </div>
                   </div>
@@ -290,7 +290,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 
                 {metricType === 'sv' && (
                   <div className="space-y-2">
-                    <div className="font-bold text-gray-700">Schedule Variance (SV) Calculation:</div>
+                    <div className="font-bold text-foreground">Schedule Variance (SV) Calculation:</div>
                     <div className="pl-4 space-y-1">
                       <div>EV = {formatCurrency(metrics.earnedValue)}</div>
                       <div>PV = {formatCurrency(metrics.plannedValue)}</div>
@@ -300,7 +300,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                       <div className="text-lg font-bold">
                         SV = {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.plannedValue)}
                       </div>
-                      <div className={`text-xl font-bold ${metrics.scheduleVariance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`text-xl font-bold ${metrics.scheduleVariance >= 0 ? 'text-success' : 'text-destructive'}`}>
                         SV = {formatCurrency(metrics.scheduleVariance)}
                       </div>
                     </div>
@@ -319,7 +319,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                       <div className="text-lg font-bold">
                         CV = {formatCurrency(metrics.earnedValue)} - {formatCurrency(metrics.actualCost)}
                       </div>
-                      <div className={`text-xl font-bold ${metrics.costVariance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`text-xl font-bold ${metrics.costVariance >= 0 ? 'text-success' : 'text-destructive'}`}>
                         CV = {formatCurrency(metrics.costVariance)}
                       </div>
                     </div>
@@ -338,7 +338,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                       <div className="text-lg font-bold">
                         SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
                       </div>
-                      <div className={`text-xl font-bold ${metrics.schedulePerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`text-xl font-bold ${metrics.schedulePerformanceIndex >= 0.9 ? 'text-success' : 'text-destructive'}`}>
                         SPI = {metrics.schedulePerformanceIndex.toFixed(3)}
                       </div>
                     </div>
@@ -357,7 +357,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                       <div className="text-lg font-bold">
                         CPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.actualCost)}
                       </div>
-                      <div className={`text-xl font-bold ${metrics.costPerformanceIndex >= 0.9 ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`text-xl font-bold ${metrics.costPerformanceIndex >= 0.9 ? 'text-success' : 'text-destructive'}`}>
                         CPI = {metrics.costPerformanceIndex.toFixed(3)}
                       </div>
                     </div>
@@ -410,7 +410,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                           <div className="mt-3">
                             <div className="text-sm text-gray-600">Work Progress: {task.progress.toFixed(1)}%</div>
                             <Progress value={task.progress} className="mt-1" />
-                            <div className="text-sm text-green-600 mt-1">
+                            <div className="text-sm text-success mt-1">
                               EV Contribution: {formatCurrency(task.taskEV)}
                             </div>
                           </div>
@@ -418,7 +418,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
 
                         {metricType === 'ac' && (
                           <div className="mt-3">
-                            <div className="text-sm text-red-600">
+                            <div className="text-sm text-destructive">
                               AC Contribution: {formatCurrency(task.taskAC)}
                             </div>
                           </div>
@@ -427,13 +427,13 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                         {(metricType === 'sv' || metricType === 'cv' || metricType === 'spi' || metricType === 'cpi') && (
                           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                             <div>
-                              <span className="text-blue-600">PV: {formatCurrency(task.taskPV)}</span>
+                              <span className="text-primary">PV: {formatCurrency(task.taskPV)}</span>
                             </div>
                             <div>
-                              <span className="text-green-600">EV: {formatCurrency(task.taskEV)}</span>
+                              <span className="text-success">EV: {formatCurrency(task.taskEV)}</span>
                             </div>
                             <div>
-                              <span className="text-red-600">AC: {formatCurrency(task.taskAC)}</span>
+                              <span className="text-destructive">AC: {formatCurrency(task.taskAC)}</span>
                             </div>
                           </div>
                         )}

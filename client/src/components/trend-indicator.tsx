@@ -33,7 +33,7 @@ export function TrendIndicator({
       case 'down':
         return 'text-red-600';
       default:
-        return 'text-gray-500';
+        return 'text-muted-foreground';
     }
   };
 

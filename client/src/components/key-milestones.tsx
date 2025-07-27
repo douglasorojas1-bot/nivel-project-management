@@ -128,13 +128,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusBadge = (milestone: Milestone) => {
     switch (milestone.status) {
       case 'completed-on-time':
-        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium">Completed On Time</Badge>;
+        return <Badge className="bg-success/10 text-success border border-success/20 font-medium">Completed On Time</Badge>;
       case 'completed-late':
-        return <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-medium">Completed {milestone.delayDays} Days Late</Badge>;
+        return <Badge className="bg-warning/10 text-warning border border-warning/20 font-medium">Completed {milestone.delayDays} Days Late</Badge>;
       case 'at-risk':
-        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium">At Risk - Overdue</Badge>;
+        return <Badge className="bg-error/10 text-error border border-error/20 font-medium">At Risk - Overdue</Badge>;
       case 'upcoming':
-        return <Badge className="bg-slate-50 text-slate-600 border border-slate-200 font-medium">Upcoming</Badge>;
+        return <Badge className="bg-muted text-muted-foreground border border-border font-medium">Upcoming</Badge>;
     }
   };
 
@@ -161,12 +161,12 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
         {milestones.map((milestone, index) => (
           <div key={milestone.id} className="relative">
             {/* Enhanced Timeline Icon with Glow Effect */}
-            <div className="absolute left-4 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white border-2 border-slate-200 shadow-md">
+                            <div className="absolute left-4 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-card border-2 border-border shadow-md">
               {getStatusIcon(milestone.status)}
             </div>
             
             {/* Enhanced Milestone Card */}
-            <Card className="ml-16 bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                            <Card className="ml-16 bg-card border border-border shadow-sm hover:shadow-md transition-shadow duration-200">
               <CardContent className="p-6">
                 {/* Enhanced Date and Status Header */}
                 <div className="flex items-start justify-between mb-4">
@@ -198,13 +198,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
                 
                 {/* Enhanced KPI - Budget Information for Completed Milestones */}
                 {(milestone.status === 'completed-on-time' || milestone.status === 'completed-late') && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-3 text-sm bg-slate-50 px-4 py-3 rounded-lg border border-slate-100">
-                    <DollarSign className="h-4 w-4 text-slate-500" />
+                  <div className="flex items-center space-x-3 text-sm bg-card px-4 py-3 rounded-lg border border-border">
+                    <DollarSign className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <div className="font-medium text-slate-900">
+                      <div className="font-medium text-foreground">
                         Budget Spent: {formatCurrency(milestone.budgetSpent)} 
                       </div>
-                      <div className="text-slate-500 text-xs">
+                      <div className="text-muted-foreground text-xs">
                         {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
                       </div>
                     </div>
@@ -213,13 +213,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
                 
                 {/* Enhanced KPI - Projected Budget for Upcoming Milestones */}
                 {milestone.status === 'upcoming' && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-3 text-sm bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
-                    <DollarSign className="h-4 w-4 text-blue-500" />
+                  <div className="flex items-center space-x-3 text-sm bg-primary/10 px-4 py-3 rounded-lg border border-primary/20">
+                    <DollarSign className="h-4 w-4 text-primary" />
                     <div>
-                      <div className="font-medium text-slate-900">
+                      <div className="font-medium text-foreground">
                         Projected Budget: {formatCurrency(milestone.budgetSpent)} 
                       </div>
-                      <div className="text-slate-500 text-xs">
+                      <div className="text-muted-foreground text-xs">
                         {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
                       </div>
                     </div>

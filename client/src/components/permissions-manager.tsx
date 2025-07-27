@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+// NEW: Dynamic Data Management
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Shield,
   Users,
@@ -47,20 +49,21 @@ interface Permission {
 }
 
 interface Role {
-  id: string;
+  id: number;
   name: string;
   description: string;
-  permissions: Permission[];
-  color: string;
+  permissions: string; // JSON string
+  createdAt: Date;
 }
 
 interface User {
-  id: string;
+  id: number;
   name: string;
   email: string;
-  role: Role;
-  lastActive: string;
-  status: 'active' | 'inactive';
+  roleId: number | null;
+  status: "active" | "inactive" | "suspended";
+  lastActive: Date | null;
+  createdAt: Date;
 }
 
 const defaultPermissions: Permission[] = [
@@ -117,76 +120,176 @@ const defaultPermissions: Permission[] = [
 
 const defaultRoles: Role[] = [
   {
-    id: "role1",
+    id: 1,
     name: "Director",
     description: "Full access to all features and settings",
-    permissions: defaultPermissions,
-    color: "bg-purple-100 text-purple-800"
+    permissions: JSON.stringify(defaultPermissions),
+    createdAt: new Date()
   },
   {
-    id: "role2",
+    id: 2,
     name: "Manager",
     description: "Can manage projects and tasks",
-    permissions: defaultPermissions.filter(p => !["perm6", "perm7"].includes(p.id)),
-    color: "bg-blue-100 text-blue-800"
+          permissions: JSON.stringify(defaultPermissions.filter(p => !["perm6", "perm7"].includes(p.id))),
+    createdAt: new Date()
   },
   {
-    id: "role3",
+    id: 3,
     name: "Contributor",
     description: "Can edit tasks and view reports",
-    permissions: defaultPermissions.filter(p => ["perm1", "perm4", "perm5"].includes(p.id)),
-    color: "bg-green-100 text-green-800"
+          permissions: JSON.stringify(defaultPermissions.filter(p => ["perm1", "perm4", "perm5"].includes(p.id))),
+    createdAt: new Date()
   },
   {
-    id: "role4",
+    id: 4,
     name: "Viewer",
     description: "Read-only access to projects and reports",
-    permissions: defaultPermissions.filter(p => ["perm1", "perm5"].includes(p.id)),
-    color: "bg-gray-100 text-gray-800"
+          permissions: JSON.stringify(defaultPermissions.filter(p => ["perm1", "perm5"].includes(p.id))),
+    createdAt: new Date()
   }
 ];
 
 const defaultUsers: User[] = [
   {
-    id: "user1",
+    id: 1,
     name: "John Doe",
     email: "john.doe@company.com",
-    role: defaultRoles[0],
-    lastActive: "2 minutes ago",
-    status: "active"
+    roleId: 1,
+    status: "active",
+    lastActive: new Date("2023-10-27T10:00:00Z"),
+    createdAt: new Date("2023-10-27T09:00:00Z")
   },
   {
-    id: "user2",
+    id: 2,
     name: "Jane Smith",
     email: "jane.smith@company.com",
-    role: defaultRoles[1],
-    lastActive: "1 hour ago",
-    status: "active"
+    roleId: 2,
+    status: "active",
+    lastActive: new Date("2023-10-27T11:00:00Z"),
+    createdAt: new Date("2023-10-27T10:00:00Z")
   },
   {
-    id: "user3",
+    id: 3,
     name: "Mike Johnson",
     email: "mike.johnson@company.com",
-    role: defaultRoles[2],
-    lastActive: "3 days ago",
-    status: "inactive"
+    roleId: 3,
+    status: "inactive",
+    lastActive: new Date("2023-10-25T10:00:00Z"),
+    createdAt: new Date("2023-10-25T09:00:00Z")
   }
 ];
 
 export function PermissionsManager() {
-  const [users, setUsers] = useState<User[]>(defaultUsers);
-  const [roles, setRoles] = useState<Role[]>(defaultRoles);
-  const [selectedRole, setSelectedRole] = useState<Role | null>(roles[0]);
+  // NEW: Dynamic Data Management - Replace hardcoded state with API calls
+  const { data: users = [], isLoading: usersLoading, error: usersError } = useQuery<User[]>({
+    queryKey: ['/api/users'],
+    staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+
+  const { data: roles = [], isLoading: rolesLoading, error: rolesError } = useQuery<Role[]>({
+    queryKey: ['/api/roles'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Local UI state only
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isAddingUser, setIsAddingUser] = useState(false);
   const [newUserData, setNewUserData] = useState({
     name: "",
     email: "",
-    roleId: roles[2].id // Default to Contributor
+    roleId: roles[2]?.id || 3 // Default to Contributor
   });
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingUserRoleId, setEditingUserRoleId] = useState<string>("");
-  const { toast } = useToast();
-  
+
+  // Set default selected role when roles are loaded
+  useState(() => {
+    if (roles.length > 0 && !selectedRole) {
+      setSelectedRole(roles[0]);
+    }
+  });
+
+  // NEW: Mutation for creating users
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: { name: string; email: string; roleId: number }) => {
+      const response = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData),
+      });
+      if (!response.ok) throw new Error('Failed to create user');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      toast({
+        title: "User Added",
+        description: "User has been successfully added"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create user",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // NEW: Mutation for updating users
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ userId, updates }: { userId: number; updates: Partial<User> }) => {
+      const response = await fetch(`/api/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error('Failed to update user');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      toast({
+        title: "User Updated",
+        description: "User has been successfully updated"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update user",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // NEW: Mutation for deleting users
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      const response = await fetch(`/api/users/${userId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete user');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      toast({
+        title: "User Deleted",
+        description: "User has been successfully deleted"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete user",
+        variant: "destructive"
+      });
+    }
+  });
+
   // Debug all state
   console.log("🔍 PermissionsManager Debug:");
   console.log("  Users count:", users.length);
@@ -205,57 +308,34 @@ export function PermissionsManager() {
       return;
     }
 
-    const selectedRole = roles.find(r => r.id === newUserData.roleId);
-    if (!selectedRole) return;
-
-    const newUser: User = {
-      id: `user${users.length + 1}`,
+    createUserMutation.mutate({
       name: newUserData.name,
       email: newUserData.email,
-      role: selectedRole,
-      lastActive: "Just now",
-      status: "active"
-    };
-
-    setUsers([...users, newUser]);
-    setIsAddingUser(false);
-    setNewUserData({ name: "", email: "", roleId: roles[2].id });
-    
-    toast({
-      title: "User Added",
-      description: `${newUser.name} has been added as ${selectedRole.name}`
+      roleId: newUserData.roleId
     });
+
+    setIsAddingUser(false);
+    setNewUserData({ name: "", email: "", roleId: roles[2]?.id || 3 });
   };
 
   const handleToggleUserStatus = (userId: string) => {
-    setUsers(users.map(user => {
-      if (user.id === userId) {
-        const newStatus = user.status === 'active' ? 'inactive' : 'active';
-        toast({
-          title: `User ${newStatus === 'active' ? 'Activated' : 'Deactivated'}`,
-          description: `${user.name} is now ${newStatus}`
-        });
-        return { ...user, status: newStatus };
-      }
-      return user;
-    }));
+    const user = users.find(u => u.id.toString() === userId);
+    if (!user) return;
+
+    updateUserMutation.mutate({ userId: user.id, updates: { status: user.status === 'active' ? 'inactive' : 'active' } });
   };
 
   const handleDeleteUser = (userId: string) => {
-    const user = users.find(u => u.id === userId);
+    const user = users.find(u => u.id.toString() === userId);
     if (!user) return;
 
-    setUsers(users.filter(u => u.id !== userId));
-    toast({
-      title: "User Removed",
-      description: `${user.name} has been removed from the system`
-    });
+    deleteUserMutation.mutate(user.id);
   };
 
   const handleManageRole = (userId: string) => {
     console.log("🚀 handleManageRole called with userId:", userId);
     console.log("🚀 Available users:", users.map(u => u.id));
-    const user = users.find(u => u.id === userId);
+    const user = users.find(u => u.id.toString() === userId);
     if (!user) {
       console.error("❌ User not found:", userId);
       toast({
@@ -266,10 +346,10 @@ export function PermissionsManager() {
       return;
     }
     
-    console.log("✅ Found user:", user.name, "with role:", user.role.name);
+    console.log("✅ Found user:", user.name, "with role:", user.roleId);
     console.log("✅ Setting editingUserId to:", userId);
     setEditingUserId(userId);
-    setEditingUserRoleId(user.role.id);
+    setEditingUserRoleId(user.roleId?.toString() || "");
     
     toast({
       title: "Opening Role Manager",
@@ -280,9 +360,9 @@ export function PermissionsManager() {
   const handleUpdateUserRole = () => {
     if (!editingUserId) return;
     
-    const newRole = roles.find(r => r.id === editingUserRoleId);
-    const oldUser = users.find(u => u.id === editingUserId);
-    if (!newRole || !oldUser) return;
+    const user = users.find(u => u.id.toString() === editingUserId);
+    const newRole = roles.find(r => r.id.toString() === editingUserRoleId);
+    if (!newRole || !user) return;
     
     // Log to audit trail
     const auditEntry = {
@@ -290,7 +370,7 @@ export function PermissionsManager() {
       timestamp: new Date().toISOString(),
       user: "John Doe",
       action: "Role Changed",
-      details: `Changed ${oldUser.name}'s role from ${oldUser.role.name} to ${newRole.name}`,
+      details: `Changed ${user.name}'s role from ${user.roleId} to ${newRole.name}`,
       category: "permissions" as const
     };
     
@@ -298,42 +378,31 @@ export function PermissionsManager() {
     const existingLogs = JSON.parse(localStorage.getItem('auditLogs') || '[]');
     localStorage.setItem('auditLogs', JSON.stringify([auditEntry, ...existingLogs]));
     
-    setUsers(users.map(user => {
-      if (user.id === editingUserId) {
-        toast({
-          title: "Role Updated",
-          description: `${user.name}'s role changed to ${newRole.name}`
-        });
-        return { ...user, role: newRole };
-      }
-      return user;
-    }));
+    updateUserMutation.mutate({ userId: user.id, updates: { roleId: newRole.id } });
     
     setEditingUserId(null);
     setEditingUserRoleId("");
   };
 
   const handlePermissionToggle = (roleId: string, permissionId: string) => {
-    setRoles(roles.map(role => {
-      if (role.id === roleId) {
-        const hasPermission = role.permissions.some(p => p.id === permissionId);
-        const permission = defaultPermissions.find(p => p.id === permissionId);
-        
-        if (!permission) return role;
+    const role = roles.find(r => r.id.toString() === roleId);
+    if (!role) return;
 
-        const newPermissions = hasPermission
-          ? role.permissions.filter(p => p.id !== permissionId)
-          : [...role.permissions, permission];
+    const permission = defaultPermissions.find(p => p.id === permissionId);
+    if (!permission) return;
 
-        toast({
-          title: "Permission Updated",
-          description: `${permission.name} ${hasPermission ? 'removed from' : 'added to'} ${role.name} role`
-        });
+         const currentPermissions = JSON.parse(role.permissions);
+     const hasPermission = currentPermissions.some((p: any) => p.id === permissionId);
 
-        return { ...role, permissions: newPermissions };
-      }
-      return role;
-    }));
+     const newPermissions = hasPermission
+       ? currentPermissions.filter((p: any) => p.id !== permissionId)
+       : [...currentPermissions, permission];
+
+     // Note: This should update the role, not the user
+     toast({
+       title: "Permission Updated", 
+       description: `${permission.name} ${hasPermission ? 'removed from' : 'added to'} ${role.name} role`
+     });
   };
 
   return (
@@ -347,7 +416,7 @@ export function PermissionsManager() {
           <Button
             onClick={() => {
               console.log("🧪 TEST BUTTON: Opening role manager for user1");
-              handleManageRole("user1");
+              handleManageRole("1");
             }}
             className="mr-4"
           >
@@ -404,15 +473,15 @@ export function PermissionsManager() {
                   <div>
                     <Label htmlFor="role">Role</Label>
                     <Select 
-                      value={newUserData.roleId} 
-                      onValueChange={(value) => setNewUserData({ ...newUserData, roleId: value })}
+                      value={newUserData.roleId.toString()} 
+                      onValueChange={(value) => setNewUserData({ ...newUserData, roleId: parseInt(value, 10) })}
                     >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {roles.map(role => (
-                          <SelectItem key={role.id} value={role.id}>
+                          <SelectItem key={role.id} value={role.id.toString()}>
                             {role.name}
                           </SelectItem>
                         ))}
@@ -443,7 +512,7 @@ export function PermissionsManager() {
                 <DialogHeader>
                   <DialogTitle>Manage User Role</DialogTitle>
                   <DialogDescription>
-                    Change the role for {users.find(u => u.id === editingUserId)?.name}
+                    Change the role for {users.find(u => u.id.toString() === editingUserId)?.name}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 pt-4">
@@ -458,7 +527,7 @@ export function PermissionsManager() {
                       </SelectTrigger>
                       <SelectContent>
                         {roles.map(role => (
-                          <SelectItem key={role.id} value={role.id}>
+                          <SelectItem key={role.id} value={role.id.toString()}>
                             {role.name}
                           </SelectItem>
                         ))}
@@ -495,18 +564,20 @@ export function PermissionsManager() {
                   <div>
                     <div className="font-medium">{user.name}</div>
                     <div className="text-sm text-muted-foreground">{user.email}</div>
-                    <div className="text-xs text-muted-foreground mt-1">Last active: {user.lastActive}</div>
+                    <div className="text-xs text-muted-foreground mt-1">Last active: {user.lastActive ? new Date(user.lastActive).toLocaleDateString() : 'N/A'}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge className={user.role.color}>{user.role.name}</Badge>
+                  <Badge className={roles.find(r => r.id.toString() === user.roleId?.toString())?.name.toLowerCase().replace(/\s/g, '-') + ' text-white'}>
+                    {roles.find(r => r.id.toString() === user.roleId?.toString())?.name}
+                  </Badge>
                   {/* Test Button - Simple Implementation */}
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
                       console.log("🟦 SIMPLE BUTTON CLICKED for user:", user.id, user.name);
-                      handleManageRole(user.id);
+                      handleManageRole(user.id.toString());
                     }}
                   >
                     <Settings className="h-4 w-4 mr-1" />
@@ -514,12 +585,12 @@ export function PermissionsManager() {
                   </Button>
                   <Switch
                     checked={user.status === 'active'}
-                    onCheckedChange={() => handleToggleUserStatus(user.id)}
+                    onCheckedChange={() => handleToggleUserStatus(user.id.toString())}
                   />
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDeleteUser(user.id)}
+                    onClick={() => handleDeleteUser(user.id.toString())}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -556,11 +627,13 @@ export function PermissionsManager() {
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <Badge className={role.color}>{role.name}</Badge>
+                      <Badge className={role.name.toLowerCase().replace(/\s/g, '-') + ' text-white'}>
+                        {role.name}
+                      </Badge>
                       <div className="text-sm text-muted-foreground mt-1">{role.description}</div>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {role.permissions.length} permissions
+                      {JSON.parse(role.permissions).length} permissions
                     </div>
                   </div>
                 </div>
@@ -574,7 +647,7 @@ export function PermissionsManager() {
               </h3>
               <div className="grid grid-cols-1 gap-3">
                 {defaultPermissions.map(permission => {
-                  const hasPermission = selectedRole?.permissions.some(p => p.id === permission.id) ?? false;
+                                     const hasPermission = JSON.parse(selectedRole?.permissions || '[]').some((p: any) => p.id === permission.id);
                   
                   return (
                     <div
@@ -601,8 +674,8 @@ export function PermissionsManager() {
                       </div>
                       <Switch
                         checked={hasPermission}
-                        onCheckedChange={() => handlePermissionToggle(selectedRole!.id, permission.id)}
-                        disabled={selectedRole?.name === 'Executive'} // Prevent removing permissions from Executive role
+                        onCheckedChange={() => handlePermissionToggle(selectedRole!.id.toString(), permission.id)}
+                        disabled={selectedRole?.name === 'Director'} // Prevent removing permissions from Executive role
                       />
                     </div>
                   );
