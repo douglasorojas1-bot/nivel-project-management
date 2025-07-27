@@ -64,7 +64,7 @@ interface ExplanationData {
   calculation: string;
 }
 
-  const [explanationData, setExplanationData] = useState<ExplanationData | null>(null);
+  const [explanationData, setExplanationData] = useState<any>(null);
   const { toast } = useToast();
 
   // Set initial baseline
@@ -204,7 +204,7 @@ interface ExplanationData {
 
   // Open explanation dialog for performance cards
   const openExplanationDialog = (cardType: string, baseline: Baseline) => {
-    let explanationContent = {};
+    let explanationContent: any = null;
     
     switch (cardType) {
       case 'performance':

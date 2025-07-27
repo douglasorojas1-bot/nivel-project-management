@@ -49,9 +49,25 @@ interface EditTaskDialogProps {
   projectId: number;
 }
 
-const editTaskSchema = insertTaskSchema.extend({
-  startDate: z.date(),
-  endDate: z.date(),
+const editTaskSchema = z.object({
+  name: z.string().min(1, "Task name is required").max(255, "Task name too long"),
+  description: z.string().min(1, "Task description is required").max(1000, "Description too long"),
+  startDate: z.date().min(new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.date().max(new Date(2030, 11, 31), "End date must be before 2030"),
+  estimatedCost: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Estimated cost must be a positive number up to $1M"),
+  actualCost: z.string().refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Actual cost must be a positive number up to $1M"),
+  progressPercent: z.number().int().min(0).max(100, "Progress must be between 0 and 100"),
+  status: z.enum(["scheduled", "active", "complete", "at-risk"]),
+  dependencies: z.string().optional(),
+}).refine(data => new Date(data.endDate) > new Date(data.startDate), {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
 
 export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {

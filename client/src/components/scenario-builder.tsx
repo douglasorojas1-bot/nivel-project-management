@@ -213,10 +213,15 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
     // Log to audit trail
     addAuditLog({
-      user: "Current User",
+      userName: "Current User",
+      userInitials: "CU",
+      userRole: "user",
       action: "Scenario Created",
-      details: `Created scenario analysis for ${task.name}`,
-      category: "analysis"
+      change: `Created scenario analysis for ${task.name}`,
+      targetType: "task",
+      targetId: task.id.toString(),
+      targetName: task.name,
+      date: new Date().toISOString().split('T')[0]
     });
   };
 

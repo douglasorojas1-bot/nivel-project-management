@@ -86,11 +86,11 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
 
     updateProjectMutation.mutate({
       name: formData.name,
-      description: formData.description || null,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
+      description: formData.description || "",
+      startDate: new Date(formData.startDate),
+      endDate: new Date(formData.endDate),
       totalBudget: formData.totalBudget,
-      location: formData.location || null,
+      location: formData.location || "",
     });
   };
 
