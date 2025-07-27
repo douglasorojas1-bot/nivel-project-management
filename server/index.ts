@@ -67,36 +67,25 @@ app.use((req, res, next) => {
 
   // Try to serve on port 5000, but find available port if needed
   // this serves both the API and the client.
-  const findAvailablePort = (startPort: number = 5000): Promise<number> => {
+  const startServer = (port: number = 5000): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const tryPort = (port: number) => {
-        const tempServer = server.listen({
-          port,
-          host: "0.0.0.0",
-          reusePort: true,
-        }, () => {
-          tempServer.close(() => {
-            resolve(port);
-          });
-        }).on('error', (err: any) => {
-          if (err.code === 'EADDRINUSE') {
-            log(`Port ${port} is in use, trying ${port + 1}...`);
-            tryPort(port + 1);
-          } else {
-            reject(err);
-          }
-        });
-      };
-      tryPort(startPort);
+      const serverInstance = server.listen({
+        port,
+        host: "0.0.0.0",
+        reusePort: true,
+      }, () => {
+        log(`serving on port ${port}`);
+        resolve();
+      }).on('error', (err: any) => {
+        if (err.code === 'EADDRINUSE') {
+          log(`Port ${port} is in use, trying ${port + 1}...`);
+          startServer(port + 1).then(resolve).catch(reject);
+        } else {
+          reject(err);
+        }
+      });
     });
   };
 
-  const port = await findAvailablePort();
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
+  await startServer();
 })();
