@@ -239,8 +239,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
         taskId: task.id,
         data: {
           ...data,
-          startDate: data.startDate,
-          endDate: data.endDate,
+          startDate: data.startDate.toISOString(),
+          endDate: data.endDate.toISOString(),
           estimatedCost: data.estimatedCost,
           actualCost: data.actualCost,
         },
@@ -371,9 +371,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <style>{`
-        .fixed.inset-0.z-50.bg-black\/80 {
+    <Drawer open={open} onOpenChange={onOpenChange} className="no-overlay">
+      <style jsx global>{`
+        .no-overlay > .fixed.inset-0.z-50.bg-black\/80 {
           background: transparent !important;
         }
       `}</style>

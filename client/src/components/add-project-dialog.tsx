@@ -78,11 +78,11 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
 
     createProjectMutation.mutate({
       name: formData.name,
-      description: formData.description || "",
-      startDate: new Date(formData.startDate),
-      endDate: new Date(formData.endDate),
-      totalBudget: formData.totalBudget,
-      location: formData.location || "",
+      description: formData.description || null,
+      startDate: formData.startDate,
+      endDate: formData.endDate,
+      totalBudget: parseFloat(formData.totalBudget),
+      location: formData.location || null,
     });
   };
 

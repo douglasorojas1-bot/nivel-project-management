@@ -37,9 +37,9 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
     createTaskMutation.mutate({
       projectId,
       name: formData.name,
-      description: formData.description || "",
-      startDate: new Date(formData.startDate),
-      endDate: new Date(formData.endDate),
+      description: formData.description || null,
+      startDate: formData.startDate,
+      endDate: formData.endDate,
       estimatedCost: formData.estimatedCost,
       actualCost: "0",
       progressPercent: 0,

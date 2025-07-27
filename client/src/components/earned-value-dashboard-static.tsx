@@ -1,7 +1,7 @@
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { calculateCompleteEarnedValueMetrics, formatCurrency } from "@/lib/earned-value";
+import { calculateEarnedValue, formatCurrency } from "@/lib/earned-value";
 import { TriangleAlert, CheckCircle, TrendingUp, Info } from "lucide-react";
 
 interface EarnedValueDashboardProps {
@@ -9,7 +9,7 @@ interface EarnedValueDashboardProps {
 }
 
 export function EarnedValueDashboardStatic({ tasks }: EarnedValueDashboardProps) {
-  const metrics = calculateCompleteEarnedValueMetrics(tasks);
+  const metrics = calculateEarnedValue(tasks);
 
   const maxValue = Math.max(metrics.plannedValue, metrics.earnedValue, metrics.actualCost);
   const pvProgress = maxValue > 0 ? (metrics.plannedValue / maxValue) * 100 : 0;
