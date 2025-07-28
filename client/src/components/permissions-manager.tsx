@@ -121,7 +121,7 @@ const defaultPermissions: Permission[] = [
 const defaultRoles: Role[] = [
   {
     id: 1,
-    name: "Director",
+    name: "Admin",
     description: "Full access to all features and settings",
     permissions: JSON.stringify(defaultPermissions),
     createdAt: new Date()
@@ -675,16 +675,16 @@ export function PermissionsManager() {
                       <Switch
                         checked={hasPermission}
                         onCheckedChange={() => handlePermissionToggle(selectedRole!.id.toString(), permission.id)}
-                        disabled={selectedRole?.name === 'Director'} // Prevent removing permissions from Executive role
+                        disabled={selectedRole?.name === 'Admin'} // Prevent removing permissions from Admin role
                       />
                     </div>
                   );
                 })}
               </div>
-              {selectedRole?.name === 'Director' && (
+              {selectedRole?.name === 'Admin' && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground bg-yellow-50 p-3 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-yellow-600" />
-                  Director role has full system access and cannot be modified
+                  Admin role has full system access and cannot be modified
                 </div>
               )}
             </div>

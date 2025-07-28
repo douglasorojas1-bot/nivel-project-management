@@ -3,7 +3,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, History, AlertTriangle, Shield, User, Clock, Activity } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sparkles, History, AlertTriangle, Shield, User, Clock, Activity, Search, Filter, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 
@@ -39,7 +41,49 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
   const [summary, setSummary] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterAction, setFilterAction] = useState('all');
+  const [filterUser, setFilterUser] = useState('all');
   const { toast } = useToast();
+
+  // Filter logs based on search term and filters
+  const filteredLogs = logs.filter(log => {
+    const matchesSearch = searchTerm === '' || 
+      log.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.change.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.targetName.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesAction = filterAction === 'all' || log.action === filterAction;
+    const matchesUser = filterUser === 'all' || log.userName === filterUser;
+    
+    return matchesSearch && matchesAction && matchesUser;
+  });
+
+  // Get unique actions and users for filter dropdowns
+  const uniqueActions = [...new Set(logs.map(log => log.action))];
+  const uniqueUsers = [...new Set(logs.map(log => log.userName))];
+
+  // Function to handle clicking on a referenced object
+  const handleObjectClick = (log: LogEntry) => {
+    const { targetType, targetId } = log;
+    
+    // Navigate to the referenced object based on type
+    switch (targetType) {
+      case 'project':
+        window.location.href = `/projects/${targetId}`;
+        break;
+      case 'task':
+        // Find the project for this task and navigate to schedule
+        window.location.href = `/schedule/1#task-${targetId}`;
+        break;
+      case 'user':
+        // Stay on permissions page but could scroll to user
+        break;
+      case 'system':
+        // System logs don't have a specific navigation target
+        break;
+    }
+  };
 
   const summarize = async () => {
     setIsLoading(true);
@@ -132,17 +176,27 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="h-4 w-4" />
-          <span>{logs.length} change{logs.length !== 1 ? 's' : ''} recorded</span>
+          <span>{filteredLogs.length} change{filteredLogs.length !== 1 ? 's' : ''} recorded</span>
         </div>
-        {logs.slice(0, 3).map((log) => (
+        {filteredLogs.slice(0, 3).map((log) => (
           <div key={log.id} className="flex items-center gap-2 text-xs text-muted-foreground">
             <Clock className="h-3 w-3" />
             <span>{log.userName} {log.action} {formatTimestamp(log.timestamp)}</span>
+            {(log.targetType === 'project' || log.targetType === 'task') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-4 w-4 p-0 hover:bg-blue-50"
+                onClick={() => handleObjectClick(log)}
+              >
+                <ExternalLink className="h-3 w-3 text-blue-600" />
+              </Button>
+            )}
           </div>
         ))}
-        {logs.length > 3 && (
+        {filteredLogs.length > 3 && (
           <Button variant="link" size="sm" className="text-xs p-0 h-auto">
-            View all {logs.length} changes
+            View all {filteredLogs.length} changes
           </Button>
         )}
       </div>
@@ -154,9 +208,64 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold flex items-center gap-2">
           <Shield className="h-5 w-5 text-blue-950" />
-          Permissions & Audit Trail
+          Audit Trail - {targetName}
         </h2>
+        <div className="text-sm text-muted-foreground">
+          {filteredLogs.length} of {logs.length} entries
+        </div>
+      </div>
 
+      {/* Search and Filter Controls */}
+      <div className="flex flex-col sm:flex-row gap-4 p-4 bg-muted/30 rounded-lg">
+        <div className="flex-1 relative">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by user, action, or target..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Select value={filterAction} onValueChange={setFilterAction}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="Action" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Actions</SelectItem>
+              {uniqueActions.map(action => (
+                <SelectItem key={action} value={action}>
+                  {action.charAt(0).toUpperCase() + action.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filterUser} onValueChange={setFilterUser}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="User" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Users</SelectItem>
+              {uniqueUsers.map(user => (
+                <SelectItem key={user} value={user}>
+                  {user}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearchTerm('');
+              setFilterAction('all');
+              setFilterUser('all');
+            }}
+          >
+            <Filter className="h-4 w-4 mr-2" />
+            Clear
+          </Button>
+        </div>
       </div>
       
       <Card>
@@ -170,7 +279,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
             </div>
             <Badge variant="outline" className="flex items-center gap-1">
               <History className="h-3 w-3" />
-              {logs.length} events
+              {filteredLogs.length} of {logs.length} events
             </Badge>
           </div>
 
@@ -220,13 +329,34 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
               </div>
               
               <div className="space-y-2">
-                {logs.map((log) => (
-                  <div 
-                    key={log.id} 
-                    className={`flex items-start gap-3 p-3 rounded-lg border ${
-                      log.isAnomaly ? 'border-orange-200 bg-orange-50' : 'border-gray-100 bg-gray-50'
-                    } hover:bg-gray-100 transition-colors`}
-                  >
+                {filteredLogs.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>No audit logs match your search criteria</p>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="mt-2"
+                      onClick={() => {
+                        setSearchTerm('');
+                        setFilterAction('all');
+                        setFilterUser('all');
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  filteredLogs.map((log) => (
+                    <div 
+                      key={log.id} 
+                      className={`group flex items-start gap-3 p-3 rounded-lg border ${
+                        log.isAnomaly ? 'border-orange-200 bg-orange-50' : 'border-gray-100 bg-gray-50'
+                      } hover:bg-gray-100 transition-colors ${
+                        (log.targetType === 'project' || log.targetType === 'task') ? 'cursor-pointer' : ''
+                      }`}
+                      onClick={() => (log.targetType === 'project' || log.targetType === 'task') && handleObjectClick(log)}
+                    >
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar className="h-8 w-8 flex-shrink-0">
                         <AvatarFallback className="bg-blue-200 text-xs">
@@ -263,10 +393,24 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
                             {log.anomalyReason}
                           </p>
                         )}
+                        {(log.targetType === 'project' || log.targetType === 'task') && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 ml-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleObjectClick(log);
+                            }}
+                          >
+                            <ExternalLink className="h-3 w-3 text-blue-600" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}
