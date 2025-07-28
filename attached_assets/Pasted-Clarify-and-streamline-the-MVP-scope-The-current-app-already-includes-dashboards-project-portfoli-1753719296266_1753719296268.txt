@@ -1,0 +1,46 @@
+Clarify and streamline the MVP scope
+– The current app already includes dashboards, project portfolios, schedules, reports, permissions management, risk analytics, AI chat and AI analysis. While these are impressive, they may dilute focus for a minimum viable product. Consider concentrating on the core essentials—project creation, task management (with start/end dates, progress and costs), a simple schedule view and basic reporting—before adding AI features or advanced analytics. This will allow faster user onboarding and ensure that the most critical functionality is polished.
+
+Improve user onboarding and navigation
+– The dashboard page pulls in tasks and project metrics and exposes numerous actions (add tasks, update progress, log expenses, run scenario builder, open AI dialogs and risk alerts)
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. A first‑time user may feel overwhelmed. Provide a brief tour or contextual tooltips and group related actions into menus or tabs. Implementing breadcrumb navigation and highlighting the active page will help users keep track of their location in the app.
+
+Refine risk and progress analytics
+– Your dashboard calculates “critical,” “high” and “medium” risk based on progress gaps and budget overruns
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. Make these thresholds configurable, and display explanatory text so users understand why a task is flagged as at‑risk. Visual cues (colour‑coded badges or charts) should correspond with the same scale across all pages (dashboard, schedule, reports) to avoid confusion. On the schedule page, consider allowing users to customize status colours; tasks are currently coloured green, blue, red or grey based on status
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+.
+
+Strengthen offline and error handling
+– The app listens for cache errors and offline events and displays toast notifications
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. Ensure that offline mode clearly informs users which actions are unavailable and gracefully handles synchronization conflicts when reconnecting. Provide a dedicated offline banner or indicator rather than just a toast.
+
+Simplify project and task data management
+– The custom hook useUnifiedProjectData provides methods to update tasks, update progress, add tasks and delete tasks
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. For an MVP, limit editing operations to essential fields. Be sure that optimistic updates and error messages are consistent and that validation prevents invalid data (e.g., end dates before start dates or negative costs).
+
+Re‑evaluate AI integration
+– AI chat and AI analysis features are appealing but may distract from the core product if not executed well. The chat interface retrieves and saves messages via /api/projects/{projectId}/chat and calls an AI endpoint for responses
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. Meanwhile the AI analysis dialog posts project/task data to validate or run complete analyses
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. Ensure that AI feedback provides clear value—e.g., summarizing project health or suggesting schedule optimizations—and disclose that results are automated. Offer a way to disable or hide AI features for users who prefer not to use them.
+
+Improve performance and responsiveness
+– Use lazy loading for heavy components (e.g., network diagrams and cash‑flow charts) so initial page loads remain fast. While skeleton loaders are used in several places, ensure that queries are batched where possible and avoid re‑rendering large lists unnecessarily. The portfolio view in the projects page fetches all projects every 5 minutes
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+; implement pagination or infinite scrolling for organizations with many projects.
+
+Enhance reporting and export features
+– The reports page fetches projects, baselines and tasks to generate cash‑flow forecasts and baseline dashboards
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. Provide export options (PDF/CSV) for both summary and detailed reports so stakeholders can review data offline. Add scheduling of reports (e.g., monthly or when milestones are reached) and allow customizing the report content (select metrics, date ranges, etc.).
+
+Strengthen permissions and audit logs
+– The permissions page displays role distribution and an audit log with export capability
+92cc22bf-b0e6-4c9f-bf19-cc858e31c56d-00-23ghu5ovxvi3x.janeway.replit.dev
+. For an MVP, implement a simple role hierarchy (e.g., admin, manager, contributor, viewer) and a straightforward UI to assign roles. Ensure the audit trail captures all critical actions (task edits, project creation, permission changes) and provides an intuitive filter/search interface. Consider linking audit entries back to the objects they reference.

@@ -164,24 +164,55 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
                 </div>
                 
                 <div className="flex-1 relative flex items-center" style={{ minHeight: '80px' }}>
+                  {/* Task Bar Background */}
                   <div 
-                    className={`absolute h-6 rounded ${getTaskColor(task.status)} shadow-sm z-20 transition-all duration-200 opacity-80`}
+                    className="absolute h-6 rounded bg-muted border border-border shadow-sm z-20 transition-all duration-200"
                     style={{ left: `${left}%`, width: `${width}%` }}
                   >
+                    {/* Progress Fill */}
                     <div 
-                      className={`h-full rounded ${getTaskColor(task.status)}`}
-                      style={{ width: `${task.progressPercent || 0}%` }}
+                      className={`h-full rounded transition-all duration-300 ${
+                        task.status === 'complete' ? 'bg-green-500' :
+                        task.status === 'active' ? 'bg-blue-500' :
+                        task.status === 'at-risk' ? 'bg-red-500' :
+                        'bg-gray-400'
+                      }`}
+                      style={{ 
+                        width: `${Math.max(task.progressPercent || 0, 5)}%`,
+                        minWidth: task.progressPercent > 0 ? '4px' : '0px'
+                      }}
                     />
                     
-                    {/* Progress text */}
-                    {width > 15 && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-xs text-primary-foreground font-medium">
-                          {task.progressPercent || 0}%
-                        </span>
-                      </div>
-                    )}
+                    {/* Progress Text - Always Show for Better Consistency */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className={`text-xs font-medium transition-colors duration-200 ${
+                        (task.progressPercent || 0) > 50 ? 'text-white' : 'text-gray-700'
+                      }`}>
+                        {task.progressPercent || 0}%
+                      </span>
+                    </div>
+                    
+                    {/* Status Indicator - Small dot for visual consistency */}
+                    <div className={`absolute right-1 top-1 w-2 h-2 rounded-full ${
+                      task.status === 'complete' ? 'bg-green-200' :
+                      task.status === 'active' ? 'bg-blue-200' :
+                      task.status === 'at-risk' ? 'bg-red-200 animate-pulse' :
+                      'bg-gray-200'
+                    }`}></div>
                   </div>
+                  
+                  {/* Task Duration Label - Show on hover for long tasks */}
+                  {width > 20 && (
+                    <div 
+                      className="absolute text-xs text-muted-foreground opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+                      style={{ 
+                        left: `${left + width + 1}%`, 
+                        transform: 'translateY(-8px)'
+                      }}
+                    >
+                      {Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))}d
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -210,93 +241,125 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
   const projectRange = projectEnd.getTime() - projectStart.getTime();
   const projectDurationYears = projectRange / (1000 * 60 * 60 * 24 * 365);
   const isLongProject = projectDurationYears > 1;
+
+  // Dynamic Timeline Metrics - synchronized with project plan and real data
+  const timelineMetrics = useMemo(() => {
+    const today = new Date();
+    
+    // Use PLANNED project dates for timeline calculations (not task dates)
+    const plannedProjectRange = projectRange;
+    
+    // Total Duration - based on PLANNED project timeline
+    const totalDurationDays = Math.ceil(plannedProjectRange / (1000 * 60 * 60 * 24));
+    
+    // Days Elapsed - from PLANNED project start to today
+    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+    
+    // Days Remaining - from today to PLANNED project end
+    const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+    
+    // Schedule Progress - based on PLANNED project timeline
+    const scheduleProgress = plannedProjectRange > 0 
+      ? Math.min(100, Math.max(0, ((today.getTime() - projectStart.getTime()) / plannedProjectRange) * 100))
+      : 0;
+    
+    // Work Progress - based on actual task completion
+    const completedTasks = tasks.filter(t => t.status === 'complete').length;
+    const totalTasks = tasks.length;
+    const workProgress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+    
+    // Average task progress by weight (estimated cost)
+    const weightedProgress = tasks.reduce((acc, task) => {
+      const weight = parseFloat(task.estimatedCost?.toString() || '1') || 1;
+      const progress = task.progressPercent || 0;
+      return acc + (weight * progress);
+    }, 0);
+    const totalWeight = tasks.reduce((acc, task) => {
+      return acc + (parseFloat(task.estimatedCost?.toString() || '1') || 1);
+    }, 0);
+    const avgWeightedProgress = totalWeight > 0 ? weightedProgress / totalWeight : 0;
+    
+    // Task date analysis for comparison
+    const actualStartDates = tasks.filter(t => t.startDate).map(t => new Date(t.startDate));
+    const actualEndDates = tasks.filter(t => t.endDate).map(t => new Date(t.endDate));
+    
+    const actualProjectStart = actualStartDates.length > 0 
+      ? new Date(Math.min(...actualStartDates.map(d => d.getTime())))
+      : projectStart;
+    const actualProjectEnd = actualEndDates.length > 0 
+      ? new Date(Math.max(...actualEndDates.map(d => d.getTime())))
+      : projectEnd;
+    
+    return {
+      totalDurationDays,
+      daysElapsed,
+      daysRemaining,
+      scheduleProgress,
+      workProgress,
+      avgWeightedProgress,
+      actualProjectStart,
+      actualProjectEnd,
+      isAheadOfSchedule: avgWeightedProgress > scheduleProgress,
+      scheduleVariance: avgWeightedProgress - scheduleProgress,
+      // Add planned dates for dialog reference
+      plannedProjectStart: projectStart,
+      plannedProjectEnd: projectEnd
+    };
+  }, [tasks, project.startDate, project.endDate, projectStart, projectEnd, projectRange]);
   
   const [timelineStart, setTimelineStart] = useState(projectStart);
   const [viewportMonths, setViewportMonths] = useState(
     isLongProject ? 12 : Math.max(6, Math.ceil(projectDurationYears * 12))
   );
-  const [showMilestoneDetails, setShowMilestoneDetails] = useState(false);
-  const [showResourceAllocation, setShowResourceAllocation] = useState(true);
+
   
   const today = new Date();
   const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
 
   // Enhanced resource allocation calculation
   const getResourceAllocation = (phase: any) => {
-    const resources = {
-      'Project Planning & Permits': { team: 'Planning Team', count: 3, utilization: 85, lead: 'PM', skillLevel: 'Senior' },
-      'Demolition & Site Prep': { team: 'Demo Crew', count: 6, utilization: 95, lead: 'Demo Lead', skillLevel: 'Skilled' },
-      'Structural & MEP Work': { team: 'Construction', count: 12, utilization: 90, lead: 'Site Manager', skillLevel: 'Mixed' },
-      'Interior Finishes': { team: 'Finish Crew', count: 8, utilization: 80, lead: 'Finish Lead', skillLevel: 'Skilled' },
-      'Final Inspections & Handover': { team: 'QA Team', count: 4, utilization: 70, lead: 'QA Manager', skillLevel: 'Expert' }
-    };
-    return resources[phase.name as keyof typeof resources] || { team: 'General', count: 4, utilization: 75, lead: 'TBD', skillLevel: 'Mixed' };
+    // Map individual task names to resource info
+    const taskName = phase.name.toLowerCase();
+    
+    if (taskName.includes('permit') || taskName.includes('planning')) {
+      return { team: 'Planning Team', count: 3, utilization: 85, lead: 'PM', skillLevel: 'Senior' };
+    } else if (taskName.includes('demo')) {
+      return { team: 'Demo Crew', count: 6, utilization: 95, lead: 'Demo Lead', skillLevel: 'Skilled' };
+    } else if (taskName.includes('structural')) {
+      return { team: 'Structure Team', count: 8, utilization: 90, lead: 'Site Manager', skillLevel: 'Mixed' };
+    } else if (taskName.includes('mep') || taskName.includes('electrical') || taskName.includes('plumbing')) {
+      return { team: 'MEP Team', count: 6, utilization: 85, lead: 'MEP Lead', skillLevel: 'Skilled' };
+    } else if (taskName.includes('interior') || taskName.includes('finish')) {
+      return { team: 'Finish Crew', count: 8, utilization: 80, lead: 'Finish Lead', skillLevel: 'Skilled' };
+    } else {
+      return { team: 'General', count: 4, utilization: 75, lead: 'TBD', skillLevel: 'Mixed' };
+    }
   };
 
   // Budget burn rate calculation
-  const getBudgetBurnRate = (phase: any) => {
-    const phaseBudget = phase.tasks.reduce((sum: number, t: any) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0);
-    const phaseActual = phase.tasks.reduce((sum: number, t: any) => sum + (parseFloat(t.actualCost?.toString() || '0') || 0), 0);
-    const burnRate = phaseBudget > 0 ? (phaseActual / phaseBudget) * 100 : 0;
-    const variance = burnRate - getPhaseProgress(phase);
-    return { phaseBudget, phaseActual, burnRate, variance };
+  const getBudgetBurnRate = (task: any) => {
+    const taskBudget = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+    const taskActual = parseFloat(task.actualCost?.toString() || '0') || 0;
+    const burnRate = taskBudget > 0 ? (taskActual / taskBudget) * 100 : 0;
+    const variance = burnRate - (task.progressPercent || 0);
+    return { taskBudget, taskActual, burnRate, variance };
   };
 
   // Group tasks into major phases for high-level view
   const getProjectPhases = () => {
-    const phases = [
-      {
-        id: 'planning',
-        name: "Project Planning & Permits",
-        startDate: project.startDate,
-        endDate: tasks.find(t => t.name.toLowerCase().includes('permit'))?.endDate || new Date(projectStart.getTime() + (projectRange * 0.15)),
-        status: 'complete',
-        color: 'bg-success',
-        dependencies: [],
-        tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))
-      },
-      {
-        id: 'demolition',
-        name: "Demolition & Site Prep",
-        startDate: new Date(projectStart.getTime() + (projectRange * 0.1)),
-        endDate: new Date(projectStart.getTime() + (projectRange * 0.25)),
-        status: 'complete',
-        color: 'bg-primary',
-        dependencies: ['planning'],
-        tasks: tasks.filter(t => t.name.toLowerCase().includes('demo') || t.name.toLowerCase().includes('site'))
-      },
-      {
-        id: 'structural',
-        name: "Structural & MEP Work",
-        startDate: new Date(projectStart.getTime() + (projectRange * 0.2)),
-        endDate: new Date(projectStart.getTime() + (projectRange * 0.7)),
-        status: 'active',
-        color: 'bg-warning',
-        dependencies: ['demolition'],
-        tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))
-      },
-      {
-        id: 'finishes',
-        name: "Interior Finishes",
-        startDate: new Date(projectStart.getTime() + (projectRange * 0.6)),
-        endDate: new Date(projectStart.getTime() + (projectRange * 0.95)),
-        status: 'scheduled',
-        color: 'bg-primary',
-        dependencies: ['structural'],
-        tasks: tasks.filter(t => t.name.toLowerCase().includes('interior') || t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('paint'))
-      },
-      {
-        id: 'final',
-        name: "Final Inspections & Handover",
-        startDate: new Date(projectStart.getTime() + (projectRange * 0.9)),
-        endDate: project.endDate,
-        status: 'scheduled',
-        color: 'bg-muted-foreground',
-        dependencies: ['finishes'],
-        tasks: tasks.filter(t => t.name.toLowerCase().includes('final') || t.name.toLowerCase().includes('inspection') || t.name.toLowerCase().includes('handover'))
-      }
-    ];
-    return phases;
+    // Use actual individual tasks instead of grouped phases for consistency
+    return tasks.map((task, index) => ({
+      id: task.id.toString(),
+      name: task.name, // Use actual task name
+      startDate: task.startDate,
+      endDate: task.endDate,
+      status: task.status,
+      color: task.status === 'complete' ? 'bg-success' : 
+             task.status === 'active' || task.status === 'at-risk' ? 'bg-warning' : 'bg-muted',
+      dependencies: task.dependencies ? task.dependencies.split(',').filter(d => d.trim()) : [],
+      tasks: [task], // Each phase is just one task
+      progressPercent: task.progressPercent || 0
+    }));
   };
 
   // Enhanced major milestones with types and dependencies
@@ -365,9 +428,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 
   // Calculate phase progress
   const getPhaseProgress = (phase: any) => {
-    if (phase.tasks.length === 0) return 0;
-    const totalProgress = phase.tasks.reduce((sum: number, task: any) => sum + (task.progressPercent || 0), 0);
-    return Math.round(totalProgress / phase.tasks.length);
+    // Since each phase is now an individual task, just return its progress
+    return phase.progressPercent || 0;
   };
 
   // Enhanced quarterly markers with weather/season indicators
@@ -408,125 +470,207 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
               High-level view of major phases and milestones • Real-time performance tracking • Resource allocation analysis
             </div>
           </div>
-          <div className="flex space-x-2">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setShowResourceAllocation(!showResourceAllocation)}
-              className="border-border hover:border-primary/50"
-            >
-              <Users className="w-4 h-4 mr-1" />
-              {showResourceAllocation ? 'Hide' : 'Show'} Resources
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setShowMilestoneDetails(!showMilestoneDetails)}
-              className="border-border hover:border-primary/50"
-            >
-              <Calendar className="w-4 h-4 mr-1" />
-              {showMilestoneDetails ? 'Hide' : 'Show'} Details
-            </Button>
-          </div>
+
         </div>
         
         {/* Enhanced Interactive Project Overview Stats */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           {/* Total Duration Card */}
           <div 
-            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-blue-500 bg-blue-50 p-3 rounded-lg"
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              timelineMetrics.totalDurationDays > 365 ? 'border-purple-500 bg-purple-50' :
+              timelineMetrics.totalDurationDays > 180 ? 'border-blue-500 bg-blue-50' :
+              'border-green-500 bg-green-50'
+            }`}
             onClick={() => openTimelineMetricDialog('totalDuration')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
-                <div className="text-lg font-semibold text-blue-600">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
-                <div className="text-xs text-blue-600">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
+                <div className={`text-lg font-semibold ${
+                  timelineMetrics.totalDurationDays > 365 ? 'text-purple-600' :
+                  timelineMetrics.totalDurationDays > 180 ? 'text-blue-600' :
+                  'text-green-600'
+                }`}>{timelineMetrics.totalDurationDays} days</div>
+                <div className={`text-xs ${
+                  timelineMetrics.totalDurationDays > 365 ? 'text-purple-600' :
+                  timelineMetrics.totalDurationDays > 180 ? 'text-blue-600' :
+                  'text-green-600'
+                }`}>≈ {Math.ceil(timelineMetrics.totalDurationDays / 30)} months</div>
               </div>
-              <div className="w-3 h-3 rounded-full animate-pulse bg-blue-500"></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                timelineMetrics.totalDurationDays > 365 ? 'bg-purple-500' :
+                timelineMetrics.totalDurationDays > 180 ? 'bg-blue-500' :
+                'bg-green-500'
+              }`}></div>
             </div>
           </div>
 
           {/* Days Elapsed Card */}
           <div 
-            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-green-500 bg-green-50 p-3 rounded-lg"
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              timelineMetrics.scheduleProgress > 75 ? 'border-orange-500 bg-orange-50' :
+              timelineMetrics.scheduleProgress > 25 ? 'border-green-500 bg-green-50' :
+              'border-blue-500 bg-blue-50'
+            }`}
             onClick={() => openTimelineMetricDialog('daysElapsed')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
-                <div className="text-lg font-semibold text-green-600">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
-                <div className="text-xs text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}% timeline</div>
+                <div className={`text-lg font-semibold ${
+                  timelineMetrics.scheduleProgress > 75 ? 'text-orange-600' :
+                  timelineMetrics.scheduleProgress > 25 ? 'text-green-600' :
+                  'text-blue-600'
+                }`}>{timelineMetrics.daysElapsed}</div>
+                <div className={`text-xs ${
+                  timelineMetrics.scheduleProgress > 75 ? 'text-orange-600' :
+                  timelineMetrics.scheduleProgress > 25 ? 'text-green-600' :
+                  'text-blue-600'
+                }`}>{timelineMetrics.scheduleProgress.toFixed(0)}% timeline</div>
               </div>
-              <div className="w-3 h-3 rounded-full animate-pulse bg-green-500"></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                timelineMetrics.scheduleProgress > 75 ? 'bg-orange-500' :
+                timelineMetrics.scheduleProgress > 25 ? 'bg-green-500' :
+                'bg-blue-500'
+              }`}></div>
             </div>
           </div>
 
           {/* Days Remaining Card */}
           <div 
-            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-orange-500 bg-orange-50 p-3 rounded-lg"
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              timelineMetrics.daysRemaining < 30 ? 'border-red-500 bg-red-50' :
+              timelineMetrics.daysRemaining < 90 ? 'border-orange-500 bg-orange-50' :
+              'border-green-500 bg-green-50'
+            }`}
             onClick={() => openTimelineMetricDialog('daysRemaining')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
-                <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
-                <div className="text-xs text-orange-600">{Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% remaining</div>
+                <div className={`text-lg font-semibold ${
+                  timelineMetrics.daysRemaining < 30 ? 'text-red-600' :
+                  timelineMetrics.daysRemaining < 90 ? 'text-orange-600' :
+                  'text-green-600'
+                }`}>{timelineMetrics.daysRemaining}</div>
+                <div className={`text-xs ${
+                  timelineMetrics.daysRemaining < 30 ? 'text-red-600' :
+                  timelineMetrics.daysRemaining < 90 ? 'text-orange-600' :
+                  'text-green-600'
+                }`}>{((timelineMetrics.daysRemaining / timelineMetrics.totalDurationDays) * 100).toFixed(0)}% remaining</div>
               </div>
-              <div className="w-3 h-3 rounded-full animate-pulse bg-orange-500"></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                timelineMetrics.daysRemaining < 30 ? 'bg-red-500' :
+                timelineMetrics.daysRemaining < 90 ? 'bg-orange-500' :
+                'bg-green-500'
+              }`}></div>
             </div>
           </div>
 
           {/* Schedule Progress Card */}
           <div 
-            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-purple-500 bg-purple-50 p-3 rounded-lg"
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              timelineMetrics.isAheadOfSchedule ? 'border-emerald-500 bg-emerald-50' :
+              Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'border-blue-500 bg-blue-50' :
+              'border-red-500 bg-red-50'
+            }`}
             onClick={() => openTimelineMetricDialog('scheduleProgress')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
-                <div className="text-lg font-semibold text-purple-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
-                <div className="text-xs text-muted-foreground">vs plan</div>
+                <div className={`text-lg font-semibold ${
+                  timelineMetrics.isAheadOfSchedule ? 'text-emerald-600' :
+                  Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>{timelineMetrics.scheduleProgress.toFixed(0)}%</div>
+                <div className={`text-xs ${
+                  timelineMetrics.isAheadOfSchedule ? 'text-emerald-600' :
+                  Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {timelineMetrics.isAheadOfSchedule ? 'ahead' : 
+                   Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'on track' : 'behind'}
+                </div>
               </div>
-              <div className="w-3 h-3 rounded-full animate-pulse bg-purple-500"></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                timelineMetrics.isAheadOfSchedule ? 'bg-emerald-500' :
+                Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'bg-blue-500' :
+                'bg-red-500'
+              }`}></div>
             </div>
           </div>
 
           {/* SPI Card */}
           <div 
             className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              (earnedValueMetrics?.spi || 0) >= 1 ? 'border-emerald-500 bg-emerald-50' : 'border-red-500 bg-red-50'
+              (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'border-emerald-500 bg-emerald-50' :
+              (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'border-blue-500 bg-blue-50' :
+              'border-red-500 bg-red-50'
             }`}
             onClick={() => openTimelineMetricDialog('spi')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">SPI</div>
-                <div className={`text-lg font-semibold ${(earnedValueMetrics?.spi || 0) >= 1 ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
+                <div className={`text-lg font-semibold ${
+                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'text-emerald-600' :
+                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
                 </div>
-                <div className="text-xs text-muted-foreground">performance</div>
+                <div className={`text-xs ${
+                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'text-emerald-600' :
+                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {(earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'excellent' :
+                   (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'good' : 'poor'}
+                </div>
               </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${(earnedValueMetrics?.spi || 0) >= 1 ? 'bg-emerald-500' : 'bg-red-500'}`}></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'bg-emerald-500' :
+                (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'bg-blue-500' :
+                'bg-red-500'
+              }`}></div>
             </div>
           </div>
 
           {/* CPI Card */}
           <div 
             className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              (earnedValueMetrics?.cpi || 0) >= 1 ? 'border-teal-500 bg-teal-50' : 'border-red-500 bg-red-50'
+              (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'border-teal-500 bg-teal-50' :
+              (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'border-blue-500 bg-blue-50' :
+              'border-red-500 bg-red-50'
             }`}
             onClick={() => openTimelineMetricDialog('cpi')}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-medium text-muted-foreground">CPI</div>
-                <div className={`text-lg font-semibold ${(earnedValueMetrics?.cpi || 0) >= 1 ? 'text-teal-600' : 'text-red-600'}`}>
-                  {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
+                <div className={`text-lg font-semibold ${
+                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'text-teal-600' :
+                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
                 </div>
-                <div className="text-xs text-muted-foreground">efficiency</div>
+                <div className={`text-xs ${
+                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'text-teal-600' :
+                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {(earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'efficient' :
+                   (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'on budget' : 'over budget'}
+                </div>
               </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${(earnedValueMetrics?.cpi || 0) >= 1 ? 'bg-teal-500' : 'bg-red-500'}`}></div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${
+                (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'bg-teal-500' :
+                (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'bg-blue-500' :
+                'bg-red-500'
+              }`}></div>
             </div>
           </div>
         </div>
@@ -537,8 +681,8 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         <div className="bg-muted border-b p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="font-semibold text-foreground">Project Phases Timeline</h4>
-              <p className="text-sm text-muted-foreground mt-1">Clean overview of project phases and progress</p>
+              <h4 className="font-semibold text-foreground">Project Timeline</h4>
+              <p className="text-sm text-muted-foreground mt-1">Interactive timeline showing individual tasks and progress tracking</p>
             </div>
             <div className="flex items-center space-x-4 text-xs">
               <div className="flex items-center gap-2">
@@ -565,10 +709,10 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5" />
-                Project Phases Timeline
+                Project Timeline
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Interactive timeline showing project phases and progress tracking
+                Interactive timeline showing individual tasks and progress tracking
               </p>
             </CardHeader>
             <CardContent>
@@ -701,27 +845,27 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                       )}
                     </div>
 
-                    {/* Phases */}
+                    {/* Tasks */}
                     <div className="space-y-4">
-                      {phases.map((phase, index) => {
-                        const phaseStart = new Date(phase.startDate);
-                        const phaseEnd = new Date(phase.endDate);
+                      {phases.map((task, index) => {
+                        const taskStart = new Date(task.startDate);
+                        const taskEnd = new Date(task.endDate);
                         
                         // Calculate position relative to current viewport
-                        const left = Math.max(0, ((phaseStart.getTime() - timelineStart.getTime()) / timelineRange) * 100);
-                        const width = Math.min(100 - left, ((phaseEnd.getTime() - phaseStart.getTime()) / timelineRange) * 100);
+                        const left = Math.max(0, ((taskStart.getTime() - timelineStart.getTime()) / timelineRange) * 100);
+                        const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / timelineRange) * 100);
                         
-                        // Skip phases completely outside viewport
-                        if (phaseEnd < timelineStart || phaseStart > timelineEnd) {
+                        // Skip tasks completely outside viewport
+                        if (taskEnd < timelineStart || taskStart > timelineEnd) {
                           return null;
                         }
                         
-                        const progress = getPhaseProgress(phase);
+                        const progress = getPhaseProgress(task);
                         const isSelected = selectedPhase === index;
                         
                         return (
                           <div key={index} className="border rounded-lg overflow-hidden">
-                            {/* Phase Header */}
+                            {/* Task Header */}
                             <div 
                               className={`p-4 cursor-pointer transition-colors ${
                                 isSelected ? 'bg-muted' : 'hover:bg-muted/50'
@@ -731,15 +875,15 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                   <Badge variant={
-                                    phase.status === 'complete' ? 'default' : 
-                                    phase.status === 'active' ? 'secondary' : 'outline'
+                                    task.status === 'complete' ? 'default' : 
+                                    task.status === 'active' || task.status === 'at-risk' ? 'secondary' : 'outline'
                                   }>
                                     {index + 1}
                                   </Badge>
                                   <div>
-                                    <h4 className="font-semibold">{phase.name}</h4>
+                                    <h4 className="font-semibold">{task.name}</h4>
                                     <p className="text-sm text-muted-foreground">
-                                      {formatDate(phase.startDate)} - {formatDate(phase.endDate)} • {phase.tasks.length} tasks
+                                      {formatDate(task.startDate)} - {formatDate(task.endDate)}
                                     </p>
                                   </div>
                                 </div>
@@ -749,81 +893,78 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                                     <div className="text-xs text-muted-foreground">complete</div>
                                   </div>
                                   <Badge variant={
-                                    phase.status === 'complete' ? 'default' : 
-                                    phase.status === 'active' ? 'secondary' : 'outline'
+                                    task.status === 'complete' ? 'default' : 
+                                    task.status === 'active' || task.status === 'at-risk' ? 'secondary' : 'outline'
                                   }>
-                                    {phase.status === 'complete' ? 'Complete' :
-                                     phase.status === 'active' ? 'Active' : 'Upcoming'}
+                                    {task.status === 'complete' ? 'Complete' :
+                                     task.status === 'active' || task.status === 'at-risk' ? 'Active' : 'Upcoming'}
                                   </Badge>
                                 </div>
                               </div>
                               
-                              {/* Timeline Bar */}
-                              {width > 0 && (
-                                <div className="mt-3 relative h-6 bg-muted rounded">
-                                  {/* Phase duration */}
-                                  <div 
-                                    className={`absolute h-full rounded transition-all ${
-                                      phase.status === 'complete' ? 'bg-primary' :
-                                      phase.status === 'active' ? 'bg-blue-500' : 'bg-muted-foreground'
-                                    }`}
-                                    style={{ 
-                                      left: `${left}%`, 
-                                      width: `${width}%`,
-                                      opacity: 0.3
-                                    }}
-                                  />
-                                  
-                                  {/* Progress fill */}
-                                  <div 
-                                    className={`absolute h-full rounded transition-all ${
-                                      phase.status === 'complete' ? 'bg-primary' :
-                                      phase.status === 'active' ? 'bg-blue-500' : 'bg-muted-foreground'
-                                    }`}
-                                    style={{ 
-                                      left: `${left}%`, 
-                                      width: `${width * (progress / 100)}%`
-                                    }}
-                                  />
-                                  
-                                  {/* Progress label */}
-                                  {width > 15 && (
-                                    <div 
-                                      className="absolute inset-0 flex items-center justify-center text-xs font-medium text-primary-foreground"
-                                      style={{ left: `${left}%`, width: `${width}%` }}
-                                    >
-                                      {progress}%
-                                    </div>
-                                  )}
+                              {/* Timeline Bar - Enhanced Visual Design */}
+                              <div className="mt-3 relative h-8 bg-gray-200 border border-gray-300 rounded-md">
+                                {/* Task duration background - Full width base */}
+                                <div className="absolute inset-0 bg-gray-100 rounded-md"></div>
+                                
+                                {/* Progress fill - Enhanced color scheme with better visibility */}
+                                <div 
+                                  className={`absolute h-full rounded-md transition-all duration-500 ${
+                                    task.status === 'complete' ? 'bg-green-500' :
+                                    task.status === 'active' || task.status === 'at-risk' ? 'bg-blue-500' : 'bg-gray-400'
+                                  }`}
+                                  style={{ 
+                                    width: `${Math.max(progress, progress > 0 ? 8 : 0)}%`,
+                                    minWidth: progress > 0 ? '20px' : '0px'
+                                  }}
+                                />
+                                
+                                {/* Progress label - Enhanced visibility */}
+                                <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold">
+                                  <span className={`${
+                                    progress > 30 ? 'text-white drop-shadow-sm' : 'text-gray-800'
+                                  }`}>
+                                    {progress}%
+                                  </span>
                                 </div>
-                              )}
+                                
+                                {/* Status indicator - Enhanced status badge */}
+                                <div 
+                                  className={`absolute right-2 top-1 bottom-1 px-2 rounded-sm flex items-center text-xs font-medium ${
+                                    task.status === 'complete' ? 'bg-green-100 text-green-800 border border-green-300' :
+                                    task.status === 'active' || task.status === 'at-risk' ? 'bg-blue-100 text-blue-800 border border-blue-300' : 
+                                    'bg-gray-100 text-gray-600 border border-gray-300'
+                                  }`}
+                                >
+                                  {task.status === 'complete' ? 'Complete' :
+                                   task.status === 'active' || task.status === 'at-risk' ? 'Active' : 'Upcoming'}
+                                </div>
+                              </div>
                             </div>
 
                             {/* Expanded Details */}
                             {isSelected && (
                               <div className="p-4 border-t bg-muted/20">
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  {/* Task Status */}
+                                  {/* Task Details */}
                                   <div>
-                                    <h5 className="font-medium mb-2">Task Status</h5>
+                                    <h5 className="font-medium mb-2">Task Details</h5>
                                     <div className="space-y-1">
                                       <div className="flex justify-between text-sm">
-                                        <span>Completed:</span>
-                                        <span className="font-medium text-green-600">
-                                          {phase.tasks.filter(t => t.status === 'complete').length}
+                                        <span>Status:</span>
+                                        <span className={`font-medium ${
+                                          task.status === 'complete' ? 'text-green-600' :
+                                          task.status === 'active' ? 'text-blue-600' : 
+                                          task.status === 'at-risk' ? 'text-orange-600' : 'text-gray-600'
+                                        }`}>
+                                          {task.status === 'complete' ? 'Complete' :
+                                           task.status === 'active' ? 'Active' :
+                                           task.status === 'at-risk' ? 'At Risk' : 'Scheduled'}
                                         </span>
                                       </div>
                                       <div className="flex justify-between text-sm">
-                                        <span>Active:</span>
-                                        <span className="font-medium text-blue-600">
-                                          {phase.tasks.filter(t => t.status === 'active').length}
-                                        </span>
-                                      </div>
-                                      <div className="flex justify-between text-sm">
-                                        <span>Scheduled:</span>
-                                        <span className="font-medium text-muted-foreground">
-                                          {phase.tasks.filter(t => t.status === 'scheduled').length}
-                                        </span>
+                                        <span>Progress:</span>
+                                        <span className="font-medium text-blue-600">{progress}%</span>
                                       </div>
                                     </div>
                                   </div>
@@ -835,19 +976,16 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                                       <div className="flex justify-between">
                                         <span>Duration:</span>
                                         <span className="font-medium">
-                                          {Math.ceil((phaseEnd.getTime() - phaseStart.getTime()) / (1000 * 60 * 60 * 24))} days
+                                          {Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24))} days
                                         </span>
                                       </div>
                                       <div className="flex justify-between">
-                                        <span>Progress:</span>
-                                        <span className="font-medium">{progress}%</span>
+                                        <span>Start:</span>
+                                        <span className="font-medium">{formatDate(task.startDate)}</span>
                                       </div>
                                       <div className="flex justify-between">
-                                        <span>Status:</span>
-                                        <Badge variant="outline" className="text-xs">
-                                          {phase.status === 'complete' ? 'Complete' :
-                                           phase.status === 'active' ? 'In Progress' : 'Upcoming'}
-                                        </Badge>
+                                        <span>End:</span>
+                                        <span className="font-medium">{formatDate(task.endDate)}</span>
                                       </div>
                                     </div>
                                   </div>
@@ -859,16 +997,16 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                                       <div className="flex justify-between">
                                         <span>Health:</span>
                                         <Badge variant={
-                                          progress >= 75 || phase.status === 'complete' ? 'default' :
-                                          progress < 50 && phase.status === 'active' ? 'destructive' : 'secondary'
+                                          progress >= 75 || task.status === 'complete' ? 'default' :
+                                          progress < 50 && (task.status === 'active' || task.status === 'at-risk') ? 'destructive' : 'secondary'
                                         } className="text-xs">
-                                          {progress >= 75 || phase.status === 'complete' ? 'On Track' :
-                                           progress < 50 && phase.status === 'active' ? 'At Risk' : 'Normal'}
+                                          {progress >= 75 || task.status === 'complete' ? 'On Track' :
+                                           progress < 50 && (task.status === 'active' || task.status === 'at-risk') ? 'At Risk' : 'Normal'}
                                         </Badge>
                                       </div>
                                       <div className="flex justify-between">
-                                        <span>Tasks:</span>
-                                        <span className="font-medium">{phase.tasks.length} total</span>
+                                        <span>ID:</span>
+                                        <span className="font-medium">#{task.id}</span>
                                       </div>
                                     </div>
                                   </div>
@@ -903,131 +1041,13 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
         </div>
         
         <div className="p-6">
-          {showMilestoneDetails ? (
-            <div className="space-y-6">
-              {/* Detailed milestone timeline */}
-              <div className="relative">
-                {milestones.map((milestone, index) => {
-                  const milestoneDate = new Date(milestone.date);
-                  const position = ((milestoneDate.getTime() - projectStart.getTime()) / projectRange) * 100;
-                  const isCompleted = milestoneDate < today;
-                  const isCurrent = Math.abs(milestoneDate.getTime() - today.getTime()) < (7 * 24 * 60 * 60 * 1000); // Within 7 days
-                  
-                  return (
-                    <div key={index} className="flex items-center space-x-4 py-4 border-b last:border-b-0">
-                      <div className="flex-shrink-0">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg ${
-                          isCompleted ? 'bg-success/10 border-2 border-success/30' :
-                          isCurrent ? 'bg-primary/10 border-2 border-primary/30 animate-pulse' :
-                          'bg-muted border-2 border-muted-foreground'
-                        }`}>
-                          {milestone.icon}
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between">
-                          <h5 className="font-semibold text-sm">{milestone.name}</h5>
-                          <div className={`px-2 py-1 rounded text-xs font-medium ${
-                            isCompleted ? 'bg-success/10 text-success' :
-                            isCurrent ? 'bg-primary/10 text-primary' :
-                            'bg-muted text-muted-foreground'
-                          }`}>
-                            {isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Upcoming'}
-                          </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">{milestone.description}</p>
-                        <div className="text-xs text-muted-foreground mt-2">
-                          Target: {formatDate(milestone.date)}
-                          {isCompleted && (
-                            <span className="ml-2 text-success">✓ On schedule</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <KeyMilestones 
-              tasks={tasks} 
-              project={project}
-            />
-          )}
+          <KeyMilestones 
+            tasks={tasks} 
+            project={project}
+          />
         </div>
       </div>
-      
-      {/* Clean Performance Summary */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
-        <div className="bg-muted border-b p-4">
-          <h4 className="font-semibold text-foreground">Timeline Performance Summary</h4>
-          <p className="text-sm text-muted-foreground mt-1">Key performance indicators for schedule and budget</p>
-        </div>
-        <div className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="text-center p-4 rounded-lg border border-border">
-              <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-3 ${
-                earnedValueMetrics?.spi >= 1 ? 'bg-green-100 border-2 border-green-300' : 'bg-red-100 border-2 border-red-300'
-              }`}>
-                <div className={`w-6 h-6 rounded-full ${
-                  earnedValueMetrics?.spi >= 1 ? 'bg-green-500' : 'bg-red-500'
-                }`}></div>
-              </div>
-              <div className="text-base font-semibold mb-1">Schedule Performance</div>
-              <div className={`text-2xl font-bold mb-2 ${
-                earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {earnedValueMetrics?.spi >= 1 ? 'On Track' : 'Behind Schedule'}
-              </div>
-            </div>
-            
-            <div className="text-center p-4 rounded-lg border border-border">
-              <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-3 ${
-                earnedValueMetrics?.cpi >= 1 ? 'bg-green-100 border-2 border-green-300' : 'bg-red-100 border-2 border-red-300'
-              }`}>
-                <div className={`w-6 h-6 rounded-full ${
-                  earnedValueMetrics?.cpi >= 1 ? 'bg-green-500' : 'bg-red-500'
-                }`}></div>
-              </div>
-              <div className="text-base font-semibold mb-1">Cost Performance</div>
-              <div className={`text-2xl font-bold mb-2 ${
-                earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {earnedValueMetrics?.cpi >= 1 ? 'On Budget' : 'Over Budget'}
-              </div>
-            </div>
-            
-            <div className="text-center p-4 rounded-lg border border-border">
-              <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-3 ${
-                ((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
-                'bg-blue-100 border-2 border-blue-300' : 'bg-orange-100 border-2 border-orange-300'
-              }`}>
-                <div className={`w-6 h-6 rounded-full ${
-                  ((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
-                  'bg-blue-500' : 'bg-orange-500'
-                }`}></div>
-              </div>
-              <div className="text-base font-semibold mb-1">Overall Health</div>
-              <div className={`text-2xl font-bold mb-2 ${
-                ((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
-                'text-blue-600' : 'text-orange-600'
-              }`}>
-                {(((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2).toFixed(2)}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {((earnedValueMetrics?.spi || 0) + (earnedValueMetrics?.cpi || 0)) / 2 >= 1 ? 
-                  'Healthy' : 'Needs Attention'}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+
 
       {/* Timeline Metric Explanation Dialog */}
       <Dialog open={selectedTimelineMetric !== null} onOpenChange={() => setSelectedTimelineMetric(null)}>
@@ -1058,12 +1078,12 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                     selectedTimelineMetric === 'spi' ? 'text-emerald-600' :
                     'text-teal-600'
                   }`}>
-                    {selectedTimelineMetric === 'totalDuration' && `${Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days`}
-                    {selectedTimelineMetric === 'daysElapsed' && Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}
-                    {selectedTimelineMetric === 'daysRemaining' && Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}
-                    {selectedTimelineMetric === 'scheduleProgress' && `${Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%`}
-                    {selectedTimelineMetric === 'spi' && (earnedValueMetrics?.spi?.toFixed(2) || '0.00')}
-                    {selectedTimelineMetric === 'cpi' && (earnedValueMetrics?.cpi?.toFixed(2) || '0.00')}
+                    {selectedTimelineMetric === 'totalDuration' && `${timelineMetrics.totalDurationDays} days`}
+                    {selectedTimelineMetric === 'daysElapsed' && timelineMetrics.daysElapsed}
+                    {selectedTimelineMetric === 'daysRemaining' && timelineMetrics.daysRemaining}
+                    {selectedTimelineMetric === 'scheduleProgress' && `${timelineMetrics.scheduleProgress.toFixed(0)}%`}
+                    {selectedTimelineMetric === 'spi' && (earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00')}
+                    {selectedTimelineMetric === 'cpi' && (earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00')}
                   </span>
                   <span className="text-sm font-mono bg-muted px-2 py-1 rounded">
                     {selectedTimelineMetric === 'totalDuration' && 'End - Start'}
@@ -1115,23 +1135,32 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                       
                       {selectedTimelineMetric === 'totalDuration' && (
                         <div className="space-y-2">
-                          <div className="font-bold text-blue-600">Total Duration Calculation:</div>
+                          <div className="font-bold text-blue-600">Total Duration Calculation (Project-Based):</div>
                           <div className="pl-4 border-l-2 border-blue-600/30">
-                            <div className="font-medium">Project Timeline:</div>
+                            <div className="font-medium">Planned Project Timeline:</div>
                             <div className="text-foreground">
-                              Start Date: {formatDate(project.startDate)}<br/>
-                              End Date: {formatDate(project.endDate)}<br/>
-                              Total Duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+                              Project Start: {formatDate(project.startDate)}<br/>
+                              Project End: {formatDate(project.endDate)}<br/>
+                              Total Duration: {timelineMetrics.totalDurationDays} days
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-blue-600/30 mt-2">
+                            <div className="font-medium">vs Task Timeline Analysis:</div>
+                            <div className="text-foreground">
+                              Earliest Task Start: {formatDate(timelineMetrics.actualProjectStart.toISOString())}<br/>
+                              Latest Task End: {formatDate(timelineMetrics.actualProjectEnd.toISOString())}<br/>
+                              Task Span: {Math.ceil((timelineMetrics.actualProjectEnd.getTime() - timelineMetrics.actualProjectStart.getTime()) / (1000 * 60 * 60 * 24))} days
                             </div>
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-blue-600">
-                              Duration = End Date - Start Date = {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+                              Project Duration = Project End - Project Start = {timelineMetrics.totalDurationDays} days
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                              <div>📅 Approximately {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
-                              <div>⏱️ Working days (assuming 5-day week): ~{Math.ceil(projectRange / (1000 * 60 * 60 * 24) * 5/7)} days</div>
-                              <div>📊 This includes weekends and holidays</div>
+                              <div>📅 Approximately {Math.ceil(timelineMetrics.totalDurationDays / 30)} months</div>
+                              <div>⏱️ Working days (assuming 5-day week): ~{Math.ceil(timelineMetrics.totalDurationDays * 5/7)} days</div>
+                              <div>📊 Based on planned project timeline</div>
+                              <div>📈 Task variance: {Math.ceil((timelineMetrics.actualProjectEnd.getTime() - timelineMetrics.actualProjectStart.getTime()) / (1000 * 60 * 60 * 24)) - timelineMetrics.totalDurationDays} days vs plan</div>
                             </div>
                           </div>
                         </div>
@@ -1139,23 +1168,40 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 
                       {selectedTimelineMetric === 'daysElapsed' && (
                         <div className="space-y-2">
-                          <div className="font-bold text-green-600">Days Elapsed Calculation:</div>
+                          <div className="font-bold text-green-600">Days Elapsed Calculation (Project Timeline):</div>
                           <div className="pl-4 border-l-2 border-green-600/30">
-                            <div className="font-medium">Time Tracking:</div>
+                            <div className="font-medium">Planned Timeline Tracking:</div>
                             <div className="text-foreground">
-                              Project Start: {formatDate(project.startDate)}<br/>
-                              Today: {formatDate(today.toISOString())}<br/>
-                              Days Elapsed: {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} days
+                              Project Start Date: {formatDate(project.startDate)}<br/>
+                              Today: {formatDate(new Date().toISOString())}<br/>
+                              Days Elapsed: {timelineMetrics.daysElapsed} days
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-green-600/30 mt-2">
+                            <div className="font-medium">vs Task Timeline Analysis:</div>
+                            <div className="text-foreground">
+                              Earliest Task Start: {formatDate(timelineMetrics.actualProjectStart.toISOString())}<br/>
+                              Task Start Variance: {Math.ceil((timelineMetrics.actualProjectStart.getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days vs plan<br/>
+                              Task Elapsed: {Math.max(0, Math.ceil((new Date().getTime() - timelineMetrics.actualProjectStart.getTime()) / (1000 * 60 * 60 * 24)))} days
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-green-600/30 mt-2">
+                            <div className="font-medium">Work Progress Tracking:</div>
+                            <div className="text-foreground">
+                              Tasks Completed: {tasks.filter(t => t.status === 'complete').length} of {tasks.length}<br/>
+                              Average Progress: {timelineMetrics.avgWeightedProgress.toFixed(1)}%<br/>
+                              Work vs Time: {timelineMetrics.isAheadOfSchedule ? 'Ahead' : 'Behind'} schedule
                             </div>
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-green-600">
-                              Elapsed = Today - Start Date = {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} days
+                              Elapsed = Today - Project Start = {timelineMetrics.daysElapsed} days
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                              <div>📈 Timeline Progress: {Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
-                              <div>⏰ Time consumption rate: {(Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) / Math.ceil(projectRange / (1000 * 60 * 60 * 24)) * 100).toFixed(1)}% of total duration</div>
-                              <div>📅 Actual working days: ~{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24) * 5/7)} days</div>
+                              <div>📈 Timeline Progress: {timelineMetrics.scheduleProgress.toFixed(1)}% of project duration</div>
+                              <div>⏰ Time consumption rate: {(timelineMetrics.daysElapsed / timelineMetrics.totalDurationDays * 100).toFixed(1)}% of total duration</div>
+                              <div>📅 Actual working days: ~{Math.ceil(timelineMetrics.daysElapsed * 5/7)} days</div>
+                              <div>🎯 Work efficiency: {timelineMetrics.scheduleVariance > 0 ? '+' : ''}{timelineMetrics.scheduleVariance.toFixed(1)}% vs timeline</div>
                             </div>
                           </div>
                         </div>
@@ -1163,23 +1209,40 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 
                       {selectedTimelineMetric === 'daysRemaining' && (
                         <div className="space-y-2">
-                          <div className="font-bold text-orange-600">Days Remaining Calculation:</div>
+                          <div className="font-bold text-orange-600">Days Remaining Calculation (Project Deadline):</div>
                           <div className="pl-4 border-l-2 border-orange-600/30">
-                            <div className="font-medium">Remaining Timeline:</div>
+                            <div className="font-medium">Planned Timeline Remaining:</div>
                             <div className="text-foreground">
-                              Today: {formatDate(today.toISOString())}<br/>
-                              Project End: {formatDate(project.endDate)}<br/>
-                              Days Remaining: {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))} days
+                              Today: {formatDate(new Date().toISOString())}<br/>
+                              Project End Date: {formatDate(project.endDate)}<br/>
+                              Days Remaining: {timelineMetrics.daysRemaining} days
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-orange-600/30 mt-2">
+                            <div className="font-medium">vs Task Timeline Analysis:</div>
+                            <div className="text-foreground">
+                              Latest Task End: {formatDate(timelineMetrics.actualProjectEnd.toISOString())}<br/>
+                              Task Extension: {Math.ceil((timelineMetrics.actualProjectEnd.getTime() - new Date(project.endDate).getTime()) / (1000 * 60 * 60 * 24))} days beyond plan<br/>
+                              Task Remaining: {Math.max(0, Math.ceil((timelineMetrics.actualProjectEnd.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} days
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-orange-600/30 mt-2">
+                            <div className="font-medium">Remaining Work Analysis:</div>
+                            <div className="text-foreground">
+                              Incomplete Tasks: {tasks.filter(t => t.status !== 'complete').length} of {tasks.length}<br/>
+                              At-Risk Tasks: {tasks.filter(t => t.status === 'at-risk').length}<br/>
+                              Remaining Work: {(100 - timelineMetrics.avgWeightedProgress).toFixed(1)}%
                             </div>
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-orange-600">
-                              Remaining = End Date - Today = {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))} days
+                              Remaining = Project End - Today = {timelineMetrics.daysRemaining} days
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                              <div>⏳ Time buffer: {Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% of total duration</div>
-                              <div>📊 Remaining working days: ~{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24) * 5/7)} days</div>
-                              <div>🎯 Deadline pressure: {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) < 30 ? 'HIGH' : Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) < 90 ? 'MEDIUM' : 'LOW'}</div>
+                              <div>⏳ Time buffer: {((timelineMetrics.daysRemaining / timelineMetrics.totalDurationDays) * 100).toFixed(0)}% of total duration</div>
+                              <div>📊 Remaining working days: ~{Math.ceil(timelineMetrics.daysRemaining * 5/7)} days</div>
+                              <div>🎯 Deadline pressure: {timelineMetrics.daysRemaining < 30 ? 'HIGH' : timelineMetrics.daysRemaining < 90 ? 'MEDIUM' : 'LOW'}</div>
+                              <div>⚡ Work pace needed: {timelineMetrics.daysRemaining > 0 ? ((100 - timelineMetrics.avgWeightedProgress) / timelineMetrics.daysRemaining).toFixed(1) : 'URGENT'}% per day</div>
                             </div>
                           </div>
                         </div>
@@ -1187,23 +1250,37 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 
                       {selectedTimelineMetric === 'scheduleProgress' && (
                         <div className="space-y-2">
-                          <div className="font-bold text-purple-600">Schedule Progress Calculation:</div>
+                          <div className="font-bold text-purple-600">Schedule Progress Analysis (Multi-Dimensional):</div>
                           <div className="pl-4 border-l-2 border-purple-600/30">
-                            <div className="font-medium">Progress Formula:</div>
+                            <div className="font-medium">Time-Based Progress:</div>
                             <div className="text-foreground">
-                              Days Elapsed: {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}<br/>
-                              Total Duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))}<br/>
-                              Progress: ({Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} ÷ {Math.ceil(projectRange / (1000 * 60 * 60 * 24))}) × 100
+                              Days Elapsed: {timelineMetrics.daysElapsed}<br/>
+                              Total Duration: {timelineMetrics.totalDurationDays}<br/>
+                              Time Progress: ({timelineMetrics.daysElapsed} ÷ {timelineMetrics.totalDurationDays}) × 100 = {timelineMetrics.scheduleProgress.toFixed(1)}%
+                            </div>
+                          </div>
+                          <div className="pl-4 border-l-2 border-purple-600/30 mt-2">
+                            <div className="font-medium">Work-Based Progress:</div>
+                            <div className="text-foreground">
+                              Completed Tasks: {tasks.filter(t => t.status === 'complete').length} of {tasks.length}<br/>
+                              Weighted Progress: {timelineMetrics.avgWeightedProgress.toFixed(1)}%<br/>
+                              Work Progress: ({tasks.filter(t => t.status === 'complete').length} ÷ {tasks.length}) × 100 = {timelineMetrics.workProgress.toFixed(1)}%
                             </div>
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-purple-600">
-                              Schedule Progress = {Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%
+                              Schedule Performance = {timelineMetrics.scheduleProgress.toFixed(1)}% (Time) vs {timelineMetrics.avgWeightedProgress.toFixed(1)}% (Work)
+                            </div>
+                            <div className={`font-mono bg-background p-2 rounded mt-2 ${
+                              timelineMetrics.isAheadOfSchedule ? 'text-emerald-600' : 'text-red-600'
+                            }`}>
+                              Variance: {timelineMetrics.scheduleVariance > 0 ? '+' : ''}{timelineMetrics.scheduleVariance.toFixed(1)}% ({timelineMetrics.isAheadOfSchedule ? 'Ahead' : 'Behind'} Schedule)
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                              <div>📅 This is time-based progress, not work completion</div>
-                              <div>⚖️ Compare with actual work progress for variance analysis</div>
-                              <div>🎯 Target: Work progress should match or exceed time progress</div>
+                              <div>📅 Time progress: {timelineMetrics.scheduleProgress.toFixed(0)}% of project timeline elapsed</div>
+                              <div>⚖️ Work efficiency: {timelineMetrics.isAheadOfSchedule ? '🟢 Ahead' : '🔴 Behind'} schedule expectations</div>
+                              <div>🎯 Target: Maintain work progress {timelineMetrics.isAheadOfSchedule ? 'above' : 'at'} time progress</div>
+                              <div>📈 Trend: {timelineMetrics.scheduleVariance > 5 ? 'Excellent pace' : timelineMetrics.scheduleVariance > -5 ? 'On track' : 'Needs acceleration'}</div>
                             </div>
                           </div>
                         </div>
@@ -1222,13 +1299,13 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-emerald-600">
-                              SPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.plannedValue || 0)} = {earnedValueMetrics?.spi?.toFixed(3) || '0.000'}
+                              SPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.plannedValue || 0)} = {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(3) || '0.000'}
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
                               <div>🎯 SPI &gt; 1.0 = Ahead of schedule</div>
                               <div>⚖️ SPI = 1.0 = On schedule</div>
                               <div>⚠️ SPI &lt; 1.0 = Behind schedule</div>
-                              <div>📊 Current status: {(earnedValueMetrics?.spi || 0) >= 1 ? '✅ On track' : '🔴 Behind schedule'}</div>
+                              <div>📊 Current status: {(earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1 ? '✅ On track' : '🔴 Behind schedule'}</div>
                             </div>
                           </div>
                         </div>
@@ -1247,13 +1324,13 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
                           </div>
                           <div className="border-t pt-2 mt-2">
                             <div className="font-bold text-teal-600">
-                              CPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.actualCost || 0)} = {earnedValueMetrics?.cpi?.toFixed(3) || '0.000'}
+                              CPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.actualCost || 0)} = {earnedValueMetrics?.costPerformanceIndex?.toFixed(3) || '0.000'}
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 space-y-1">
                               <div>💰 CPI &gt; 1.0 = Under budget (efficient)</div>
                               <div>⚖️ CPI = 1.0 = On budget</div>
                               <div>⚠️ CPI &lt; 1.0 = Over budget (inefficient)</div>
-                              <div>📊 Current status: {(earnedValueMetrics?.cpi || 0) >= 1 ? '✅ Cost efficient' : '🔴 Over budget'}</div>
+                              <div>📊 Current status: {(earnedValueMetrics?.costPerformanceIndex || 0) >= 1 ? '✅ Cost efficient' : '🔴 Over budget'}</div>
                             </div>
                           </div>
                         </div>
