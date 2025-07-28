@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split';
+type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split' | 'split2';
 
 interface ViewProps {
   tasks: Task[];
@@ -3008,6 +3008,30 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 };
 
 // ============================================================================
+// Split 2 View - Simple combination of existing Grid and Gantt
+// ============================================================================
+
+const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  return (
+    <div className="h-full" style={{ height: 'calc(100vh - 400px)' }}>
+      <PanelGroup direction="horizontal" className="h-full">
+        <Panel defaultSize={50} minSize={30}>
+          <div className="h-full border-r">
+            <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+          </div>
+        </Panel>
+        <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+        <Panel defaultSize={50} minSize={30}>
+          <div className="h-full">
+            <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+          </div>
+        </Panel>
+      </PanelGroup>
+    </div>
+  );
+};
+
+// ============================================================================
 // Main Schedule Page Component
 // ============================================================================
 
@@ -3321,7 +3345,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'gantt', 'grid', 'split'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'gantt', 'grid', 'split', 'split2'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -3342,6 +3366,7 @@ export default function Schedule() {
               {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'split' && <SplitView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
+              {activeView === 'split2' && <Split2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
         </div>
