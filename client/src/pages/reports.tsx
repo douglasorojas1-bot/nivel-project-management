@@ -18,6 +18,7 @@ import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { ReportExportToolbar } from "@/components/report-export-toolbar";
 
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -67,10 +68,7 @@ export default function Reports() {
     earnedValueMetrics: earnedValueMetrics
   });
 
-  const generateReport = (format: 'pdf' | 'excel') => {
-    // This would integrate with a report generation service
-    console.log(`Generating ${format} report for project ${selectedProject}`);
-  };
+  // Legacy generateReport function replaced by ReportExportToolbar component
 
   // AI Analysis functions
   const runReportsAnalysis = async (): Promise<string> => {
@@ -261,16 +259,7 @@ export default function Reports() {
               </Select>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => generateReport('pdf')}>
-              <Download className="mr-2 h-4 w-4" />
-              Export PDF
-            </Button>
-            <Button variant="outline" onClick={() => generateReport('excel')}>
-              <FileText className="mr-2 h-4 w-4" />
-              Export Excel
-            </Button>
-          </div>
+          {/* Export functionality moved to ReportExportToolbar component */}
         </div>
 
         {/* Page Title */}
@@ -280,6 +269,18 @@ export default function Reports() {
             Comprehensive reporting and analytics for {project?.name || 'selected project'}
           </p>
         </div>
+
+        {/* Export Toolbar */}
+        <ReportExportToolbar
+          reportData={{
+            project: project!,
+            tasks: tasks || [],
+            earnedValueMetrics: earnedValueMetrics,
+            reportDate: new Date().toISOString(),
+            reportType: 'executive'
+          }}
+          isLoading={isLoading}
+        />
 
         {/* Project Overview */}
         {project ? (
