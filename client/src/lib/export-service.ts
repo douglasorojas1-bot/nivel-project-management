@@ -261,6 +261,42 @@ class ExportService {
       margin-bottom: 20px;
     }
     
+    .metrics-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    
+    .metric-card-compact {
+      border: 1px solid #e5e5e5;
+      padding: 10px;
+      border-radius: 2px;
+      background: white;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    
+    .metric-label-compact {
+      font-size: 9px;
+      color: #666666;
+      font-weight: bold;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+    
+    .metric-value-compact {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+    }
+    
+    .metric-subvalue {
+      font-size: 9px;
+      color: #888888;
+      margin: 0;
+    }
+    
     .metric-card {
       border: 1px solid #e5e5e5;
       padding: 12px;
@@ -310,6 +346,31 @@ class ExportService {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
+    }
+    
+    .evm-metrics-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+    }
+    
+    .evm-metric-inline {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    
+    .evm-label-inline {
+      font-size: 9px;
+      color: #666666;
+      font-weight: bold;
+    }
+    
+    .evm-value-inline {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1e3a8a;
     }
     
     .evm-metric {
@@ -365,9 +426,9 @@ class ExportService {
       color: #333333;
       font-weight: bold;
       background: #f8f9fa;
-      padding: 5px 10px;
+      padding: 3px 6px;
       border-radius: 2px;
-      font-size: 11px;
+      font-size: 9px;
       border: 1px solid #e5e5e5;
     }
     
@@ -375,9 +436,9 @@ class ExportService {
       color: #333333;
       font-weight: bold;
       background: #f8f9fa;
-      padding: 5px 10px;
+      padding: 3px 6px;
       border-radius: 2px;
-      font-size: 11px;
+      font-size: 9px;
       border: 1px solid #cccccc;
     }
     
@@ -385,9 +446,9 @@ class ExportService {
       color: #333333;
       font-weight: bold;
       background: #f8f9fa;
-      padding: 5px 10px;
+      padding: 3px 6px;
       border-radius: 2px;
-      font-size: 11px;
+      font-size: 9px;
       border: 1px solid #999999;
     }
     
@@ -395,15 +456,15 @@ class ExportService {
       color: #666666;
       font-weight: normal;
       background: white;
-      padding: 5px 10px;
+      padding: 3px 6px;
       border-radius: 2px;
-      font-size: 11px;
+      font-size: 9px;
       border: 1px solid #e5e5e5;
     }
     
     .progress-bar {
       width: 100%;
-      height: 8px;
+      height: 3px;
       background: #e5e5e5;
       border-radius: 1px;
       overflow: hidden;
@@ -488,71 +549,60 @@ class ExportService {
 
   <div class="section">
     <h2 class="section-title">Executive Dashboard</h2>
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <div class="metric-title">Budget Performance</div>
-        <div class="metric-value">$${totalBudget.toLocaleString()}</div>
-        <div class="metric-detail">Total Project Budget</div>
-        <div class="metric-detail">Spent: $${totalActual.toLocaleString()} (${budgetUtilization.toFixed(1)}%)</div>
-        <div class="metric-detail">Remaining: $${budgetRemaining.toLocaleString()}</div>
+    <div class="metrics-grid-4">
+      <div class="metric-card-compact">
+        <div class="metric-label-compact">BUDGET</div>
+        <div class="metric-value-compact">$${(totalBudget / 1000).toFixed(0)}K</div>
+        <div class="metric-subvalue">Spent: ${budgetUtilization.toFixed(0)}%</div>
       </div>
-      
-      <div class="metric-card">
-        <div class="metric-title">Schedule Performance</div>
-        <div class="metric-value">${overallProgress.toFixed(1)}%</div>
-        <div class="metric-detail">Overall Progress</div>
-        <div class="metric-detail">Completed: ${completedTasks}/${tasks.length} tasks</div>
-        <div class="metric-detail">Time Progress: ${Math.min(timeProgress, 100).toFixed(1)}%</div>
+      <div class="metric-card-compact">
+        <div class="metric-label-compact">SCHEDULE</div>
+        <div class="metric-value-compact">${overallProgress.toFixed(0)}%</div>
+        <div class="metric-subvalue">Time: ${Math.min(timeProgress, 100).toFixed(0)}%</div>
       </div>
-      
-      <div class="metric-card">
-        <div class="metric-title">Risk Assessment</div>
-        <div class="metric-value risk-${atRiskTasks > 2 ? 'high' : atRiskTasks > 0 ? 'medium' : 'low'}">${atRiskTasks > 2 ? 'HIGH' : atRiskTasks > 0 ? 'MEDIUM' : 'LOW'}</div>
-        <div class="metric-detail">At-Risk Tasks: ${atRiskTasks}</div>
-        <div class="metric-detail">Active Tasks: ${activeTasks}</div>
-        <div class="metric-detail">Scheduled Tasks: ${scheduledTasks}</div>
+      <div class="metric-card-compact">
+        <div class="metric-label-compact">RISK</div>
+        <div class="metric-value-compact">${atRiskTasks > 2 ? 'HIGH' : atRiskTasks > 0 ? 'MED' : 'LOW'}</div>
+        <div class="metric-subvalue">${atRiskTasks} at-risk</div>
       </div>
-      
-      <div class="metric-card">
-        <div class="metric-title">Project Timeline</div>
-        <div class="metric-value">${totalDays} days</div>
-        <div class="metric-detail">Start: ${startDate.toLocaleDateString()}</div>
-        <div class="metric-detail">End: ${endDate.toLocaleDateString()}</div>
-        <div class="metric-detail">Days Elapsed: ${Math.min(progressDays, totalDays)} / ${totalDays}</div>
+      <div class="metric-card-compact">
+        <div class="metric-label-compact">TIMELINE</div>
+        <div class="metric-value-compact">${totalDays}d</div>
+        <div class="metric-subvalue">${Math.min(progressDays, totalDays)}d elapsed</div>
       </div>
     </div>
   </div>
 
   <div class="evm-section">
     <div class="evm-title">Earned Value Management Analysis</div>
-    <div class="evm-metrics">
-      <div class="evm-metric">
-        <div class="evm-label">PLANNED VALUE (PV)</div>
-        <div class="evm-value">$${plannedValue.toLocaleString()}</div>
+    <div class="evm-metrics-inline">
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">PV:</span>
+        <span class="evm-value-inline">$${(plannedValue / 1000).toFixed(0)}K</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">EARNED VALUE (EV)</div>
-        <div class="evm-value">$${earnedValue.toLocaleString()}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">EV:</span>
+        <span class="evm-value-inline">$${(earnedValue / 1000).toFixed(0)}K</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">ACTUAL COST (AC)</div>
-        <div class="evm-value">$${actualCost.toLocaleString()}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">AC:</span>
+        <span class="evm-value-inline">$${(actualCost / 1000).toFixed(0)}K</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">SCHEDULE VARIANCE</div>
-        <div class="evm-value variance-${scheduleVariance >= 0 ? 'positive' : 'negative'}">$${scheduleVariance.toLocaleString()}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">SV:</span>
+        <span class="evm-value-inline variance-${scheduleVariance >= 0 ? 'positive' : 'negative'}">$${(scheduleVariance / 1000).toFixed(0)}K</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">COST VARIANCE</div>
-        <div class="evm-value variance-${costVariance >= 0 ? 'positive' : 'negative'}">$${costVariance.toLocaleString()}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">CV:</span>
+        <span class="evm-value-inline variance-${costVariance >= 0 ? 'positive' : 'negative'}">$${(costVariance / 1000).toFixed(0)}K</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">SCHEDULE PERF. INDEX</div>
-        <div class="evm-value">${spi.toFixed(3)}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">SPI:</span>
+        <span class="evm-value-inline">${spi.toFixed(2)}</span>
       </div>
-      <div class="evm-metric">
-        <div class="evm-label">COST PERF. INDEX</div>
-        <div class="evm-value">${cpi.toFixed(3)}</div>
+      <div class="evm-metric-inline">
+        <span class="evm-label-inline">CPI:</span>
+        <span class="evm-value-inline">${cpi.toFixed(2)}</span>
       </div>
     </div>
   </div>
@@ -582,14 +632,14 @@ class ExportService {
           return `
             <tr>
               <td>
-                <strong>${task.name}</strong>
-                <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">
+                <strong style="font-size: 10px;">${task.name}</strong>
+                <div style="font-size: 9px; color: #6b7280; margin-top: 2px;">
                   ${task.description || 'No description available'}
                 </div>
               </td>
               <td><span class="status-${task.status}">${task.status.toUpperCase()}</span></td>
               <td>
-                <div style="margin-bottom: 4px;">${task.progressPercent}%</div>
+                <div style="margin-bottom: 2px; font-size: 9px;">${task.progressPercent}%</div>
                 <div class="progress-bar">
                   <div class="progress-fill" style="width: ${task.progressPercent}%;"></div>
                 </div>
