@@ -14,7 +14,7 @@ import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -2611,44 +2611,44 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       <div className="flex items-center justify-between space-x-4">
         <div className="flex items-center space-x-2">
           <Button
-            variant={!Object.keys(splitFilters).length ? "default" : "outline"}
+            variant={!Object.keys(activeFilters).length ? "default" : "outline"}
             size="sm"
-            onClick={() => setSplitFilters({})}
+            onClick={() => setActiveFilters({})}
             className="text-xs"
           >
             All Tasks
           </Button>
           <Button
-            variant={splitFilters.risk ? "default" : "outline"}
+            variant={activeFilters['at-risk'] ? "default" : "outline"}
             size="sm"
-            onClick={() => setSplitFilters(prev => ({ ...prev, risk: !prev.risk }))}
+            onClick={() => applyQuickFilter('at-risk')}
             className="text-xs"
           >
             <AlertCircle className="w-3 h-3 mr-1" />
             At Risk
           </Button>
           <Button
-            variant={splitFilters.overdue ? "default" : "outline"}
+            variant={activeFilters['overdue'] ? "default" : "outline"}
             size="sm"
-            onClick={() => setSplitFilters(prev => ({ ...prev, overdue: !prev.overdue }))}
+            onClick={() => applyQuickFilter('overdue')}
             className="text-xs"
           >
             <Clock className="w-3 h-3 mr-1" />
             Overdue
           </Button>
           <Button
-            variant={splitFilters.active ? "default" : "outline"}
+            variant={activeFilters['active'] ? "default" : "outline"}
             size="sm"
-            onClick={() => setSplitFilters(prev => ({ ...prev, active: !prev.active }))}
+            onClick={() => applyQuickFilter('active')}
             className="text-xs"
           >
             <Activity className="w-3 h-3 mr-1" />
             Active
           </Button>
           <Button
-            variant={splitFilters.completed ? "default" : "outline"}
+            variant={activeFilters['completed'] ? "default" : "outline"}
             size="sm"
-            onClick={() => setSplitFilters(prev => ({ ...prev, completed: !prev.completed }))}
+            onClick={() => applyQuickFilter('completed')}
             className="text-xs"
           >
             <CheckSquare className="w-3 h-3 mr-1" />
@@ -2661,8 +2661,8 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             <input
               type="text"
               placeholder="Search tasks..."
-              value={splitSearchTerm}
-              onChange={(e) => setSplitSearchTerm(e.target.value)}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-7 pr-3 py-1 text-xs border rounded-md bg-background"
             />
           </div>
@@ -2689,7 +2689,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
           updateData[field] = value;
         }
 
-        await updateTask.mutateAsync({ taskId, ...updateData });
+        if (updateTask) {
+          await updateTask(taskId, updateData);
+        }
         setEditingCell(null);
       } catch (error) {
         console.error('Failed to update task:', error);
@@ -3012,9 +3014,11 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 // ============================================================================
 
 const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
-  // States for grid functionality (copied from GridView)
+  // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [activeFilters, setActiveFilters] = useState<Record<string, boolean>>({});
+  const [syncScroll, setSyncScroll] = useState(true);
+  const [showGridPanel, setShowGridPanel] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
 
   // Enhanced task data (simplified from GridView)
@@ -3040,7 +3044,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
     return {
       totalTasks, completedTasks, atRiskTasks, overdueTasks,
-      totalEstimated, totalActual, avgProgress, budgetVariance
+      totalEstimated, totalActual, avgProgress, budgetVariance,
+      totalBudget: formatCurrency(totalEstimated)
     };
   }, [enhancedTasks]);
 
@@ -3052,20 +3057,19 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const applyQuickFilter = (filterType: string) => {
     switch (filterType) {
       case 'at-risk':
-        setFilters({ status: 'at-risk' });
+        setActiveFilters({ 'at-risk': true });
         break;
       case 'overdue':
-        setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
+        setActiveFilters({ 'overdue': true });
         break;
       case 'active':
-        setFilters({ status: 'active' });
+        setActiveFilters({ 'active': true });
         break;
       case 'completed':
-        setFilters({ status: 'complete' });
+        setActiveFilters({ 'completed': true });
         break;
       default:
-        setFilters({});
-        setDateRangeFilter({ start: '', end: '' });
+        setActiveFilters({});
     }
   };
 
