@@ -158,26 +158,46 @@ class ExportService {
   <meta charset="UTF-8">
   <style>
     @page {
-      margin: 0.75in;
+      margin: 1in;
       size: A4;
+    }
+    
+    @media print {
+      body {
+        margin: 0 !important;
+        padding: 20px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      
+      .page-header {
+        margin: -20px -20px 30px -20px !important;
+        page-break-inside: avoid !important;
+      }
+      
+      .section {
+        page-break-inside: avoid !important;
+      }
     }
     
     body { 
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
       margin: 0; 
-      padding: 0;
-      color: #1f2937;
-      line-height: 1.5;
+      padding: 20px;
+      color: #2c3e50;
+      line-height: 1.6;
+      background: #ffffff;
     }
     
     .page-header {
-      background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+      background: linear-gradient(135deg, #1c2833 0%, #2e4053 100%);
       color: white;
       padding: 30px;
       margin: -20px -20px 30px -20px;
       text-align: center;
       position: relative;
-      border-bottom: 3px solid #6b7280;
+      border-bottom: 3px solid #34495e;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
     
     .logo-section {
@@ -189,23 +209,25 @@ class ExportService {
     
     .logo {
       background: white;
-      color: #374151;
+      color: #1c2833;
       padding: 12px 24px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 24px;
       font-weight: bold;
       margin-right: 20px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      border: 1px solid #d1d5db;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+      border: 2px solid #aab7b8;
+      letter-spacing: 0.5px;
     }
     
     .export-info {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 15px;
-      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 18px;
+      border-radius: 6px;
       margin-top: 20px;
       text-align: left;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(5px);
     }
     
     .project-title {
@@ -229,87 +251,110 @@ class ExportService {
     .section-title {
       font-size: 22px;
       font-weight: bold;
-      color: #374151;
+      color: #1c2833;
       margin-bottom: 20px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid #d1d5db;
+      padding-bottom: 10px;
+      border-bottom: 3px solid #3498db;
+      position: relative;
+    }
+    
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      left: 0;
+      width: 60px;
+      height: 3px;
+      background: #2980b9;
     }
     
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-      margin-bottom: 30px;
+      gap: 24px;
+      margin-bottom: 35px;
     }
     
     .metric-card {
-      border: 1px solid #d1d5db;
-      padding: 20px;
-      border-radius: 4px;
-      background: #ffffff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      border: 1px solid #d5dbdb;
+      padding: 24px;
+      border-radius: 8px;
+      background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
+      box-shadow: 0 3px 8px rgba(28, 40, 51, 0.08);
+      border-left: 4px solid #3498db;
     }
     
     .metric-title {
       font-size: 16px;
-      font-weight: bold;
-      color: #374151;
-      margin-bottom: 12px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .metric-value {
-      font-size: 24px;
+      font-size: 28px;
       font-weight: bold;
-      color: #111827;
-      margin-bottom: 5px;
+      color: #1c2833;
+      margin-bottom: 8px;
     }
     
     .metric-detail {
       font-size: 14px;
-      color: #6b7280;
+      color: #5d6d7e;
       margin: 8px 0;
+      line-height: 1.4;
     }
     
     .evm-section {
-      background: #f9fafb;
-      padding: 25px;
-      border-radius: 4px;
-      border: 1px solid #d1d5db;
-      margin: 25px 0;
+      background: linear-gradient(to bottom, #ecf0f1 0%, #f4f6f6 100%);
+      padding: 30px;
+      border-radius: 10px;
+      border: 2px solid #aab7b8;
+      margin: 30px 0;
+      box-shadow: 0 4px 12px rgba(28, 40, 51, 0.08);
     }
     
     .evm-title {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: bold;
-      color: #374151;
-      margin-bottom: 15px;
+      color: #1c2833;
+      margin-bottom: 20px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
     
     .evm-metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
+      gap: 18px;
     }
     
     .evm-metric {
       text-align: center;
-      padding: 15px;
+      padding: 18px;
       background: white;
-      border-radius: 4px;
-      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      border: 1px solid #d5dbdb;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      border-left: 3px solid #2980b9;
     }
     
     .evm-label {
-      font-size: 12px;
-      color: #6b7280;
+      font-size: 11px;
+      color: #34495e;
       font-weight: bold;
-      margin-bottom: 5px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .evm-value {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
-      color: #111827;
+      color: #1c2833;
     }
     
     .table {
@@ -320,84 +365,102 @@ class ExportService {
     }
     
     .table th {
-      background: linear-gradient(to bottom, #f3f4f6, #e5e7eb);
-      border: 1px solid #d1d5db;
-      padding: 12px 8px;
+      background: linear-gradient(to bottom, #34495e, #2c3e50);
+      border: 1px solid #2c3e50;
+      padding: 14px 10px;
       text-align: left;
       font-weight: bold;
-      color: #374151;
+      color: white;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
     }
     
     .table td {
-      border: 1px solid #e5e7eb;
-      padding: 10px 8px;
+      border: 1px solid #d5dbdb;
+      padding: 12px 10px;
       vertical-align: top;
+      color: #2c3e50;
     }
     
     .table tbody tr:nth-child(even) {
-      background-color: #f9fafb;
+      background-color: #f8f9fa;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #ecf0f1;
     }
     
     .status-complete {
-      color: #374151;
+      color: #ffffff;
       font-weight: bold;
-      background: #f3f4f6;
-      padding: 4px 8px;
-      border-radius: 2px;
+      background: #27ae60;
+      padding: 5px 10px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #d1d5db;
+      border: 1px solid #229954;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-active {
-      color: #374151;
+      color: #ffffff;
       font-weight: bold;
-      background: #f9fafb;
-      padding: 4px 8px;
-      border-radius: 2px;
+      background: #3498db;
+      padding: 5px 10px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #9ca3af;
+      border: 1px solid #2980b9;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-at-risk {
-      color: #374151;
+      color: #ffffff;
       font-weight: bold;
-      background: #f9fafb;
-      padding: 4px 8px;
-      border-radius: 2px;
+      background: #e74c3c;
+      padding: 5px 10px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #6b7280;
+      border: 1px solid #c0392b;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-scheduled {
-      color: #6b7280;
-      font-weight: normal;
-      background: #ffffff;
-      padding: 4px 8px;
-      border-radius: 2px;
+      color: #34495e;
+      font-weight: bold;
+      background: #ecf0f1;
+      padding: 5px 10px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #bdc3c7;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .progress-bar {
       width: 100%;
-      height: 8px;
-      background: #e5e7eb;
-      border-radius: 4px;
+      height: 10px;
+      background: #d5dbdb;
+      border-radius: 5px;
       overflow: hidden;
+      border: 1px solid #aab7b8;
     }
     
     .progress-fill {
       height: 100%;
-      background: #6b7280;
+      background: linear-gradient(to right, #3498db, #2980b9);
       transition: width 0.3s ease;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
     }
     
-    .risk-high { color: #374151; font-weight: bold; }
-    .risk-medium { color: #6b7280; font-weight: bold; }
-    .risk-low { color: #9ca3af; font-weight: bold; }
+    .risk-high { color: #e74c3c; font-weight: bold; }
+    .risk-medium { color: #f39c12; font-weight: bold; }
+    .risk-low { color: #27ae60; font-weight: bold; }
     
-    .variance-positive { color: #374151; font-weight: bold; }
-    .variance-negative { color: #111827; font-weight: bold; }
+    .variance-positive { color: #27ae60; font-weight: bold; }
+    .variance-negative { color: #e74c3c; font-weight: bold; }
     
     .footer {
       margin-top: 40px;
@@ -409,17 +472,21 @@ class ExportService {
     }
     
     .recommendations {
-      background: #f9fafb;
-      border: 1px solid #d1d5db;
-      border-radius: 4px;
-      padding: 20px;
-      margin: 20px 0;
+      background: linear-gradient(to bottom, #fdeaa7, #f7dc6f);
+      border: 2px solid #f4d03f;
+      border-radius: 8px;
+      padding: 24px;
+      margin: 25px 0;
+      box-shadow: 0 3px 8px rgba(244, 208, 63, 0.2);
     }
     
     .recommendation-title {
-      color: #374151;
+      color: #b7950b;
       font-weight: bold;
-      margin-bottom: 10px;
+      margin-bottom: 15px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .recommendation-list {
@@ -428,8 +495,10 @@ class ExportService {
     }
     
     .recommendation-list li {
-      margin-bottom: 8px;
-      color: #4b5563;
+      margin-bottom: 12px;
+      color: #7d6608;
+      font-weight: 500;
+      line-height: 1.5;
     }
   </style>
 </head>
