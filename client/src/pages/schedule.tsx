@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
+
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight } from "lucide-react";
@@ -24,7 +24,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'cpm' | 'grid' | 'timeline';
+type ScheduleView = 'gantt' | 'grid' | 'timeline';
 
 interface ViewProps {
   tasks: Task[];
@@ -37,12 +37,7 @@ interface ViewProps {
 // Child View Components
 // ============================================================================
 
-// CPM Network Diagram View
-const CmpView: React.FC<ViewProps> = ({ tasks }) => (
-  <div>
-    <NetworkDiagramCustom tasks={tasks} />
-  </div>
-);
+// Network Diagram View removed per user request to avoid component linking errors
 
 // Advanced Gantt Chart View - Simplified Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
@@ -2715,7 +2710,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['gantt', 'cpm', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+                {(['gantt', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -2725,7 +2720,7 @@ export default function Schedule() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'cpm' ? 'Network Diagram' : view}
+                    {view}
                   </button>
                 ))}
               </nav>
@@ -2735,7 +2730,6 @@ export default function Schedule() {
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'cpm' && <CmpView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
             </CardContent>
           </Card>
         </div>
