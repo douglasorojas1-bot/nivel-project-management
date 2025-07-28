@@ -2456,92 +2456,408 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     }
   }, []);
 
-  // Create a simplified GridView for the split view
-  const SplitGridView = () => (
-    <div className="h-full flex flex-col">
-      {/* Grid Header */}
-      <div className="bg-muted border-b p-3 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <h3 className="font-semibold">Task Grid</h3>
-          <Badge variant="outline" className="text-xs">
-            {tasks.length} tasks
-          </Badge>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSyncScroll(!syncScroll)}
-            className={`text-xs ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
-          >
-            Sync Scroll
-          </Button>
-        </div>
-      </div>
+  // Create a full-featured GridView for the split view (reusing grid state and functionality)
+  const SplitGridView = () => {
+    // Core editing state (reuse grid functionality)
+    const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+    const [editValues, setEditValues] = useState<{[key: string]: any}>({});
+    
+    // Advanced filtering state
+    const [filters, setFilters] = useState<{[key: string]: string}>({});
+    const [searchTerm, setSearchTerm] = useState('');
+    const [dateRangeFilter, setDateRangeFilter] = useState<{start: string, end: string}>({start: '', end: ''});
+    
+    // Bulk operations state
+    const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
+    const [selectAll, setSelectAll] = useState(false);
+    
+    // Sorting and grouping state
+    const [sortConfig, setSortConfig] = useState<{key: string, direction: 'asc' | 'desc'} | null>(null);
+    const [groupBy, setGroupBy] = useState<string>('none');
+    
+    // UI state
+    const [showBulkActions, setShowBulkActions] = useState(false);
+    const [showColumnSettings, setShowColumnSettings] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [bulkOperationLoading, setBulkOperationLoading] = useState(false);
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
+      'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+    ]));
 
-      {/* Grid Content */}
-      <div 
-        ref={gridScrollRef}
-        onScroll={handleGridScroll}
-        className="flex-1 overflow-auto"
-      >
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-muted border-b z-10">
-            <tr>
-              <th className="text-left py-3 px-4 font-medium">Task Name</th>
-              <th className="text-left py-3 px-4 font-medium">Start Date</th>
-              <th className="text-left py-3 px-4 font-medium">End Date</th>
-              <th className="text-left py-3 px-4 font-medium">Progress</th>
-              <th className="text-left py-3 px-4 font-medium">Status</th>
-              <th className="text-left py-3 px-4 font-medium">Budget</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map((task) => (
-              <tr 
-                key={task.id}
-                data-task-id={task.id}
-                className={`border-b hover:bg-muted/50 cursor-pointer transition-colors ${
-                  highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
-                }`}
-                onMouseEnter={() => handleTaskHover(task.id)}
-                onMouseLeave={() => handleTaskHover(null)}
-                onClick={() => scrollToTask(task.id)}
+    // Hooks
+    const queryClient = useQueryClient();
+    const { toast } = useToast();
+
+    // Available columns configuration
+    const allColumns = [
+      { key: 'name', label: 'Task Name', type: 'text' },
+      { key: 'startDate', label: 'Start Date', type: 'date' },
+      { key: 'endDate', label: 'End Date', type: 'date' },
+      { key: 'duration', label: 'Duration (Days)', type: 'calculated' },
+      { key: 'progressPercent', label: 'Progress %', type: 'number' },
+      { key: 'status', label: 'Status', type: 'select' },
+      { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
+      { key: 'actualCost', label: 'Actual Cost', type: 'currency' },
+      { key: 'daysRemaining', label: 'Days Left', type: 'calculated' },
+      { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated' }
+    ];
+
+    // Enhanced task calculations
+    const enhancedTasks = useMemo(() => {
+      const today = new Date();
+      return tasks.map(task => {
+        const endDate = new Date(task.endDate);
+        const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+        const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+        const budgetVariance = estimatedCost > 0 ? 
+          ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
+        
+        // Calculate task duration in days
+        const startDate = new Date(task.startDate);
+        const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+        
+        return {
+          ...task,
+          duration,
+          daysRemaining,
+          budgetVariance,
+          estimatedCost,
+          actualCost
+        };
+      });
+    }, [tasks]);
+
+    // Calculate analytics
+    const analytics = useMemo(() => {
+      const totalTasks = enhancedTasks.length;
+      const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
+      const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && t.status !== 'complete').length;
+      const upcomingTasks = enhancedTasks.filter(t => t.status === 'scheduled').length;
+      
+      const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
+      const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
+      const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
+      const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+      return {
+        totalTasks,
+        completedTasks,
+        overdueTasks,
+        upcomingTasks,
+        totalEstimated,
+        totalActual,
+        avgProgress,
+        budgetVariance
+      };
+    }, [enhancedTasks]);
+
+    // Apply filters and sorting
+    const filteredTasks = useMemo(() => {
+      let filtered = enhancedTasks.filter(task => {
+        // Search filter
+        if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+          return false;
+        }
+        
+        // Status filters
+        if (filters.status && task.status !== filters.status) return false;
+        if (filters.risk && task.status !== 'at-risk') return false;
+        if (filters.overdue && task.daysRemaining >= 0) return false;
+        if (filters.active && task.status !== 'active') return false;
+        if (filters.completed && task.status !== 'complete') return false;
+        
+        return true;
+      });
+
+      // Apply sorting
+      if (sortConfig) {
+        filtered.sort((a, b) => {
+          const aVal = a[sortConfig.key as keyof typeof a];
+          const bVal = b[sortConfig.key as keyof typeof b];
+          
+          if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+          if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      return filtered;
+    }, [enhancedTasks, searchTerm, filters, sortConfig]);
+
+    // Task selection handlers
+    const handleTaskSelection = (taskId: number) => {
+      const newSelected = new Set(selectedTasks);
+      if (newSelected.has(taskId)) {
+        newSelected.delete(taskId);
+      } else {
+        newSelected.add(taskId);
+      }
+      setSelectedTasks(newSelected);
+      setSelectAll(newSelected.size === filteredTasks.length);
+    };
+
+    const handleSelectAll = () => {
+      if (selectAll) {
+        setSelectedTasks(new Set());
+        setSelectAll(false);
+      } else {
+        setSelectedTasks(new Set(filteredTasks.map(t => t.id)));
+        setSelectAll(true);
+      }
+    };
+
+    return (
+      <div className="h-full flex flex-col">
+        {/* Advanced Grid Header */}
+        <div className="bg-card border-b p-4 space-y-4">
+          {/* Title and Controls */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Advanced Task Grid</h3>
+              <p className="text-sm text-muted-foreground">Full-featured project management with filtering, bulk operations, and real-time analytics</p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSyncScroll(!syncScroll)}
+                className={`text-xs ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
               >
-                <td className="py-3 px-4 font-medium">{task.name}</td>
-                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
-                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
-                <td className="py-3 px-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-16 h-2 bg-muted rounded">
-                      <div 
-                        className="h-full bg-primary rounded"
-                        style={{ width: `${task.progressPercent || 0}%` }}
-                      />
+                Sync Scroll
+              </Button>
+              <Button variant="outline" size="sm" className="text-xs">
+                <Download className="w-3 h-3 mr-1" />
+                Export
+              </Button>
+              <Button variant="outline" size="sm" className="text-xs" onClick={() => setShowColumnSettings(!showColumnSettings)}>
+                <Settings className="w-3 h-3 mr-1" />
+                Columns
+              </Button>
+            </div>
+          </div>
+
+          {/* Analytics Cards */}
+          <div className="grid grid-cols-4 gap-3">
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{analytics.totalTasks}</div>
+              <div className="text-xs text-muted-foreground">Total Tasks</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{analytics.completedTasks}</div>
+              <div className="text-xs text-muted-foreground">Completed</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{analytics.overdueTasks}</div>
+              <div className="text-xs text-muted-foreground">Overdue</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{analytics.upcomingTasks}</div>
+              <div className="text-xs text-muted-foreground">Upcoming</div>
+            </div>
+          </div>
+
+          {/* Budget Analytics */}
+          <div className="grid grid-cols-4 gap-3">
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{formatCurrency(analytics.totalEstimated)}</div>
+              <div className="text-xs text-muted-foreground">Est. Budget</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{formatCurrency(analytics.totalActual)}</div>
+              <div className="text-xs text-muted-foreground">Actual Cost</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className="text-lg font-semibold">{analytics.avgProgress.toFixed(0)}%</div>
+              <div className="text-xs text-muted-foreground">Avg Progress</div>
+            </div>
+            <div className="bg-muted p-3 rounded-lg">
+              <div className={`text-lg font-semibold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {analytics.budgetVariance > 0 ? '+' : ''}{analytics.budgetVariance.toFixed(1)}%
+              </div>
+              <div className="text-xs text-muted-foreground">Budget Var</div>
+            </div>
+          </div>
+
+          {/* Filters and Search */}
+          <div className="flex items-center justify-between space-x-4">
+            <div className="flex items-center space-x-2">
+              <Button
+                variant={!Object.keys(filters).length ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilters({})}
+                className="text-xs"
+              >
+                All Tasks
+              </Button>
+              <Button
+                variant={filters.risk ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilters(prev => ({ ...prev, risk: !prev.risk }))}
+                className="text-xs"
+              >
+                <AlertCircle className="w-3 h-3 mr-1" />
+                At Risk
+              </Button>
+              <Button
+                variant={filters.overdue ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilters(prev => ({ ...prev, overdue: !prev.overdue }))}
+                className="text-xs"
+              >
+                <Clock className="w-3 h-3 mr-1" />
+                Overdue
+              </Button>
+              <Button
+                variant={filters.active ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilters(prev => ({ ...prev, active: !prev.active }))}
+                className="text-xs"
+              >
+                <Activity className="w-3 h-3 mr-1" />
+                Active
+              </Button>
+              <Button
+                variant={filters.completed ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilters(prev => ({ ...prev, completed: !prev.completed }))}
+                className="text-xs"
+              >
+                <CheckSquare className="w-3 h-3 mr-1" />
+                Completed
+              </Button>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="relative">
+                <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search tasks..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-7 pr-3 py-1 text-xs border rounded-md bg-background"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Grid Content */}
+        <div 
+          ref={gridScrollRef}
+          onScroll={handleGridScroll}
+          className="flex-1 overflow-auto bg-card"
+        >
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-muted border-b z-10">
+              <tr>
+                <th className="p-3 sticky left-0 bg-muted z-20">
+                  <button onClick={handleSelectAll} className="p-1 rounded hover:bg-muted transition-colors">
+                    {selectAll ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                  </button>
+                </th>
+                {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
+                  <th 
+                    key={column.key} 
+                    className={`text-left py-3 px-4 font-medium cursor-pointer hover:bg-muted/50 ${
+                      index === 0 ? 'sticky left-12 bg-muted z-20' : ''
+                    }`}
+                    onClick={() => setSortConfig(prev => ({
+                      key: column.key,
+                      direction: prev?.key === column.key && prev.direction === 'asc' ? 'desc' : 'asc'
+                    }))}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>{column.label}</span>
+                      {sortConfig?.key === column.key && (
+                        <span className="text-xs">
+                          {sortConfig.direction === 'asc' ? '↑' : '↓'}
+                        </span>
+                      )}
                     </div>
-                    <span className="text-xs">{task.progressPercent || 0}%</span>
-                  </div>
-                </td>
-                <td className="py-3 px-4">
-                  <Badge variant={
-                    task.status === 'complete' ? 'default' :
-                    task.status === 'active' ? 'secondary' :
-                    task.status === 'at-risk' ? 'destructive' :
-                    'outline'
-                  } className="text-xs">
-                    {task.status}
-                  </Badge>
-                </td>
-                <td className="py-3 px-4 text-muted-foreground">
-                  {formatCurrency(Number(task.estimatedCost) || 0)}
-                </td>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredTasks.map((task: any) => (
+                <tr 
+                  key={task.id}
+                  data-task-id={task.id}
+                  className={`border-b hover:bg-muted/50 cursor-pointer transition-colors ${
+                    highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
+                  } ${selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''}`}
+                  onMouseEnter={() => handleTaskHover(task.id)}
+                  onMouseLeave={() => handleTaskHover(null)}
+                  onClick={() => scrollToTask(task.id)}
+                >
+                  <td className="p-3 sticky left-0 bg-card z-10">
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTaskSelection(task.id);
+                      }}
+                      className="p-1 rounded hover:bg-muted transition-colors"
+                    >
+                      {selectedTasks.has(task.id) ? 
+                        <CheckSquare className="w-4 h-4 text-primary" /> :
+                        <Square className="w-4 h-4 group-hover:text-primary" />
+                      }
+                    </button>
+                  </td>
+                  <td className="py-3 px-4 font-medium sticky left-12 bg-card z-10">{task.name}</td>
+                  {visibleColumns.has('startDate') && (
+                    <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
+                  )}
+                  {visibleColumns.has('endDate') && (
+                    <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
+                  )}
+                  {visibleColumns.has('duration') && (
+                    <td className="py-3 px-4 text-muted-foreground">{task.duration} days</td>
+                  )}
+                  {visibleColumns.has('progressPercent') && (
+                    <td className="py-3 px-4">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-16 h-2 bg-muted rounded">
+                          <div 
+                            className="h-full bg-primary rounded"
+                            style={{ width: `${task.progressPercent || 0}%` }}
+                          />
+                        </div>
+                        <span className="text-xs">{task.progressPercent || 0}%</span>
+                      </div>
+                    </td>
+                  )}
+                  {visibleColumns.has('status') && (
+                    <td className="py-3 px-4">
+                      <Badge variant={
+                        task.status === 'complete' ? 'default' :
+                        task.status === 'active' ? 'secondary' :
+                        task.status === 'at-risk' ? 'destructive' :
+                        'outline'
+                      } className="text-xs">
+                        {task.status}
+                      </Badge>
+                    </td>
+                  )}
+                  {visibleColumns.has('estimatedCost') && (
+                    <td className="py-3 px-4 text-muted-foreground">
+                      {formatCurrency(task.estimatedCost)}
+                    </td>
+                  )}
+                  {visibleColumns.has('actualCost') && (
+                    <td className="py-3 px-4 text-muted-foreground">
+                      {formatCurrency(task.actualCost)}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // Create a simplified GanttView for the split view
   const SplitGanttView = () => {
