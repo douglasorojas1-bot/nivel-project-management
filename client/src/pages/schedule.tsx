@@ -3073,12 +3073,182 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     }
   };
 
-  // Grid without header component
-  const GridViewContent: React.FC = () => (
-    <div className="h-full overflow-hidden">
-      <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
-    </div>
-  );
+  // Grid without header component for Split view - just the table content
+  const GridViewContent: React.FC = () => {
+    // Copy minimal state and functions needed for the table from GridView
+    const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+    const [editValues, setEditValues] = useState<{[key: string]: any}>({});
+    const [visibleColumns] = useState<Set<string>>(new Set([
+      'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+    ]));
+
+    // Simplified cell editing handlers
+    const handleCellClick = (taskId: number, field: string, value: any) => {
+      setEditingCell({taskId, field});
+      setEditValues({[`${taskId}-${field}`]: value});
+    };
+
+    const handleCellSave = async (taskId: number, field: string) => {
+      const key = `${taskId}-${field}`;
+      const newValue = editValues[key];
+      
+      try {
+        let updateData: any = {};
+        
+        if (field === 'progressPercent') {
+          updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
+        } else if (field === 'startDate' || field === 'endDate') {
+          updateData[field] = new Date(newValue).toISOString();
+        } else if (field === 'estimatedCost' || field === 'actualCost') {
+          updateData[field] = parseFloat(newValue) || 0;
+        } else {
+          updateData[field] = newValue;
+        }
+
+        await updateTask(taskId, updateData);
+        
+      } catch (error) {
+        console.error('Error updating task:', error);
+      }
+      
+      setEditingCell(null);
+      setEditValues({});
+    };
+
+    const handleKeyPress = (e: React.KeyboardEvent, taskId: number, field: string) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleCellSave(taskId, field);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setEditingCell(null);
+        setEditValues({});
+      }
+    };
+
+    const formatDateForInput = (dateString: string) => {
+      return new Date(dateString).toISOString().split('T')[0];
+    };
+
+    const renderEditableCell = (task: any, field: string, value: any) => {
+      const isEditing = editingCell?.taskId === task.id && editingCell?.field === field;
+      const key = `${task.id}-${field}`;
+
+      if (isEditing) {
+        if (field === 'status') {
+          return (
+            <select
+              className="w-full px-2 py-1 border rounded text-sm"
+              value={editValues[key] || value}
+              onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+              onBlur={() => handleCellSave(task.id, field)}
+              onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+              autoFocus
+            >
+              <option value="scheduled">Scheduled</option>
+              <option value="active">Active</option>
+              <option value="at-risk">At Risk</option>
+              <option value="complete">Complete</option>
+            </select>
+          );
+        } else if (field === 'startDate' || field === 'endDate') {
+          return (
+            <input
+              type="date"
+              className="w-full px-2 py-1 border rounded text-sm"
+              value={editValues[key] || formatDateForInput(value)}
+              onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+              onBlur={() => handleCellSave(task.id, field)}
+              onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+              autoFocus
+            />
+          );
+        } else if (field === 'progressPercent') {
+          return (
+            <input
+              type="number"
+              min="0"
+              max="100"
+              className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
+              value={editValues[key] || value || 0}
+              onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+              onBlur={() => handleCellSave(task.id, field)}
+              onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+              autoFocus
+            />
+          );
+        } else if (field === 'estimatedCost' || field === 'actualCost') {
+          return (
+            <input
+              type="number"
+              step="0.01"
+              className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
+              value={editValues[key] || value || 0}
+              onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+              onBlur={() => handleCellSave(task.id, field)}
+              onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+              autoFocus
+            />
+          );
+        } else {
+          return (
+            <input
+              type="text"
+              className="w-full px-2 py-1 border border-border rounded text-sm bg-background text-foreground"
+              value={editValues[key] || value || ''}
+              onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
+              onBlur={() => handleCellSave(task.id, field)}
+              onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+              autoFocus
+            />
+          );
+        }
+      }
+
+      return (
+        <div
+          className="px-3 py-2 cursor-pointer rounded min-h-[36px] flex items-center transition-colors duration-150"
+          onClick={() => handleCellClick(task.id, field, value)}
+        >
+          {value || ''}
+        </div>
+      );
+    };
+
+    return (
+      <div className="h-full overflow-auto">
+        {/* Just the table without any header */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead className="sticky top-0 bg-muted z-10">
+              <tr className="border-b border-border">
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Task Name</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Start Date</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">End Date</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Progress %</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Status</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Est. Cost</th>
+                <th className="text-left p-3 font-medium text-sm text-muted-foreground">Actual Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((task, index) => (
+                <tr key={task.id} className="border-b border-border hover:bg-muted/50">
+                  <td className="border-r border-border">{renderEditableCell(task, 'name', task.name)}</td>
+                  <td className="border-r border-border">{renderEditableCell(task, 'startDate', new Date(task.startDate).toLocaleDateString())}</td>
+                  <td className="border-r border-border">{renderEditableCell(task, 'endDate', new Date(task.endDate).toLocaleDateString())}</td>
+                  <td className="border-r border-border">{renderEditableCell(task, 'progressPercent', task.progressPercent)}</td>
+                  <td className="border-r border-border">{renderEditableCell(task, 'status', task.status)}</td>
+                  <td className="border-r border-border">{renderEditableCell(task, 'estimatedCost', formatCurrency(parseFloat(task.estimatedCost) || 0))}</td>
+                  <td>{renderEditableCell(task, 'actualCost', formatCurrency(parseFloat(task.actualCost) || 0))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
 
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
