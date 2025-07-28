@@ -3089,92 +3089,162 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   return (
     <div className="h-full space-y-4">
-      {/* Single Unified Header Above Split Panels */}
-      <div className="bg-card p-4 rounded-lg border border-border">
-        <div className="flex justify-between items-start mb-3">
+      {/* Complete Grid Header Above Split Panels */}
+      <div className="bg-card p-4 rounded-lg border border-border shadow-sm">
+        {/* Title and Action Buttons */}
+        <div className="flex justify-between items-start mb-4">
           <div>
             <h3 className="text-lg font-semibold mb-1">Advanced Task Grid</h3>
-            <p className="text-xs text-muted-foreground">Full-featured project management with filtering and analytics</p>
+            <p className="text-sm text-muted-foreground">Full-featured project management with filtering, bulk operations, and real-time analytics</p>
           </div>
-          <div className="flex space-x-1">
-            <Button variant="outline" size="sm" className="text-xs">
-              <Download className="w-3 h-3 mr-1" />
-              Export
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center space-x-1"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-xs">
-              <Settings className="w-3 h-3 mr-1" />
-              Columns
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center space-x-1"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Columns</span>
             </Button>
           </div>
         </div>
 
-        {/* Analytics Cards - Horizontal Grid */}
-        <div className="grid grid-cols-8 gap-2 mb-3">
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Total</div>
-            <div className="text-sm font-bold text-primary">{analytics.totalTasks}</div>
+        {/* Analytics Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Total Tasks</div>
+            <div className="text-lg font-bold text-primary">{analytics.totalTasks}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Done</div>
-            <div className="text-sm font-bold text-green-600">{analytics.completedTasks}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Completed</div>
+            <div className="text-lg font-bold text-green-600">{analytics.completedTasks}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Risk</div>
-            <div className="text-sm font-bold text-red-600">{analytics.atRiskTasks}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">At Risk</div>
+            <div className="text-lg font-bold text-red-600">{analytics.atRiskTasks}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Late</div>
-            <div className="text-sm font-bold text-red-800">{analytics.overdueTasks}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Overdue</div>
+            <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Budget</div>
-            <div className="text-sm font-bold">{analytics.totalBudget}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Est. Budget</div>
+            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalEstimated)}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Actual</div>
-            <div className="text-sm font-bold">{analytics.totalActual}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Actual Cost</div>
+            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalActual)}</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Progress</div>
-            <div className="text-sm font-bold text-blue-600">{analytics.avgProgress}%</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Avg Progress</div>
+            <div className="text-lg font-bold text-primary">{analytics.avgProgress.toFixed(0)}%</div>
           </div>
-          <div className="bg-muted p-2 rounded text-center">
-            <div className="text-xs text-muted-foreground">Variance</div>
-            <div className="text-sm font-bold text-orange-600">{analytics.budgetVariance}</div>
+          <div className="bg-card p-3 rounded border border-border shadow-sm">
+            <div className="text-xs font-medium text-muted-foreground">Budget Var</div>
+            <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+              {analytics.budgetVariance.toFixed(1)}%
+            </div>
           </div>
         </div>
 
         {/* Quick Filter Buttons */}
-        <div className="flex flex-wrap gap-1 mb-3">
-          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('all')} className="text-xs">
-            All Tasks
+        <div className="flex flex-wrap gap-2 mb-3">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('at-risk')}
+            className="flex items-center space-x-1"
+          >
+            <AlertCircle className="w-3 h-3" />
+            <span>At Risk</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('at-risk')} className="text-xs">
-            <AlertCircle className="w-3 h-3 mr-1" />At Risk
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('overdue')}
+            className="flex items-center space-x-1"
+          >
+            <Clock className="w-3 h-3" />
+            <span>Overdue</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('overdue')} className="text-xs">
-            <Clock className="w-3 h-3 mr-1" />Overdue
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('active')}
+            className="flex items-center space-x-1"
+          >
+            <Users className="w-3 h-3" />
+            <span>Active</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('active')} className="text-xs">
-            <Users className="w-3 h-3 mr-1" />Active
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('completed')}
+            className="flex items-center space-x-1"
+          >
+            <CheckSquare className="w-3 h-3" />
+            <span>Completed</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('completed')} className="text-xs">
-            <CheckSquare className="w-3 h-3 mr-1" />Completed
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('all')}
+            className="flex items-center space-x-1"
+          >
+            <TrendingUp className="w-3 h-3" />
+            <span>All Tasks</span>
           </Button>
         </div>
 
-        {/* Search and Controls */}
-        <div className="flex justify-between items-center">
-          <div className="relative w-64">
-            <input
-              type="text"
-              placeholder="Search tasks..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs border rounded-lg bg-background"
-            />
-            <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+        {/* Filter and Search Controls */}
+        <div className="flex flex-wrap gap-3 mb-4">
+          <div className="flex-1 min-w-64">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search tasks..."
+                className="w-full pl-10 pr-4 py-2 border border-border rounded-lg text-sm bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
           </div>
+          <div className="flex space-x-2">
+            <input
+              type="date"
+              placeholder="Start date"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
+              value={dateRangeFilter.start}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, start: e.target.value})}
+            />
+            <input
+              type="date"
+              placeholder="End date"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
+              value={dateRangeFilter.end}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, end: e.target.value})}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearchTerm('');
+              setActiveFilters({});
+              setDateRangeFilter({start: '', end: ''});
+            }}
+          >
+            Clear All
+          </Button>
           <div className="flex items-center space-x-2">
             <span className="text-xs text-muted-foreground">Sync Scroll</span>
             <Button
