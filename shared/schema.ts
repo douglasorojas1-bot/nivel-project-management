@@ -183,6 +183,20 @@ export const scenarios = pgTable("scenarios", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// MVP AUDIT TRAIL TABLE - lean and focused
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  action: text("action").notNull(), // TASK_UPDATE, PROJECT_CREATE, USER_DELETE, etc.
+  entityType: text("entity_type").notNull(), // Task, Project, User, etc.
+  entityId: text("entity_id").notNull(), // Can be string for flexibility
+  oldValue: text("old_value"), // JSON string of previous state
+  newValue: text("new_value"), // JSON string of new state
+}, (table) => ({
+  validEntityType: check("valid_entity_type", sql`${table.entityType} IN ('Task', 'Project', 'User', 'Role')`),
+}));
+
 // NEW: Schema validation for dynamic entities
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -257,5 +271,30 @@ export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertScenario = z.infer<typeof insertScenarioSchema>;
 export type Scenario = typeof scenarios.$inferSelect;
+
+// MVP Audit types and validation
+export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
+  id: true,
+  timestamp: true,
+}).extend({
+  action: z.string().min(1, "Action is required"),
+  entityType: z.enum(["Task", "Project", "User", "Role"]),
+  entityId: z.string().min(1, "Entity ID is required"),
+  oldValue: z.string().optional(),
+  newValue: z.string().optional(),
+});
+
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type AuditLog = typeof auditLog.$inferSelect;
+
+// Simple role hierarchy for MVP
+export type UserRole = 'Admin' | 'Manager' | 'Contributor' | 'Viewer';
+
+export const ROLE_PERMISSIONS = {
+  Admin: ['read', 'write', 'delete', 'admin'],
+  Manager: ['read', 'write'],
+  Contributor: ['read', 'write_own'], // Only tasks assigned to them
+  Viewer: ['read']
+} as const;
 
 

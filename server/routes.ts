@@ -6,6 +6,8 @@ import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
 import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services";
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
+import { requirePermission, requireRole, getCurrentUser } from "./lib/permission-middleware";
+import { AuditService } from "./lib/audit-service";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -188,9 +190,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/projects", 
+    requirePermission('write'),
     createValidationMiddleware(insertProjectSchema),
     async (req, res) => {
       try {
+        const user = getCurrentUser(req);
+        
         // Transform the request data to match schema expectations
         const projectData = {
           ...req.body,
@@ -200,6 +205,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
 
         const project = await storage.createProject(projectData);
+        
+        // Audit log the project creation
+        await AuditService.logAction({
+          userId: user.id,
+          action: 'PROJECT_CREATE',
+          entityType: 'Project',
+          entityId: project.id.toString(),
+          newValue: { name: project.name, budget: project.totalBudget }
+        });
+        
         res.status(201).json(project);
       } catch (error) {
         res.status(500).json({ message: "Failed to create project" });
@@ -207,9 +222,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  app.patch("/api/projects/:id", async (req, res) => {
+  app.patch("/api/projects/:id", 
+    requirePermission('write'),
+    async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const id = parseInt(req.params.id);
+        
+        // Get old project for audit log
+        const oldProject = await storage.getProject(id);
+        if (!oldProject) {
+          return res.status(404).json({ message: "Project not found" });
+        }
         
         // Transform the request data to match schema expectations
         const projectData: any = { ...req.body };
@@ -227,6 +251,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!project) {
           return res.status(404).json({ message: "Project not found" });
         }
+        
+        // Audit log the project update
+        await AuditService.logProjectUpdate(
+          user.id, 
+          id.toString(), 
+          oldProject, 
+          project
+        );
         
         res.json(project);
       } catch (error) {
@@ -246,8 +278,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects/:projectId/tasks", async (req, res) => {
+  app.post("/api/projects/:projectId/tasks", 
+    requirePermission('write'),
+    async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const projectId = parseInt(req.params.projectId);
         
         // Transform the request data to match schema expectations
@@ -261,6 +296,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
 
         const task = await storage.createTask(taskData);
+        
+        // Audit log the task creation
+        await AuditService.logTaskCreate(user.id, task.id.toString(), task);
+        
         res.status(201).json(task);
       } catch (error) {
         res.status(500).json({ message: "Failed to create task" });
@@ -268,13 +307,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  app.patch("/api/tasks/:id", async (req, res) => {
+  app.patch("/api/tasks/:id", 
+    requirePermission('write'),
+    async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const id = parseInt(req.params.id);
+        
+        // Get old task for audit log
+        const oldTask = await storage.getTask(id);
+        if (!oldTask) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+        
         const task = await storage.updateTask(id, req.body);
         if (!task) {
           return res.status(404).json({ message: "Task not found" });
         }
+        
+        // Audit log the task update
+        await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, task);
+        
         res.json(task);
       } catch (error) {
         res.status(500).json({ message: "Failed to update task" });
@@ -282,9 +335,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  // Progress Updates - Support both POST (create) and PATCH (update progress) for frontend compatibility
-  app.post("/api/tasks/:taskId/progress", async (req, res) => {
+  // MVP Audit Trail API
+  app.get("/api/audit-logs", 
+    requirePermission('read'),
+    async (req, res) => {
       try {
+        const { entityType, entityId } = req.query;
+        const logs = await AuditService.getAuditLogs(
+          entityType as string, 
+          entityId as string
+        );
+        res.json(logs);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to fetch audit logs" });
+      }
+    }
+  );
+
+  // Progress Updates with audit logging
+  app.post("/api/tasks/:taskId/progress", 
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const user = getCurrentUser(req);
         const taskId = parseInt(req.params.taskId);
         const progressData = {
           ...req.body,
@@ -292,6 +365,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
 
         const update = await storage.createProgressUpdate(progressData);
+        
+        // Audit log the progress update
+        await AuditService.logAction({
+          userId: user.id,
+          action: 'PROGRESS_UPDATE',
+          entityType: 'Task',
+          entityId: taskId.toString(),
+          newValue: { progress: progressData.progressPercent, notes: progressData.notes }
+        });
+        
         res.status(201).json(update);
       } catch (error) {
         res.status(500).json({ message: "Failed to create progress update" });
@@ -299,16 +382,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  // PATCH endpoint for task progress updates - Frontend compatibility fix
-  app.patch("/api/tasks/:taskId/progress", async (req, res) => {
+  // Removed duplicate route - using audit-enabled version above
+
+  // PATCH endpoint for task progress updates with audit logging
+  app.patch("/api/tasks/:taskId/progress", 
+    requirePermission('write'),
+    async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const taskId = parseInt(req.params.taskId);
         const { progressPercent } = req.body;
+        
+        // Get old task for audit log
+        const oldTask = await storage.getTask(taskId);
+        if (!oldTask) {
+          return res.status(404).json({ message: "Task not found" });
+        }
         
         const updatedTask = await storage.updateTask(taskId, { progressPercent });
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
         }
+        
+        // Audit log the progress update
+        await AuditService.logTaskUpdate(user.id, taskId.toString(), oldTask, updatedTask);
+        
         res.json(updatedTask);
       } catch (error) {
         res.status(500).json({ message: "Failed to update task progress" });

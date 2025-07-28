@@ -1,0 +1,149 @@
+import { storage } from "../storage";
+import { InsertAuditLog } from "@shared/schema";
+
+interface AuditEntry {
+  userId: number;
+  action: string;
+  entityType: 'Task' | 'Project' | 'User' | 'Role';
+  entityId: string;
+  oldValue?: any;
+  newValue?: any;
+}
+
+export class AuditService {
+  
+  static async logAction(entry: AuditEntry): Promise<void> {
+    try {
+      const auditLog: InsertAuditLog = {
+        userId: entry.userId,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        oldValue: entry.oldValue ? JSON.stringify(entry.oldValue) : undefined,
+        newValue: entry.newValue ? JSON.stringify(entry.newValue) : undefined,
+      };
+
+      await storage.createAuditLog(auditLog);
+      
+      console.log(`🔍 Audit: ${entry.action} on ${entry.entityType}:${entry.entityId} by user:${entry.userId}`);
+    } catch (error) {
+      console.error('Failed to create audit log:', error);
+      // Don't throw - audit logging shouldn't break the main operation
+    }
+  }
+
+  // Convenience methods for common operations
+  static async logTaskUpdate(userId: number, taskId: string, oldTask: any, newTask: any) {
+    await this.logAction({
+      userId,
+      action: 'TASK_UPDATE',
+      entityType: 'Task',
+      entityId: taskId,
+      oldValue: { status: oldTask.status, progress: oldTask.progressPercent },
+      newValue: { status: newTask.status, progress: newTask.progressPercent }
+    });
+  }
+
+  static async logTaskCreate(userId: number, taskId: string, task: any) {
+    await this.logAction({
+      userId,
+      action: 'TASK_CREATE',
+      entityType: 'Task',
+      entityId: taskId,
+      newValue: { name: task.name, status: task.status }
+    });
+  }
+
+  static async logTaskDelete(userId: number, taskId: string, task: any) {
+    await this.logAction({
+      userId,
+      action: 'TASK_DELETE',
+      entityType: 'Task',
+      entityId: taskId,
+      oldValue: { name: task.name, status: task.status }
+    });
+  }
+
+  static async logProjectUpdate(userId: number, projectId: string, oldProject: any, newProject: any) {
+    await this.logAction({
+      userId,
+      action: 'PROJECT_UPDATE',
+      entityType: 'Project',
+      entityId: projectId,
+      oldValue: { name: oldProject.name, budget: oldProject.totalBudget },
+      newValue: { name: newProject.name, budget: newProject.totalBudget }
+    });
+  }
+
+  static async logUserRoleChange(userId: number, targetUserId: string, oldRole: string, newRole: string) {
+    await this.logAction({
+      userId,
+      action: 'USER_ROLE_UPDATE',
+      entityType: 'User',
+      entityId: targetUserId,
+      oldValue: { role: oldRole },
+      newValue: { role: newRole }
+    });
+  }
+
+  // Get audit logs for frontend display
+  static async getAuditLogs(entityType?: string, entityId?: string): Promise<any[]> {
+    try {
+      const logs = await storage.getAuditLogs(entityType, entityId);
+      
+      // Transform for frontend compatibility
+      return logs.map(log => ({
+        id: log.id.toString(),
+        date: log.timestamp.toISOString().split('T')[0],
+        timestamp: log.timestamp.toISOString(),
+        userId: log.userId,
+        userName: `User ${log.userId}`, // In production, join with users table
+        userInitials: `U${log.userId}`,
+        userRole: 'Admin', // In production, get from user join
+        action: log.action.toLowerCase().replace('_', ' '),
+        change: this.formatChangeDescription(log),
+        targetType: log.entityType.toLowerCase() as 'task' | 'project' | 'user' | 'system',
+        targetId: log.entityId,
+        targetName: this.getEntityName(log.entityType, log.entityId),
+        isAnomaly: false, // Basic MVP - can enhance later
+      }));
+    } catch (error) {
+      console.error('Failed to get audit logs:', error);
+      return [];
+    }
+  }
+
+  private static formatChangeDescription(log: any): string {
+    const action = log.action;
+    const entityType = log.entityType.toLowerCase();
+    
+    if (action === 'TASK_UPDATE') {
+      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      
+      if (oldVal.status !== newVal.status) {
+        return `Changed ${entityType} status from "${oldVal.status}" to "${newVal.status}"`;
+      }
+      if (oldVal.progress !== newVal.progress) {
+        return `Updated ${entityType} progress from ${oldVal.progress}% to ${newVal.progress}%`;
+      }
+    }
+    
+    if (action === 'TASK_CREATE') {
+      return `Created new ${entityType}`;
+    }
+    
+    if (action === 'USER_ROLE_UPDATE') {
+      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      return `Changed user role from "${oldVal.role}" to "${newVal.role}"`;
+    }
+    
+    return `${action.toLowerCase().replace('_', ' ')} on ${entityType}`;
+  }
+
+  private static getEntityName(entityType: string, entityId: string): string {
+    // In production, this would query the database for the actual entity name
+    return `${entityType} ${entityId}`;
+  }
+}

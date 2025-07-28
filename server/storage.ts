@@ -1,4 +1,4 @@
-import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario } from "@shared/schema";
+import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -40,6 +40,10 @@ export interface IStorage {
   getScenarios(taskId: number): Promise<Scenario[]>;
   saveScenario(scenario: InsertScenario): Promise<Scenario>;
   deleteScenario(id: number): Promise<void>;
+
+  // MVP: Audit Log
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(entityType?: string, entityId?: string): Promise<AuditLog[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -50,6 +54,7 @@ export class MemStorage implements IStorage {
   private roles: Map<number, Role>;
   private chatMessages: Map<number, ChatMessage>;
   private scenarios: Map<number, Scenario>;
+  private auditLogs: Map<number, AuditLog>;
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
@@ -57,6 +62,7 @@ export class MemStorage implements IStorage {
   private currentRoleId: number;
   private currentChatMessageId: number;
   private currentScenarioId: number;
+  private currentAuditLogId: number;
   
   // Add baselines property for in-memory storage
   public baselines: any[] = [];
@@ -69,6 +75,7 @@ export class MemStorage implements IStorage {
     this.roles = new Map();
     this.chatMessages = new Map();
     this.scenarios = new Map();
+    this.auditLogs = new Map();
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
@@ -76,6 +83,7 @@ export class MemStorage implements IStorage {
     this.currentRoleId = 1;
     this.currentChatMessageId = 1;
     this.currentScenarioId = 1;
+    this.currentAuditLogId = 1;
 
     // Initialize with sample project
     this.initializeSampleData();
@@ -532,6 +540,34 @@ export class MemStorage implements IStorage {
     // Update counters
     this.currentRoleId = Math.max(...sampleRoles.map(r => r.id)) + 1;
     this.currentUserId = Math.max(...sampleUsers.map(u => u.id)) + 1;
+  }
+
+  // MVP: Audit Log Implementation
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const newLog: AuditLog = {
+      id: this.currentAuditLogId++,
+      timestamp: new Date(),
+      ...log,
+    };
+    
+    this.auditLogs.set(newLog.id, newLog);
+    return newLog;
+  }
+
+  async getAuditLogs(entityType?: string, entityId?: string): Promise<AuditLog[]> {
+    const allLogs = Array.from(this.auditLogs.values());
+    
+    if (!entityType && !entityId) {
+      return allLogs.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    }
+    
+    return allLogs
+      .filter(log => {
+        if (entityType && log.entityType !== entityType) return false;
+        if (entityId && log.entityId !== entityId) return false;
+        return true;
+      })
+      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
   }
 }
 
