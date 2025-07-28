@@ -48,8 +48,8 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   
   tasks.forEach(task => {
     const estimatedCost = safeParseFloat(task.estimatedCost);
-    const startDate = parseTaskDateToUtc(task.startDate);
-    const endDate = parseTaskDateToUtc(task.endDate);
+    const startDate = task.startDate instanceof Date ? task.startDate : parseTaskDateToUtc(task.startDate);
+    const endDate = task.endDate instanceof Date ? task.endDate : parseTaskDateToUtc(task.endDate);
     
     // Validate dates
     if (endDate < startDate) {
@@ -152,8 +152,14 @@ export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): numb
   const currentDate = fixedDate || getCurrentUtcDate();
   
   // Find project start and end dates with timezone-safe parsing
-  const projectStart = new Date(Math.min(...tasks.map(t => parseTaskDateToUtc(t.startDate).getTime())));
-  const projectEnd = new Date(Math.max(...tasks.map(t => parseTaskDateToUtc(t.endDate).getTime())));
+  const projectStart = new Date(Math.min(...tasks.map(t => {
+    const date = t.startDate instanceof Date ? t.startDate : parseTaskDateToUtc(t.startDate);
+    return date.getTime();
+  })));
+  const projectEnd = new Date(Math.max(...tasks.map(t => {
+    const date = t.endDate instanceof Date ? t.endDate : parseTaskDateToUtc(t.endDate);
+    return date.getTime();
+  })));
   
   // Calculate timeline progress: (today - start) ÷ (finish - start) × 100
   const totalDuration = projectEnd.getTime() - projectStart.getTime();
