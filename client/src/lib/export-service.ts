@@ -171,12 +171,13 @@ class ExportService {
     }
     
     .page-header {
-      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
       color: white;
       padding: 30px;
       margin: -20px -20px 30px -20px;
       text-align: center;
       position: relative;
+      border-bottom: 3px solid #6b7280;
     }
     
     .logo-section {
@@ -188,21 +189,23 @@ class ExportService {
     
     .logo {
       background: white;
-      color: #1e40af;
+      color: #374151;
       padding: 12px 24px;
-      border-radius: 8px;
+      border-radius: 4px;
       font-size: 24px;
       font-weight: bold;
       margin-right: 20px;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      border: 1px solid #d1d5db;
     }
     
     .export-info {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       padding: 15px;
-      border-radius: 8px;
+      border-radius: 4px;
       margin-top: 20px;
       text-align: left;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
     
     .project-title {
@@ -226,10 +229,10 @@ class ExportService {
     .section-title {
       font-size: 22px;
       font-weight: bold;
-      color: #1e40af;
+      color: #374151;
       margin-bottom: 20px;
       padding-bottom: 8px;
-      border-bottom: 2px solid #e5e7eb;
+      border-bottom: 2px solid #d1d5db;
     }
     
     .metrics-grid {
@@ -240,11 +243,11 @@ class ExportService {
     }
     
     .metric-card {
-      border: 1px solid #e5e7eb;
+      border: 1px solid #d1d5db;
       padding: 20px;
-      border-radius: 8px;
-      background: linear-gradient(to bottom, #ffffff, #f8fafc);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      border-radius: 4px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
     
     .metric-title {
@@ -257,7 +260,7 @@ class ExportService {
     .metric-value {
       font-size: 24px;
       font-weight: bold;
-      color: #1e40af;
+      color: #111827;
       margin-bottom: 5px;
     }
     
@@ -268,17 +271,17 @@ class ExportService {
     }
     
     .evm-section {
-      background: #f0f9ff;
+      background: #f9fafb;
       padding: 25px;
-      border-radius: 8px;
-      border: 1px solid #0ea5e9;
+      border-radius: 4px;
+      border: 1px solid #d1d5db;
       margin: 25px 0;
     }
     
     .evm-title {
       font-size: 20px;
       font-weight: bold;
-      color: #0c4a6e;
+      color: #374151;
       margin-bottom: 15px;
     }
     
@@ -292,13 +295,13 @@ class ExportService {
       text-align: center;
       padding: 15px;
       background: white;
-      border-radius: 6px;
-      border: 1px solid #bae6fd;
+      border-radius: 4px;
+      border: 1px solid #e5e7eb;
     }
     
     .evm-label {
       font-size: 12px;
-      color: #0c4a6e;
+      color: #6b7280;
       font-weight: bold;
       margin-bottom: 5px;
     }
@@ -306,7 +309,7 @@ class ExportService {
     .evm-value {
       font-size: 18px;
       font-weight: bold;
-      color: #1e40af;
+      color: #111827;
     }
     
     .table {
@@ -336,39 +339,43 @@ class ExportService {
     }
     
     .status-complete {
-      color: #059669;
+      color: #374151;
       font-weight: bold;
-      background: #d1fae5;
+      background: #f3f4f6;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 2px;
       font-size: 11px;
+      border: 1px solid #d1d5db;
     }
     
     .status-active {
-      color: #2563eb;
+      color: #374151;
       font-weight: bold;
-      background: #dbeafe;
+      background: #f9fafb;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 2px;
       font-size: 11px;
+      border: 1px solid #9ca3af;
     }
     
     .status-at-risk {
-      color: #dc2626;
+      color: #374151;
       font-weight: bold;
-      background: #fee2e2;
+      background: #f9fafb;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 2px;
       font-size: 11px;
+      border: 1px solid #6b7280;
     }
     
     .status-scheduled {
-      color: #7c2d12;
-      font-weight: bold;
-      background: #fef3c7;
+      color: #6b7280;
+      font-weight: normal;
+      background: #ffffff;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 2px;
       font-size: 11px;
+      border: 1px solid #e5e7eb;
     }
     
     .progress-bar {
@@ -381,16 +388,16 @@ class ExportService {
     
     .progress-fill {
       height: 100%;
-      background: linear-gradient(to right, #10b981, #059669);
+      background: #6b7280;
       transition: width 0.3s ease;
     }
     
-    .risk-high { color: #dc2626; font-weight: bold; }
-    .risk-medium { color: #d97706; font-weight: bold; }
-    .risk-low { color: #059669; font-weight: bold; }
+    .risk-high { color: #374151; font-weight: bold; }
+    .risk-medium { color: #6b7280; font-weight: bold; }
+    .risk-low { color: #9ca3af; font-weight: bold; }
     
-    .variance-positive { color: #059669; font-weight: bold; }
-    .variance-negative { color: #dc2626; font-weight: bold; }
+    .variance-positive { color: #374151; font-weight: bold; }
+    .variance-negative { color: #111827; font-weight: bold; }
     
     .footer {
       margin-top: 40px;
@@ -402,15 +409,15 @@ class ExportService {
     }
     
     .recommendations {
-      background: #fffbeb;
-      border: 1px solid #f59e0b;
-      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
       padding: 20px;
       margin: 20px 0;
     }
     
     .recommendation-title {
-      color: #92400e;
+      color: #374151;
       font-weight: bold;
       margin-bottom: 10px;
     }
@@ -422,7 +429,7 @@ class ExportService {
     
     .recommendation-list li {
       margin-bottom: 8px;
-      color: #78350f;
+      color: #4b5563;
     }
   </style>
 </head>
@@ -453,10 +460,10 @@ class ExportService {
   </div>
 
   <div class="section">
-    <h2 class="section-title">📊 Executive Dashboard</h2>
+    <h2 class="section-title">Executive Dashboard</h2>
     <div class="metrics-grid">
       <div class="metric-card">
-        <div class="metric-title">💰 Budget Performance</div>
+        <div class="metric-title">Budget Performance</div>
         <div class="metric-value">$${totalBudget.toLocaleString()}</div>
         <div class="metric-detail">Total Project Budget</div>
         <div class="metric-detail">Spent: $${totalActual.toLocaleString()} (${budgetUtilization.toFixed(1)}%)</div>
@@ -464,7 +471,7 @@ class ExportService {
       </div>
       
       <div class="metric-card">
-        <div class="metric-title">📈 Schedule Performance</div>
+        <div class="metric-title">Schedule Performance</div>
         <div class="metric-value">${overallProgress.toFixed(1)}%</div>
         <div class="metric-detail">Overall Progress</div>
         <div class="metric-detail">Completed: ${completedTasks}/${tasks.length} tasks</div>
@@ -472,7 +479,7 @@ class ExportService {
       </div>
       
       <div class="metric-card">
-        <div class="metric-title">⚠️ Risk Assessment</div>
+        <div class="metric-title">Risk Assessment</div>
         <div class="metric-value risk-${atRiskTasks > 2 ? 'high' : atRiskTasks > 0 ? 'medium' : 'low'}">${atRiskTasks > 2 ? 'HIGH' : atRiskTasks > 0 ? 'MEDIUM' : 'LOW'}</div>
         <div class="metric-detail">At-Risk Tasks: ${atRiskTasks}</div>
         <div class="metric-detail">Active Tasks: ${activeTasks}</div>
@@ -480,7 +487,7 @@ class ExportService {
       </div>
       
       <div class="metric-card">
-        <div class="metric-title">📅 Project Timeline</div>
+        <div class="metric-title">Project Timeline</div>
         <div class="metric-value">${totalDays} days</div>
         <div class="metric-detail">Start: ${startDate.toLocaleDateString()}</div>
         <div class="metric-detail">End: ${endDate.toLocaleDateString()}</div>
@@ -490,7 +497,7 @@ class ExportService {
   </div>
 
   <div class="evm-section">
-    <div class="evm-title">📈 Earned Value Management Analysis</div>
+    <div class="evm-title">Earned Value Management Analysis</div>
     <div class="evm-metrics">
       <div class="evm-metric">
         <div class="evm-label">PLANNED VALUE (PV)</div>
@@ -524,7 +531,7 @@ class ExportService {
   </div>
 
   <div class="section">
-    <h2 class="section-title">📋 Detailed Task Analysis</h2>
+    <h2 class="section-title">Detailed Task Analysis</h2>
     <table class="table">
       <thead>
         <tr>
@@ -574,7 +581,7 @@ class ExportService {
 
   ${atRiskTasks > 0 || spi < 0.9 || cpi < 0.9 ? `
   <div class="recommendations">
-    <div class="recommendation-title">🎯 Strategic Recommendations</div>
+    <div class="recommendation-title">Strategic Recommendations</div>
     <ul class="recommendation-list">
       ${atRiskTasks > 0 ? `<li><strong>Risk Mitigation:</strong> ${atRiskTasks} task${atRiskTasks > 1 ? 's are' : ' is'} at risk. Consider resource reallocation or timeline adjustments.</li>` : ''}
       ${spi < 0.9 ? `<li><strong>Schedule Recovery:</strong> SPI of ${spi.toFixed(3)} indicates schedule delays. Implement fast-tracking or crashing techniques.</li>` : ''}

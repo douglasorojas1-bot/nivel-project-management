@@ -30,6 +30,7 @@ A comprehensive web application for real estate and construction project managem
 - **Data Integrity**: Use authentic data only, never synthetic or placeholder values
 - **Professional UI**: Use currency formatting, proper date display with years, and clear visual feedback
 - **CRITICAL DESIGN RULE**: User will ALWAYS reject visual enhancements (gradients, color-coding, badges, etc.) as "tacky" regardless of initial requests. Maintain minimal, clean, functional design only. Never implement visual flourishes.
+- **PROFESSIONAL COLOR PALETTE**: Use subdued corporate colors only - grays, navy, subtle neutrals. Avoid bright colors, emoji icons, or "kid report" styling. All reports must use executive-appropriate color schemes.
 
 ## Recent Changes
 
