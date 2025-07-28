@@ -26,9 +26,11 @@ export default function Permissions() {
   const [activeTab, setActiveTab] = useState("permissions");
   
   // Fetch real audit logs from API
-  const { data: auditLogs = [], isLoading: auditLoading } = useQuery({
+  const { data: auditLogs = [], isLoading: auditLoading, error, refetch } = useQuery({
     queryKey: ['/api/audit-logs'],
+    refetchInterval: 3000, // Refresh every 3 seconds to see new audit entries
     select: (data: any[]) => {
+      console.log('🔍 Audit Logs received from API:', data);
       // Transform API data to match component interface
       return data.map((log: any) => ({
         id: log.id,
@@ -203,6 +205,19 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent>
+              <div className="mb-4">
+                <Button onClick={() => refetch()} variant="outline" size="sm">
+                  Refresh Audit Data
+                </Button>
+                <span className="ml-2 text-sm text-muted-foreground">
+                  {auditLogs.length} entries found
+                </span>
+                {error && (
+                  <div className="text-red-500 text-sm ml-2">
+                    Error: {error.message}
+                  </div>
+                )}
+              </div>
               {auditLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
