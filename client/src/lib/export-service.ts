@@ -248,10 +248,10 @@ class ExportService {
     .section-title {
       font-size: 22px;
       font-weight: bold;
-      color: #333333;
+      color: #1e3a8a;
       margin-bottom: 20px;
       padding-bottom: 10px;
-      border-bottom: 1px solid #e5e5e5;
+      border-bottom: 2px solid #1e3a8a;
     }
     
     .metrics-grid {
@@ -279,7 +279,7 @@ class ExportService {
     .metric-value {
       font-size: 28px;
       font-weight: bold;
-      color: #333333;
+      color: #1e3a8a;
       margin-bottom: 8px;
     }
     
@@ -330,7 +330,7 @@ class ExportService {
     .evm-value {
       font-size: 20px;
       font-weight: bold;
-      color: #333333;
+      color: #1e3a8a;
     }
     
     .table {
@@ -411,7 +411,7 @@ class ExportService {
     
     .progress-fill {
       height: 100%;
-      background: #777777;
+      background: #1e3a8a;
       transition: width 0.3s ease;
     }
     
