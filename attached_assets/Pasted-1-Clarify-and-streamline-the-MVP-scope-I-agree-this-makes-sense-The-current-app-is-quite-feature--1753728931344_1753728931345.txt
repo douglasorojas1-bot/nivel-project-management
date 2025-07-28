@@ -1,0 +1,26 @@
+1. Clarify and streamline the MVP scope
+I agree this makes sense. The current app is quite feature-rich with AI analysis, scenario builders, and complex portfolio views. For a true MVP, focusing on core project management (tasks, schedules, basic reporting) would create a more digestible product. The AI features could be positioned as "coming soon" or a premium tier.
+
+2. Improve user onboarding and navigation
+This is spot-on. The dashboard is indeed dense with actions. A guided tour or progressive disclosure would help. The suggestion about breadcrumbs is particularly good - the current navigation doesn't clearly show where you are in the app hierarchy.
+
+3. Refine risk and progress analytics
+Excellent point about configurable thresholds. The current risk calculations are hard-coded (e.g., >30% gap = critical). Making these adjustable per organization or project type would add real value. The consistency issue across pages is also valid - risk indicators should use the same visual language everywhere.
+
+4. Strengthen offline and error handling
+The current implementation does use toasts, which can be missed. A persistent offline indicator (like a banner) would be clearer. The sync conflict handling is also a gap - there's no conflict resolution UI currently.
+
+5. Simplify project and task data management
+Agreed. The current task editing allows changing many fields at once. For an MVP, limiting to essential fields (dates, progress, cost) would reduce complexity and potential for errors.
+
+6. Re-evaluate AI integration
+This is perhaps the most important feedback. The AI features are prominent but their value proposition isn't always clear. The suggestion to make them optional/hideable is smart. The AI could be repositioned as an "insights assistant" rather than a core feature.
+
+7. Improve performance and responsiveness
+Valid concerns. The network diagram and advanced timeline components are quite heavy. Lazy loading would help initial page load. The 5-minute refresh on portfolios could definitely use pagination for scalability.
+
+8. Enhance reporting and export features
+The lack of export functionality is a significant gap. PDF/CSV exports are table stakes for project management tools. Scheduled reports would be a nice addition but perhaps not MVP-critical.
+
+9. Strengthen permissions and audit logs
+The current permissions system is somewhat complex with custom roles. A simpler hierarchy (Admin/Manager/Contributor/Viewer) would be clearer for MVP. The audit log filtering/search is also currently basic.
