@@ -21,6 +21,7 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
 import { useProjectStore } from "@/stores/projectStore";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { RiskCalculator } from "@/lib/risk-config";
 
 interface GanttChartDetailedProps {
   tasks: Task[];
@@ -52,8 +53,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
       const cleanProject = {
         ...project,
         name: project.name || 'Unknown Project',
-        totalBudget: project.totalBudget || project.budget || '0',
-        budget: project.totalBudget || project.budget || '0',
+        totalBudget: project.totalBudget || '0',
         startDate: project.startDate,
         endDate: project.endDate,
         location: project.location || 'Unknown Location',
@@ -133,24 +133,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     const daysElapsed = Math.max(0, (today.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24));
     const expectedProgress = Math.min(100, (daysElapsed / taskDuration) * 100);
     
-    // Risk factors
-    const scheduleRisk = task.progressPercent < expectedProgress - 10;
-    const budgetRisk = parseFloat(task.actualCost || '0') > parseFloat(task.estimatedCost || '0') * 1.1;
-    const criticalPathRisk = criticalPath.includes(task.id);
+    // Calculate risk using centralized risk calculator
+    const progressGap = expectedProgress - task.progressPercent;
+    const budgetOverrunPercent = parseFloat(task.actualCost || '0') > parseFloat(task.estimatedCost || '0') 
+      ? ((parseFloat(task.actualCost || '0') - parseFloat(task.estimatedCost || '0')) / parseFloat(task.estimatedCost || '0')) * 100 
+      : 0;
     
-    let riskLevel: 'low' | 'medium' | 'high' = 'low';
+    const { level: riskLevel, factors } = RiskCalculator.calculateCompositeRisk(progressGap, budgetOverrunPercent, daysRemaining);
+    
     let riskFactors: string[] = [];
-    
-    if (scheduleRisk) riskFactors.push('Behind Schedule');
-    if (budgetRisk) riskFactors.push('Over Budget');
-    if (criticalPathRisk) riskFactors.push('Critical Path');
-    if (daysRemaining < 7 && task.progressPercent < 90) riskFactors.push('Urgent');
-    
-    if (riskFactors.length >= 2 || (scheduleRisk && expectedProgress - task.progressPercent > 20)) {
-      riskLevel = 'high';
-    } else if (riskFactors.length === 1) {
-      riskLevel = 'medium';
-    }
+    if (factors.includes('schedule')) riskFactors.push('Behind Schedule');
+    if (factors.includes('budget')) riskFactors.push('Over Budget');
+    if (criticalPath.includes(task.id)) riskFactors.push('Critical Path');
+    if (factors.includes('urgency')) riskFactors.push('Urgent');
     
     return { riskLevel, riskFactors, expectedProgress, scheduleVariance: task.progressPercent - expectedProgress };
   };

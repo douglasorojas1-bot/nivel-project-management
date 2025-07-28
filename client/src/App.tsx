@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ApiProvider } from "@/lib/api-context";
+import { OfflineBanner } from "@/components/offline-banner";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
@@ -80,6 +81,7 @@ function App() {
         <ThemeProvider>
           <TooltipProvider>
             <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+              <OfflineBanner />
               <Toaster />
               <AppEventHandlers />
               <Router />

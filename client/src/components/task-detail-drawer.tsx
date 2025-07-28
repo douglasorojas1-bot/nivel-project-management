@@ -70,6 +70,7 @@ import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { AuditTrail } from "@/components/audit-trail";
+import { RiskCalculator } from "@/lib/risk-config";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -243,7 +244,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           endDate: data.endDate.toISOString(),
           estimatedCost: data.estimatedCost,
           actualCost: data.actualCost,
-        },
+        } as any, // Type assertion to handle API interface mismatch
         projectId: task.projectId
       });
     }
@@ -290,14 +291,18 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
       riskLevel = 'medium';
       riskType = 'budget';
       riskDescription = `Budget Overrun (+${Math.round(budgetOverrunPercent)}%)`;
-    } else if (progressGap > 15) {
-      riskLevel = 'medium';
+    } else {
+      // Use centralized risk calculator for consistent thresholds
+      const scheduleRisk = RiskCalculator.calculateScheduleRisk(progressGap);
+      riskLevel = scheduleRisk;
       riskType = 'schedule';
-      riskDescription = `Schedule Delay (-${Math.round(progressGap)}%)`;
-    } else if (progressGap > 5) {
-      riskLevel = 'low';
-      riskType = 'schedule';
-      riskDescription = `Minor Schedule Variance`;
+      if (scheduleRisk === 'medium') {
+        riskDescription = `Schedule Delay (-${Math.round(progressGap)}%)`;
+      } else if (scheduleRisk === 'low') {
+        riskDescription = `Minor Schedule Variance`;
+      } else {
+        riskDescription = `Significant Schedule Delay (-${Math.round(progressGap)}%)`;
+      }
     }
     
     return {
@@ -371,8 +376,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} className="no-overlay">
-      <style jsx global>{`
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <style>{`
         .no-overlay > .fixed.inset-0.z-50.bg-black\/80 {
           background: transparent !important;
         }

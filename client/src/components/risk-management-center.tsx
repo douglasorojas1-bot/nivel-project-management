@@ -17,6 +17,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { Task } from '@shared/schema';
+import { RiskCalculator, getRiskStyle } from '@/lib/risk-config';
 
 interface RiskManagementCenterProps {
   tasks: Task[];
@@ -80,18 +81,16 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
         const budgetUsed = parseFloat(task.actualCost || '0');
         const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
         
-        // Task is at risk if behind schedule or over budget
-        const isAtRisk = progressGap > 15 || budgetOverrunPercent > 20;
+        // Task is at risk if above medium threshold
+        const scheduleRisk = RiskCalculator.calculateScheduleRisk(progressGap);
+        const budgetRisk = RiskCalculator.calculateBudgetRisk(budgetOverrunPercent);
+        const isAtRisk = scheduleRisk !== 'low' || budgetRisk !== 'low';
         
         if (!isAtRisk) return null;
         
-        // Determine risk level - same logic as dashboard
-        let riskLevel = 'Medium';
-        if (progressGap > 30 || budgetOverrunPercent > 50) {
-          riskLevel = 'Critical';
-        } else if (progressGap > 20 || budgetOverrunPercent > 30) {
-          riskLevel = 'High';
-        }
+        // Determine risk level using centralized calculator
+        const { level } = RiskCalculator.calculateCompositeRisk(progressGap, budgetOverrunPercent);
+        const riskLevel = level.charAt(0).toUpperCase() + level.slice(1); // Capitalize for consistency
         
 
         

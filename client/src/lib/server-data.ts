@@ -807,12 +807,12 @@ export function useCreateProgressUpdate() {
         queryClient.setQueryData(QUERY_KEYS.PROJECT_DASHBOARD(context.projectId), context.previousDashboard);
       }
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data, variables, context) => {
       // Invalidate related queries using proper query key functions
-      if (data.taskId) {
+      if (data.taskId && context?.projectId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
         // Also invalidate project data to update dashboard metrics
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context?.projectId || 1) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context.projectId) });
       }
     },
   });
