@@ -158,7 +158,7 @@ class ExportService {
   <meta charset="UTF-8">
   <style>
     @page {
-      margin: 1in;
+      margin: 0.75in;
       size: A4;
     }
     
@@ -183,17 +183,17 @@ class ExportService {
     body { 
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
       margin: 0; 
-      padding: 20px;
-      color: #2c3e50;
-      line-height: 1.6;
+      padding: 15px;
+      color: #333333;
+      line-height: 1.4;
       background: #ffffff;
     }
     
     .page-header {
       background: white;
       color: #333333;
-      padding: 30px;
-      margin: -20px -20px 30px -20px;
+      padding: 20px;
+      margin: -15px -15px 20px -15px;
       text-align: center;
       position: relative;
       border-bottom: 1px solid #e5e5e5;
@@ -209,20 +209,20 @@ class ExportService {
     .logo {
       background: #f8f9fa;
       color: #333333;
-      padding: 12px 24px;
+      padding: 8px 16px;
       border-radius: 2px;
-      font-size: 24px;
+      font-size: 20px;
       font-weight: bold;
-      margin-right: 20px;
+      margin-right: 15px;
       border: 1px solid #e5e5e5;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
     }
     
     .export-info {
       background: white;
-      padding: 18px;
+      padding: 12px;
       border-radius: 2px;
-      margin-top: 20px;
+      margin-top: 15px;
       text-align: left;
       border: 1px solid #e5e5e5;
     }
@@ -241,94 +241,94 @@ class ExportService {
     }
     
     .section {
-      margin-bottom: 35px;
+      margin-bottom: 25px;
       page-break-inside: avoid;
     }
     
     .section-title {
-      font-size: 22px;
+      font-size: 18px;
       font-weight: bold;
       color: #1e3a8a;
-      margin-bottom: 20px;
-      padding-bottom: 10px;
+      margin-bottom: 15px;
+      padding-bottom: 8px;
       border-bottom: 2px solid #1e3a8a;
     }
     
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 24px;
-      margin-bottom: 35px;
+      gap: 15px;
+      margin-bottom: 25px;
     }
     
     .metric-card {
       border: 1px solid #e5e5e5;
-      padding: 24px;
+      padding: 16px;
       border-radius: 2px;
       background: white;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
     
     .metric-title {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
       color: #666666;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
     
     .metric-value {
-      font-size: 28px;
+      font-size: 24px;
       font-weight: bold;
       color: #1e3a8a;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     
     .metric-detail {
-      font-size: 14px;
+      font-size: 12px;
       color: #777777;
-      margin: 8px 0;
-      line-height: 1.4;
+      margin: 6px 0;
+      line-height: 1.3;
     }
     
     .evm-section {
       background: #fafafa;
-      padding: 30px;
+      padding: 20px;
       border-radius: 2px;
       border: 1px solid #e5e5e5;
-      margin: 30px 0;
+      margin: 20px 0;
     }
     
     .evm-title {
-      font-size: 22px;
+      font-size: 18px;
       font-weight: bold;
       color: #333333;
-      margin-bottom: 20px;
+      margin-bottom: 15px;
       text-align: center;
     }
     
     .evm-metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
+      gap: 12px;
     }
     
     .evm-metric {
       text-align: center;
-      padding: 18px;
+      padding: 12px;
       background: white;
       border-radius: 2px;
       border: 1px solid #e5e5e5;
     }
     
     .evm-label {
-      font-size: 11px;
+      font-size: 10px;
       color: #666666;
       font-weight: bold;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     
     .evm-value {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: bold;
       color: #1e3a8a;
     }
@@ -336,23 +336,23 @@ class ExportService {
     .table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 15px;
-      font-size: 13px;
+      margin-top: 12px;
+      font-size: 11px;
     }
     
     .table th {
       background: #f8f9fa;
       border: 1px solid #e5e5e5;
-      padding: 14px 10px;
+      padding: 10px 8px;
       text-align: left;
       font-weight: bold;
       color: #333333;
-      font-size: 12px;
+      font-size: 10px;
     }
     
     .table td {
       border: 1px solid #e5e5e5;
-      padding: 12px 10px;
+      padding: 8px 8px;
       vertical-align: top;
       color: #333333;
     }
@@ -435,27 +435,28 @@ class ExportService {
       background: #fafafa;
       border: 1px solid #e5e5e5;
       border-radius: 2px;
-      padding: 24px;
-      margin: 25px 0;
+      padding: 16px;
+      margin: 20px 0;
     }
     
     .recommendation-title {
       color: #333333;
       font-weight: bold;
-      margin-bottom: 15px;
-      font-size: 18px;
+      margin-bottom: 12px;
+      font-size: 16px;
     }
     
     .recommendation-list {
       margin: 0;
-      padding-left: 20px;
+      padding-left: 15px;
     }
     
     .recommendation-list li {
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       color: #666666;
       font-weight: normal;
-      line-height: 1.5;
+      line-height: 1.4;
+      font-size: 12px;
     }
   </style>
 </head>
