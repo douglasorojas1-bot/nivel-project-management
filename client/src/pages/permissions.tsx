@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { PermissionsManager } from "@/components/permissions-manager";
 import { AuditTrail } from "@/components/audit-trail";
 import { Button } from "@/components/ui/button";
@@ -17,17 +18,37 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useProjectStore } from "@/stores/projectStore";
 import Navigation from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Link } from "wouter";
 
 export default function Permissions() {
   const [activeTab, setActiveTab] = useState("permissions");
-  const getAuditLogs = useProjectStore(state => state.getAuditLogs);
-  const auditLogs = getAuditLogs('system');
   
-  // Calculate permission analytics
+  // Fetch real audit logs from API
+  const { data: auditLogs = [], isLoading: auditLoading } = useQuery({
+    queryKey: ['/api/audit-logs'],
+    select: (data: any[]) => {
+      // Transform API data to match component interface
+      return data.map((log: any) => ({
+        id: log.id,
+        date: log.date,
+        timestamp: log.timestamp,
+        userInitials: log.userInitials,
+        userName: log.userName,
+        userRole: log.userRole,
+        action: log.action,
+        change: log.change,
+        targetType: log.targetType,
+        targetId: log.targetId,
+        targetName: log.targetName,
+        isAnomaly: log.isAnomaly || false,
+        anomalyReason: log.anomalyReason
+      }));
+    }
+  });
+  
+  // Calculate permission analytics based on real data
   const roleDistribution = {
     Director: 1,
     Manager: 1,
@@ -37,13 +58,13 @@ export default function Permissions() {
   
   const recentActivity = {
     logins: 47,
-    changes: 23,
-    anomalies: 2
+    changes: auditLogs.length, // Use real audit log count
+    anomalies: auditLogs.filter(log => log.isAnomaly).length // Count real anomalies
   };
   
   const handleExportAuditLog = () => {
     // In a real app, this would generate and download a CSV/PDF report
-    const csvContent = auditLogs.map(log => 
+    const csvContent = auditLogs.map((log: any) => 
       `${log.date},${log.timestamp},${log.userName},${log.action},${log.change}`
     ).join('\n');
     
@@ -182,14 +203,20 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent>
-              <AuditTrail 
-                targetName="System"
-                targetType="system"
-                targetId="system"
-                logs={auditLogs}
-                showPermissions={true}
-                onSwitchToPermissions={() => setActiveTab("permissions")}
-              />
+              {auditLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                </div>
+              ) : (
+                <AuditTrail 
+                  targetName="System"
+                  targetType="system"
+                  targetId="system"
+                  logs={auditLogs}
+                  showPermissions={true}
+                  onSwitchToPermissions={() => setActiveTab("permissions")}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>
