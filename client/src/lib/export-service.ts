@@ -103,78 +103,439 @@ class ExportService {
     return JSON.stringify(report, null, 2);
   }
   
-  // Generate executive PDF-ready HTML content
+  // Generate comprehensive PDF-ready HTML content with Project Rojas branding
   async generatePDFContent(data: ReportData): Promise<string> {
-    const { project, tasks, earnedValueMetrics } = data;
+    const { project, tasks, earnedValueMetrics, reportType } = data;
     
+    const currentDate = new Date();
+    const exportDate = currentDate.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+    const exportTime = currentDate.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit', 
+      timeZoneName: 'short' 
+    });
+
     const overallProgress = tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / tasks.length;
     const completedTasks = tasks.filter(t => t.status === 'complete').length;
+    const activeTasks = tasks.filter(t => t.status === 'active').length;
     const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const scheduledTasks = tasks.filter(t => t.status === 'scheduled').length;
+    
+    // Calculate budget metrics
+    const totalBudget = parseFloat(project.totalBudget || '0');
+    const totalEstimated = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+    const totalActual = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || '0'), 0);
+    const budgetUtilization = totalBudget > 0 ? (totalActual / totalBudget * 100) : 0;
+    const budgetRemaining = totalBudget - totalActual;
+    
+    // Calculate project duration
+    const startDate = new Date(project.startDate);
+    const endDate = new Date(project.endDate);
+    const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const elapsedDays = Math.ceil((currentDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const progressDays = Math.max(0, elapsedDays);
+    const timeProgress = totalDays > 0 ? (progressDays / totalDays * 100) : 0;
+
+    // EVM Calculations
+    const plannedValue = earnedValueMetrics?.plannedValue || 0;
+    const earnedValue = earnedValueMetrics?.earnedValue || 0;
+    const actualCost = earnedValueMetrics?.actualCost || totalActual;
+    const scheduleVariance = earnedValue - plannedValue;
+    const costVariance = earnedValue - actualCost;
+    const spi = earnedValueMetrics?.spi || (plannedValue > 0 ? earnedValue / plannedValue : 0);
+    const cpi = earnedValueMetrics?.cpi || (actualCost > 0 ? earnedValue / actualCost : 0);
     
     return `
 <!DOCTYPE html>
 <html>
 <head>
   <title>Project Report - ${project.name}</title>
+  <meta charset="UTF-8">
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    .header { border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 20px; }
-    .section { margin-bottom: 25px; }
-    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-    .metric-card { border: 1px solid #e5e7eb; padding: 15px; border-radius: 5px; }
-    .table { width: 100%; border-collapse: collapse; }
-    .table th, .table td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; }
-    .table th { background-color: #f9fafb; }
-    .status-complete { color: #059669; font-weight: bold; }
-    .status-active { color: #2563eb; font-weight: bold; }
-    .status-at-risk { color: #dc2626; font-weight: bold; }
+    @page {
+      margin: 0.75in;
+      size: A4;
+    }
+    
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      margin: 0; 
+      padding: 0;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    
+    .page-header {
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      color: white;
+      padding: 30px;
+      margin: -20px -20px 30px -20px;
+      text-align: center;
+      position: relative;
+    }
+    
+    .logo-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    
+    .logo {
+      background: white;
+      color: #1e40af;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 24px;
+      font-weight: bold;
+      margin-right: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .export-info {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      text-align: left;
+    }
+    
+    .project-title {
+      font-size: 32px;
+      font-weight: bold;
+      margin: 0;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    
+    .report-subtitle {
+      font-size: 18px;
+      margin: 5px 0 0 0;
+      opacity: 0.9;
+    }
+    
+    .section {
+      margin-bottom: 35px;
+      page-break-inside: avoid;
+    }
+    
+    .section-title {
+      font-size: 22px;
+      font-weight: bold;
+      color: #1e40af;
+      margin-bottom: 20px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .metric-card {
+      border: 1px solid #e5e7eb;
+      padding: 20px;
+      border-radius: 8px;
+      background: linear-gradient(to bottom, #ffffff, #f8fafc);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+    
+    .metric-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+    
+    .metric-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #1e40af;
+      margin-bottom: 5px;
+    }
+    
+    .metric-detail {
+      font-size: 14px;
+      color: #6b7280;
+      margin: 8px 0;
+    }
+    
+    .evm-section {
+      background: #f0f9ff;
+      padding: 25px;
+      border-radius: 8px;
+      border: 1px solid #0ea5e9;
+      margin: 25px 0;
+    }
+    
+    .evm-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: #0c4a6e;
+      margin-bottom: 15px;
+    }
+    
+    .evm-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    
+    .evm-metric {
+      text-align: center;
+      padding: 15px;
+      background: white;
+      border-radius: 6px;
+      border: 1px solid #bae6fd;
+    }
+    
+    .evm-label {
+      font-size: 12px;
+      color: #0c4a6e;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    
+    .evm-value {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1e40af;
+    }
+    
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 13px;
+    }
+    
+    .table th {
+      background: linear-gradient(to bottom, #f3f4f6, #e5e7eb);
+      border: 1px solid #d1d5db;
+      padding: 12px 8px;
+      text-align: left;
+      font-weight: bold;
+      color: #374151;
+    }
+    
+    .table td {
+      border: 1px solid #e5e7eb;
+      padding: 10px 8px;
+      vertical-align: top;
+    }
+    
+    .table tbody tr:nth-child(even) {
+      background-color: #f9fafb;
+    }
+    
+    .status-complete {
+      color: #059669;
+      font-weight: bold;
+      background: #d1fae5;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    
+    .status-active {
+      color: #2563eb;
+      font-weight: bold;
+      background: #dbeafe;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    
+    .status-at-risk {
+      color: #dc2626;
+      font-weight: bold;
+      background: #fee2e2;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    
+    .status-scheduled {
+      color: #7c2d12;
+      font-weight: bold;
+      background: #fef3c7;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(to right, #10b981, #059669);
+      transition: width 0.3s ease;
+    }
+    
+    .risk-high { color: #dc2626; font-weight: bold; }
+    .risk-medium { color: #d97706; font-weight: bold; }
+    .risk-low { color: #059669; font-weight: bold; }
+    
+    .variance-positive { color: #059669; font-weight: bold; }
+    .variance-negative { color: #dc2626; font-weight: bold; }
+    
+    .footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+      color: #6b7280;
+      text-align: center;
+    }
+    
+    .recommendations {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    
+    .recommendation-title {
+      color: #92400e;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    
+    .recommendation-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+    
+    .recommendation-list li {
+      margin-bottom: 8px;
+      color: #78350f;
+    }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>Project Report: ${project.name}</h1>
-    <p>Generated: ${new Date().toLocaleDateString()} | Location: ${project.location || 'N/A'}</p>
-  </div>
-  
-  <div class="section">
-    <h2>Executive Summary</h2>
-    <div class="metrics">
-      <div class="metric-card">
-        <h3>Budget Performance</h3>
-        <p>Total Budget: $${parseFloat(project.totalBudget || '0').toLocaleString()}</p>
-        <p>Actual Cost: $${(earnedValueMetrics?.actualCost || 0).toLocaleString()}</p>
-        <p>CPI: ${(earnedValueMetrics?.cpi || 0).toFixed(2)}</p>
+  <div class="page-header">
+    <div class="logo-section">
+      <div class="logo">PROJECT ROJAS</div>
+      <div>
+        <h1 class="project-title">${project.name}</h1>
+        <p class="report-subtitle">${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</p>
       </div>
-      <div class="metric-card">
-        <h3>Schedule Performance</h3>
-        <p>Overall Progress: ${overallProgress.toFixed(1)}%</p>
-        <p>Completed Tasks: ${completedTasks}/${tasks.length}</p>
-        <p>SPI: ${(earnedValueMetrics?.spi || 0).toFixed(2)}</p>
-      </div>
-      <div class="metric-card">
-        <h3>Risk Assessment</h3>
-        <p>At-Risk Tasks: ${atRiskTasks}</p>
-        <p>Risk Level: ${atRiskTasks > 2 ? 'High' : atRiskTasks > 0 ? 'Medium' : 'Low'}</p>
-      </div>
-      <div class="metric-card">
-        <h3>Timeline</h3>
-        <p>Start: ${new Date(project.startDate).toLocaleDateString()}</p>
-        <p>End: ${new Date(project.endDate).toLocaleDateString()}</p>
+    </div>
+    
+    <div class="export-info">
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+        <div>
+          <strong>Export Date:</strong> ${exportDate}<br>
+          <strong>Export Time:</strong> ${exportTime}<br>
+          <strong>Report Type:</strong> ${reportType.charAt(0).toUpperCase() + reportType.slice(1)}
+        </div>
+        <div>
+          <strong>Project Location:</strong> ${project.location || 'Not specified'}<br>
+          <strong>Project Duration:</strong> ${totalDays} days<br>
+          <strong>Time Elapsed:</strong> ${Math.min(progressDays, totalDays)} days (${Math.min(timeProgress, 100).toFixed(1)}%)
+        </div>
       </div>
     </div>
   </div>
-  
+
   <div class="section">
-    <h2>Task Details</h2>
+    <h2 class="section-title">📊 Executive Dashboard</h2>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-title">💰 Budget Performance</div>
+        <div class="metric-value">$${totalBudget.toLocaleString()}</div>
+        <div class="metric-detail">Total Project Budget</div>
+        <div class="metric-detail">Spent: $${totalActual.toLocaleString()} (${budgetUtilization.toFixed(1)}%)</div>
+        <div class="metric-detail">Remaining: $${budgetRemaining.toLocaleString()}</div>
+      </div>
+      
+      <div class="metric-card">
+        <div class="metric-title">📈 Schedule Performance</div>
+        <div class="metric-value">${overallProgress.toFixed(1)}%</div>
+        <div class="metric-detail">Overall Progress</div>
+        <div class="metric-detail">Completed: ${completedTasks}/${tasks.length} tasks</div>
+        <div class="metric-detail">Time Progress: ${Math.min(timeProgress, 100).toFixed(1)}%</div>
+      </div>
+      
+      <div class="metric-card">
+        <div class="metric-title">⚠️ Risk Assessment</div>
+        <div class="metric-value risk-${atRiskTasks > 2 ? 'high' : atRiskTasks > 0 ? 'medium' : 'low'}">${atRiskTasks > 2 ? 'HIGH' : atRiskTasks > 0 ? 'MEDIUM' : 'LOW'}</div>
+        <div class="metric-detail">At-Risk Tasks: ${atRiskTasks}</div>
+        <div class="metric-detail">Active Tasks: ${activeTasks}</div>
+        <div class="metric-detail">Scheduled Tasks: ${scheduledTasks}</div>
+      </div>
+      
+      <div class="metric-card">
+        <div class="metric-title">📅 Project Timeline</div>
+        <div class="metric-value">${totalDays} days</div>
+        <div class="metric-detail">Start: ${startDate.toLocaleDateString()}</div>
+        <div class="metric-detail">End: ${endDate.toLocaleDateString()}</div>
+        <div class="metric-detail">Days Elapsed: ${Math.min(progressDays, totalDays)} / ${totalDays}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="evm-section">
+    <div class="evm-title">📈 Earned Value Management Analysis</div>
+    <div class="evm-metrics">
+      <div class="evm-metric">
+        <div class="evm-label">PLANNED VALUE (PV)</div>
+        <div class="evm-value">$${plannedValue.toLocaleString()}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">EARNED VALUE (EV)</div>
+        <div class="evm-value">$${earnedValue.toLocaleString()}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">ACTUAL COST (AC)</div>
+        <div class="evm-value">$${actualCost.toLocaleString()}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">SCHEDULE VARIANCE</div>
+        <div class="evm-value variance-${scheduleVariance >= 0 ? 'positive' : 'negative'}">$${scheduleVariance.toLocaleString()}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">COST VARIANCE</div>
+        <div class="evm-value variance-${costVariance >= 0 ? 'positive' : 'negative'}">$${costVariance.toLocaleString()}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">SCHEDULE PERF. INDEX</div>
+        <div class="evm-value">${spi.toFixed(3)}</div>
+      </div>
+      <div class="evm-metric">
+        <div class="evm-label">COST PERF. INDEX</div>
+        <div class="evm-value">${cpi.toFixed(3)}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">📋 Detailed Task Analysis</h2>
     <table class="table">
       <thead>
         <tr>
-          <th>Task Name</th>
-          <th>Status</th>
-          <th>Progress</th>
-          <th>Estimated Cost</th>
-          <th>Actual Cost</th>
-          <th>Variance</th>
+          <th style="width: 25%;">Task Name</th>
+          <th style="width: 12%;">Status</th>
+          <th style="width: 8%;">Progress</th>
+          <th style="width: 12%;">Start Date</th>
+          <th style="width: 12%;">End Date</th>
+          <th style="width: 12%;">Est. Cost</th>
+          <th style="width: 12%;">Actual Cost</th>
+          <th style="width: 7%;">Variance</th>
         </tr>
       </thead>
       <tbody>
@@ -182,20 +543,52 @@ class ExportService {
           const estimatedCost = parseFloat(task.estimatedCost || '0');
           const actualCost = parseFloat(task.actualCost || '0');
           const variance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost * 100).toFixed(1) : '0';
+          const taskRisk = this.calculateTaskRisk(task);
           
           return `
             <tr>
-              <td>${task.name}</td>
-              <td class="status-${task.status}">${task.status}</td>
-              <td>${task.progressPercent}%</td>
+              <td>
+                <strong>${task.name}</strong>
+                <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">
+                  ${task.description || 'No description available'}
+                </div>
+              </td>
+              <td><span class="status-${task.status}">${task.status.toUpperCase()}</span></td>
+              <td>
+                <div style="margin-bottom: 4px;">${task.progressPercent}%</div>
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width: ${task.progressPercent}%;"></div>
+                </div>
+              </td>
+              <td>${new Date(task.startDate).toLocaleDateString()}</td>
+              <td>${new Date(task.endDate).toLocaleDateString()}</td>
               <td>$${estimatedCost.toLocaleString()}</td>
               <td>$${actualCost.toLocaleString()}</td>
-              <td>${variance}%</td>
+              <td class="variance-${parseFloat(variance) >= 0 ? 'negative' : 'positive'}">${variance}%</td>
             </tr>
           `;
         }).join('')}
       </tbody>
     </table>
+  </div>
+
+  ${atRiskTasks > 0 || spi < 0.9 || cpi < 0.9 ? `
+  <div class="recommendations">
+    <div class="recommendation-title">🎯 Strategic Recommendations</div>
+    <ul class="recommendation-list">
+      ${atRiskTasks > 0 ? `<li><strong>Risk Mitigation:</strong> ${atRiskTasks} task${atRiskTasks > 1 ? 's are' : ' is'} at risk. Consider resource reallocation or timeline adjustments.</li>` : ''}
+      ${spi < 0.9 ? `<li><strong>Schedule Recovery:</strong> SPI of ${spi.toFixed(3)} indicates schedule delays. Implement fast-tracking or crashing techniques.</li>` : ''}
+      ${cpi < 0.9 ? `<li><strong>Cost Control:</strong> CPI of ${cpi.toFixed(3)} shows cost overruns. Review budget allocations and spending patterns.</li>` : ''}
+      ${budgetUtilization > 80 ? `<li><strong>Budget Alert:</strong> ${budgetUtilization.toFixed(1)}% of budget utilized. Monitor remaining costs closely.</li>` : ''}
+      ${overallProgress < timeProgress - 10 ? `<li><strong>Performance Gap:</strong> Work completion (${overallProgress.toFixed(1)}%) is behind time progress (${timeProgress.toFixed(1)}%).</li>` : ''}
+    </ul>
+  </div>
+  ` : ''}
+
+  <div class="footer">
+    <p><strong>Project Rojas</strong> - Advanced Construction Project Management Platform</p>
+    <p>Report generated on ${exportDate} at ${exportTime} | Confidential & Proprietary</p>
+    <p>This report contains ${tasks.length} tasks with ${completedTasks} completed, ${activeTasks} active, ${atRiskTasks} at-risk, and ${scheduledTasks} scheduled.</p>
   </div>
 </body>
 </html>`;
