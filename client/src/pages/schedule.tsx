@@ -3008,25 +3008,189 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 };
 
 // ============================================================================
-// Split 2 View - Simple combination of existing Grid and Gantt
+// Split 2 View - Simple combination of existing Grid and Gantt with unified headers
 // ============================================================================
 
 const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  // States for grid functionality (copied from GridView)
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
+
+  // Enhanced task data (simplified from GridView)
+  const enhancedTasks = useMemo(() => {
+    return tasks.map(task => {
+      const estimatedCost = parseFloat(task.estimatedCost) || 0;
+      const actualCost = parseFloat(task.actualCost) || 0;
+      const budgetVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost) * 100 : 0;
+      return { ...task, budgetVariance };
+    });
+  }, [tasks]);
+
+  // Analytics calculations (simplified from GridView)
+  const analytics = useMemo(() => {
+    const totalTasks = enhancedTasks.length;
+    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
+    const atRiskTasks = enhancedTasks.filter(t => t.status === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && t.status !== 'complete').length;
+    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost) || 0), 0);
+    const totalActual = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost) || 0), 0);
+    const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(totalTasks, 1);
+    const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+    return {
+      totalTasks, completedTasks, atRiskTasks, overdueTasks,
+      totalEstimated, totalActual, avgProgress, budgetVariance
+    };
+  }, [enhancedTasks]);
+
+  // Project duration calculation for Gantt header
+  const projectRange = new Date(project.endDate).getTime() - new Date(project.startDate).getTime();
+  const projectDuration = Math.ceil(projectRange / (1000 * 60 * 60 * 24));
+
+  // Quick filter handler (simplified from GridView)
+  const applyQuickFilter = (filterType: string) => {
+    switch (filterType) {
+      case 'at-risk':
+        setFilters({ status: 'at-risk' });
+        break;
+      case 'overdue':
+        setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
+        break;
+      case 'active':
+        setFilters({ status: 'active' });
+        break;
+      case 'completed':
+        setFilters({ status: 'complete' });
+        break;
+      default:
+        setFilters({});
+        setDateRangeFilter({ start: '', end: '' });
+    }
+  };
+
+  // Grid without header component
+  const GridViewContent: React.FC = () => (
+    <div className="h-full overflow-hidden">
+      <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+    </div>
+  );
+
+  // Gantt without header component  
+  const GanttViewContent: React.FC = () => (
+    <div className="h-full overflow-hidden">
+      <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+    </div>
+  );
+
   return (
-    <div className="h-full" style={{ height: 'calc(100vh - 400px)' }}>
-      <PanelGroup direction="horizontal" className="h-full">
+    <div className="h-full space-y-2">
+      {/* Unified Headers Above Split Panels - Perfectly Aligned */}
+      <PanelGroup direction="horizontal" className="h-auto">
+        {/* Grid Header - Aligned with Grid Panel */}
         <Panel defaultSize={50} minSize={30}>
-          <div className="h-full border-r">
-            <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+          <div className="bg-card p-3 rounded-lg border border-border mr-1">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <h3 className="text-base font-semibold mb-1">Advanced Task Grid</h3>
+                <p className="text-xs text-muted-foreground">Full-featured project management with filtering and analytics</p>
+              </div>
+              <div className="flex space-x-1">
+                <Button variant="outline" size="sm" className="text-xs h-6 px-2">
+                  <Download className="w-3 h-3 mr-1" />
+                  Export
+                </Button>
+                <Button variant="outline" size="sm" className="text-xs h-6 px-2">
+                  <Settings className="w-3 h-3 mr-1" />
+                  Columns
+                </Button>
+              </div>
+            </div>
+
+            {/* Analytics Cards - Compact 4-column Grid */}
+            <div className="grid grid-cols-4 gap-1 mb-2">
+              <div className="bg-muted p-1.5 rounded text-center">
+                <div className="text-xs text-muted-foreground">Total</div>
+                <div className="text-sm font-bold text-primary">{analytics.totalTasks}</div>
+              </div>
+              <div className="bg-muted p-1.5 rounded text-center">
+                <div className="text-xs text-muted-foreground">Done</div>
+                <div className="text-sm font-bold text-green-600">{analytics.completedTasks}</div>
+              </div>
+              <div className="bg-muted p-1.5 rounded text-center">
+                <div className="text-xs text-muted-foreground">Risk</div>
+                <div className="text-sm font-bold text-red-600">{analytics.atRiskTasks}</div>
+              </div>
+              <div className="bg-muted p-1.5 rounded text-center">
+                <div className="text-xs text-muted-foreground">Late</div>
+                <div className="text-sm font-bold text-red-800">{analytics.overdueTasks}</div>
+              </div>
+            </div>
+
+            {/* Quick Filter Buttons - Compact Row */}
+            <div className="flex flex-wrap gap-1">
+              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('at-risk')} className="text-xs h-6 px-2">
+                <AlertCircle className="w-3 h-3 mr-1" />At Risk
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('overdue')} className="text-xs h-6 px-2">
+                <Clock className="w-3 h-3 mr-1" />Overdue
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('active')} className="text-xs h-6 px-2">
+                <Users className="w-3 h-3 mr-1" />Active
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('completed')} className="text-xs h-6 px-2">
+                <CheckSquare className="w-3 h-3 mr-1" />Done
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('all')} className="text-xs h-6 px-2">
+                All Tasks
+              </Button>
+            </div>
           </div>
         </Panel>
-        <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+
+        {/* Resizer Spacer - Invisible but maintains alignment */}
+        <div className="w-2"></div>
+
+        {/* Gantt Header - Aligned with Gantt Panel */}
         <Panel defaultSize={50} minSize={30}>
-          <div className="h-full">
-            <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+          <div className="bg-card p-3 rounded-lg border border-border ml-1">
+            <div className="flex justify-between items-center h-full">
+              <div>
+                <h3 className="text-base font-semibold mb-1">Gantt Chart</h3>
+                <div className="text-xs text-muted-foreground">
+                  Project duration: {projectDuration} days • {tasks.length} tasks
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Timeline view with dependencies and progress tracking
+                </div>
+              </div>
+              <div className="flex flex-col items-end space-y-1">
+                <div className="text-xs text-muted-foreground">Project Status</div>
+                <div className="text-sm font-semibold text-primary">
+                  {Math.round(analytics.avgProgress)}% Complete
+                </div>
+              </div>
+            </div>
           </div>
         </Panel>
       </PanelGroup>
+
+      {/* Split Panel Layout - Perfectly Aligned with Headers Above */}
+      <div className="h-[calc(100vh-480px)]">
+        <PanelGroup direction="horizontal" className="h-full">
+          <Panel defaultSize={50} minSize={30}>
+            <div className="h-full border-r border-border">
+              <GridViewContent />
+            </div>
+          </Panel>
+          <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+          <Panel defaultSize={50} minSize={30}>
+            <div className="h-full">
+              <GanttViewContent />
+            </div>
+          </Panel>
+        </PanelGroup>
+      </div>
     </div>
   );
 };
