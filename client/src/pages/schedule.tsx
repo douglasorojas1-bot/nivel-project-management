@@ -3087,9 +3087,35 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     <div className="h-full space-y-2">
       {/* Unified Headers Above Split Panels - Perfectly Aligned */}
       <PanelGroup direction="horizontal" className="h-auto">
-        {/* Grid Header - Aligned with Grid Panel */}
+        {/* Gantt Header - Aligned with Gantt Panel (Left Side) */}
         <Panel defaultSize={50} minSize={30}>
           <div className="bg-card p-3 rounded-lg border border-border mr-1">
+            <div className="flex justify-between items-center h-full">
+              <div>
+                <h3 className="text-base font-semibold mb-1">Gantt Chart</h3>
+                <div className="text-xs text-muted-foreground">
+                  Project duration: {projectDuration} days • {tasks.length} tasks
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Timeline view with dependencies and progress tracking
+                </div>
+              </div>
+              <div className="flex flex-col items-end space-y-1">
+                <div className="text-xs text-muted-foreground">Project Status</div>
+                <div className="text-sm font-semibold text-primary">
+                  {Math.round(analytics.avgProgress)}% Complete
+                </div>
+              </div>
+            </div>
+          </div>
+        </Panel>
+
+        {/* Resizer Spacer - Invisible but maintains alignment */}
+        <div className="w-2"></div>
+
+        {/* Grid Header - Aligned with Grid Panel (Right Side) */}
+        <Panel defaultSize={50} minSize={30}>
+          <div className="bg-card p-3 rounded-lg border border-border ml-1">
             <div className="flex justify-between items-start mb-2">
               <div>
                 <h3 className="text-base font-semibold mb-1">Advanced Task Grid</h3>
@@ -3147,32 +3173,6 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </div>
           </div>
         </Panel>
-
-        {/* Resizer Spacer - Invisible but maintains alignment */}
-        <div className="w-2"></div>
-
-        {/* Gantt Header - Aligned with Gantt Panel */}
-        <Panel defaultSize={50} minSize={30}>
-          <div className="bg-card p-3 rounded-lg border border-border ml-1">
-            <div className="flex justify-between items-center h-full">
-              <div>
-                <h3 className="text-base font-semibold mb-1">Gantt Chart</h3>
-                <div className="text-xs text-muted-foreground">
-                  Project duration: {projectDuration} days • {tasks.length} tasks
-                </div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  Timeline view with dependencies and progress tracking
-                </div>
-              </div>
-              <div className="flex flex-col items-end space-y-1">
-                <div className="text-xs text-muted-foreground">Project Status</div>
-                <div className="text-sm font-semibold text-primary">
-                  {Math.round(analytics.avgProgress)}% Complete
-                </div>
-              </div>
-            </div>
-          </div>
-        </Panel>
       </PanelGroup>
 
       {/* Split Panel Layout - Perfectly Aligned with Headers Above */}
@@ -3180,13 +3180,13 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         <PanelGroup direction="horizontal" className="h-full">
           <Panel defaultSize={50} minSize={30}>
             <div className="h-full border-r border-border">
-              <GridViewContent />
+              <GanttViewContent />
             </div>
           </Panel>
           <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
           <Panel defaultSize={50} minSize={30}>
             <div className="h-full">
-              <GanttViewContent />
+              <GridViewContent />
             </div>
           </Panel>
         </PanelGroup>
