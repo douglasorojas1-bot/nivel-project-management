@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useCallback } from "react";
 import { useParams, Link } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -24,7 +25,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'grid' | 'timeline';
+type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split';
 
 interface ViewProps {
   tasks: Task[];
@@ -2397,6 +2398,324 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask }) => {
 };
 
 // ============================================================================
+// Split View Component - Grid + Gantt Combined
+// ============================================================================
+
+const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  // Split view state
+  const [gridCollapsed, setGridCollapsed] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(null);
+  const [syncScroll, setSyncScroll] = useState(true);
+  
+  // Refs for synchronized scrolling
+  const gridScrollRef = useRef<HTMLDivElement>(null);
+  const ganttScrollRef = useRef<HTMLDivElement>(null);
+  const isScrollingSyncRef = useRef(false);
+
+  // Synchronized scroll handler
+  const handleGridScroll = useCallback(() => {
+    if (!syncScroll || isScrollingSyncRef.current) return;
+    
+    const gridElement = gridScrollRef.current;
+    const ganttElement = ganttScrollRef.current;
+    
+    if (gridElement && ganttElement) {
+      isScrollingSyncRef.current = true;
+      ganttElement.scrollTop = gridElement.scrollTop;
+      setTimeout(() => {
+        isScrollingSyncRef.current = false;
+      }, 50);
+    }
+  }, [syncScroll]);
+
+  const handleGanttScroll = useCallback(() => {
+    if (!syncScroll || isScrollingSyncRef.current) return;
+    
+    const gridElement = gridScrollRef.current;
+    const ganttElement = ganttScrollRef.current;
+    
+    if (gridElement && ganttElement) {
+      isScrollingSyncRef.current = true;
+      gridElement.scrollTop = ganttElement.scrollTop;
+      setTimeout(() => {
+        isScrollingSyncRef.current = false;
+      }, 50);
+    }
+  }, [syncScroll]);
+
+  // Task row highlight handlers
+  const handleTaskHover = useCallback((taskId: number | null) => {
+    setHighlightedTaskId(taskId);
+  }, []);
+
+  // Scroll to specific task
+  const scrollToTask = useCallback((taskId: number) => {
+    const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+    if (taskElement) {
+      taskElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
+
+  // Create a simplified GridView for the split view
+  const SplitGridView = () => (
+    <div className="h-full flex flex-col">
+      {/* Grid Header */}
+      <div className="bg-muted border-b p-3 flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <h3 className="font-semibold">Task Grid</h3>
+          <Badge variant="outline" className="text-xs">
+            {tasks.length} tasks
+          </Badge>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSyncScroll(!syncScroll)}
+            className={`text-xs ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            Sync Scroll
+          </Button>
+        </div>
+      </div>
+
+      {/* Grid Content */}
+      <div 
+        ref={gridScrollRef}
+        onScroll={handleGridScroll}
+        className="flex-1 overflow-auto"
+      >
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-muted border-b z-10">
+            <tr>
+              <th className="text-left py-3 px-4 font-medium">Task Name</th>
+              <th className="text-left py-3 px-4 font-medium">Start Date</th>
+              <th className="text-left py-3 px-4 font-medium">End Date</th>
+              <th className="text-left py-3 px-4 font-medium">Progress</th>
+              <th className="text-left py-3 px-4 font-medium">Status</th>
+              <th className="text-left py-3 px-4 font-medium">Budget</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tasks.map((task) => (
+              <tr 
+                key={task.id}
+                data-task-id={task.id}
+                className={`border-b hover:bg-muted/50 cursor-pointer transition-colors ${
+                  highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
+                }`}
+                onMouseEnter={() => handleTaskHover(task.id)}
+                onMouseLeave={() => handleTaskHover(null)}
+                onClick={() => scrollToTask(task.id)}
+              >
+                <td className="py-3 px-4 font-medium">{task.name}</td>
+                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
+                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-16 h-2 bg-muted rounded">
+                      <div 
+                        className="h-full bg-primary rounded"
+                        style={{ width: `${task.progressPercent || 0}%` }}
+                      />
+                    </div>
+                    <span className="text-xs">{task.progressPercent || 0}%</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4">
+                  <Badge variant={
+                    task.status === 'complete' ? 'default' :
+                    task.status === 'active' ? 'secondary' :
+                    task.status === 'at-risk' ? 'destructive' :
+                    'outline'
+                  } className="text-xs">
+                    {task.status}
+                  </Badge>
+                </td>
+                <td className="py-3 px-4 text-muted-foreground">
+                  {formatCurrency(Number(task.estimatedCost) || 0)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  // Create a simplified GanttView for the split view
+  const SplitGanttView = () => {
+    const projectStart = new Date(project.startDate);
+    const projectEnd = new Date(project.endDate);
+    const today = new Date();
+    const projectRange = projectEnd.getTime() - projectStart.getTime();
+    const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
+
+    // Generate month headers
+    const generateMonthHeaders = () => {
+      const headers = [];
+      const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
+      
+      for (let i = 0; i <= totalMonths; i++) {
+        const headerDate = new Date(projectStart);
+        headerDate.setMonth(headerDate.getMonth() + i);
+        const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+        
+        if (position >= 0 && position <= 100) {
+          headers.push({
+            position,
+            label: headerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+          });
+        }
+      }
+      return headers;
+    };
+
+    const monthHeaders = generateMonthHeaders();
+
+    const getTaskColor = (status: string) => {
+      switch (status) {
+        case 'complete': return 'bg-success';
+        case 'active': return 'bg-primary';
+        case 'at-risk': return 'bg-error';
+        case 'scheduled': return 'bg-muted-foreground';
+        default: return 'bg-muted';
+      }
+    };
+
+    return (
+      <div className="h-full flex flex-col">
+        {/* Gantt Header */}
+        <div className="bg-muted border-b p-3">
+          <h3 className="font-semibold">Gantt Timeline</h3>
+        </div>
+
+        {/* Timeline Header */}
+        <div className="bg-muted border-b">
+          <div className="h-12 relative">
+            {monthHeaders.map((header, index) => (
+              <div 
+                key={index}
+                className="absolute top-0 h-full flex items-center"
+                style={{ left: `${header.position}%` }}
+              >
+                <div className="w-px h-full bg-border"></div>
+                <div className="absolute top-1 text-xs text-muted-foreground whitespace-nowrap ml-1">
+                  {header.label}
+                </div>
+              </div>
+            ))}
+            
+            {/* Today line */}
+            {todayPosition >= 0 && todayPosition <= 100 && (
+              <div 
+                className="absolute top-0 h-full w-0.5 bg-destructive z-10"
+                style={{ left: `${todayPosition}%` }}
+              >
+                <div className="absolute -top-1 text-xs font-semibold text-destructive whitespace-nowrap transform -translate-x-1/2">
+                  Today
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Gantt Chart Content */}
+        <div 
+          ref={ganttScrollRef}
+          onScroll={handleGanttScroll}
+          className="flex-1 overflow-auto bg-card"
+        >
+          {tasks.map((task) => {
+            const taskStart = new Date(task.startDate);
+            const taskEnd = new Date(task.endDate);
+            const startPosition = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
+            const taskWidth = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
+
+            return (
+              <div 
+                key={task.id}
+                data-task-id={task.id}
+                className={`relative h-12 border-b hover:bg-muted/50 transition-colors ${
+                  highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
+                }`}
+                onMouseEnter={() => handleTaskHover(task.id)}
+                onMouseLeave={() => handleTaskHover(null)}
+                onClick={() => scrollToTask(task.id)}
+              >
+                <div 
+                  className={`absolute top-2 h-8 rounded ${getTaskColor(task.status)} shadow-sm cursor-pointer transition-all hover:shadow-md`}
+                  style={{ 
+                    left: `${Math.max(0, startPosition)}%`, 
+                    width: `${Math.min(100 - Math.max(0, startPosition), taskWidth)}%`,
+                    minWidth: '2px'
+                  }}
+                >
+                  <div 
+                    className="h-full bg-gradient-to-r from-white/20 to-transparent rounded"
+                    style={{ width: `${task.progressPercent || 0}%` }}
+                  />
+                  <div className="absolute inset-0 flex items-center px-2">
+                    <span className="text-xs font-medium text-white truncate">
+                      {task.progressPercent || 0}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="h-full">
+      {/* Split View Controls */}
+      <div className="bg-card border-b p-3 flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <h3 className="font-semibold">Split View</h3>
+          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+            <span>Grid & Gantt synchronized view</span>
+          </div>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setGridCollapsed(!gridCollapsed)}
+            className="flex items-center space-x-1"
+          >
+            {gridCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            <span>{gridCollapsed ? 'Show Grid' : 'Hide Grid'}</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Split Panel Layout */}
+      <div className="h-[calc(100vh-300px)]">
+        <PanelGroup direction="horizontal" className="h-full">
+          {/* Grid Panel */}
+          {!gridCollapsed && (
+            <>
+              <Panel defaultSize={40} minSize={25} maxSize={60}>
+                <SplitGridView />
+              </Panel>
+              <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+            </>
+          )}
+          
+          {/* Gantt Panel */}
+          <Panel>
+            <SplitGanttView />
+          </Panel>
+        </PanelGroup>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
 // Main Schedule Page Component
 // ============================================================================
 
@@ -2710,7 +3029,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['gantt', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'gantt', 'grid', 'split'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -2730,6 +3049,7 @@ export default function Schedule() {
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
+              {activeView === 'split' && <SplitView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
         </div>

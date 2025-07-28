@@ -1,0 +1,51 @@
+Absolutely—you can give users the best of both worlds by embedding your Grid and Gantt into a split-pane (horizontally sliding drawer) layout. Here’s a pattern and some tips on doing it cleanly:
+
+1. Two-pane, resizable splitter
+Left pane: your Advanced Task Grid
+
+Right pane: your Gantt chart
+
+Resizable divider: let users drag the vertical splitter to allocate more space to the grid or the timeline.
+
+Collapse/expand toggle: a small chevron icon at the top of the splitter that immediately hides/shows the grid pane for a full-width Gantt view.
+
+Why this works:
+
+Keeps row-by-row context (dates, statuses, costs) aligned with visual bars.
+
+Gives screen real estate to whichever view the user needs at the moment.
+
+2. Synchronized scrolling & highlighting
+Row-bar sync: hover or click a row in the grid to scroll the Gantt chart to the same task (and vice-versa).
+
+Sticky headers: both panes keep their headers visible as users scroll vertically.
+
+Current-row highlight: when you hover a task in the Gantt, highlight the corresponding grid row with a light background.
+
+Why this works:
+
+Prevents loss of context when navigating long task lists.
+
+Reduces “which bar corresponds to which row?” confusion.
+
+3. Performance & virtualization
+Virtualized rendering: only render visible rows/bars in both grid and Gantt to keep scrolling smooth, even with 100+ tasks.
+
+Debounced resize: when the user drags the splitter, debounce layout updates so you don’t re-render every pixel.
+
+Why this works:
+
+Avoids janky UI under heavy data.
+
+Ensures the MVP remains snappy on typical project sizes.
+
+4. Column chooser & phase collapse
+Grid column-chooser: let the user decide which columns to show (Status, Start, End, Progress, Cost).
+
+Phase grouping: allow collapsing entire phases in the grid so the Gantt only shows high-level bars (with an expand icon).
+
+Why this works:
+
+Keeps the split-view from becoming too wide or cluttered.
+
+Supports progressive disclosure: power users drill into details, while executives see only phases
