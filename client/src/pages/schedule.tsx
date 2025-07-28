@@ -3019,10 +3019,45 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Record<string, boolean>>({});
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [syncScroll, setSyncScroll] = useState(true);
   const [showGridPanel, setShowGridPanel] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
+  const [showColumnSettings, setShowColumnSettings] = useState(false);
+
+  // Hooks
+  const { toast } = useToast();
+
+  // Export functionality
+  const exportToCSV = () => {
+    const headers = ['Task Name', 'Start Date', 'End Date', 'Progress %', 'Status', 'Est. Cost', 'Actual Cost'];
+    const csvData = tasks.map(task => [
+      task.name,
+      formatDate(task.startDate),
+      formatDate(task.endDate),
+      task.progressPercent,
+      task.status,
+      task.estimatedCost,
+      task.actualCost
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.name}_tasks.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    toast({
+      title: "Export Complete",
+      description: "Task data exported to CSV successfully"
+    });
+  };
 
   // Enhanced task data (simplified from GridView)
   const enhancedTasks = useMemo(() => {
@@ -3056,24 +3091,17 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const projectRange = new Date(project.endDate).getTime() - new Date(project.startDate).getTime();
   const projectDuration = Math.ceil(projectRange / (1000 * 60 * 60 * 24));
 
-  // Quick filter handler (simplified from GridView)
+  // Quick filter handler
   const applyQuickFilter = (filterType: string) => {
-    switch (filterType) {
-      case 'at-risk':
-        setActiveFilters({ 'at-risk': true });
-        break;
-      case 'overdue':
-        setActiveFilters({ 'overdue': true });
-        break;
-      case 'active':
-        setActiveFilters({ 'active': true });
-        break;
-      case 'completed':
-        setActiveFilters({ 'completed': true });
-        break;
-      default:
-        setActiveFilters({});
+    if (filterType === 'all') {
+      setActiveFilters([]);
+    } else {
+      setActiveFilters([filterType]);
     }
+    toast({
+      title: "Filter Applied",
+      description: `Showing ${filterType === 'all' ? 'all' : filterType} tasks`
+    });
   };
 
   // Grid without header component for Split view - call GridView directly without its header
@@ -3110,24 +3138,43 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <Button
               variant="outline"
               size="sm"
+              onClick={exportToCSV}
               className="flex items-center space-x-1"
             >
               <Download className="w-4 h-4" />
               <span>Export</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex items-center space-x-1"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Columns</span>
-            </Button>
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowColumnSettings(!showColumnSettings)}
+                className="flex items-center space-x-1"
+              >
+                <Settings className="w-4 h-4" />
+                <span>Columns</span>
+              </Button>
+              
+              {showColumnSettings && (
+                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-48">
+                  <h4 className="font-semibold mb-3 text-sm">Column Settings</h4>
+                  <p className="text-xs text-muted-foreground">Column customization available in full Grid view</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowColumnSettings(false)}
+                    className="mt-2 w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Analytics Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-9 gap-3 mb-4">
           <div className="bg-card p-3 rounded border border-border shadow-sm">
             <div className="text-xs font-medium text-muted-foreground">Total Tasks</div>
             <div className="text-lg font-bold text-primary">{analytics.totalTasks}</div>
