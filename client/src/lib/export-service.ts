@@ -190,13 +190,13 @@ class ExportService {
     }
     
     .page-header {
-      background: #f8f9fa;
-      color: #212529;
+      background: #24477f;
+      color: white;
       padding: 30px;
       margin: -20px -20px 30px -20px;
       text-align: center;
       position: relative;
-      border-bottom: 2px solid #dee2e6;
+      border-bottom: 3px solid #1E3A8A;
     }
     
     .logo-section {
@@ -208,23 +208,25 @@ class ExportService {
     
     .logo {
       background: white;
-      color: #212529;
+      color: #24477f;
       padding: 12px 24px;
       border-radius: 4px;
       font-size: 24px;
       font-weight: bold;
       margin-right: 20px;
-      border: 1px solid #dee2e6;
+      border: 2px solid #94A3B8;
       letter-spacing: 0.5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
     
     .export-info {
-      background: white;
+      background: rgba(255, 255, 255, 0.15);
       padding: 18px;
-      border-radius: 4px;
+      border-radius: 6px;
       margin-top: 20px;
       text-align: left;
-      border: 1px solid #dee2e6;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(10px);
     }
     
     .project-title {
@@ -248,10 +250,21 @@ class ExportService {
     .section-title {
       font-size: 22px;
       font-weight: bold;
-      color: #212529;
+      color: #1E3A8A;
       margin-bottom: 20px;
       padding-bottom: 10px;
-      border-bottom: 1px solid #dee2e6;
+      border-bottom: 2px solid #24477f;
+      position: relative;
+    }
+    
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 50px;
+      height: 2px;
+      background: #B45309;
     }
     
     .metrics-grid {
@@ -262,48 +275,54 @@ class ExportService {
     }
     
     .metric-card {
-      border: 1px solid #dee2e6;
+      border: 1px solid #94A3B8;
       padding: 24px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: white;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 2px 8px rgba(36, 71, 127, 0.08);
+      border-left: 4px solid #24477f;
     }
     
     .metric-title {
       font-size: 16px;
       font-weight: 600;
-      color: #495057;
+      color: #374151;
       margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .metric-value {
       font-size: 28px;
       font-weight: bold;
-      color: #212529;
+      color: #1E3A8A;
       margin-bottom: 8px;
     }
     
     .metric-detail {
       font-size: 14px;
-      color: #6c757d;
+      color: #64748b;
       margin: 8px 0;
       line-height: 1.4;
     }
     
     .evm-section {
-      background: #f8f9fa;
+      background: linear-gradient(to bottom, #f8fafc 0%, #f1f5f9 100%);
       padding: 30px;
-      border-radius: 4px;
-      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      border: 2px solid #94A3B8;
       margin: 30px 0;
+      box-shadow: 0 4px 12px rgba(36, 71, 127, 0.1);
     }
     
     .evm-title {
       font-size: 22px;
       font-weight: bold;
-      color: #212529;
+      color: #1E3A8A;
       margin-bottom: 20px;
       text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
     
     .evm-metrics {
@@ -316,21 +335,25 @@ class ExportService {
       text-align: center;
       padding: 18px;
       background: white;
-      border-radius: 4px;
-      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border-left: 3px solid #005eb8;
     }
     
     .evm-label {
       font-size: 11px;
-      color: #6c757d;
+      color: #475569;
       font-weight: bold;
       margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .evm-value {
       font-size: 20px;
       font-weight: bold;
-      color: #212529;
+      color: #1E3A8A;
     }
     
     .table {
@@ -341,86 +364,102 @@ class ExportService {
     }
     
     .table th {
-      background: #f8f9fa;
-      border: 1px solid #dee2e6;
+      background: linear-gradient(to bottom, #1E3A8A, #24477f);
+      border: 1px solid #1E3A8A;
       padding: 14px 10px;
       text-align: left;
       font-weight: bold;
-      color: #495057;
+      color: white;
       font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .table td {
-      border: 1px solid #dee2e6;
+      border: 1px solid #cbd5e1;
       padding: 12px 10px;
       vertical-align: top;
-      color: #212529;
+      color: #334155;
     }
     
     .table tbody tr:nth-child(even) {
-      background-color: #f8f9fa;
+      background-color: #f8fafc;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #f1f5f9;
     }
     
     .status-complete {
-      color: #495057;
+      color: white;
       font-weight: bold;
-      background: #f8f9fa;
+      background: #059669;
       padding: 5px 10px;
-      border-radius: 2px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #dee2e6;
+      border: 1px solid #047857;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-active {
-      color: #495057;
+      color: white;
       font-weight: bold;
-      background: #f8f9fa;
+      background: #005eb8;
       padding: 5px 10px;
-      border-radius: 2px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #adb5bd;
+      border: 1px solid #1d4ed8;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-at-risk {
-      color: #495057;
+      color: white;
       font-weight: bold;
-      background: #f8f9fa;
+      background: #dc2626;
       padding: 5px 10px;
-      border-radius: 2px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #6c757d;
+      border: 1px solid #b91c1c;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .status-scheduled {
-      color: #6c757d;
-      font-weight: normal;
-      background: white;
+      color: #374151;
+      font-weight: bold;
+      background: #f1f5f9;
       padding: 5px 10px;
-      border-radius: 2px;
+      border-radius: 4px;
       font-size: 11px;
-      border: 1px solid #dee2e6;
+      border: 1px solid #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
     .progress-bar {
       width: 100%;
-      height: 8px;
-      background: #dee2e6;
-      border-radius: 4px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 5px;
       overflow: hidden;
+      border: 1px solid #cbd5e1;
     }
     
     .progress-fill {
       height: 100%;
-      background: #6c757d;
+      background: linear-gradient(to right, #005eb8, #24477f);
       transition: width 0.3s ease;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
     }
     
-    .risk-high { color: #495057; font-weight: bold; }
-    .risk-medium { color: #6c757d; font-weight: bold; }
-    .risk-low { color: #adb5bd; font-weight: bold; }
+    .risk-high { color: #dc2626; font-weight: bold; }
+    .risk-medium { color: #d97706; font-weight: bold; }
+    .risk-low { color: #059669; font-weight: bold; }
     
-    .variance-positive { color: #495057; font-weight: bold; }
-    .variance-negative { color: #212529; font-weight: bold; }
+    .variance-positive { color: #059669; font-weight: bold; }
+    .variance-negative { color: #dc2626; font-weight: bold; }
     
     .footer {
       margin-top: 40px;
@@ -432,18 +471,21 @@ class ExportService {
     }
     
     .recommendations {
-      background: #f8f9fa;
-      border: 1px solid #dee2e6;
-      border-radius: 4px;
+      background: linear-gradient(to bottom, #fef3c7, #fde68a);
+      border: 2px solid #B45309;
+      border-radius: 8px;
       padding: 24px;
       margin: 25px 0;
+      box-shadow: 0 3px 8px rgba(180, 83, 9, 0.15);
     }
     
     .recommendation-title {
-      color: #495057;
+      color: #92400e;
       font-weight: bold;
       margin-bottom: 15px;
       font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     
     .recommendation-list {
@@ -453,8 +495,8 @@ class ExportService {
     
     .recommendation-list li {
       margin-bottom: 12px;
-      color: #6c757d;
-      font-weight: normal;
+      color: #78350f;
+      font-weight: 500;
       line-height: 1.5;
     }
   </style>
