@@ -40,7 +40,7 @@ interface AuditTrailProps {
 export function AuditTrail({ targetName, targetType, targetId, logs, showPermissions = false, compact = false, onSwitchToPermissions }: AuditTrailProps) {
   const [summary, setSummary] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(true); // Show details by default
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAction, setFilterAction] = useState('all');
   const [filterUser, setFilterUser] = useState('all');
