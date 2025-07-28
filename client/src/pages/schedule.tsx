@@ -3084,109 +3084,132 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   );
 
   return (
-    <div className="h-full space-y-2">
-      {/* Unified Headers Above Split Panels - Perfectly Aligned */}
-      <PanelGroup direction="horizontal" className="h-auto">
-        {/* Gantt Header - Aligned with Gantt Panel (Left Side) */}
-        <Panel defaultSize={50} minSize={30}>
-          <div className="bg-card p-3 rounded-lg border border-border mr-1">
-            <div className="flex justify-between items-center h-full">
-              <div>
-                <h3 className="text-base font-semibold mb-1">Gantt Chart</h3>
-                <div className="text-xs text-muted-foreground">
-                  Project duration: {projectDuration} days • {tasks.length} tasks
-                </div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  Timeline view with dependencies and progress tracking
-                </div>
-              </div>
-              <div className="flex flex-col items-end space-y-1">
-                <div className="text-xs text-muted-foreground">Project Status</div>
-                <div className="text-sm font-semibold text-primary">
-                  {Math.round(analytics.avgProgress)}% Complete
-                </div>
-              </div>
-            </div>
+    <div className="h-full space-y-4">
+      {/* Single Unified Header Above Split Panels */}
+      <div className="bg-card p-4 rounded-lg border border-border">
+        <div className="flex justify-between items-start mb-3">
+          <div>
+            <h3 className="text-lg font-semibold mb-1">Advanced Task Grid</h3>
+            <p className="text-xs text-muted-foreground">Full-featured project management with filtering and analytics</p>
           </div>
-        </Panel>
-
-        {/* Resizer Spacer - Invisible but maintains alignment */}
-        <div className="w-2"></div>
-
-        {/* Grid Header - Aligned with Grid Panel (Right Side) */}
-        <Panel defaultSize={50} minSize={30}>
-          <div className="bg-card p-3 rounded-lg border border-border ml-1">
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <h3 className="text-base font-semibold mb-1">Advanced Task Grid</h3>
-                <p className="text-xs text-muted-foreground">Full-featured project management with filtering and analytics</p>
-              </div>
-              <div className="flex space-x-1">
-                <Button variant="outline" size="sm" className="text-xs h-6 px-2">
-                  <Download className="w-3 h-3 mr-1" />
-                  Export
-                </Button>
-                <Button variant="outline" size="sm" className="text-xs h-6 px-2">
-                  <Settings className="w-3 h-3 mr-1" />
-                  Columns
-                </Button>
-              </div>
-            </div>
-
-            {/* Analytics Cards - Compact 4-column Grid */}
-            <div className="grid grid-cols-4 gap-1 mb-2">
-              <div className="bg-muted p-1.5 rounded text-center">
-                <div className="text-xs text-muted-foreground">Total</div>
-                <div className="text-sm font-bold text-primary">{analytics.totalTasks}</div>
-              </div>
-              <div className="bg-muted p-1.5 rounded text-center">
-                <div className="text-xs text-muted-foreground">Done</div>
-                <div className="text-sm font-bold text-green-600">{analytics.completedTasks}</div>
-              </div>
-              <div className="bg-muted p-1.5 rounded text-center">
-                <div className="text-xs text-muted-foreground">Risk</div>
-                <div className="text-sm font-bold text-red-600">{analytics.atRiskTasks}</div>
-              </div>
-              <div className="bg-muted p-1.5 rounded text-center">
-                <div className="text-xs text-muted-foreground">Late</div>
-                <div className="text-sm font-bold text-red-800">{analytics.overdueTasks}</div>
-              </div>
-            </div>
-
-            {/* Quick Filter Buttons - Compact Row */}
-            <div className="flex flex-wrap gap-1">
-              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('at-risk')} className="text-xs h-6 px-2">
-                <AlertCircle className="w-3 h-3 mr-1" />At Risk
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('overdue')} className="text-xs h-6 px-2">
-                <Clock className="w-3 h-3 mr-1" />Overdue
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('active')} className="text-xs h-6 px-2">
-                <Users className="w-3 h-3 mr-1" />Active
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('completed')} className="text-xs h-6 px-2">
-                <CheckSquare className="w-3 h-3 mr-1" />Done
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => applyQuickFilter('all')} className="text-xs h-6 px-2">
-                All Tasks
-              </Button>
-            </div>
+          <div className="flex space-x-1">
+            <Button variant="outline" size="sm" className="text-xs">
+              <Download className="w-3 h-3 mr-1" />
+              Export
+            </Button>
+            <Button variant="outline" size="sm" className="text-xs">
+              <Settings className="w-3 h-3 mr-1" />
+              Columns
+            </Button>
           </div>
-        </Panel>
-      </PanelGroup>
+        </div>
 
-      {/* Split Panel Layout - Perfectly Aligned with Headers Above */}
-      <div className="h-[calc(100vh-480px)]">
+        {/* Analytics Cards - Horizontal Grid */}
+        <div className="grid grid-cols-8 gap-2 mb-3">
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Total</div>
+            <div className="text-sm font-bold text-primary">{analytics.totalTasks}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Done</div>
+            <div className="text-sm font-bold text-green-600">{analytics.completedTasks}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Risk</div>
+            <div className="text-sm font-bold text-red-600">{analytics.atRiskTasks}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Late</div>
+            <div className="text-sm font-bold text-red-800">{analytics.overdueTasks}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Budget</div>
+            <div className="text-sm font-bold">{analytics.totalBudget}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Actual</div>
+            <div className="text-sm font-bold">{analytics.totalActual}</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Progress</div>
+            <div className="text-sm font-bold text-blue-600">{analytics.avgProgress}%</div>
+          </div>
+          <div className="bg-muted p-2 rounded text-center">
+            <div className="text-xs text-muted-foreground">Variance</div>
+            <div className="text-sm font-bold text-orange-600">{analytics.budgetVariance}</div>
+          </div>
+        </div>
+
+        {/* Quick Filter Buttons */}
+        <div className="flex flex-wrap gap-1 mb-3">
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('all')} className="text-xs">
+            All Tasks
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('at-risk')} className="text-xs">
+            <AlertCircle className="w-3 h-3 mr-1" />At Risk
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('overdue')} className="text-xs">
+            <Clock className="w-3 h-3 mr-1" />Overdue
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('active')} className="text-xs">
+            <Users className="w-3 h-3 mr-1" />Active
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('completed')} className="text-xs">
+            <CheckSquare className="w-3 h-3 mr-1" />Completed
+          </Button>
+        </div>
+
+        {/* Search and Controls */}
+        <div className="flex justify-between items-center">
+          <div className="relative w-64">
+            <input
+              type="text"
+              placeholder="Search tasks..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-xs border rounded-lg bg-background"
+            />
+            <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          </div>
+          <div className="flex items-center space-x-2">
+            <span className="text-xs text-muted-foreground">Sync Scroll</span>
+            <Button
+              size="sm"
+              variant={syncScroll ? "default" : "outline"}
+              onClick={() => setSyncScroll(!syncScroll)}
+              className="text-xs h-7 px-2"
+            >
+              {syncScroll ? "On" : "Off"}
+            </Button>
+            <Button
+              size="sm"
+              variant={showGridPanel ? "default" : "outline"}
+              onClick={() => setShowGridPanel(!showGridPanel)}
+              className="text-xs h-7 px-2"
+            >
+              {showGridPanel ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+              Grid
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Split Panel Layout */}
+      <div className="h-[calc(100vh-360px)]">
         <PanelGroup direction="horizontal" className="h-full">
-          <Panel defaultSize={50} minSize={30}>
-            <div className="h-full border-r border-border">
-              <GanttViewContent />
-            </div>
-          </Panel>
-          <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
-          <Panel defaultSize={50} minSize={30}>
+          {showGridPanel && (
+            <>
+              <Panel defaultSize={50} minSize={30}>
+                <div className="h-full border-r border-border">
+                  <GridViewContent />
+                </div>
+              </Panel>
+              <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+            </>
+          )}
+          <Panel defaultSize={showGridPanel ? 50 : 100} minSize={30}>
             <div className="h-full">
-              <GridViewContent />
+              <GanttViewContent />
             </div>
           </Panel>
         </PanelGroup>
