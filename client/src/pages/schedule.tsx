@@ -2456,367 +2456,336 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     }
   }, []);
 
-  // Create a full-featured GridView for the split view (reusing grid state and functionality)
-  const SplitGridView = () => {
-    // Core editing state (reuse grid functionality)
-    const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
-    const [editValues, setEditValues] = useState<{[key: string]: any}>({});
-    
-    // Advanced filtering state
-    const [filters, setFilters] = useState<{[key: string]: string}>({});
-    const [searchTerm, setSearchTerm] = useState('');
-    const [dateRangeFilter, setDateRangeFilter] = useState<{start: string, end: string}>({start: '', end: ''});
-    
-    // Bulk operations state
-    const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
-    const [selectAll, setSelectAll] = useState(false);
-    
-    // Sorting and grouping state
-    const [sortConfig, setSortConfig] = useState<{key: string, direction: 'asc' | 'desc'} | null>(null);
-    const [groupBy, setGroupBy] = useState<string>('none');
-    
-    // UI state
-    const [showBulkActions, setShowBulkActions] = useState(false);
-    const [showColumnSettings, setShowColumnSettings] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [bulkOperationLoading, setBulkOperationLoading] = useState(false);
-    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
-      'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
-    ]));
-
-    // Hooks
-    const queryClient = useQueryClient();
-    const { toast } = useToast();
-
-    // Available columns configuration
-    const allColumns = [
-      { key: 'name', label: 'Task Name', type: 'text' },
-      { key: 'startDate', label: 'Start Date', type: 'date' },
-      { key: 'endDate', label: 'End Date', type: 'date' },
-      { key: 'duration', label: 'Duration (Days)', type: 'calculated' },
-      { key: 'progressPercent', label: 'Progress %', type: 'number' },
-      { key: 'status', label: 'Status', type: 'select' },
-      { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
-      { key: 'actualCost', label: 'Actual Cost', type: 'currency' },
-      { key: 'daysRemaining', label: 'Days Left', type: 'calculated' },
-      { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated' }
-    ];
-
-    // Enhanced task calculations
-    const enhancedTasks = useMemo(() => {
-      const today = new Date();
-      return tasks.map(task => {
-        const endDate = new Date(task.endDate);
-        const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-        const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-        const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
-        const budgetVariance = estimatedCost > 0 ? 
-          ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
-        
-        // Calculate task duration in days
-        const startDate = new Date(task.startDate);
-        const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-        
-        return {
-          ...task,
-          duration,
-          daysRemaining,
-          budgetVariance,
-          estimatedCost,
-          actualCost
-        };
-      });
-    }, [tasks]);
-
-    // Calculate analytics
-    const analytics = useMemo(() => {
-      const totalTasks = enhancedTasks.length;
-      const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
-      const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && t.status !== 'complete').length;
-      const upcomingTasks = enhancedTasks.filter(t => t.status === 'scheduled').length;
+  // Enhanced task calculations for split view
+  const enhancedTasks = useMemo(() => {
+    const today = new Date();
+    return tasks.map(task => {
+      const endDate = new Date(task.endDate);
+      const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+      const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+      const budgetVariance = estimatedCost > 0 ? 
+        ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
       
-      const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
-      const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
-      const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
-      const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
-
+      // Calculate task duration in days
+      const startDate = new Date(task.startDate);
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      
       return {
-        totalTasks,
-        completedTasks,
-        overdueTasks,
-        upcomingTasks,
-        totalEstimated,
-        totalActual,
-        avgProgress,
-        budgetVariance
+        ...task,
+        duration,
+        daysRemaining,
+        budgetVariance,
+        estimatedCost,
+        actualCost
       };
-    }, [enhancedTasks]);
+    });
+  }, [tasks]);
 
-    // Apply filters and sorting
-    const filteredTasks = useMemo(() => {
-      let filtered = enhancedTasks.filter(task => {
-        // Search filter
-        if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
-          return false;
+  // Analytics for split view header
+  const analytics = useMemo(() => {
+    const totalTasks = enhancedTasks.length;
+    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
+    const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && t.status !== 'complete').length;
+    const upcomingTasks = enhancedTasks.filter(t => t.status === 'scheduled').length;
+    
+    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
+    const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
+    const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
+    const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+    return {
+      totalTasks,
+      completedTasks,
+      overdueTasks,
+      upcomingTasks,
+      totalEstimated,
+      totalActual,
+      avgProgress,
+      budgetVariance
+    };
+  }, [enhancedTasks]);
+
+  // Split view filtering state
+  const [splitFilters, setSplitFilters] = useState<{[key: string]: string}>({});
+  const [splitSearchTerm, setSplitSearchTerm] = useState('');
+
+  // Apply filters for split view
+  const filteredSplitTasks = useMemo(() => {
+    return enhancedTasks.filter(task => {
+      if (splitSearchTerm && !task.name.toLowerCase().includes(splitSearchTerm.toLowerCase())) {
+        return false;
+      }
+      
+      if (splitFilters.status && task.status !== splitFilters.status) return false;
+      if (splitFilters.risk && task.status !== 'at-risk') return false;
+      if (splitFilters.overdue && task.daysRemaining >= 0) return false;
+      if (splitFilters.active && task.status !== 'active') return false;
+      if (splitFilters.completed && task.status !== 'complete') return false;
+      
+      return true;
+    });
+  }, [enhancedTasks, splitSearchTerm, splitFilters]);
+
+  // Split View Header Component
+  const SplitViewHeader = () => (
+    <div className="bg-card border-b p-4 space-y-4">
+      {/* Title and Controls */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold">Advanced Task Grid</h3>
+          <p className="text-sm text-muted-foreground">Full-featured project management with filtering, bulk operations, and real-time analytics</p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setGridCollapsed(!gridCollapsed)}
+            className="flex items-center space-x-1"
+          >
+            {gridCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            <span>{gridCollapsed ? 'Show Grid' : 'Hide Grid'}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSyncScroll(!syncScroll)}
+            className={`text-xs ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            Sync Scroll
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs">
+            <Download className="w-3 h-3 mr-1" />
+            Export
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs">
+            <Settings className="w-3 h-3 mr-1" />
+            Columns
+          </Button>
+        </div>
+      </div>
+
+      {/* Analytics Cards */}
+      <div className="grid grid-cols-4 gap-3">
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{analytics.totalTasks}</div>
+          <div className="text-xs text-muted-foreground">Total Tasks</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{analytics.completedTasks}</div>
+          <div className="text-xs text-muted-foreground">Completed</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{analytics.overdueTasks}</div>
+          <div className="text-xs text-muted-foreground">Overdue</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{analytics.upcomingTasks}</div>
+          <div className="text-xs text-muted-foreground">Upcoming</div>
+        </div>
+      </div>
+
+      {/* Budget Analytics */}
+      <div className="grid grid-cols-4 gap-3">
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{formatCurrency(analytics.totalEstimated)}</div>
+          <div className="text-xs text-muted-foreground">Est. Budget</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{formatCurrency(analytics.totalActual)}</div>
+          <div className="text-xs text-muted-foreground">Actual Cost</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className="text-lg font-semibold">{analytics.avgProgress.toFixed(0)}%</div>
+          <div className="text-xs text-muted-foreground">Avg Progress</div>
+        </div>
+        <div className="bg-muted p-3 rounded-lg">
+          <div className={`text-lg font-semibold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+            {analytics.budgetVariance > 0 ? '+' : ''}{analytics.budgetVariance.toFixed(1)}%
+          </div>
+          <div className="text-xs text-muted-foreground">Budget Var</div>
+        </div>
+      </div>
+
+      {/* Filters and Search */}
+      <div className="flex items-center justify-between space-x-4">
+        <div className="flex items-center space-x-2">
+          <Button
+            variant={!Object.keys(splitFilters).length ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSplitFilters({})}
+            className="text-xs"
+          >
+            All Tasks
+          </Button>
+          <Button
+            variant={splitFilters.risk ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSplitFilters(prev => ({ ...prev, risk: !prev.risk }))}
+            className="text-xs"
+          >
+            <AlertCircle className="w-3 h-3 mr-1" />
+            At Risk
+          </Button>
+          <Button
+            variant={splitFilters.overdue ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSplitFilters(prev => ({ ...prev, overdue: !prev.overdue }))}
+            className="text-xs"
+          >
+            <Clock className="w-3 h-3 mr-1" />
+            Overdue
+          </Button>
+          <Button
+            variant={splitFilters.active ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSplitFilters(prev => ({ ...prev, active: !prev.active }))}
+            className="text-xs"
+          >
+            <Activity className="w-3 h-3 mr-1" />
+            Active
+          </Button>
+          <Button
+            variant={splitFilters.completed ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSplitFilters(prev => ({ ...prev, completed: !prev.completed }))}
+            className="text-xs"
+          >
+            <CheckSquare className="w-3 h-3 mr-1" />
+            Completed
+          </Button>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="relative">
+            <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search tasks..."
+              value={splitSearchTerm}
+              onChange={(e) => setSplitSearchTerm(e.target.value)}
+              className="pl-7 pr-3 py-1 text-xs border rounded-md bg-background"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Split Grid View Component with editing functionality
+  const SplitGridView = () => {
+    const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+    const [editValue, setEditValue] = useState<string>('');
+
+    const handleCellEdit = async (taskId: number, field: string, value: string) => {
+      try {
+        const updateData: any = {};
+        
+        // Convert value based on field type
+        if (field === 'progressPercent') {
+          updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
+        } else if (field === 'estimatedCost' || field === 'actualCost') {
+          updateData[field] = parseFloat(value.replace(/[^\d.]/g, '')) || 0;
+        } else {
+          updateData[field] = value;
         }
-        
-        // Status filters
-        if (filters.status && task.status !== filters.status) return false;
-        if (filters.risk && task.status !== 'at-risk') return false;
-        if (filters.overdue && task.daysRemaining >= 0) return false;
-        if (filters.active && task.status !== 'active') return false;
-        if (filters.completed && task.status !== 'complete') return false;
-        
-        return true;
-      });
 
-      // Apply sorting
-      if (sortConfig) {
-        filtered.sort((a, b) => {
-          const aVal = a[sortConfig.key as keyof typeof a];
-          const bVal = b[sortConfig.key as keyof typeof b];
-          
-          if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
-          if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
-          return 0;
-        });
+        await updateTask.mutateAsync({ taskId, ...updateData });
+        setEditingCell(null);
+      } catch (error) {
+        console.error('Failed to update task:', error);
       }
-
-      return filtered;
-    }, [enhancedTasks, searchTerm, filters, sortConfig]);
-
-    // Task selection handlers
-    const handleTaskSelection = (taskId: number) => {
-      const newSelected = new Set(selectedTasks);
-      if (newSelected.has(taskId)) {
-        newSelected.delete(taskId);
-      } else {
-        newSelected.add(taskId);
-      }
-      setSelectedTasks(newSelected);
-      setSelectAll(newSelected.size === filteredTasks.length);
     };
 
-    const handleSelectAll = () => {
-      if (selectAll) {
-        setSelectedTasks(new Set());
-        setSelectAll(false);
-      } else {
-        setSelectedTasks(new Set(filteredTasks.map(t => t.id)));
-        setSelectAll(true);
+    const handleCellClick = (taskId: number, field: string, currentValue: any) => {
+      if (['name', 'progressPercent', 'estimatedCost', 'actualCost'].includes(field)) {
+        setEditingCell({ taskId, field });
+        setEditValue(currentValue?.toString() || '');
+      }
+    };
+
+    const handleKeyPress = (e: React.KeyboardEvent, taskId: number, field: string) => {
+      if (e.key === 'Enter') {
+        handleCellEdit(taskId, field, editValue);
+      } else if (e.key === 'Escape') {
+        setEditingCell(null);
       }
     };
 
     return (
-      <div className="h-full flex flex-col">
-        {/* Advanced Grid Header */}
-        <div className="bg-card border-b p-4 space-y-4">
-          {/* Title and Controls */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold">Advanced Task Grid</h3>
-              <p className="text-sm text-muted-foreground">Full-featured project management with filtering, bulk operations, and real-time analytics</p>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSyncScroll(!syncScroll)}
-                className={`text-xs ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
-              >
-                Sync Scroll
-              </Button>
-              <Button variant="outline" size="sm" className="text-xs">
-                <Download className="w-3 h-3 mr-1" />
-                Export
-              </Button>
-              <Button variant="outline" size="sm" className="text-xs" onClick={() => setShowColumnSettings(!showColumnSettings)}>
-                <Settings className="w-3 h-3 mr-1" />
-                Columns
-              </Button>
-            </div>
-          </div>
-
-          {/* Analytics Cards */}
-          <div className="grid grid-cols-4 gap-3">
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{analytics.totalTasks}</div>
-              <div className="text-xs text-muted-foreground">Total Tasks</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{analytics.completedTasks}</div>
-              <div className="text-xs text-muted-foreground">Completed</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{analytics.overdueTasks}</div>
-              <div className="text-xs text-muted-foreground">Overdue</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{analytics.upcomingTasks}</div>
-              <div className="text-xs text-muted-foreground">Upcoming</div>
-            </div>
-          </div>
-
-          {/* Budget Analytics */}
-          <div className="grid grid-cols-4 gap-3">
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{formatCurrency(analytics.totalEstimated)}</div>
-              <div className="text-xs text-muted-foreground">Est. Budget</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{formatCurrency(analytics.totalActual)}</div>
-              <div className="text-xs text-muted-foreground">Actual Cost</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className="text-lg font-semibold">{analytics.avgProgress.toFixed(0)}%</div>
-              <div className="text-xs text-muted-foreground">Avg Progress</div>
-            </div>
-            <div className="bg-muted p-3 rounded-lg">
-              <div className={`text-lg font-semibold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                {analytics.budgetVariance > 0 ? '+' : ''}{analytics.budgetVariance.toFixed(1)}%
-              </div>
-              <div className="text-xs text-muted-foreground">Budget Var</div>
-            </div>
-          </div>
-
-          {/* Filters and Search */}
-          <div className="flex items-center justify-between space-x-4">
-            <div className="flex items-center space-x-2">
-              <Button
-                variant={!Object.keys(filters).length ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters({})}
-                className="text-xs"
-              >
-                All Tasks
-              </Button>
-              <Button
-                variant={filters.risk ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters(prev => ({ ...prev, risk: !prev.risk }))}
-                className="text-xs"
-              >
-                <AlertCircle className="w-3 h-3 mr-1" />
-                At Risk
-              </Button>
-              <Button
-                variant={filters.overdue ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters(prev => ({ ...prev, overdue: !prev.overdue }))}
-                className="text-xs"
-              >
-                <Clock className="w-3 h-3 mr-1" />
-                Overdue
-              </Button>
-              <Button
-                variant={filters.active ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters(prev => ({ ...prev, active: !prev.active }))}
-                className="text-xs"
-              >
-                <Activity className="w-3 h-3 mr-1" />
-                Active
-              </Button>
-              <Button
-                variant={filters.completed ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilters(prev => ({ ...prev, completed: !prev.completed }))}
-                className="text-xs"
-              >
-                <CheckSquare className="w-3 h-3 mr-1" />
-                Completed
-              </Button>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="relative">
-                <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Search tasks..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-7 pr-3 py-1 text-xs border rounded-md bg-background"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <div className="h-full flex flex-col bg-card">
         {/* Grid Content */}
         <div 
           ref={gridScrollRef}
           onScroll={handleGridScroll}
-          className="flex-1 overflow-auto bg-card"
+          className="flex-1 overflow-auto"
         >
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted border-b z-10">
               <tr>
-                <th className="p-3 sticky left-0 bg-muted z-20">
-                  <button onClick={handleSelectAll} className="p-1 rounded hover:bg-muted transition-colors">
-                    {selectAll ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
-                  </button>
-                </th>
-                {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
-                  <th 
-                    key={column.key} 
-                    className={`text-left py-3 px-4 font-medium cursor-pointer hover:bg-muted/50 ${
-                      index === 0 ? 'sticky left-12 bg-muted z-20' : ''
-                    }`}
-                    onClick={() => setSortConfig(prev => ({
-                      key: column.key,
-                      direction: prev?.key === column.key && prev.direction === 'asc' ? 'desc' : 'asc'
-                    }))}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>{column.label}</span>
-                      {sortConfig?.key === column.key && (
-                        <span className="text-xs">
-                          {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                ))}
+                <th className="text-left py-3 px-4 font-medium">Task Name</th>
+                <th className="text-left py-3 px-4 font-medium">Start Date</th>
+                <th className="text-left py-3 px-4 font-medium">Duration</th>
+                <th className="text-left py-3 px-4 font-medium">Progress</th>
+                <th className="text-left py-3 px-4 font-medium">Status</th>
+                <th className="text-left py-3 px-4 font-medium">Est. Cost</th>
+                <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
               </tr>
             </thead>
             <tbody>
-              {filteredTasks.map((task: any) => (
+              {filteredSplitTasks.map((task) => (
                 <tr 
                   key={task.id}
                   data-task-id={task.id}
                   className={`border-b hover:bg-muted/50 cursor-pointer transition-colors ${
                     highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
-                  } ${selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''}`}
+                  }`}
                   onMouseEnter={() => handleTaskHover(task.id)}
                   onMouseLeave={() => handleTaskHover(null)}
                   onClick={() => scrollToTask(task.id)}
                 >
-                  <td className="p-3 sticky left-0 bg-card z-10">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTaskSelection(task.id);
-                      }}
-                      className="p-1 rounded hover:bg-muted transition-colors"
-                    >
-                      {selectedTasks.has(task.id) ? 
-                        <CheckSquare className="w-4 h-4 text-primary" /> :
-                        <Square className="w-4 h-4 group-hover:text-primary" />
-                      }
-                    </button>
+                  <td 
+                    className="py-3 px-4 font-medium cursor-text"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCellClick(task.id, 'name', task.name);
+                    }}
+                  >
+                    {editingCell?.taskId === task.id && editingCell?.field === 'name' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={() => handleCellEdit(task.id, 'name', editValue)}
+                        onKeyDown={(e) => handleKeyPress(e, task.id, 'name')}
+                        className="w-full border-0 bg-transparent focus:outline-none"
+                        autoFocus
+                      />
+                    ) : (
+                      task.name
+                    )}
                   </td>
-                  <td className="py-3 px-4 font-medium sticky left-12 bg-card z-10">{task.name}</td>
-                  {visibleColumns.has('startDate') && (
-                    <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
-                  )}
-                  {visibleColumns.has('endDate') && (
-                    <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
-                  )}
-                  {visibleColumns.has('duration') && (
-                    <td className="py-3 px-4 text-muted-foreground">{task.duration} days</td>
-                  )}
-                  {visibleColumns.has('progressPercent') && (
-                    <td className="py-3 px-4">
+                  <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
+                  <td className="py-3 px-4 text-muted-foreground">{task.duration} days</td>
+                  <td 
+                    className="py-3 px-4 cursor-text"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCellClick(task.id, 'progressPercent', task.progressPercent);
+                    }}
+                  >
+                    {editingCell?.taskId === task.id && editingCell?.field === 'progressPercent' ? (
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={() => handleCellEdit(task.id, 'progressPercent', editValue)}
+                        onKeyDown={(e) => handleKeyPress(e, task.id, 'progressPercent')}
+                        className="w-16 border-0 bg-transparent focus:outline-none"
+                        autoFocus
+                      />
+                    ) : (
                       <div className="flex items-center space-x-2">
                         <div className="w-16 h-2 bg-muted rounded">
                           <div 
@@ -2826,30 +2795,60 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                         </div>
                         <span className="text-xs">{task.progressPercent || 0}%</span>
                       </div>
-                    </td>
-                  )}
-                  {visibleColumns.has('status') && (
-                    <td className="py-3 px-4">
-                      <Badge variant={
-                        task.status === 'complete' ? 'default' :
-                        task.status === 'active' ? 'secondary' :
-                        task.status === 'at-risk' ? 'destructive' :
-                        'outline'
-                      } className="text-xs">
-                        {task.status}
-                      </Badge>
-                    </td>
-                  )}
-                  {visibleColumns.has('estimatedCost') && (
-                    <td className="py-3 px-4 text-muted-foreground">
-                      {formatCurrency(task.estimatedCost)}
-                    </td>
-                  )}
-                  {visibleColumns.has('actualCost') && (
-                    <td className="py-3 px-4 text-muted-foreground">
-                      {formatCurrency(task.actualCost)}
-                    </td>
-                  )}
+                    )}
+                  </td>
+                  <td className="py-3 px-4">
+                    <Badge variant={
+                      task.status === 'complete' ? 'default' :
+                      task.status === 'active' ? 'secondary' :
+                      task.status === 'at-risk' ? 'destructive' :
+                      'outline'
+                    } className="text-xs">
+                      {task.status}
+                    </Badge>
+                  </td>
+                  <td 
+                    className="py-3 px-4 text-muted-foreground cursor-text"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCellClick(task.id, 'estimatedCost', task.estimatedCost);
+                    }}
+                  >
+                    {editingCell?.taskId === task.id && editingCell?.field === 'estimatedCost' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={() => handleCellEdit(task.id, 'estimatedCost', editValue)}
+                        onKeyDown={(e) => handleKeyPress(e, task.id, 'estimatedCost')}
+                        className="w-24 border-0 bg-transparent focus:outline-none"
+                        autoFocus
+                      />
+                    ) : (
+                      formatCurrency(task.estimatedCost)
+                    )}
+                  </td>
+                  <td 
+                    className="py-3 px-4 text-muted-foreground cursor-text"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCellClick(task.id, 'actualCost', task.actualCost);
+                    }}
+                  >
+                    {editingCell?.taskId === task.id && editingCell?.field === 'actualCost' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={() => handleCellEdit(task.id, 'actualCost', editValue)}
+                        onKeyDown={(e) => handleKeyPress(e, task.id, 'actualCost')}
+                        className="w-24 border-0 bg-transparent focus:outline-none"
+                        autoFocus
+                      />
+                    ) : (
+                      formatCurrency(task.actualCost)
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -2859,7 +2858,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     );
   };
 
-  // Create a simplified GanttView for the split view
+  // Split Gantt View Component
   const SplitGanttView = () => {
     const projectStart = new Date(project.startDate);
     const projectEnd = new Date(project.endDate);
@@ -2891,21 +2890,16 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
     const getTaskColor = (status: string) => {
       switch (status) {
-        case 'complete': return 'bg-success';
-        case 'active': return 'bg-primary';
-        case 'at-risk': return 'bg-error';
-        case 'scheduled': return 'bg-muted-foreground';
-        default: return 'bg-muted';
+        case 'complete': return 'bg-green-500';
+        case 'active': return 'bg-blue-500';
+        case 'at-risk': return 'bg-red-500';
+        case 'scheduled': return 'bg-gray-400';
+        default: return 'bg-gray-300';
       }
     };
 
     return (
       <div className="h-full flex flex-col">
-        {/* Gantt Header */}
-        <div className="bg-muted border-b p-3">
-          <h3 className="font-semibold">Gantt Timeline</h3>
-        </div>
-
         {/* Timeline Header */}
         <div className="bg-muted border-b">
           <div className="h-12 relative">
@@ -2925,10 +2919,10 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             {/* Today line */}
             {todayPosition >= 0 && todayPosition <= 100 && (
               <div 
-                className="absolute top-0 h-full w-0.5 bg-destructive z-10"
+                className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
                 style={{ left: `${todayPosition}%` }}
               >
-                <div className="absolute -top-1 text-xs font-semibold text-destructive whitespace-nowrap transform -translate-x-1/2">
+                <div className="absolute -top-1 text-xs font-semibold text-red-500 whitespace-nowrap transform -translate-x-1/2">
                   Today
                 </div>
               </div>
@@ -2942,7 +2936,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
           onScroll={handleGanttScroll}
           className="flex-1 overflow-auto bg-card"
         >
-          {tasks.map((task) => {
+          {filteredSplitTasks.map((task) => {
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
             const startPosition = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
@@ -2987,29 +2981,11 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
   return (
     <div className="h-full">
-      {/* Split View Controls */}
-      <div className="bg-card border-b p-3 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <h3 className="font-semibold">Split View</h3>
-          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-            <span>Grid & Gantt synchronized view</span>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setGridCollapsed(!gridCollapsed)}
-            className="flex items-center space-x-1"
-          >
-            {gridCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-            <span>{gridCollapsed ? 'Show Grid' : 'Hide Grid'}</span>
-          </Button>
-        </div>
-      </div>
+      {/* Split View Header - Analytics and Controls */}
+      <SplitViewHeader />
 
       {/* Split Panel Layout */}
-      <div className="h-[calc(100vh-300px)]">
+      <div className="h-[calc(100vh-400px)]">
         <PanelGroup direction="horizontal" className="h-full">
           {/* Grid Panel */}
           {!gridCollapsed && (
