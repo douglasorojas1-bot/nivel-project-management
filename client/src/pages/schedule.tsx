@@ -9,10 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3 } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -194,6 +195,14 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 // Executive High-Level Timeline View - Major Milestones and Phases  
 const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
   const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
+  const [selectedTimelineMetric, setSelectedTimelineMetric] = useState<'totalDuration' | 'daysElapsed' | 'daysRemaining' | 'scheduleProgress' | 'spi' | 'cpi' | null>(null);
+  const [showTimelineDetails, setShowTimelineDetails] = useState(false);
+  
+  // Open timeline metric dialog function
+  const openTimelineMetricDialog = (metric: 'totalDuration' | 'daysElapsed' | 'daysRemaining' | 'scheduleProgress' | 'spi' | 'cpi') => {
+    setSelectedTimelineMetric(metric);
+    setShowTimelineDetails(false);
+  };
   
   // Timeline navigation state
   const projectStart = new Date(project.startDate);
@@ -421,41 +430,104 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
           </div>
         </div>
         
-        {/* Enhanced Project Overview Stats */}
+        {/* Enhanced Interactive Project Overview Stats */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
-            <div className="text-lg font-semibold text-foreground">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
-            <div className="text-xs text-primary">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
-          </div>
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
-            <div className="text-lg font-semibold text-primary">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
-            <div className="text-xs text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}% timeline</div>
-          </div>
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
-            <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
-            <div className="text-xs text-orange-600">{Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% remaining</div>
-          </div>
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
-            <div className="text-lg font-semibold text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
-            <div className="text-xs text-muted-foreground">vs plan</div>
-          </div>
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">SPI</div>
-            <div className={`text-lg font-semibold ${earnedValueMetrics?.spi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
-              {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
+          {/* Total Duration Card */}
+          <div 
+            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-blue-500 bg-blue-50 p-3 rounded-lg"
+            onClick={() => openTimelineMetricDialog('totalDuration')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
+                <div className="text-lg font-semibold text-blue-600">{Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days</div>
+                <div className="text-xs text-blue-600">≈ {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
+              </div>
+              <div className="w-3 h-3 rounded-full animate-pulse bg-blue-500"></div>
             </div>
-            <div className="text-xs text-muted-foreground">performance</div>
           </div>
-          <div className="bg-card p-3 rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-xs font-medium text-muted-foreground">CPI</div>
-            <div className={`text-lg font-semibold ${earnedValueMetrics?.cpi >= 1 ? 'text-green-600' : 'text-red-600'}`}>
-              {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
+
+          {/* Days Elapsed Card */}
+          <div 
+            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-green-500 bg-green-50 p-3 rounded-lg"
+            onClick={() => openTimelineMetricDialog('daysElapsed')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
+                <div className="text-lg font-semibold text-green-600">{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}</div>
+                <div className="text-xs text-green-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}% timeline</div>
+              </div>
+              <div className="w-3 h-3 rounded-full animate-pulse bg-green-500"></div>
             </div>
-            <div className="text-xs text-muted-foreground">efficiency</div>
+          </div>
+
+          {/* Days Remaining Card */}
+          <div 
+            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-orange-500 bg-orange-50 p-3 rounded-lg"
+            onClick={() => openTimelineMetricDialog('daysRemaining')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
+                <div className="text-lg font-semibold text-orange-600">{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}</div>
+                <div className="text-xs text-orange-600">{Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% remaining</div>
+              </div>
+              <div className="w-3 h-3 rounded-full animate-pulse bg-orange-500"></div>
+            </div>
+          </div>
+
+          {/* Schedule Progress Card */}
+          <div 
+            className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-purple-500 bg-purple-50 p-3 rounded-lg"
+            onClick={() => openTimelineMetricDialog('scheduleProgress')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
+                <div className="text-lg font-semibold text-purple-600">{Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
+                <div className="text-xs text-muted-foreground">vs plan</div>
+              </div>
+              <div className="w-3 h-3 rounded-full animate-pulse bg-purple-500"></div>
+            </div>
+          </div>
+
+          {/* SPI Card */}
+          <div 
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              (earnedValueMetrics?.spi || 0) >= 1 ? 'border-emerald-500 bg-emerald-50' : 'border-red-500 bg-red-50'
+            }`}
+            onClick={() => openTimelineMetricDialog('spi')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">SPI</div>
+                <div className={`text-lg font-semibold ${(earnedValueMetrics?.spi || 0) >= 1 ? 'text-emerald-600' : 'text-red-600'}`}>
+                  {earnedValueMetrics?.spi?.toFixed(2) || '0.00'}
+                </div>
+                <div className="text-xs text-muted-foreground">performance</div>
+              </div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${(earnedValueMetrics?.spi || 0) >= 1 ? 'bg-emerald-500' : 'bg-red-500'}`}></div>
+            </div>
+          </div>
+
+          {/* CPI Card */}
+          <div 
+            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
+              (earnedValueMetrics?.cpi || 0) >= 1 ? 'border-teal-500 bg-teal-50' : 'border-red-500 bg-red-50'
+            }`}
+            onClick={() => openTimelineMetricDialog('cpi')}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">CPI</div>
+                <div className={`text-lg font-semibold ${(earnedValueMetrics?.cpi || 0) >= 1 ? 'text-teal-600' : 'text-red-600'}`}>
+                  {earnedValueMetrics?.cpi?.toFixed(2) || '0.00'}
+                </div>
+                <div className="text-xs text-muted-foreground">efficiency</div>
+              </div>
+              <div className={`w-3 h-3 rounded-full animate-pulse ${(earnedValueMetrics?.cpi || 0) >= 1 ? 'bg-teal-500' : 'bg-red-500'}`}></div>
+            </div>
           </div>
         </div>
       </div>
@@ -956,6 +1028,245 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
           </div>
         </div>
       </div>
+
+      {/* Timeline Metric Explanation Dialog */}
+      <Dialog open={selectedTimelineMetric !== null} onOpenChange={() => setSelectedTimelineMetric(null)}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedTimelineMetric === 'totalDuration' && <Calendar className="w-5 h-5 text-blue-500" />}
+              {selectedTimelineMetric === 'daysElapsed' && <Clock className="w-5 h-5 text-green-500" />}
+              {selectedTimelineMetric === 'daysRemaining' && <AlertTriangle className="w-5 h-5 text-orange-500" />}
+              {selectedTimelineMetric === 'scheduleProgress' && <Activity className="w-5 h-5 text-purple-500" />}
+              {selectedTimelineMetric === 'spi' && <TrendingUp className="w-5 h-5 text-emerald-500" />}
+              {selectedTimelineMetric === 'cpi' && <DollarSign className="w-5 h-5 text-teal-500" />}
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <span>
+                    {selectedTimelineMetric === 'totalDuration' && 'Total Duration'}
+                    {selectedTimelineMetric === 'daysElapsed' && 'Days Elapsed'}
+                    {selectedTimelineMetric === 'daysRemaining' && 'Days Remaining'}
+                    {selectedTimelineMetric === 'scheduleProgress' && 'Schedule Progress'}
+                    {selectedTimelineMetric === 'spi' && 'Schedule Performance Index'}
+                    {selectedTimelineMetric === 'cpi' && 'Cost Performance Index'}
+                  </span>
+                  <span className={`text-2xl font-bold ${
+                    selectedTimelineMetric === 'totalDuration' ? 'text-blue-600' :
+                    selectedTimelineMetric === 'daysElapsed' ? 'text-green-600' :
+                    selectedTimelineMetric === 'daysRemaining' ? 'text-orange-600' :
+                    selectedTimelineMetric === 'scheduleProgress' ? 'text-purple-600' :
+                    selectedTimelineMetric === 'spi' ? 'text-emerald-600' :
+                    'text-teal-600'
+                  }`}>
+                    {selectedTimelineMetric === 'totalDuration' && `${Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days`}
+                    {selectedTimelineMetric === 'daysElapsed' && Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}
+                    {selectedTimelineMetric === 'daysRemaining' && Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))}
+                    {selectedTimelineMetric === 'scheduleProgress' && `${Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%`}
+                    {selectedTimelineMetric === 'spi' && (earnedValueMetrics?.spi?.toFixed(2) || '0.00')}
+                    {selectedTimelineMetric === 'cpi' && (earnedValueMetrics?.cpi?.toFixed(2) || '0.00')}
+                  </span>
+                  <span className="text-sm font-mono bg-muted px-2 py-1 rounded">
+                    {selectedTimelineMetric === 'totalDuration' && 'End - Start'}
+                    {selectedTimelineMetric === 'daysElapsed' && 'Today - Start'}
+                    {selectedTimelineMetric === 'daysRemaining' && 'End - Today'}
+                    {selectedTimelineMetric === 'scheduleProgress' && '(Elapsed/Total) × 100'}
+                    {selectedTimelineMetric === 'spi' && 'EV ÷ PV'}
+                    {selectedTimelineMetric === 'cpi' && 'EV ÷ AC'}
+                  </span>
+                </div>
+              </div>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Executive Summary */}
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                {selectedTimelineMetric === 'totalDuration' && 'The complete duration of the project from start to finish date. This represents the planned project timeline based on the original schedule.'}
+                {selectedTimelineMetric === 'daysElapsed' && 'The number of calendar days that have passed since the project start date. This tracks actual time consumption regardless of work progress.'}
+                {selectedTimelineMetric === 'daysRemaining' && 'The number of calendar days remaining until the planned project end date. Critical for deadline management and resource planning.'}
+                {selectedTimelineMetric === 'scheduleProgress' && 'The percentage of total project timeline that has elapsed. This is time-based progress, not work completion progress.'}
+                {selectedTimelineMetric === 'spi' && 'Schedule Performance Index measures schedule efficiency by comparing earned value to planned value. Values above 1.0 indicate ahead of schedule.'}
+                {selectedTimelineMetric === 'cpi' && 'Cost Performance Index measures cost efficiency by comparing earned value to actual costs. Values above 1.0 indicate under budget.'}
+              </p>
+            </div>
+
+            {/* Collapsible Step-by-Step Calculations */}
+            <Collapsible open={showTimelineDetails} onOpenChange={setShowTimelineDetails}>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" className="w-full justify-between">
+                  <span className="flex items-center gap-2">
+                    <Calculator className="h-4 w-4" />
+                    View Detailed Calculations
+                  </span>
+                  {showTimelineDetails ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <Card className="mt-4">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Calculator className="h-5 w-5" />
+                      Step-by-Step Calculation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-muted p-4 rounded-lg font-mono text-sm">
+                      
+                      {selectedTimelineMetric === 'totalDuration' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-blue-600">Total Duration Calculation:</div>
+                          <div className="pl-4 border-l-2 border-blue-600/30">
+                            <div className="font-medium">Project Timeline:</div>
+                            <div className="text-foreground">
+                              Start Date: {formatDate(project.startDate)}<br/>
+                              End Date: {formatDate(project.endDate)}<br/>
+                              Total Duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-blue-600">
+                              Duration = End Date - Start Date = {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>📅 Approximately {Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30))} months</div>
+                              <div>⏱️ Working days (assuming 5-day week): ~{Math.ceil(projectRange / (1000 * 60 * 60 * 24) * 5/7)} days</div>
+                              <div>📊 This includes weekends and holidays</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedTimelineMetric === 'daysElapsed' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-green-600">Days Elapsed Calculation:</div>
+                          <div className="pl-4 border-l-2 border-green-600/30">
+                            <div className="font-medium">Time Tracking:</div>
+                            <div className="text-foreground">
+                              Project Start: {formatDate(project.startDate)}<br/>
+                              Today: {formatDate(today.toISOString())}<br/>
+                              Days Elapsed: {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} days
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-green-600">
+                              Elapsed = Today - Start Date = {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} days
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>📈 Timeline Progress: {Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%</div>
+                              <div>⏰ Time consumption rate: {(Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)) / Math.ceil(projectRange / (1000 * 60 * 60 * 24)) * 100).toFixed(1)}% of total duration</div>
+                              <div>📅 Actual working days: ~{Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24) * 5/7)} days</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedTimelineMetric === 'daysRemaining' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-orange-600">Days Remaining Calculation:</div>
+                          <div className="pl-4 border-l-2 border-orange-600/30">
+                            <div className="font-medium">Remaining Timeline:</div>
+                            <div className="text-foreground">
+                              Today: {formatDate(today.toISOString())}<br/>
+                              Project End: {formatDate(project.endDate)}<br/>
+                              Days Remaining: {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))} days
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-orange-600">
+                              Remaining = End Date - Today = {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))} days
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>⏳ Time buffer: {Math.round(((projectEnd.getTime() - today.getTime()) / projectRange) * 100)}% of total duration</div>
+                              <div>📊 Remaining working days: ~{Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24) * 5/7)} days</div>
+                              <div>🎯 Deadline pressure: {Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) < 30 ? 'HIGH' : Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) < 90 ? 'MEDIUM' : 'LOW'}</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedTimelineMetric === 'scheduleProgress' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-purple-600">Schedule Progress Calculation:</div>
+                          <div className="pl-4 border-l-2 border-purple-600/30">
+                            <div className="font-medium">Progress Formula:</div>
+                            <div className="text-foreground">
+                              Days Elapsed: {Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))}<br/>
+                              Total Duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))}<br/>
+                              Progress: ({Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))} ÷ {Math.ceil(projectRange / (1000 * 60 * 60 * 24))}) × 100
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-purple-600">
+                              Schedule Progress = {Math.round(((today.getTime() - projectStart.getTime()) / projectRange) * 100)}%
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>📅 This is time-based progress, not work completion</div>
+                              <div>⚖️ Compare with actual work progress for variance analysis</div>
+                              <div>🎯 Target: Work progress should match or exceed time progress</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedTimelineMetric === 'spi' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-emerald-600">Schedule Performance Index (SPI) Calculation:</div>
+                          <div className="pl-4 border-l-2 border-emerald-600/30">
+                            <div className="font-medium">Earned Value Components:</div>
+                            <div className="text-foreground">
+                              Earned Value (EV): {formatCurrency(earnedValueMetrics?.earnedValue || 0)}<br/>
+                              Planned Value (PV): {formatCurrency(earnedValueMetrics?.plannedValue || 0)}<br/>
+                              SPI Formula: EV ÷ PV
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-emerald-600">
+                              SPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.plannedValue || 0)} = {earnedValueMetrics?.spi?.toFixed(3) || '0.000'}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>🎯 SPI &gt; 1.0 = Ahead of schedule</div>
+                              <div>⚖️ SPI = 1.0 = On schedule</div>
+                              <div>⚠️ SPI &lt; 1.0 = Behind schedule</div>
+                              <div>📊 Current status: {(earnedValueMetrics?.spi || 0) >= 1 ? '✅ On track' : '🔴 Behind schedule'}</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedTimelineMetric === 'cpi' && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-teal-600">Cost Performance Index (CPI) Calculation:</div>
+                          <div className="pl-4 border-l-2 border-teal-600/30">
+                            <div className="font-medium">Cost Components:</div>
+                            <div className="text-foreground">
+                              Earned Value (EV): {formatCurrency(earnedValueMetrics?.earnedValue || 0)}<br/>
+                              Actual Cost (AC): {formatCurrency(earnedValueMetrics?.actualCost || 0)}<br/>
+                              CPI Formula: EV ÷ AC
+                            </div>
+                          </div>
+                          <div className="border-t pt-2 mt-2">
+                            <div className="font-bold text-teal-600">
+                              CPI = {formatCurrency(earnedValueMetrics?.earnedValue || 0)} ÷ {formatCurrency(earnedValueMetrics?.actualCost || 0)} = {earnedValueMetrics?.cpi?.toFixed(3) || '0.000'}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                              <div>💰 CPI &gt; 1.0 = Under budget (efficient)</div>
+                              <div>⚖️ CPI = 1.0 = On budget</div>
+                              <div>⚠️ CPI &lt; 1.0 = Over budget (inefficient)</div>
+                              <div>📊 Current status: {(earnedValueMetrics?.cpi || 0) >= 1 ? '✅ Cost efficient' : '🔴 Over budget'}</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                    </div>
+                  </CardContent>
+                </Card>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -2032,6 +2343,16 @@ export default function Schedule() {
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline');
+  
+  // Schedule Metric Dialog State
+  const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  
+  // Open metric dialog function
+  const openMetricDialog = (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => {
+    setSelectedMetric(metric);
+    setShowDetails(false); // Reset collapsible state when opening new dialog
+  };
 
   // AI Analysis functions
   const runScheduleAnalysis = async (): Promise<string> => {
@@ -2198,30 +2519,117 @@ export default function Schedule() {
             </div>
           </div>
 
-          {/* Metric Cards */}
+          {/* Enhanced Interactive Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card>
+            {/* Critical Path Length Card */}
+            <Card 
+              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
+                scheduleMetrics.criticalPathLength > 200 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.criticalPathLength > 100 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}
+              onClick={() => openMetricDialog('criticalPath')}
+            >
               <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground">Critical Path Length</p>
-                <p className="mt-1 text-3xl font-semibold text-card-foreground">{scheduleMetrics.criticalPathLength} days</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Critical Path Length</p>
+                    <p className={`mt-1 text-3xl font-semibold ${
+                      scheduleMetrics.criticalPathLength > 200 ? 'text-red-600' :
+                      scheduleMetrics.criticalPathLength > 100 ? 'text-yellow-600' :
+                      'text-green-600'
+                    }`}>{scheduleMetrics.criticalPathLength} days</p>
+                  </div>
+                  <div className={`w-3 h-3 rounded-full animate-pulse ${
+                    scheduleMetrics.criticalPathLength > 200 ? 'bg-red-500' :
+                    scheduleMetrics.criticalPathLength > 100 ? 'bg-yellow-500' :
+                    'bg-green-500'
+                  }`}></div>
+                </div>
               </CardContent>
             </Card>
-            <Card>
+
+            {/* Total Float Card */}
+            <Card 
+              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
+                scheduleMetrics.totalFloat < 10 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.totalFloat < 50 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}
+              onClick={() => openMetricDialog('totalFloat')}
+            >
               <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground">Total Float</p>
-                <p className="mt-1 text-3xl font-semibold text-card-foreground">{scheduleMetrics.totalFloat} days</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Total Float</p>
+                    <p className={`mt-1 text-3xl font-semibold ${
+                      scheduleMetrics.totalFloat < 10 ? 'text-red-600' :
+                      scheduleMetrics.totalFloat < 50 ? 'text-yellow-600' :
+                      'text-green-600'
+                    }`}>{scheduleMetrics.totalFloat} days</p>
+                  </div>
+                  <div className={`w-3 h-3 rounded-full animate-pulse ${
+                    scheduleMetrics.totalFloat < 10 ? 'bg-red-500' :
+                    scheduleMetrics.totalFloat < 50 ? 'bg-yellow-500' :
+                    'bg-green-500'
+                  }`}></div>
+                </div>
               </CardContent>
             </Card>
-            <Card>
+
+            {/* Parallel Activities Card */}
+            <Card 
+              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
+                scheduleMetrics.parallelActivities > 5 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.parallelActivities > 2 ? 'border-blue-500 bg-blue-50' :
+                'border-green-500 bg-green-50'
+              }`}
+              onClick={() => openMetricDialog('parallelActivities')}
+            >
               <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground">Parallel Activities</p>
-                <p className="mt-1 text-3xl font-semibold text-card-foreground">{scheduleMetrics.parallelActivities}</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Parallel Activities</p>
+                    <p className={`mt-1 text-3xl font-semibold ${
+                      scheduleMetrics.parallelActivities > 5 ? 'text-red-600' :
+                      scheduleMetrics.parallelActivities > 2 ? 'text-blue-600' :
+                      'text-green-600'
+                    }`}>{scheduleMetrics.parallelActivities}</p>
+                  </div>
+                  <div className={`w-3 h-3 rounded-full animate-pulse ${
+                    scheduleMetrics.parallelActivities > 5 ? 'bg-red-500' :
+                    scheduleMetrics.parallelActivities > 2 ? 'bg-blue-500' :
+                    'bg-green-500'
+                  }`}></div>
+                </div>
               </CardContent>
             </Card>
-            <Card>
+
+            {/* Risk Score Card */}
+            <Card 
+              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
+                scheduleMetrics.riskScore > 5 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.riskScore > 2 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}
+              onClick={() => openMetricDialog('riskScore')}
+            >
               <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground">Risk Score</p>
-                <p className="mt-1 text-3xl font-semibold text-card-foreground">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Risk Score</p>
+                    <p className={`mt-1 text-3xl font-semibold ${
+                      scheduleMetrics.riskScore > 5 ? 'text-red-600' :
+                      scheduleMetrics.riskScore > 2 ? 'text-yellow-600' :
+                      'text-green-600'
+                    }`}>{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+                  </div>
+                  <div className={`w-3 h-3 rounded-full animate-pulse ${
+                    scheduleMetrics.riskScore > 5 ? 'bg-red-500' :
+                    scheduleMetrics.riskScore > 2 ? 'bg-yellow-500' :
+                    'bg-green-500'
+                  }`}></div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -2269,6 +2677,303 @@ export default function Schedule() {
 
       {/* AI Analysis Widget */}
       <AIBAR onClick={() => setShowAIDialog(true)} />
+
+      {/* Schedule Metric Explanation Dialog */}
+      <Dialog open={selectedMetric !== null} onOpenChange={() => setSelectedMetric(null)}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedMetric === 'criticalPath' && <Calculator className="w-5 h-5 text-red-500" />}
+              {selectedMetric === 'totalFloat' && <Clock className="w-5 h-5 text-blue-500" />}
+              {selectedMetric === 'parallelActivities' && <Activity className="w-5 h-5 text-purple-500" />}
+              {selectedMetric === 'riskScore' && <AlertTriangle className="w-5 h-5 text-orange-500" />}
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <span>
+                    {selectedMetric === 'criticalPath' && 'Critical Path Length'}
+                    {selectedMetric === 'totalFloat' && 'Total Float'}
+                    {selectedMetric === 'parallelActivities' && 'Parallel Activities'}
+                    {selectedMetric === 'riskScore' && 'Risk Score'}
+                  </span>
+                  <span className={`text-2xl font-bold ${
+                    selectedMetric === 'criticalPath' ? 'text-red-600' :
+                    selectedMetric === 'totalFloat' ? 'text-blue-600' :
+                    selectedMetric === 'parallelActivities' ? 'text-purple-600' :
+                    'text-orange-600'
+                  }`}>
+                    {selectedMetric === 'criticalPath' && `${scheduleMetrics.criticalPathLength} days`}
+                    {selectedMetric === 'totalFloat' && `${scheduleMetrics.totalFloat} days`}
+                    {selectedMetric === 'parallelActivities' && scheduleMetrics.parallelActivities}
+                    {selectedMetric === 'riskScore' && `${scheduleMetrics.riskScore.toFixed(1)}/10`}
+                  </span>
+                  <span className="text-sm font-mono bg-muted px-2 py-1 rounded">
+                    {selectedMetric === 'criticalPath' && 'Max EF - Min ES'}
+                    {selectedMetric === 'totalFloat' && 'Σ(LS - ES)'}
+                    {selectedMetric === 'parallelActivities' && 'Active + At-Risk'}
+                    {selectedMetric === 'riskScore' && '(At-Risk/Total) × 10'}
+                  </span>
+                </div>
+              </div>
+            </DialogTitle>
+          </DialogHeader>
+
+                    <div className="space-y-4">
+            {/* Executive Summary */}
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                {selectedMetric === 'criticalPath' && 'The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.'}
+                {selectedMetric === 'totalFloat' && 'The total schedule flexibility buffer available across all project tasks. Higher float provides more flexibility to absorb delays without impacting the project completion date.'}
+                {selectedMetric === 'parallelActivities' && 'The number of tasks currently executing concurrently, indicating resource utilization and project complexity. Optimal parallel execution improves project velocity.'}
+                {selectedMetric === 'riskScore' && 'A quantitative assessment of schedule delay probability based on the percentage of tasks currently at risk. Higher scores indicate greater likelihood of project delays.'}
+              </p>
+            </div>
+
+            {/* Collapsible Step-by-Step Calculations */}
+            <Collapsible open={showDetails} onOpenChange={setShowDetails}>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" className="w-full justify-between">
+                  <span className="flex items-center gap-2">
+                    <Calculator className="h-4 w-4" />
+                    View Detailed Calculations
+                  </span>
+                  {showDetails ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <Card className="mt-4">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Calculator className="h-5 w-5" />
+                      Step-by-Step Calculation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-muted p-4 rounded-lg font-mono text-sm">
+                                             {selectedMetric === 'criticalPath' && (
+                         <>
+                           {(() => {
+                             const cmpTasks = calculateCPM(tasks);
+                             const criticalTasks = cmpTasks.filter(t => t.isCritical);
+                             const maxEF = criticalTasks.length > 0 ? Math.max(...cmpTasks.map(t => t.ef)) : 0;
+                             const minES = criticalTasks.length > 0 ? Math.min(...cmpTasks.map(t => t.es)) : 0;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-red-600">Critical Path Analysis - Complete Task Breakdown:</div>
+                                 
+                                 {/* Show ALL critical tasks */}
+                                 <div className="max-h-64 overflow-y-auto space-y-2">
+                                   {criticalTasks.map((task, index) => {
+                                     const originalTask = tasks.find(t => t.id === task.id);
+                                     const taskDays = Math.ceil((new Date(originalTask!.endDate).getTime() - new Date(originalTask!.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                                     return (
+                                       <div key={task.id} className="pl-4 border-l-2 border-red-600/30 bg-red-50/30 rounded-r p-2">
+                                         <div className="flex justify-between items-center">
+                                           <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
+                                           <div className="text-xs bg-red-100 px-2 py-1 rounded">
+                                             {taskDays} days
+                                           </div>
+                                         </div>
+                                         <div className="text-sm text-foreground mt-1">
+                                           <div className="grid grid-cols-2 gap-2 text-xs">
+                                             <div>Early Start: <strong>{task.es}</strong></div>
+                                             <div>Early Finish: <strong>{task.ef}</strong></div>
+                                             <div>Late Start: <strong>{task.ls}</strong></div>
+                                             <div>Late Finish: <strong>{task.lf}</strong></div>
+                                           </div>
+                                         </div>
+                                         <div className="text-xs text-muted-foreground mt-1 flex justify-between">
+                                           <span>Float: <strong className="text-red-600">{task.float} days</strong> (Critical)</span>
+                                           <span>Progress: <strong>{originalTask?.progressPercent || 0}%</strong></span>
+                                         </div>
+                                         {originalTask?.status === 'at-risk' && (
+                                           <div className="text-xs text-red-600 font-semibold mt-1">
+                                             ⚠️ AT RISK - Immediate attention required!
+                                           </div>
+                                         )}
+                                       </div>
+                                     );
+                                   })}
+                                 </div>
+
+                                 {/* Critical Path Summary */}
+                                 <div className="border-t pt-3 mt-3 bg-red-50 p-3 rounded">
+                                   <div className="font-bold text-red-600 text-center mb-2">
+                                     🎯 CRITICAL PATH LENGTH
+                                   </div>
+                                   <div className="text-center">
+                                     <div className="text-lg font-mono">
+                                       Max Early Finish ({maxEF}) - Min Early Start ({minES}) = <strong className="text-red-600">{maxEF - minES} days</strong>
+                                     </div>
+                                   </div>
+                                 </div>
+
+                                 {/* Critical Path Statistics */}
+                                 <div className="grid grid-cols-2 gap-3 text-xs">
+                                   <div className="bg-gray-50 p-2 rounded">
+                                     <div className="font-semibold">Critical Tasks</div>
+                                     <div className="text-red-600 font-bold">{criticalTasks.length} out of {tasks.length}</div>
+                                     <div className="text-muted-foreground">({((criticalTasks.length / tasks.length) * 100).toFixed(1)}% of project)</div>
+                                   </div>
+                                   <div className="bg-gray-50 p-2 rounded">
+                                     <div className="font-semibold">At-Risk Critical</div>
+                                     <div className="text-red-600 font-bold">
+                                       {criticalTasks.filter(ct => {
+                                         const orig = tasks.find(t => t.id === ct.id);
+                                         return orig?.status === 'at-risk';
+                                       }).length}
+                                     </div>
+                                     <div className="text-muted-foreground">tasks need attention</div>
+                                   </div>
+                                 </div>
+
+                                 {/* Management Insights */}
+                                 <div className="text-xs text-muted-foreground mt-2 space-y-1 bg-amber-50 p-3 rounded">
+                                   <div className="font-semibold text-amber-800">💡 Management Insights:</div>
+                                   <div>🎯 Critical tasks have zero float - any delay directly impacts project completion</div>
+                                   <div>📅 {criticalTasks.length} tasks determine your minimum project duration</div>
+                                   <div>⚠️ Focus all management attention on critical path activities</div>
+                                   <div>🔥 Any critical task delay = entire project delay</div>
+                                   {criticalTasks.some(ct => {
+                                     const orig = tasks.find(t => t.id === ct.id);
+                                     return orig?.status === 'at-risk';
+                                   }) && (
+                                     <div className="text-red-600 font-semibold">🚨 URGENT: At-risk critical tasks require immediate intervention!</div>
+                                   )}
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'totalFloat' && (
+                         <>
+                           {(() => {
+                             const cmpTasks = calculateCPM(tasks);
+                             const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
+                             const nonCriticalTasks = cmpTasks.filter(t => !t.isCritical);
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-blue-600">Total Float Calculation:</div>
+                                 {nonCriticalTasks.slice(0, 3).map((task) => {
+                                   const originalTask = tasks.find(t => t.id === task.id);
+                                   return (
+                                     <div key={task.id} className="pl-4 border-l-2 border-blue-600/30">
+                                       <div className="font-medium">{originalTask?.name}:</div>
+                                       <div className="text-foreground">
+                                         Float = LS ({task.ls}) - ES ({task.es}) = {task.float} days
+                                       </div>
+                                     </div>
+                                   );
+                                 })}
+                                 {nonCriticalTasks.length > 3 && (
+                                   <div className="text-xs text-muted-foreground">... and {nonCriticalTasks.length - 3} more non-critical tasks</div>
+                                 )}
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-blue-600">
+                                     Total Float = {totalFloat.toFixed(1)} days across {tasks.length} tasks
+                                   </div>
+                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                     <div>📊 Average float per task: {(totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</div>
+                                     <div>🔒 Critical tasks contribute 0 days to total float</div>
+                                     <div>🎯 Higher float provides better schedule flexibility</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'parallelActivities' && (
+                         <>
+                           {(() => {
+                             const activeTasks = tasks.filter(t => t.status === 'active');
+                             const atRiskTasks = tasks.filter(t => t.status === 'at-risk');
+                             const totalParallel = activeTasks.length + atRiskTasks.length;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-purple-600">Parallel Activities Calculation:</div>
+                                 <div className="pl-4 border-l-2 border-purple-600/30">
+                                   <div className="font-medium">Active Tasks:</div>
+                                   {activeTasks.slice(0, 2).map((task) => (
+                                     <div key={task.id} className="text-foreground pl-2">• {task.name}</div>
+                                   ))}
+                                   {activeTasks.length > 2 && (
+                                     <div className="text-xs text-muted-foreground pl-2">... and {activeTasks.length - 2} more</div>
+                                   )}
+                                 </div>
+                                 <div className="pl-4 border-l-2 border-purple-600/30">
+                                   <div className="font-medium">At-Risk Tasks:</div>
+                                   {atRiskTasks.slice(0, 2).map((task) => (
+                                     <div key={task.id} className="text-foreground pl-2">• {task.name}</div>
+                                   ))}
+                                   {atRiskTasks.length > 2 && (
+                                     <div className="text-xs text-muted-foreground pl-2">... and {atRiskTasks.length - 2} more</div>
+                                   )}
+                                 </div>
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-purple-600">
+                                     Parallel Activities = {activeTasks.length} (Active) + {atRiskTasks.length} (At-Risk) = {totalParallel}
+                                   </div>
+                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                     <div>📈 Resource utilization: {((totalParallel / Math.max(tasks.length, 1)) * 100).toFixed(1)}%</div>
+                                     <div>⚡ Optimal range: 2-5 concurrent activities</div>
+                                     <div>🎯 Balance parallel work with resource capacity</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'riskScore' && (
+                         <>
+                           {(() => {
+                             const atRiskTasks = tasks.filter(t => t.status === 'at-risk');
+                             const riskPercentage = (atRiskTasks.length / Math.max(tasks.length, 1)) * 100;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-orange-600">Risk Score Calculation:</div>
+                                 {atRiskTasks.slice(0, 3).map((task) => (
+                                   <div key={task.id} className="pl-4 border-l-2 border-orange-600/30">
+                                     <div className="font-medium">{task.name}:</div>
+                                     <div className="text-foreground">
+                                       Progress: {task.progressPercent || 0}% | Status: At-Risk
+                                     </div>
+                                   </div>
+                                 ))}
+                                 {atRiskTasks.length > 3 && (
+                                   <div className="text-xs text-muted-foreground">... and {atRiskTasks.length - 3} more at-risk tasks</div>
+                                 )}
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-orange-600">
+                                     Risk Score = ({atRiskTasks.length} ÷ {tasks.length}) × 10 = {scheduleMetrics.riskScore.toFixed(1)}/10
+                                   </div>
+                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                     <div>📊 Risk percentage: {riskPercentage.toFixed(1)}%</div>
+                                     <div>🎯 Target: Keep below 2.0 for healthy projects</div>
+                                     <div>⚠️ Monitor at-risk tasks closely to prevent delays</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+                     </div>
+                   </CardContent>
+                 </Card>
+               </CollapsibleContent>
+                            </Collapsible>
+             </div>
+          </DialogContent>
+        </Dialog>
     </div>
   );
 }
