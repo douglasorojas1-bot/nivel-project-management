@@ -205,16 +205,29 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="mb-4">
-                <Button onClick={() => refetch()} variant="outline" size="sm">
-                  Refresh Audit Data
-                </Button>
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {auditLogs.length} entries found
-                </span>
+              <div className="mb-4 p-3 bg-muted/30 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Button onClick={() => refetch()} variant="outline" size="sm">
+                      Refresh Audit Data
+                    </Button>
+                    <Badge variant="outline" className="font-mono">
+                      {auditLogs.length} entries loaded
+                    </Badge>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Auto-refresh every 3s
+                  </div>
+                </div>
                 {error && (
-                  <div className="text-red-500 text-sm ml-2">
+                  <div className="text-red-500 text-sm mt-2 p-2 bg-red-50 rounded">
+                    <AlertTriangle className="h-4 w-4 inline mr-1" />
                     Error: {error.message}
+                  </div>
+                )}
+                {auditLogs.length > 0 && (
+                  <div className="text-xs text-green-600 mt-2">
+                    ✓ Audit system operational - Last entry: {new Date(auditLogs[0]?.timestamp).toLocaleTimeString()}
                   </div>
                 )}
               </div>
