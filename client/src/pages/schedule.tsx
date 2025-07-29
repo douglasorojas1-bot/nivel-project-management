@@ -2238,7 +2238,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           <table className="w-full text-sm min-w-[1000px]">
             <thead className="bg-muted border-b-2 border-border">
               <tr style={{ height: '48px' }}>
-                <th className="w-12 p-3 sticky left-0 bg-muted z-10">
+                <th className="w-12 py-3 px-4 sticky left-0 bg-muted z-10" style={{ height: '48px', verticalAlign: 'middle' }}>
                   <button 
                     onClick={handleSelectAll}
                     className="p-1 rounded hover:bg-accent transition-colors"
@@ -2249,9 +2249,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                   <th
                     key={column.key}
-                    className={`text-left p-3 font-semibold border-r border-border cursor-pointer hover:bg-accent transition-colors ${
+                    className={`text-left py-3 px-4 font-semibold border-r border-border cursor-pointer hover:bg-accent transition-colors ${
                       index === 0 ? 'sticky left-12 bg-muted z-10' : ''
                     }`}
+                    style={{ height: '48px', verticalAlign: 'middle' }}
                     onClick={() => handleSort(column.key)}
                   >
                     <div className="flex items-center space-x-1">
@@ -2290,9 +2291,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                           selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''
                         }`}
                         style={{ height: '60px' }}
-                        style={{ height: '60px' }}
                       >
-                        <td className="p-3 sticky left-0 bg-card z-10">
+                        <td className="py-3 px-4 sticky left-0 bg-card z-10" style={{ height: '60px', verticalAlign: 'middle' }}>
                           <button 
                             onClick={() => handleTaskSelection(task.id)}
                             className="p-1 rounded hover:bg-muted transition-colors"
@@ -2306,9 +2306,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                         {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                           <td 
                             key={column.key} 
-                            className={`border-r p-3 ${
+                            className={`border-r py-3 px-4 ${
                               index === 0 ? 'sticky left-12 bg-card z-10' : ''
                             } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-primary/30' : ''}`}
+                            style={{ height: '60px', verticalAlign: 'middle' }}
                           >
                             {renderEditableCell(task, column.key, task[column.key as keyof typeof task])}
                           </td>
