@@ -2328,6 +2328,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
   const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
+  const [isBudgetExpanded, setIsBudgetExpanded] = useState(false);
   
   // Grid editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
@@ -2949,43 +2950,79 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       {/* Detail View Strip - Task & Finance Metrics */}
       <div className="bg-card rounded-lg border border-border shadow-sm">
         <div className="p-4">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Task & Finance Metrics</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Task & Finance Metrics</h3>
+            <span className="text-xs bg-muted px-2 py-1 rounded-full text-muted-foreground font-medium">
+              Metrics (8)
+            </span>
+          </div>
+          <div className="w-full h-px bg-border mb-4"></div>
           
           {/* Row 1: Task Metrics */}
           <div className="grid grid-cols-4 gap-4 mb-4">
-            <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Tasks</p>
               <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{analytics.totalTasks}</p>
             </div>
-            <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
+            <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-3 rounded-lg border border-green-200 dark:border-green-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-green-600 dark:text-green-400">Completed</p>
               <p className="text-lg font-bold text-green-700 dark:text-green-300">{analytics.completedTasks}</p>
             </div>
-            <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+            <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-red-600 dark:text-red-400">At Risk</p>
               <p className="text-lg font-bold text-red-700 dark:text-red-300">{analytics.atRiskTasks}</p>
             </div>
-            <div className="bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-3 rounded-lg border border-orange-200 dark:border-orange-800">
+            <div className="bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-3 rounded-lg border border-orange-200 dark:border-orange-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-orange-600 dark:text-orange-400">Overdue</p>
               <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{analytics.overdueTasks}</p>
             </div>
           </div>
 
-          {/* Row 2: Finance Metrics */}
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800">
+          {/* Row 2: Finance Metrics - Responsive Design */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Responsive Budget Group - Mobile/Tablet */}
+            <div className="md:hidden col-span-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsBudgetExpanded(!isBudgetExpanded)}
+                className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-800/20 border-purple-200 dark:border-purple-800 hover:bg-purple-100 dark:hover:bg-purple-900/30"
+              >
+                <span className="text-sm font-medium text-purple-600 dark:text-purple-400">Budget</span>
+                <ChevronDown className={`w-4 h-4 text-purple-600 dark:text-purple-400 transition-transform duration-200 ${
+                  isBudgetExpanded ? 'rotate-180' : ''
+                }`} />
+              </Button>
+              
+              {isBudgetExpanded && (
+                <div className="grid grid-cols-2 gap-4 mt-4 animate-in slide-in-from-top-2 duration-200">
+                  <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800 min-h-[5rem] flex flex-col justify-center">
+                    <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Est. Budget</p>
+                    <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{formatCurrency(analytics.totalEstimated)}</p>
+                  </div>
+                  <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 min-h-[5rem] flex flex-col justify-center">
+                    <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Actual Cost</p>
+                    <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">{formatCurrency(analytics.totalActual)}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            {/* Desktop Finance Metrics */}
+            <div className="hidden md:block bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Est. Budget</p>
               <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{formatCurrency(analytics.totalEstimated)}</p>
             </div>
-            <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 p-3 rounded-lg border border-indigo-200 dark:border-indigo-800">
+            <div className="hidden md:block bg-gradient-to-r from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Actual Cost</p>
               <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">{formatCurrency(analytics.totalActual)}</p>
             </div>
-            <div className="bg-gradient-to-r from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 p-3 rounded-lg border border-teal-200 dark:border-teal-800">
+            
+            <div className="bg-gradient-to-r from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 p-3 rounded-lg border border-teal-200 dark:border-teal-800 min-h-[5rem] flex flex-col justify-center">
               <p className="text-xs font-medium text-teal-600 dark:text-teal-400">Avg Progress</p>
               <p className="text-lg font-bold text-teal-700 dark:text-teal-300">{analytics.avgProgress.toFixed(1)}%</p>
             </div>
-            <div className={`p-3 rounded-lg border ${
+            <div className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center ${
               analytics.budgetVariance > 0 
                 ? 'bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 border-red-200 dark:border-red-800' 
                 : 'bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800'

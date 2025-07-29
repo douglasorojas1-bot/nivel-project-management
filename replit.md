@@ -34,6 +34,34 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
+### July 29, 2025 - DETAIL VIEW FINAL POLISH: Professional Metric Cards Enhancement ✅
+- **UNIFORM CARD HEIGHTS**: Implemented fixed min-height (5rem) for all metric cards to prevent layout shifts
+  - **Consistent Layout**: All cards maintain uniform height regardless of content changes
+  - **Centered Content**: Added flex layout with justify-center for proper vertical alignment
+  - **Professional Appearance**: Cards no longer resize when metric values change
+- **VISUAL SEPARATION**: Added subtle 1px border divider under "Task & Finance Metrics" header
+  - **Clean Hierarchy**: Clear visual separation between header and metric controls
+  - **Professional Styling**: Uses semantic border-border color for consistency
+- **RESPONSIVE BUDGET GROUPING**: Tablet/mobile optimization with collapsible budget pills
+  - **Mobile Layout**: "Budget ▼" expandable pill combining Est. Budget + Actual Cost on small screens
+  - **Smooth Animation**: Slide-in animation for expanded budget cards with ChevronDown rotation
+  - **Desktop Preservation**: Full 4-column layout maintained on medium screens and above
+- **METRICS BADGE**: Added "Metrics (8)" indicator badge next to header for metric count awareness
+  - **User Guidance**: Small rounded badge shows total metric count for reference
+  - **Muted Styling**: Subtle background with muted text to avoid visual distraction
+- **DETAIL VIEW ONLY**: All polish improvements applied exclusively to Detail view tab per user request
+
+### July 29, 2025 - TIMELINE 2 FILTER HEADER FIX: Sticky Header Overlap Issue Resolved ✅
+- **FILTER HEADER POSITIONING FIXED**: Resolved critical sticky header overlap issue in Timeline 2 view
+  - **Changed from Sticky to Fixed**: Removed sticky positioning that was causing overlap with phase cards during scroll
+  - **Eliminated Z-Index Conflicts**: Fixed multiple sticky element conflicts in the page layout hierarchy
+  - **Clean Filter Display**: Filter controls now use standard flow positioning without overlapping content
+  - **Professional Appearance**: Maintained backdrop blur and styling while removing problematic sticky behavior
+- **USER EXPERIENCE IMPROVEMENT**: Filter buttons no longer cover timeline content when scrolling
+  - **Proper Content Flow**: Timeline phases display correctly without being hidden by filter header
+  - **Maintained Functionality**: All filter options (All Phases, Active, At Risk, Critical Path) work as expected
+  - **Visual Consistency**: Professional styling preserved while fixing positioning issues
+
 ### July 29, 2025 - COMPLETE TIMELINE STREAMLINING: Removed All Engineering Metric Cards ✅
 - **ENGINEERING METRIC CARDS DELETED**: Successfully removed all 4 engineering metric cards from Timeline view per user request
   - **Cards Removed**: Eliminated Critical Path Length (223 days), Total Float (0 days), Parallel Activities (3), and Risk Score (2.0/10) cards
