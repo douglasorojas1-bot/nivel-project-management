@@ -3659,7 +3659,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
 
       {/* Filter Controls with Tooltips - Sticky & Enhanced Spacing */}
-      <div className="sticky top-20 z-50 my-4 p-4 rounded-lg bg-gray-50/95 dark:bg-gray-900/75 backdrop-blur supports-[backdrop-filter]:bg-gray-50/60 dark:supports-[backdrop-filter]:bg-gray-900/60">
+      <div className="sticky top-24 z-50 my-4 p-4 rounded-lg bg-gray-50/95 dark:bg-gray-900/75 backdrop-blur supports-[backdrop-filter]:bg-gray-50/60 dark:supports-[backdrop-filter]:bg-gray-900/60">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
