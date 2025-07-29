@@ -4204,15 +4204,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const getStatusIcon = (status: string) => {
                 switch (status) {
                   case 'completed-on-time':
-                    return '✅';
+                    return <span aria-label="Completed on time">✅</span>;
                   case 'completed-late':
-                    return '⚠️';
+                    return <span aria-label="Completed late">⚠️</span>;
                   case 'in-progress':
-                    return '🕒';
+                    return <span aria-label="In progress">🕒</span>;
                   case 'upcoming':
-                    return '🔜';
+                    return <span aria-label="Upcoming">🔜</span>;
                   default:
-                    return '○';
+                    return <span aria-label="Scheduled">○</span>;
                 }
               };
 
@@ -4273,8 +4273,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 
                 return (
                   <div className="mb-8">
-                    {/* Sticky Group Header */}
-                    <div className={`sticky top-20 z-10 flex items-center gap-2 mb-4 px-3 py-2 rounded-lg ${bgColor} backdrop-blur-sm border border-border/50`}>
+                    {/* Enhanced Sticky Group Header with better positioning */}
+                    <div className={`sticky top-20 z-20 flex items-center gap-2 mb-4 px-3 py-2 rounded-lg ${bgColor} backdrop-blur-md border border-border/60 shadow-sm`}>
                       <span className="text-lg">{icon}</span>
                       <h4 className={`font-semibold ${textColor}`}>{title}</h4>
                       <span className={`text-sm ${textColor} opacity-75`}>({milestones.length})</span>
@@ -4293,7 +4293,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                       {visibleMilestones.map((milestone: any) => (
                         <div key={milestone.id} className="bg-card border border-border rounded-lg p-4 hover:shadow-md transition-shadow">
                           <div className="flex items-start gap-4">
-                            <div className="text-2xl mt-1">{getStatusIcon(milestone.status)}</div>
+                            <div className="text-2xl mt-1" role="img">{getStatusIcon(milestone.status)}</div>
                             
                             <div className="flex-1">
                               <div className="flex justify-between items-start">
@@ -4341,11 +4341,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                   </div>
                                 )}
                                 
-                                {/* Show TBD for upcoming milestones */}
+                                {/* Show TBD for upcoming milestones - subtle styling */}
                                 {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
                                   <div>
-                                    <span className="text-sm font-medium text-muted-foreground">Estimated Budget:</span>
-                                    <div className="font-medium text-muted-foreground italic">TBD</div>
+                                    <span className="text-sm font-medium text-muted-foreground/70">Estimated Budget:</span>
+                                    <div className="text-sm text-muted-foreground/60 italic">TBD</div>
                                   </div>
                                 )}
                               </div>
