@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 
@@ -26,7 +27,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'timeline' | 'timeline2' | 'split3';
+type ScheduleView = 'timeline' | 'split3';
 
 interface ViewProps {
   tasks: Task[];
@@ -4589,78 +4590,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           {/* Divider Line */}
           <div className="border-t border-blue-200 mt-4"></div>
 
-          {/* Second Row - Timeline Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-4">
-            {/* 1. Planned Duration */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return totalDays;
-                })()}
-              </div>
-              <div className="text-xs font-medium text-blue-800">Planned Duration</div>
-              <div className="text-xs text-blue-600">
-                ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
-              </div>
-            </div>
-            
-            {/* 2. In Progress */}
-            <div className="bg-purple-100 border-2 border-purple-300 rounded-lg p-3 text-center shadow-sm">
-              <div className="text-2xl font-bold text-purple-700">
-                {(() => {
-                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.max(0, elapsed);
-                })()}
-              </div>
-              <div className="text-xs font-medium text-purple-900">Days In Progress</div>
-              <div className="text-xs text-purple-700">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.round((elapsed / totalDays) * 100);
-                })()}% complete
-              </div>
-            </div>
 
-            {/* 3. At Risk */}
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-red-600 flex items-center justify-center gap-1">
-                {(() => {
-                  const totalTasks = tasks?.length || 0;
-                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                  return atRiskTasks;
-                })()}
-                <span className="text-base">⚠️</span>
-              </div>
-              <div className="text-xs font-medium text-red-800">At Risk Tasks</div>
-              <div className="text-xs text-red-600">
-                {(() => {
-                  const totalTasks = tasks?.length || 0;
-                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                  return `${atRiskTasks} of ${totalTasks} at risk`;
-                })()}
-              </div>
-            </div>
-            
-            {/* 4. Remaining */}
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-green-600">
-                {(() => {
-                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.max(0, remaining);
-                })()}
-              </div>
-              <div className="text-xs font-medium text-green-800">Days Remaining</div>
-              <div className="text-xs text-green-600">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.round((remaining / totalDays) * 100);
-                })()}% remaining
-              </div>
-            </div>
-          </div>
 
           
           {/* Advanced Metrics (Collapsible) */}
@@ -5057,6 +4987,349 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 };
 
 // ============================================================================
+// Analytics Panel Component (Detail View Only)
+// ============================================================================
+
+interface AnalyticsPanelProps {
+  scheduleMetrics: {
+    criticalPathLength: number;
+    totalFloat: number;
+    parallelActivities: number;
+    riskScore: number;
+  };
+  analyticsExpanded: boolean;
+  setAnalyticsExpanded: (expanded: boolean) => void;
+  openMetricDialog: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
+}
+
+const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ 
+  scheduleMetrics, 
+  analyticsExpanded, 
+  setAnalyticsExpanded, 
+  openMetricDialog 
+}) => {
+  return (
+    <div className="space-y-4">
+      {/* Analytics Toggle Pill */}
+      <div className="flex justify-center">
+        <Button
+          variant="outline"
+          onClick={() => setAnalyticsExpanded(!analyticsExpanded)}
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 hover:bg-blue-100 border-blue-200"
+        >
+          <BarChart3 className="h-4 w-4 text-blue-600" />
+          <span className="text-blue-800 font-medium">Analytics</span>
+          <ChevronDown className={`h-4 w-4 text-blue-600 transition-transform ${analyticsExpanded ? 'rotate-180' : ''}`} />
+        </Button>
+      </div>
+
+      {/* Analytics Cards (Collapsible) */}
+      {analyticsExpanded && (
+        <div className="space-y-4">
+          {/* Schedule Analytics Row 1 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Critical Path Length Card (Red) */}
+            <Card 
+              className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-red-500 bg-red-50"
+              onClick={() => openMetricDialog('criticalPath')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-red-700">Critical Path Length</p>
+                    <p className="mt-1 text-2xl font-semibold text-red-600">{scheduleMetrics.criticalPathLength} days</p>
+                  </div>
+                  <div className="w-3 h-3 rounded-full animate-pulse bg-red-500"></div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Float Card (Red) */}
+            <Card 
+              className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-red-500 bg-red-50"
+              onClick={() => openMetricDialog('totalFloat')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-red-700">Total Float</p>
+                    <p className="mt-1 text-2xl font-semibold text-red-600">{scheduleMetrics.totalFloat} days</p>
+                  </div>
+                  <div className="w-3 h-3 rounded-full animate-pulse bg-red-500"></div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Risk & Resourcing Row 2 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Parallel Activities Card (Blue) */}
+            <Card 
+              className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-blue-500 bg-blue-50"
+              onClick={() => openMetricDialog('parallelActivities')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-blue-700">Parallel Activities</p>
+                    <p className="mt-1 text-2xl font-semibold text-blue-600">{scheduleMetrics.parallelActivities}</p>
+                  </div>
+                  <div className="w-3 h-3 rounded-full animate-pulse bg-blue-500"></div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Risk Score Card (Green) */}
+            <Card 
+              className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 border-green-500 bg-green-50"
+              onClick={() => openMetricDialog('riskScore')}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-green-700">Risk Score</p>
+                    <p className="mt-1 text-2xl font-semibold text-green-600">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+                  </div>
+                  <div className="w-3 h-3 rounded-full animate-pulse bg-green-500"></div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// Detail View Strip Component
+// ============================================================================
+
+interface DetailViewStripProps {
+  tasks: Task[];
+  project: Project;
+  earnedValueMetrics: any;
+  moreMetricsExpanded: boolean;
+  setMoreMetricsExpanded: (expanded: boolean) => void;
+}
+
+const DetailViewStrip: React.FC<DetailViewStripProps> = ({ 
+  tasks, 
+  project, 
+  earnedValueMetrics, 
+  moreMetricsExpanded, 
+  setMoreMetricsExpanded 
+}) => {
+  // Calculate metrics
+  const totalTasks = tasks?.length || 0;
+  const completedTasks = tasks?.filter(t => t.status === 'complete')?.length || 0;
+  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+  const overdueTasks = tasks?.filter(t => t.status === 'overdue')?.length || 0;
+  
+  const estimatedBudget = tasks?.reduce((sum, task) => sum + parseFloat(task.estimatedCost?.toString() || '0'), 0) || 0;
+  const actualCost = tasks?.reduce((sum, task) => sum + parseFloat(task.actualCost?.toString() || '0'), 0) || 0;
+  const avgProgress = totalTasks > 0 ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks : 0;
+  const budgetVariance = estimatedBudget > 0 ? ((actualCost - estimatedBudget) / estimatedBudget) * 100 : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Task & Finance Metrics (Two-row layout) */}
+      <Card className="bg-card">
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            {/* Row 1 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              {/* Tasks Group (Blue) */}
+              <div className="bg-blue-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-blue-700">Total Tasks</div>
+                <div className="text-2xl font-bold text-blue-600">{totalTasks}</div>
+              </div>
+              <div className="bg-blue-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-blue-700">Completed</div>
+                <div className="text-2xl font-bold text-blue-600">{completedTasks}</div>
+              </div>
+              
+              {/* Finance Group (Purple) */}
+              <div className="bg-purple-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-purple-700">Est. Budget</div>
+                <div className="text-xl font-bold text-purple-600">{formatCurrency(estimatedBudget)}</div>
+              </div>
+              <div className="bg-teal-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-teal-700">Avg Progress</div>
+                <div className="text-2xl font-bold text-teal-600">{avgProgress.toFixed(0)}%</div>
+              </div>
+            </div>
+
+            {/* Row 2 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              {/* Tasks continued */}
+              <div className="bg-blue-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-blue-700">At-Risk</div>
+                <div className="text-2xl font-bold text-blue-600">{atRiskTasks}</div>
+              </div>
+              <div className="bg-blue-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-blue-700">Overdue</div>
+                <div className="text-2xl font-bold text-blue-600">{overdueTasks}</div>
+              </div>
+              
+              {/* Finance continued */}
+              <div className="bg-purple-50 rounded-lg p-3">
+                <div className="text-sm font-medium text-purple-700">Actual Cost</div>
+                <div className="text-xl font-bold text-purple-600">{formatCurrency(actualCost)}</div>
+              </div>
+              
+              {/* More Metrics Toggle */}
+              <div className="bg-gray-50 rounded-lg p-3 flex items-center justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMoreMetricsExpanded(!moreMetricsExpanded)}
+                  className="text-gray-600 hover:text-gray-800"
+                >
+                  <MoreHorizontal className="h-4 w-4 mr-1" />
+                  More metrics
+                  <ChevronDown className={`h-3 w-3 ml-1 transition-transform ${moreMetricsExpanded ? 'rotate-180' : ''}`} />
+                </Button>
+              </div>
+            </div>
+
+            {/* More Metrics (Collapsible) */}
+            {moreMetricsExpanded && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center pt-4 border-t">
+                <div className="bg-purple-50 rounded-lg p-3">
+                  <div className="text-sm font-medium text-purple-700">Budget Var</div>
+                  <div className={`text-xl font-bold ${budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    {budgetVariance > 0 ? '+' : ''}{budgetVariance.toFixed(1)}%
+                  </div>
+                </div>
+                <div className="bg-teal-50 rounded-lg p-3">
+                  <div className="text-sm font-medium text-teal-700">SPI</div>
+                  <div className="text-xl font-bold text-teal-600">
+                    {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
+                  </div>
+                </div>
+                <div className="bg-teal-50 rounded-lg p-3">
+                  <div className="text-sm font-medium text-teal-700">CPI</div>
+                  <div className="text-xl font-bold text-teal-600">
+                    {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Filters & Controls */}
+      <Card className="bg-card">
+        <CardContent className="p-4">
+          <div className="space-y-4">
+            {/* Task-level filters */}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="default" size="sm">All Tasks</Button>
+              <Button variant="outline" size="sm">At-Risk</Button>
+              <Button variant="outline" size="sm">Overdue</Button>
+              <Button variant="outline" size="sm">Active</Button>
+              <Button variant="outline" size="sm">Completed</Button>
+            </div>
+
+            {/* Search & Controls */}
+            <div className="flex flex-col sm:flex-row gap-4 items-center">
+              <div className="flex-1 max-w-sm">
+                <Input
+                  placeholder="Search tasks..."
+                  className="w-full"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm">
+                  <Settings className="h-4 w-4 mr-1" />
+                  Columns
+                </Button>
+                <Button variant="outline" size="sm">
+                  <Eye className="h-4 w-4 mr-1" />
+                  Sync Scroll
+                </Button>
+                <Button variant="outline" size="sm">
+                  <Download className="h-4 w-4 mr-1" />
+                  Export
+                </Button>
+                <Button variant="outline" size="sm">
+                  <RotateCcw className="h-4 w-4 mr-1" />
+                  Clear All
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// ============================================================================
+// Detail View Component (Analytics + Strip + Grid/Gantt)
+// ============================================================================
+
+interface DetailViewProps extends ViewProps {
+  scheduleMetrics: {
+    criticalPathLength: number;
+    totalFloat: number;
+    parallelActivities: number;
+    riskScore: number;
+  };
+  analyticsExpanded: boolean;
+  setAnalyticsExpanded: (expanded: boolean) => void;
+  moreMetricsExpanded: boolean;
+  setMoreMetricsExpanded: (expanded: boolean) => void;
+  openMetricDialog: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
+}
+
+const DetailView: React.FC<DetailViewProps> = ({ 
+  tasks, 
+  project, 
+  earnedValueMetrics, 
+  scheduleMetrics,
+  analyticsExpanded,
+  setAnalyticsExpanded,
+  moreMetricsExpanded,
+  setMoreMetricsExpanded,
+  openMetricDialog
+}) => {
+  return (
+    <div className="space-y-6">
+      {/* Analytics Panel */}
+      <AnalyticsPanel
+        scheduleMetrics={scheduleMetrics}
+        analyticsExpanded={analyticsExpanded}
+        setAnalyticsExpanded={setAnalyticsExpanded}
+        openMetricDialog={openMetricDialog}
+      />
+
+      {/* Detail View Strip */}
+      <DetailViewStrip
+        tasks={tasks}
+        project={project}
+        earnedValueMetrics={earnedValueMetrics}
+        moreMetricsExpanded={moreMetricsExpanded}
+        setMoreMetricsExpanded={setMoreMetricsExpanded}
+      />
+
+      {/* Grid/Gantt View Placeholder */}
+      <Card className="bg-card">
+        <CardContent className="p-6">
+          <div className="text-center text-muted-foreground">
+            <Layout className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <h3 className="text-lg font-medium mb-2">Detail View Grid & Gantt</h3>
+            <p className="text-sm">Grid and Gantt chart components will be integrated here</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// ============================================================================
 // Main Schedule Page Component
 // ============================================================================
 
@@ -5079,6 +5352,10 @@ export default function Schedule() {
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  
+  // Analytics Panel State for Detail View
+  const [analyticsExpanded, setAnalyticsExpanded] = useState(false);
+  const [moreMetricsExpanded, setMoreMetricsExpanded] = useState(false);
   
   // Open metric dialog function
   const openMetricDialog = (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => {
@@ -5251,126 +5528,13 @@ export default function Schedule() {
             </div>
           </div>
 
-          {/* Enhanced Interactive Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Critical Path Length Card */}
-            <Card 
-              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
-                scheduleMetrics.criticalPathLength > 200 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.criticalPathLength > 100 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}
-              onClick={() => openMetricDialog('criticalPath')}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Critical Path Length</p>
-                    <p className={`mt-1 text-3xl font-semibold ${
-                      scheduleMetrics.criticalPathLength > 200 ? 'text-red-600' :
-                      scheduleMetrics.criticalPathLength > 100 ? 'text-yellow-600' :
-                      'text-green-600'
-                    }`}>{scheduleMetrics.criticalPathLength} days</p>
-                  </div>
-                  <div className={`w-3 h-3 rounded-full animate-pulse ${
-                    scheduleMetrics.criticalPathLength > 200 ? 'bg-red-500' :
-                    scheduleMetrics.criticalPathLength > 100 ? 'bg-yellow-500' :
-                    'bg-green-500'
-                  }`}></div>
-                </div>
-              </CardContent>
-            </Card>
 
-            {/* Total Float Card */}
-            <Card 
-              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
-                scheduleMetrics.totalFloat < 10 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.totalFloat < 50 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}
-              onClick={() => openMetricDialog('totalFloat')}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Total Float</p>
-                    <p className={`mt-1 text-3xl font-semibold ${
-                      scheduleMetrics.totalFloat < 10 ? 'text-red-600' :
-                      scheduleMetrics.totalFloat < 50 ? 'text-yellow-600' :
-                      'text-green-600'
-                    }`}>{scheduleMetrics.totalFloat} days</p>
-                  </div>
-                  <div className={`w-3 h-3 rounded-full animate-pulse ${
-                    scheduleMetrics.totalFloat < 10 ? 'bg-red-500' :
-                    scheduleMetrics.totalFloat < 50 ? 'bg-yellow-500' :
-                    'bg-green-500'
-                  }`}></div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Parallel Activities Card */}
-            <Card 
-              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
-                scheduleMetrics.parallelActivities > 5 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.parallelActivities > 2 ? 'border-blue-500 bg-blue-50' :
-                'border-green-500 bg-green-50'
-              }`}
-              onClick={() => openMetricDialog('parallelActivities')}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Parallel Activities</p>
-                    <p className={`mt-1 text-3xl font-semibold ${
-                      scheduleMetrics.parallelActivities > 5 ? 'text-red-600' :
-                      scheduleMetrics.parallelActivities > 2 ? 'text-blue-600' :
-                      'text-green-600'
-                    }`}>{scheduleMetrics.parallelActivities}</p>
-                  </div>
-                  <div className={`w-3 h-3 rounded-full animate-pulse ${
-                    scheduleMetrics.parallelActivities > 5 ? 'bg-red-500' :
-                    scheduleMetrics.parallelActivities > 2 ? 'bg-blue-500' :
-                    'bg-green-500'
-                  }`}></div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Risk Score Card */}
-            <Card 
-              className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${
-                scheduleMetrics.riskScore > 5 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.riskScore > 2 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}
-              onClick={() => openMetricDialog('riskScore')}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Risk Score</p>
-                    <p className={`mt-1 text-3xl font-semibold ${
-                      scheduleMetrics.riskScore > 5 ? 'text-red-600' :
-                      scheduleMetrics.riskScore > 2 ? 'text-yellow-600' :
-                      'text-green-600'
-                    }`}>{scheduleMetrics.riskScore.toFixed(1)}/10</p>
-                  </div>
-                  <div className={`w-3 h-3 rounded-full animate-pulse ${
-                    scheduleMetrics.riskScore > 5 ? 'bg-red-500' :
-                    scheduleMetrics.riskScore > 2 ? 'bg-yellow-500' :
-                    'bg-green-500'
-                  }`}></div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
 
           {/* View Switcher and Content */}
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'timeline2', 'split3'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'split3'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -5380,9 +5544,7 @@ export default function Schedule() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'split3' ? 'Detail view' : 
-                     view === 'timeline' ? 'Timeline' : 
-                     view === 'timeline2' ? 'Timeline 2' : view}
+                    {view === 'split3' ? 'Detail view' : 'Timeline'}
                   </button>
                 ))}
               </nav>
@@ -5390,8 +5552,19 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
+              {activeView === 'split3' && (
+                <DetailView 
+                  tasks={tasks} 
+                  project={project} 
+                  earnedValueMetrics={earnedValueMetrics}
+                  scheduleMetrics={scheduleMetrics}
+                  analyticsExpanded={analyticsExpanded}
+                  setAnalyticsExpanded={setAnalyticsExpanded}
+                  moreMetricsExpanded={moreMetricsExpanded}
+                  setMoreMetricsExpanded={setMoreMetricsExpanded}
+                  openMetricDialog={openMetricDialog}
+                />
+              )}
             </CardContent>
           </Card>
         </div>
