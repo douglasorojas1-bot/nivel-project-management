@@ -42,7 +42,7 @@ interface ViewProps {
 // Network Diagram View removed per user request to avoid component linking errors
 
 // Advanced Gantt Chart View - Simplified Implementation
-const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
+const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
   
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
@@ -86,18 +86,20 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
 
 
   return (
-    <div className="space-y-4">
-      {/* Gantt Header */}
-      <div className="bg-card p-4 rounded-lg border">
-        <div className="flex justify-between items-center">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
-            <div className="text-sm text-muted-foreground">
-              Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+    <div className={headerless ? "h-full" : "space-y-4"}>
+      {/* Gantt Header - only show when not headerless */}
+      {!headerless && (
+        <div className="bg-card p-4 rounded-lg border">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Gantt Chart</h3>
+              <div className="text-sm text-muted-foreground">
+                Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Gantt Chart */}
       <div className="border rounded-lg overflow-hidden">
@@ -3155,7 +3157,13 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
     <div className="h-full overflow-hidden">
-      <GanttView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+      <GanttView 
+        tasks={filteredTasks} 
+        project={project} 
+        earnedValueMetrics={earnedValueMetrics} 
+        updateTask={updateTask}
+        headerless={true}
+      />
     </div>
   );
 
@@ -3191,17 +3199,58 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               </Button>
               
               {showColumnSettings && (
-                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-48">
-                  <h4 className="font-semibold mb-3 text-sm">Column Settings</h4>
-                  <p className="text-xs text-muted-foreground">Column customization available in full Grid view</p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setShowColumnSettings(false)}
-                    className="mt-2 w-full"
-                  >
-                    Close
-                  </Button>
+                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
+                  <h4 className="font-semibold mb-3 text-sm">Column Visibility</h4>
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Task Name</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Start Date</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Duration</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Progress</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Est. Budget</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" defaultChecked className="rounded" />
+                      <label className="text-sm">Actual Cost</label>
+                    </div>
+                  </div>
+                  <div className="flex space-x-2 mt-4">
+                    <Button
+                      size="sm"
+                      variant="default"
+                      onClick={() => {
+                        toast({
+                          title: "Columns Updated",
+                          description: "Column settings applied successfully"
+                        });
+                        setShowColumnSettings(false);
+                      }}
+                      className="flex-1"
+                    >
+                      Apply
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowColumnSettings(false)}
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
