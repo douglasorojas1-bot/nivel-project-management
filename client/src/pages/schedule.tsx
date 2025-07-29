@@ -3449,6 +3449,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [syncScroll, setSyncScroll] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
+  const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
   
   // Grid editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
@@ -3551,6 +3552,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       };
     });
   }, [tasks]);
+
 
   // Cell editing handlers
   const handleCellEdit = async (taskId: number, field: string, value: string) => {
@@ -4015,6 +4017,56 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   return (
     <div className="h-full space-y-4">
+
+      {/* Analytics Panel - Engineering Metrics */}
+      <div className="bg-card rounded-lg border border-border shadow-sm">
+        <div className="p-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Analytics</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAnalyticsExpanded(!isAnalyticsExpanded)}
+              className="flex items-center space-x-2 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+            >
+              <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                Analytics
+              </span>
+              <ChevronDown className={`w-4 h-4 text-blue-700 dark:text-blue-300 transition-transform duration-200 ${
+                isAnalyticsExpanded ? 'rotate-180' : ''
+              }`} />
+            </Button>
+          </div>
+          
+          {isAnalyticsExpanded && (
+            <div className="grid grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
+              {/* Critical Path Length */}
+              <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+                <p className="text-xs font-medium text-red-600 dark:text-red-400">Critical Path Length</p>
+                <p className="text-lg font-bold text-red-700 dark:text-red-300">{scheduleMetrics.criticalPathLength} days</p>
+              </div>
+              
+              {/* Total Float */}
+              <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+                <p className="text-xs font-medium text-red-600 dark:text-red-400">Total Float</p>
+                <p className="text-lg font-bold text-red-700 dark:text-red-300">{scheduleMetrics.totalFloat} days</p>
+              </div>
+              
+              {/* Parallel Activities */}
+              <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Parallel Activities</p>
+                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{scheduleMetrics.parallelActivities}</p>
+              </div>
+              
+              {/* Risk Score */}
+              <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                <p className="text-xs font-medium text-green-600 dark:text-green-400">Risk Score</p>
+                <p className="text-lg font-bold text-green-700 dark:text-green-300">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Detail View Strip - Task & Finance Metrics */}
       <div className="bg-card rounded-lg border border-border shadow-sm">
