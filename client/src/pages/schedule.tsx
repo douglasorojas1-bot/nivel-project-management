@@ -4622,14 +4622,17 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </div>
             </div>
 
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-purple-600">
-                {earnedValueMetrics?.costPerformanceIndex ? 
-                  (earnedValueMetrics.costPerformanceIndex * 100).toFixed(0) : '0'}%
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-red-600">
+                {(() => {
+                  const totalTasks = tasks?.length || 0;
+                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+                  return atRiskTasks;
+                })()}
               </div>
-              <div className="text-xs font-medium text-purple-800">Cost Health</div>
-              <div className="text-xs text-purple-600">
-                CPI: {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
+              <div className="text-xs font-medium text-red-800">At Risk Tasks</div>
+              <div className="text-xs text-red-600">
+                of {tasks?.length || 0} total
               </div>
             </div>
           </div>
