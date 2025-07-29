@@ -4130,38 +4130,46 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               </Button>
               
               {showColumnSettings && (
-                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
-                  <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {allColumns.map(column => (
-                      <label key={column.key} className="flex items-center space-x-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={visibleColumns.has(column.key)}
-                          onChange={() => toggleColumnVisibility(column.key)}
-                          disabled={column.key === 'name'}
-                          className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
-                            column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
-                          }`}
-                        />
-                        <span className={column.key === 'name' ? 'opacity-75' : ''}>
-                          {column.label}
-                          {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
-                        </span>
-                      </label>
-                    ))}
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 bg-black/10 backdrop-blur-sm z-[90]" 
+                    onClick={() => setShowColumnSettings(false)}
+                  />
+                  {/* Modal */}
+                  <div className="fixed right-4 top-20 z-[100] bg-card border border-border rounded-lg shadow-xl p-4 w-64 max-h-[400px] overflow-y-auto">
+                    <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {allColumns.map(column => (
+                        <label key={column.key} className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={visibleColumns.has(column.key)}
+                            onChange={() => toggleColumnVisibility(column.key)}
+                            disabled={column.key === 'name'}
+                            className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
+                              column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
+                            }`}
+                          />
+                          <span className={column.key === 'name' ? 'opacity-75' : ''}>
+                            {column.label}
+                            {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="mt-3 pt-3 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowColumnSettings(false)}
+                        className="w-full"
+                      >
+                        Close
+                      </Button>
+                    </div>
                   </div>
-                  <div className="mt-3 pt-3 border-t">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowColumnSettings(false)}
-                      className="w-full"
-                    >
-                      Close
-                    </Button>
-                  </div>
-                </div>
+                </>
               )}
             </div>
             <span className="text-sm text-muted-foreground">Split View Controls:</span>
@@ -4225,13 +4233,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                </Panel>
                
                {!isGanttCollapsed && (
-                 <PanelResizeHandle className="group relative w-2 bg-border hover:bg-primary/20 transition-all duration-200">
-                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-1 bg-border group-hover:bg-primary/40 transition-colors" />
+                 <PanelResizeHandle className="group relative w-1 bg-transparent hover:bg-primary/10 transition-all duration-200">
+                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-0.5 bg-border/60 group-hover:bg-primary/40 transition-colors" />
                    <Button
                      size="sm"
                      variant="ghost"
                      onClick={toggleGridPanel}
-                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 p-0 bg-background border border-border rounded-full shadow-md hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200"
+                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-6 w-6 p-0 bg-background/90 border border-border/60 rounded-full shadow-sm hover:bg-muted/90 opacity-0 group-hover:opacity-90 transition-all duration-200 backdrop-blur-sm"
                      title="Collapse Grid"
                    >
                      <ChevronLeft className="w-3 h-3" />
@@ -4245,13 +4253,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
            {!isGanttCollapsed && (
              <>
                {isGridCollapsed && (
-                 <PanelResizeHandle className="group relative w-2 bg-border hover:bg-primary/20 transition-all duration-200">
-                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-1 bg-border group-hover:bg-primary/40 transition-colors" />
+                 <PanelResizeHandle className="group relative w-1 bg-transparent hover:bg-primary/10 transition-all duration-200">
+                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-0.5 bg-border/60 group-hover:bg-primary/40 transition-colors" />
                    <Button
                      size="sm"
                      variant="ghost"
                      onClick={toggleGridPanel}
-                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 p-0 bg-background border border-border rounded-full shadow-md hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200"
+                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-6 w-6 p-0 bg-background/90 border border-border/60 rounded-full shadow-sm hover:bg-muted/90 opacity-0 group-hover:opacity-90 transition-all duration-200 backdrop-blur-sm"
                      title="Show Grid"
                    >
                      <ChevronRight className="w-3 h-3" />
