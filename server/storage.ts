@@ -292,6 +292,9 @@ export class MemStorage implements IStorage {
       ...insertTask,
       id,
       createdAt: new Date(),
+      baselineStartDate: null,
+      baselineEndDate: null,
+      dependencies: insertTask.dependencies || null,
     };
     this.tasks.set(id, task);
     return task;
@@ -332,6 +335,7 @@ export class MemStorage implements IStorage {
     const id = this.currentProgressUpdateId++;
     const update: ProgressUpdate = {
       ...insertUpdate,
+      notes: insertUpdate.notes || null,
       id,
       updatedAt: new Date(),
     };
@@ -372,6 +376,7 @@ export class MemStorage implements IStorage {
     const user: User = {
       id: this.currentUserId++,
       ...userData,
+      roleId: userData.roleId || null,
       lastActive: new Date(),
       createdAt: new Date(),
     };
@@ -428,6 +433,9 @@ export class MemStorage implements IStorage {
     const message: ChatMessage = {
       id: this.currentChatMessageId++,
       ...messageData,
+      projectId: messageData.projectId || null,
+      userId: messageData.userId || null,
+      context: messageData.context || null,
       createdAt: new Date(),
     };
     this.chatMessages.set(message.id, message);
@@ -456,6 +464,8 @@ export class MemStorage implements IStorage {
     const scenario: Scenario = {
       id: this.currentScenarioId++,
       ...scenarioData,
+      description: scenarioData.description || null,
+      createdBy: scenarioData.createdBy || null,
       createdAt: new Date(),
     };
     this.scenarios.set(scenario.id, scenario);
@@ -548,6 +558,9 @@ export class MemStorage implements IStorage {
       id: this.currentAuditLogId++,
       timestamp: new Date(),
       ...log,
+      userId: log.userId || null,
+      oldValue: log.oldValue || null,
+      newValue: log.newValue || null,
     };
     
     this.auditLogs.set(newLog.id, newLog);
