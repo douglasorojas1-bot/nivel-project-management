@@ -14,8 +14,9 @@ import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -4538,9 +4539,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   }, [phases, selectedFilter]);
 
   return (
-    <div className="space-y-6">
-      {/* Executive Summary */}
-      <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+    <>
+      <div className="space-y-6">
+        {/* Executive Summary - Sticky Header */}
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-4">
+        <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
         <CardHeader>
           <CardTitle className="text-xl flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-blue-600" />
@@ -4617,35 +4620,37 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           )}
         </CardContent>
       </Card>
+      </div>
 
-      {/* Filter Controls with Tooltips */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-gray-500" />
-            <span className="text-sm font-medium">Filter:</span>
-          </div>
-          <div className="flex gap-2">
+      {/* Filter Controls with Tooltips - Enhanced Spacing */}
+      <div className="my-4 p-4 rounded-lg bg-gray-50 dark:bg-gray-900/50">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-gray-500" />
+              <span className="text-sm font-medium">Filter:</span>
+            </div>
+            <div className="flex gap-2">
             {[
               { 
                 key: 'all', 
-                label: 'All',
+                label: 'All Phases',
                 tooltip: 'Show all project phases regardless of status'
               },
               { 
                 key: 'critical', 
-                label: 'Critical',
-                tooltip: 'Show only phases with tasks on the critical path or at risk'
+                label: 'Critical Path',
+                tooltip: 'Show only phases with tasks on the critical path'
               },
               { 
                 key: 'current', 
-                label: 'Active',
-                tooltip: 'Show active phases currently in progress'
+                label: 'At Risk',
+                tooltip: 'Show phases with overdue tasks or at-risk milestones'
               },
               { 
                 key: 'overdue', 
-                label: 'Overdue',
-                tooltip: 'Show phases with overdue tasks or milestones'
+                label: 'Active',
+                tooltip: 'Show phases currently in progress'
               }
             ].map((filter) => (
               <Button
@@ -4662,38 +4667,65 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </div>
         </div>
         
-        {/* Legend - Responsive */}
-        <div className="flex items-center gap-4 text-xs text-gray-600">
-          {/* Desktop Legend */}
-          <div className="hidden md:flex items-center gap-4">
-            <div className="flex items-center gap-1">
-              <span className="text-green-600">✓</span>
-              <span>Complete</span>
+          {/* Legend - Responsive with Popover */}
+          <div className="flex items-center gap-4 text-xs text-gray-600">
+            {/* Desktop Legend */}
+            <div className="hidden lg:flex items-center gap-4">
+              <span className="font-medium text-gray-600 dark:text-gray-400">Legend:</span>
+              <div className="flex items-center gap-1">
+                <span className="text-green-600">✓</span>
+                <span>Complete</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-blue-600">→</span>
+                <span>Active</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-red-600">⚠</span>
+                <span>At Risk</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-orange-600">◆</span>
+                <span>Milestone</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-blue-600">→</span>
-              <span>Active</span>
+            
+            {/* Responsive Legend Popover */}
+            <div className="lg:hidden">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs p-2 h-7 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
+                  >
+                    <Info className="h-3 w-3 mr-1" />
+                    Legend
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-3 text-xs">
+                  <div className="space-y-2">
+                    <div className="font-medium text-gray-700 dark:text-gray-300 mb-2">Status Legend:</div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">✓</span>
+                      <span>Complete</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-blue-600">→</span>
+                      <span>Active</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-red-600">⚠</span>
+                      <span>At Risk</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-orange-600">◆</span>
+                      <span>Milestone</span>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-red-600">⚠</span>
-              <span>At Risk</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-orange-600">◆</span>
-              <span>Milestone</span>
-            </div>
-          </div>
-          
-          {/* Mobile Legend Toggle */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs p-1 h-6"
-              title="Status Legend: ✓ Complete, → Active, ⚠ At Risk, ◆ Milestone"
-            >
-              Legend
-            </Button>
           </div>
         </div>
       </div>
@@ -4742,11 +4774,60 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           {getStatusIcon(phase.status)}
                         </span>
                         Phase: {phase.name}
-                        {/* Milestone Count Badge */}
-                        {completedMilestones > 0 && (
-                          <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
-                            ♦ {completedMilestones}/5
-                          </span>
+                        {/* Most Urgent Badge Only (Priority: At Risk > Critical > Active > Milestones > Complete) */}
+                        {!expandedPhases.has(phase.name) && (
+                          <>
+                            {phase.status === 'at-risk' && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title="Phase at risk">
+                                ⚠ At Risk
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks > 0 && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title={`${phase.criticalTasks} critical tasks`}>
+                                🔥 {phase.criticalTasks} Critical
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status === 'active' && (
+                              <span className="text-blue-600 text-sm px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded-full border border-blue-200 dark:border-blue-800" title="Phase in progress">
+                                → Active
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status !== 'active' && completedMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
+                                ♦ {completedMilestones}/5
+                              </span>
+                            )}
+                          </>
+                        )}
+                        {/* All Badges When Expanded */}
+                        {expandedPhases.has(phase.name) && (
+                          <div className="flex items-center gap-2">
+                            {phase.status === 'at-risk' && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title="Phase at risk">
+                                ⚠ At Risk
+                              </span>
+                            )}
+                            {phase.criticalTasks > 0 && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title={`${phase.criticalTasks} critical tasks`}>
+                                🔥 {phase.criticalTasks} Critical
+                              </span>
+                            )}
+                            {phase.status === 'active' && (
+                              <span className="text-blue-600 text-sm px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded-full border border-blue-200 dark:border-blue-800" title="Phase in progress">
+                                → Active
+                              </span>
+                            )}
+                            {completedMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
+                                ♦ {completedMilestones}/5
+                              </span>
+                            )}
+                            {phase.status === 'complete' && (
+                              <span className="text-green-600 text-sm px-2 py-1 bg-green-50 dark:bg-green-900/20 rounded-full border border-green-200 dark:border-green-800" title="Phase complete">
+                                ✓ Complete
+                              </span>
+                            )}
+                          </div>
                         )}
                       </CardTitle>
                     </div>
@@ -4894,10 +4975,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </CollapsibleContent>
             </Collapsible>
           </Card>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
