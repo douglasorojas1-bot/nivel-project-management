@@ -4233,16 +4233,18 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                </Panel>
                
                {!isGanttCollapsed && (
-                 <PanelResizeHandle className="group relative w-1 bg-transparent hover:bg-primary/10 transition-all duration-200">
-                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-0.5 bg-border/60 group-hover:bg-primary/40 transition-colors" />
+                 <PanelResizeHandle className="group relative w-px bg-border/40 hover:bg-primary/30 transition-all duration-200 cursor-col-resize">
+                   {/* Minimal visual indicator that only appears on hover */}
+                   <div className="absolute inset-y-0 left-0 w-px bg-primary/0 group-hover:bg-primary/60 transition-colors pointer-events-none" />
+                   {/* Small collapse button that appears only on hover, positioned at top to avoid text overlap */}
                    <Button
                      size="sm"
                      variant="ghost"
                      onClick={toggleGridPanel}
-                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-6 w-6 p-0 bg-background/90 border border-border/60 rounded-full shadow-sm hover:bg-muted/90 opacity-0 group-hover:opacity-90 transition-all duration-200 backdrop-blur-sm"
+                     className="absolute top-4 left-1/2 transform -translate-x-1/2 h-5 w-5 p-0 bg-background/95 border border-border/80 rounded-full shadow-sm hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-sm z-10"
                      title="Collapse Grid"
                    >
-                     <ChevronLeft className="w-3 h-3" />
+                     <ChevronLeft className="w-2.5 h-2.5" />
                    </Button>
                  </PanelResizeHandle>
                )}
@@ -4253,16 +4255,18 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
            {!isGanttCollapsed && (
              <>
                {isGridCollapsed && (
-                 <PanelResizeHandle className="group relative w-1 bg-transparent hover:bg-primary/10 transition-all duration-200">
-                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-0.5 bg-border/60 group-hover:bg-primary/40 transition-colors" />
+                 <PanelResizeHandle className="group relative w-px bg-border/40 hover:bg-primary/30 transition-all duration-200 cursor-col-resize">
+                   {/* Minimal visual indicator that only appears on hover */}
+                   <div className="absolute inset-y-0 left-0 w-px bg-primary/0 group-hover:bg-primary/60 transition-colors pointer-events-none" />
+                   {/* Small expand button that appears only on hover, positioned at top to avoid text overlap */}
                    <Button
                      size="sm"
                      variant="ghost"
                      onClick={toggleGridPanel}
-                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-6 w-6 p-0 bg-background/90 border border-border/60 rounded-full shadow-sm hover:bg-muted/90 opacity-0 group-hover:opacity-90 transition-all duration-200 backdrop-blur-sm"
+                     className="absolute top-4 left-1/2 transform -translate-x-1/2 h-5 w-5 p-0 bg-background/95 border border-border/80 rounded-full shadow-sm hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-sm z-10"
                      title="Show Grid"
                    >
-                     <ChevronRight className="w-3 h-3" />
+                     <ChevronRight className="w-2.5 h-2.5" />
                    </Button>
                  </PanelResizeHandle>
                )}
