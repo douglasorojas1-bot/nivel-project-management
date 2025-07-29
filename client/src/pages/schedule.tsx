@@ -3496,6 +3496,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   // Column visibility management
   const toggleColumnVisibility = (columnKey: string) => {
+    // Prevent hiding the name column as it's essential for grid structure
+    if (columnKey === 'name') return;
+    
     const newVisibleColumns = new Set(visibleColumns);
     if (newVisibleColumns.has(columnKey)) {
       newVisibleColumns.delete(columnKey);
@@ -3847,32 +3850,44 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Grid with dynamic columns and editable functionality
   const GridViewContent: React.FC = () => {
     const visibleColumnsArray = allColumns.filter(col => visibleColumns.has(col.key));
+    const dataColumns = visibleColumnsArray.filter(col => col.key !== 'name');
     
     return (
       <div className="h-full flex flex-col">
-        {/* Grid Header with dynamic columns */}
+        {/* Header - EXACT match to Gantt structure */}
         <div className="bg-muted border-b" style={{ height: '48px' }}>
           <div className="flex h-full">
             <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
-            <div className="flex-1 flex">
-              {visibleColumnsArray.filter(col => col.key !== 'name').map((column, index) => (
-                <div key={column.key} className={`p-3 ${index < visibleColumnsArray.length - 2 ? 'border-r' : ''} bg-card font-medium flex items-center flex-1 min-w-24`}>
-                  {column.label}
+            <div className="flex-1 relative p-3 flex items-center">
+              {dataColumns.length > 0 ? (
+                <div 
+                  className="w-full grid gap-0" 
+                  style={{ gridTemplateColumns: `repeat(${dataColumns.length}, 1fr)` }}
+                >
+                  {dataColumns.map((column, index) => (
+                    <div 
+                      key={column.key} 
+                      className={`text-sm font-medium px-3 ${index < dataColumns.length - 1 ? 'border-r border-border' : ''}`}
+                    >
+                      {column.label}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <div className="w-full flex items-center justify-center text-muted-foreground text-sm">
+                  No columns selected
+                </div>
+              )}
             </div>
           </div>
         </div>
         
-        {/* Grid Rows with editable cells */}
+        {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => (
             <div key={task.id} className="flex border-b border-border hover:bg-muted/50" style={{ height: '60px' }}>
-              {/* Task Name Column - Always visible and same width as Gantt */}
-              <div 
-                className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center cursor-pointer hover:bg-muted/50"
-                onClick={() => handleCellClick(task.id, 'name', task.name)}
-              >
+              {/* Task Name - EXACT match to Gantt */}
+              <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
                 {editingCell?.taskId === task.id && editingCell?.field === 'name' ? (
                   <input
                     type="text"
@@ -3884,30 +3899,44 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     autoFocus
                   />
                 ) : (
-                  <>
+                  <div 
+                    className="cursor-pointer hover:bg-muted/50 p-1 rounded"
+                    onClick={() => handleCellClick(task.id, 'name', task.name)}
+                  >
                     <div className="font-medium text-sm truncate">{task.name}</div>
                     <div className="text-xs text-muted-foreground truncate">
                       {formatDate(task.startDate)} - {formatDate(task.endDate)}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
               
-              {/* Dynamic Data Columns */}
-              <div className="flex-1 flex">
-                {visibleColumnsArray.filter(col => col.key !== 'name').map((column, index) => (
+              {/* Data Area - EXACT match to Gantt's flex-1 */}
+              <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
+                {dataColumns.length > 0 ? (
                   <div 
-                    key={column.key} 
-                    className={`py-3 px-4 ${index < visibleColumnsArray.length - 2 ? 'border-r border-border' : ''} flex items-center flex-1 min-w-24 ${
-                      ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(column.key) 
-                        ? 'cursor-pointer hover:bg-muted/50' 
-                        : ''
-                    }`}
-                    onClick={() => handleCellClick(task.id, column.key, task[column.key as keyof typeof task])}
+                    className="w-full grid gap-0 px-3" 
+                    style={{ gridTemplateColumns: `repeat(${dataColumns.length}, 1fr)` }}
                   >
-                    {renderCellContent(task, column.key)}
+                    {dataColumns.map((column, index) => (
+                      <div 
+                        key={column.key} 
+                        className={`text-sm px-3 ${index < dataColumns.length - 1 ? 'border-r border-border' : ''} ${
+                          ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(column.key) 
+                            ? 'cursor-pointer hover:bg-muted/50 p-1 rounded' 
+                            : ''
+                        }`}
+                        onClick={() => handleCellClick(task.id, column.key, task[column.key as keyof typeof task])}
+                      >
+                        {renderCellContent(task, column.key)}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <div className="w-full flex items-center justify-center text-muted-foreground text-sm px-3">
+                    No data columns visible
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -4110,9 +4139,15 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                           type="checkbox"
                           checked={visibleColumns.has(column.key)}
                           onChange={() => toggleColumnVisibility(column.key)}
-                          className="rounded border-border bg-background checked:bg-primary checked:border-primary"
+                          disabled={column.key === 'name'}
+                          className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
+                            column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
+                          }`}
                         />
-                        <span>{column.label}</span>
+                        <span className={column.key === 'name' ? 'opacity-75' : ''}>
+                          {column.label}
+                          {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
+                        </span>
                       </label>
                     ))}
                   </div>
