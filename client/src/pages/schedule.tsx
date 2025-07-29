@@ -4987,6 +4987,186 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             );
           })}
         </div>
+
+        {/* Key Project Milestones */}
+        <Card className="mt-8 bg-white dark:bg-gray-800">
+          <CardHeader>
+            <CardTitle className="text-xl flex items-center gap-2">
+              <Calendar className="h-6 w-6 text-blue-600" />
+              Key Project Milestones
+            </CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Track major project phases and completion milestones
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-8">
+              {(() => {
+                // Define key milestones based on project phases and major tasks
+                const keyMilestones = [
+                  {
+                    id: 1,
+                    title: "Permits & Approvals Complete",
+                    description: "All necessary permits obtained and approved by authorities",
+                    targetDate: "2025-01-15",
+                    completedDate: "2025-01-10",
+                    status: "complete",
+                    budgetSpent: 15000,
+                    phase: "Planning"
+                  },
+                  {
+                    id: 2,
+                    title: "Demolition Complete",
+                    description: "Interior demolition and site preparation finished",
+                    targetDate: "2025-02-28",
+                    completedDate: "2025-02-25",
+                    status: "complete",
+                    budgetSpent: 45000,
+                    phase: "Demolition"
+                  },
+                  {
+                    id: 3,
+                    title: "Structural Work Complete",
+                    description: "Foundation work and structural modifications completed",
+                    targetDate: "2025-05-15",
+                    completedDate: null,
+                    status: "at-risk",
+                    budgetSpent: 85000,
+                    phase: "Structural"
+                  },
+                  {
+                    id: 4,
+                    title: "MEP Rough-In Complete",
+                    description: "Mechanical, electrical, and plumbing rough-in finished",
+                    targetDate: "2025-07-30",
+                    completedDate: null,
+                    status: "active",
+                    budgetSpent: 32000,
+                    phase: "MEP"
+                  },
+                  {
+                    id: 5,
+                    title: "Interior Finishes Complete",
+                    description: "All interior finishes, fixtures, and final touches completed",
+                    targetDate: "2025-10-15",
+                    completedDate: null,
+                    status: "scheduled",
+                    budgetSpent: 0,
+                    phase: "Finishes"
+                  },
+                  {
+                    id: 6,
+                    title: "Final Inspection & Certificate of Occupancy",
+                    description: "Final building inspection passed and CO issued",
+                    targetDate: "2025-11-01",
+                    completedDate: null,
+                    status: "scheduled",
+                    budgetSpent: 0,
+                    phase: "Final"
+                  }
+                ];
+
+                return (
+                  <div className="relative">
+                    {/* Timeline Line */}
+                    <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-300 dark:bg-gray-600"></div>
+                    
+                    {keyMilestones.map((milestone, index) => {
+                      const today = new Date();
+                      const targetDate = new Date(milestone.targetDate);
+                      const completedDate = milestone.completedDate ? new Date(milestone.completedDate) : null;
+                      const isOverdue = !completedDate && today > targetDate && milestone.status !== 'complete';
+                      const daysDifference = completedDate && targetDate ? 
+                        Math.ceil((completedDate.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24)) : 
+                        Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));
+
+                      return (
+                        <div key={milestone.id} className="relative flex gap-6 pb-8">
+                          {/* Timeline Icon */}
+                          <div className={`relative z-10 flex items-center justify-center w-16 h-16 rounded-full border-4 shadow-lg ${
+                            milestone.status === 'complete' ? 'bg-green-500 border-green-600' :
+                            milestone.status === 'at-risk' ? 'bg-red-500 border-red-600' :
+                            milestone.status === 'active' ? 'bg-blue-500 border-blue-600' :
+                            'bg-gray-300 border-gray-400'
+                          }`}>
+                            <span className="text-white text-xl font-bold">
+                              {milestone.status === 'complete' ? '✓' :
+                               milestone.status === 'at-risk' ? '!' :
+                               milestone.status === 'active' ? '•' : '○'}
+                            </span>
+                          </div>
+
+                          {/* Milestone Content */}
+                          <div className="flex-1 bg-white dark:bg-gray-700 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 border border-gray-200 dark:border-gray-600">
+                            <div className="flex justify-between items-start mb-3">
+                              <div>
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                  {milestone.title}
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                  {milestone.description}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <Badge 
+                                  variant={
+                                    milestone.status === 'complete' ? 'default' :
+                                    milestone.status === 'at-risk' ? 'destructive' :
+                                    milestone.status === 'active' ? 'secondary' : 'outline'
+                                  }
+                                  className="mb-2"
+                                >
+                                  {milestone.status === 'complete' ? 'Completed On Time' :
+                                   milestone.status === 'at-risk' ? `At Risk` :
+                                   milestone.status === 'active' ? 'In Progress' : 'Upcoming'}
+                                </Badge>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                              <div>
+                                <span className="font-medium text-gray-700 dark:text-gray-300">Target Date:</span>
+                                <div className="text-gray-900 dark:text-gray-100">
+                                  {formatDate(milestone.targetDate)}
+                                </div>
+                              </div>
+                              
+                              {completedDate && (
+                                <div>
+                                  <span className="font-medium text-gray-700 dark:text-gray-300">Completed:</span>
+                                  <div className={`${daysDifference <= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                    {formatDate(milestone.completedDate!)}
+                                    {daysDifference !== 0 && (
+                                      <span className="ml-1 text-xs">
+                                        ({daysDifference > 0 ? `${daysDifference} days late` : `${Math.abs(daysDifference)} days early`})
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              <div>
+                                <span className="font-medium text-gray-700 dark:text-gray-300">Budget Spent:</span>
+                                <div className="text-gray-900 dark:text-gray-100">
+                                  {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : 'Not started'}
+                                </div>
+                                {milestone.budgetSpent > 0 && (
+                                  <div className="text-xs text-gray-500">
+                                    {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total budget
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </>
   );
