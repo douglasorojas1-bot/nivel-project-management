@@ -3446,6 +3446,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [syncScroll, setSyncScroll] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
+  const [showColumnSettings, setShowColumnSettings] = useState(false);
   
   // Enhanced panel state management with local storage
   const [gridPanelSize, setGridPanelSize] = useState(() => {
@@ -3596,17 +3597,71 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     });
   }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
 
-  // Grid without header component for Split view - with consistent alignment
+  // Grid with aligned columns matching Gantt chart layout
   const GridViewContent: React.FC = () => (
     <div className="h-full flex flex-col">
-      <div className="flex-1 overflow-hidden">
-        <GridView 
-          tasks={filteredTasks} 
-          project={project} 
-          earnedValueMetrics={earnedValueMetrics} 
-          updateTask={updateTask}
-          headerless={true} 
-        />
+      {/* Grid Header with same width as Gantt */}
+      <div className="bg-muted border-b" style={{ height: '48px' }}>
+        <div className="flex h-full">
+          <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
+          <div className="flex-1 grid grid-cols-4 gap-0">
+            <div className="p-3 border-r bg-card font-medium flex items-center">Start Date</div>
+            <div className="p-3 border-r bg-card font-medium flex items-center">End Date</div>
+            <div className="p-3 border-r bg-card font-medium flex items-center">Progress</div>
+            <div className="p-3 bg-card font-medium flex items-center">Status</div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Grid Rows with same structure as Gantt */}
+      <div className="flex-1 overflow-y-auto bg-card">
+        {filteredTasks.map((task, index) => (
+          <div key={task.id} className="flex border-b border-border hover:bg-muted/50" style={{ height: '60px' }}>
+            {/* Task Name Column - Same width as Gantt */}
+            <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
+              <div className="font-medium text-sm truncate">{task.name}</div>
+              <div className="text-xs text-muted-foreground truncate">
+                {formatDate(task.startDate)} - {formatDate(task.endDate)}
+              </div>
+            </div>
+            
+            {/* Data Columns */}
+            <div className="flex-1 grid grid-cols-4 gap-0">
+              <div className="py-3 px-4 border-r border-border flex items-center">
+                <span className="text-sm text-muted-foreground">{formatDate(task.startDate)}</span>
+              </div>
+              <div className="py-3 px-4 border-r border-border flex items-center">
+                <span className="text-sm text-muted-foreground">{formatDate(task.endDate)}</span>
+              </div>
+              <div className="py-3 px-4 border-r border-border flex items-center">
+                <div className="flex items-center space-x-2 w-full">
+                  <div className="w-16 h-3 bg-muted rounded overflow-hidden">
+                    <div 
+                      className={`h-full rounded transition-all duration-300 ${
+                        task.status === 'complete' ? 'bg-green-500' :
+                        task.status === 'active' ? 'bg-blue-500' :
+                        task.status === 'at-risk' ? 'bg-red-500' :
+                        'bg-gray-400'
+                      }`}
+                      style={{ width: `${Math.min(100, task.progressPercent || 0)}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium">{task.progressPercent || 0}%</span>
+                </div>
+              </div>
+              <div className="py-3 px-4 flex items-center">
+                <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+                  task.status === 'complete' ? 'bg-success/10 text-success border-success/20' :
+                  task.status === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
+                  task.status === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
+                  'bg-muted text-muted-foreground border-border'
+                }`}>
+                  {task.status}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -3778,6 +3833,55 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </Button>
           </div>
           <div className="flex items-center space-x-2">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowColumnSettings(!showColumnSettings)}
+                className="flex items-center space-x-1"
+              >
+                <Settings className="w-4 h-4" />
+                <span>Columns</span>
+              </Button>
+              
+              {showColumnSettings && (
+                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
+                  <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Task Name</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Start Date</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>End Date</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Progress %</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Status</span>
+                    </label>
+                  </div>
+                  <div className="mt-3 pt-3 border-t">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowColumnSettings(false)}
+                      className="w-full"
+                    >
+                      Close
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
             <span className="text-sm text-muted-foreground">Split View Controls:</span>
             <Button
               size="sm"
