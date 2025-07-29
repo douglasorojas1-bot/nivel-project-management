@@ -4569,12 +4569,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <div className="text-3xl font-bold text-purple-600">
                 {phases?.filter(p => p.status === 'active')?.length || 0}
               </div>
-              <div className="text-sm font-medium text-gray-600">Active Phases</div>
+              <div className="text-sm font-medium text-gray-600">Phases In Progress</div>
             </div>
           </div>
 
           {/* Second Row - Timeline Metrics */}
           <div className="grid grid-cols-4 gap-4 mt-6 pt-4 border-t border-blue-200">
+            {/* 1. Planned Duration */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-blue-600">
                 {(() => {
@@ -4582,29 +4583,51 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   return totalDays;
                 })()}
               </div>
-              <div className="text-xs font-medium text-blue-800">Total Duration</div>
+              <div className="text-xs font-medium text-blue-800">Planned Duration</div>
               <div className="text-xs text-blue-600">
                 ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
               </div>
             </div>
             
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-green-600">
+            {/* 2. In Progress */}
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-purple-600">
                 {(() => {
                   const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
                   return Math.max(0, elapsed);
                 })()}
               </div>
-              <div className="text-xs font-medium text-green-800">Days Elapsed</div>
-              <div className="text-xs text-green-600">
+              <div className="text-xs font-medium text-purple-800">Days In Progress</div>
+              <div className="text-xs text-purple-600">
                 {(() => {
                   const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
                   const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
                   return Math.round((elapsed / totalDays) * 100);
-                })()}% timeline
+                })()}% complete
+              </div>
+            </div>
+
+            {/* 3. At Risk */}
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-red-600 flex items-center justify-center gap-1">
+                {(() => {
+                  const totalTasks = tasks?.length || 0;
+                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+                  return atRiskTasks;
+                })()}
+                <span className="text-base">⚠️</span>
+              </div>
+              <div className="text-xs font-medium text-red-800">At Risk Tasks</div>
+              <div className="text-xs text-red-600">
+                {(() => {
+                  const totalTasks = tasks?.length || 0;
+                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+                  return `${atRiskTasks} of ${totalTasks} at risk`;
+                })()}
               </div>
             </div>
             
+            {/* 4. Remaining */}
             <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-green-600">
                 {(() => {
@@ -4619,20 +4642,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
                   return Math.round((remaining / totalDays) * 100);
                 })()}% remaining
-              </div>
-            </div>
-
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-red-600">
-                {(() => {
-                  const totalTasks = tasks?.length || 0;
-                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                  return atRiskTasks;
-                })()}
-              </div>
-              <div className="text-xs font-medium text-red-800">At Risk Tasks</div>
-              <div className="text-xs text-red-600">
-                of {tasks?.length || 0} total
               </div>
             </div>
           </div>
