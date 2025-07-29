@@ -464,206 +464,62 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 
         </div>
         
-        {/* Enhanced Interactive Project Overview Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          {/* Total Duration Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              timelineMetrics.totalDurationDays > 365 ? 'border-purple-500 bg-purple-50' :
-              timelineMetrics.totalDurationDays > 180 ? 'border-blue-500 bg-blue-50' :
-              'border-green-500 bg-green-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('totalDuration')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Total Duration</div>
-                <div className={`text-lg font-semibold ${
-                  timelineMetrics.totalDurationDays > 365 ? 'text-purple-600' :
-                  timelineMetrics.totalDurationDays > 180 ? 'text-blue-600' :
-                  'text-green-600'
-                }`}>{timelineMetrics.totalDurationDays} days</div>
-                <div className={`text-xs ${
-                  timelineMetrics.totalDurationDays > 365 ? 'text-purple-600' :
-                  timelineMetrics.totalDurationDays > 180 ? 'text-blue-600' :
-                  'text-green-600'
-                }`}>≈ {Math.ceil(timelineMetrics.totalDurationDays / 30)} months</div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                timelineMetrics.totalDurationDays > 365 ? 'bg-purple-500' :
-                timelineMetrics.totalDurationDays > 180 ? 'bg-blue-500' :
-                'bg-green-500'
-              }`}></div>
-            </div>
-          </div>
-
-          {/* Days Elapsed Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              timelineMetrics.scheduleProgress > 75 ? 'border-orange-500 bg-orange-50' :
-              timelineMetrics.scheduleProgress > 25 ? 'border-green-500 bg-green-50' :
-              'border-blue-500 bg-blue-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('daysElapsed')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Days Elapsed</div>
-                <div className={`text-lg font-semibold ${
-                  timelineMetrics.scheduleProgress > 75 ? 'text-orange-600' :
-                  timelineMetrics.scheduleProgress > 25 ? 'text-green-600' :
-                  'text-blue-600'
-                }`}>{timelineMetrics.daysElapsed}</div>
-                <div className={`text-xs ${
-                  timelineMetrics.scheduleProgress > 75 ? 'text-orange-600' :
-                  timelineMetrics.scheduleProgress > 25 ? 'text-green-600' :
-                  'text-blue-600'
-                }`}>{timelineMetrics.scheduleProgress.toFixed(0)}% timeline</div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                timelineMetrics.scheduleProgress > 75 ? 'bg-orange-500' :
-                timelineMetrics.scheduleProgress > 25 ? 'bg-green-500' :
-                'bg-blue-500'
-              }`}></div>
-            </div>
-          </div>
-
-          {/* Days Remaining Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              timelineMetrics.daysRemaining < 30 ? 'border-red-500 bg-red-50' :
-              timelineMetrics.daysRemaining < 90 ? 'border-orange-500 bg-orange-50' :
-              'border-green-500 bg-green-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('daysRemaining')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Days Remaining</div>
-                <div className={`text-lg font-semibold ${
-                  timelineMetrics.daysRemaining < 30 ? 'text-red-600' :
-                  timelineMetrics.daysRemaining < 90 ? 'text-orange-600' :
-                  'text-green-600'
-                }`}>{timelineMetrics.daysRemaining}</div>
-                <div className={`text-xs ${
-                  timelineMetrics.daysRemaining < 30 ? 'text-red-600' :
-                  timelineMetrics.daysRemaining < 90 ? 'text-orange-600' :
-                  'text-green-600'
-                }`}>{((timelineMetrics.daysRemaining / timelineMetrics.totalDurationDays) * 100).toFixed(0)}% remaining</div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                timelineMetrics.daysRemaining < 30 ? 'bg-red-500' :
-                timelineMetrics.daysRemaining < 90 ? 'bg-orange-500' :
-                'bg-green-500'
-              }`}></div>
-            </div>
-          </div>
-
-          {/* Schedule Progress Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              timelineMetrics.isAheadOfSchedule ? 'border-emerald-500 bg-emerald-50' :
-              Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'border-blue-500 bg-blue-50' :
-              'border-red-500 bg-red-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('scheduleProgress')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Schedule Progress</div>
-                <div className={`text-lg font-semibold ${
-                  timelineMetrics.isAheadOfSchedule ? 'text-emerald-600' :
-                  Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>{timelineMetrics.scheduleProgress.toFixed(0)}%</div>
-                <div className={`text-xs ${
-                  timelineMetrics.isAheadOfSchedule ? 'text-emerald-600' :
-                  Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>
-                  {timelineMetrics.isAheadOfSchedule ? 'ahead' : 
-                   Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'on track' : 'behind'}
+        {/* Executive Summary Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {(() => {
+            // Calculate executive summary metrics
+            const percentComplete = Math.round(timelineMetrics.avgWeightedProgress);
+            const atRiskTasks = tasks.filter(t => t.status === 'at-risk' || 
+              (t.progressPercent || 0) < 50 && t.status === 'active').length;
+            
+            // Calculate milestones remaining (major tasks >$50K or completed milestones)
+            const majorTasks = tasks.filter(t => 
+              parseFloat(t.estimatedCost?.toString() || '0') > 50000 || 
+              t.name.toLowerCase().includes('milestone') ||
+              t.name.toLowerCase().includes('completion') ||
+              t.name.toLowerCase().includes('approval')
+            );
+            const milestonesRemaining = majorTasks.filter(t => t.status !== 'complete').length;
+            
+            return (
+              <>
+                {/* Project Complete Card - Blue */}
+                <div className="border-2 border-blue-500 bg-blue-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">{percentComplete}%</div>
+                    <div className="text-sm font-medium text-blue-700">Complete</div>
+                  </div>
                 </div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                timelineMetrics.isAheadOfSchedule ? 'bg-emerald-500' :
-                Math.abs(timelineMetrics.scheduleVariance) < 5 ? 'bg-blue-500' :
-                'bg-red-500'
-              }`}></div>
-            </div>
-          </div>
 
-          {/* SPI Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'border-emerald-500 bg-emerald-50' :
-              (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'border-blue-500 bg-blue-50' :
-              'border-red-500 bg-red-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('spi')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">SPI</div>
-                <div className={`text-lg font-semibold ${
-                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'text-emerald-600' :
-                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>
-                  {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
+                {/* Milestones Remaining Card - Purple */}
+                <div className="border-2 border-purple-500 bg-purple-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-purple-600">{milestonesRemaining}</div>
+                    <div className="text-sm font-medium text-purple-700">Milestones Remaining</div>
+                  </div>
                 </div>
-                <div className={`text-xs ${
-                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'text-emerald-600' :
-                  (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>
-                  {(earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'excellent' :
-                   (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'good' : 'poor'}
-                </div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 1.1 ? 'bg-emerald-500' :
-                (earnedValueMetrics?.schedulePerformanceIndex || 0) >= 0.9 ? 'bg-blue-500' :
-                'bg-red-500'
-              }`}></div>
-            </div>
-          </div>
 
-          {/* CPI Card */}
-          <div 
-            className={`cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 p-3 rounded-lg ${
-              (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'border-teal-500 bg-teal-50' :
-              (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'border-blue-500 bg-blue-50' :
-              'border-red-500 bg-red-50'
-            }`}
-            onClick={() => openTimelineMetricDialog('cpi')}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">CPI</div>
-                <div className={`text-lg font-semibold ${
-                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'text-teal-600' :
-                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>
-                  {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
+                {/* At Risk Tasks Card - Orange/Red */}
+                <div className="border-2 border-orange-500 bg-orange-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                    </div>
+                    <div className="text-sm font-medium text-orange-700">At Risk Tasks</div>
+                  </div>
                 </div>
-                <div className={`text-xs ${
-                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'text-teal-600' :
-                  (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'text-blue-600' :
-                  'text-red-600'
-                }`}>
-                  {(earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'efficient' :
-                   (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'on budget' : 'over budget'}
+
+                {/* Days Remaining Card - Green */}
+                <div className="border-2 border-green-500 bg-green-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">{timelineMetrics.daysRemaining}</div>
+                    <div className="text-sm font-medium text-green-700">Days Remaining</div>
+                  </div>
                 </div>
-              </div>
-              <div className={`w-3 h-3 rounded-full animate-pulse ${
-                (earnedValueMetrics?.costPerformanceIndex || 0) >= 1.1 ? 'bg-teal-500' :
-                (earnedValueMetrics?.costPerformanceIndex || 0) >= 0.9 ? 'bg-blue-500' :
-                'bg-red-500'
-              }`}></div>
-            </div>
-          </div>
+              </>
+            );
+          })()}
         </div>
       </div>
 
