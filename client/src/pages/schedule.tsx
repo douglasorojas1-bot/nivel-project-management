@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split' | 'split2';
+type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split' | 'split2' | 'split3';
 
 interface ViewProps {
   tasks: Task[];
@@ -3437,6 +3437,506 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 };
 
 // ============================================================================
+// Split 3 View - Enhanced Split View with Advanced Collapse/Expand Features
+// ============================================================================
+
+const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  // States for split view controls
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [syncScroll, setSyncScroll] = useState(true);
+  const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
+  
+  // Enhanced panel state management with local storage
+  const [gridPanelSize, setGridPanelSize] = useState(() => {
+    const saved = localStorage.getItem('split3-grid-size');
+    return saved ? parseInt(saved) : 50;
+  });
+  const [ganttPanelSize, setGanttPanelSize] = useState(() => {
+    const saved = localStorage.getItem('split3-gantt-size');
+    return saved ? parseInt(saved) : 50;
+  });
+  const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-grid-collapsed');
+    return saved === 'true';
+  });
+  const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-gantt-collapsed');
+    return saved === 'true';
+  });
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Hooks
+  const { toast } = useToast();
+
+  // Save panel states to localStorage
+  const savePanelState = useCallback((gridSize: number, ganttSize: number, gridCollapsed: boolean, ganttCollapsed: boolean) => {
+    localStorage.setItem('split3-grid-size', gridSize.toString());
+    localStorage.setItem('split3-gantt-size', ganttSize.toString());
+    localStorage.setItem('split3-grid-collapsed', gridCollapsed.toString());
+    localStorage.setItem('split3-gantt-collapsed', ganttCollapsed.toString());
+  }, []);
+
+  // Toggle grid panel with animation
+  const toggleGridPanel = useCallback(async () => {
+    setIsAnimating(true);
+    const newCollapsed = !isGridCollapsed;
+    setIsGridCollapsed(newCollapsed);
+    
+    if (newCollapsed) {
+      setGanttPanelSize(100);
+    } else {
+      setGridPanelSize(50);
+      setGanttPanelSize(50);
+    }
+    
+    savePanelState(newCollapsed ? 0 : 50, newCollapsed ? 100 : 50, newCollapsed, isGanttCollapsed);
+    
+    setTimeout(() => setIsAnimating(false), 200);
+  }, [isGridCollapsed, isGanttCollapsed, savePanelState]);
+
+  // Toggle gantt panel with animation
+  const toggleGanttPanel = useCallback(async () => {
+    setIsAnimating(true);
+    const newCollapsed = !isGanttCollapsed;
+    setIsGanttCollapsed(newCollapsed);
+    
+    if (newCollapsed) {
+      setGridPanelSize(100);
+    } else {
+      setGridPanelSize(50);
+      setGanttPanelSize(50);
+    }
+    
+    savePanelState(newCollapsed ? 100 : 50, newCollapsed ? 0 : 50, isGridCollapsed, newCollapsed);
+    
+    setTimeout(() => setIsAnimating(false), 200);
+  }, [isGridCollapsed, isGanttCollapsed, savePanelState]);
+
+  // Handle panel resize
+  const handlePanelResize = useCallback((sizes: number[]) => {
+    if (!isAnimating && !isGridCollapsed && !isGanttCollapsed) {
+      const [gridSize, ganttSize] = sizes;
+      setGridPanelSize(gridSize);
+      setGanttPanelSize(ganttSize);
+      savePanelState(gridSize, ganttSize, false, false);
+    }
+  }, [isAnimating, isGridCollapsed, isGanttCollapsed, savePanelState]);
+
+  // Auto-collapse on drag to edge
+  const handleDragToEdge = useCallback((sizes: number[]) => {
+    const [gridSize] = sizes;
+    if (gridSize < 5 && !isGridCollapsed) {
+      toggleGridPanel();
+    } else if (gridSize > 95 && !isGanttCollapsed) {
+      toggleGanttPanel();
+    }
+  }, [isGridCollapsed, isGanttCollapsed, toggleGridPanel, toggleGanttPanel]);
+
+  // Enhanced task data (simplified from GridView)
+  const enhancedTasks = useMemo(() => {
+    return tasks.map(task => {
+      const estimatedCost = parseFloat(task.estimatedCost) || 0;
+      const actualCost = parseFloat(task.actualCost) || 0;
+      const budgetVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost) * 100 : 0;
+      return { ...task, budgetVariance };
+    });
+  }, [tasks]);
+
+  // Analytics calculations (simplified from GridView)
+  const analytics = useMemo(() => {
+    const totalTasks = enhancedTasks.length;
+    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
+    const atRiskTasks = enhancedTasks.filter(t => t.status === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && t.status !== 'complete').length;
+    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost) || 0), 0);
+    const totalActual = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost) || 0), 0);
+    const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(totalTasks, 1);
+    const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+    return {
+      totalTasks, completedTasks, atRiskTasks, overdueTasks,
+      totalEstimated, totalActual, avgProgress, budgetVariance,
+      totalBudget: formatCurrency(totalEstimated)
+    };
+  }, [enhancedTasks]);
+
+  // Quick filter handler
+  const applyQuickFilter = (filterType: string) => {
+    if (filterType === 'all') {
+      setActiveFilters([]);
+    } else {
+      setActiveFilters([filterType]);
+    }
+    toast({
+      title: "Filter Applied",
+      description: `Showing ${filterType === 'all' ? 'all' : filterType} tasks`
+    });
+  };
+
+  // Apply search and filter to tasks for both panels
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      // Search filter
+      if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+        return false;
+      }
+      
+      // Quick filters
+      if (activeFilters.includes('at-risk') && task.status !== 'at-risk') return false;
+      if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
+      if (activeFilters.includes('active') && task.status !== 'active') return false;
+      if (activeFilters.includes('completed') && task.status !== 'complete') return false;
+      
+      // Date range filter
+      if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
+      if (dateRangeFilter.end && new Date(task.endDate) > new Date(dateRangeFilter.end)) return false;
+      
+      return true;
+    });
+  }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
+
+  // Grid without header component for Split view - with consistent alignment
+  const GridViewContent: React.FC = () => (
+    <div className="h-full flex flex-col">
+      <div className="flex-1 overflow-hidden">
+        <GridView 
+          tasks={filteredTasks} 
+          project={project} 
+          earnedValueMetrics={earnedValueMetrics} 
+          updateTask={updateTask}
+          headerless={true} 
+        />
+      </div>
+    </div>
+  );
+
+  // Gantt without header component - with consistent alignment
+  const GanttViewContent: React.FC = () => (
+    <div className="h-full flex flex-col">
+      <div className="flex-1 overflow-hidden">
+        <GanttView 
+          tasks={filteredTasks} 
+          project={project} 
+          earnedValueMetrics={earnedValueMetrics} 
+          updateTask={updateTask}
+          headerless={true}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-full space-y-4">
+      {/* Full-Width Header Spanning Both Panes */}
+      <div className="bg-card rounded-lg border border-border shadow-sm sticky top-0 z-10">
+        {/* Primary Row - Metrics Cards */}
+        <div className="p-4 border-b border-border">
+          <div className="grid grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+            <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Tasks</p>
+              <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{analytics.totalTasks}</p>
+            </div>
+            <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
+              <p className="text-xs font-medium text-green-600 dark:text-green-400">Completed</p>
+              <p className="text-lg font-bold text-green-700 dark:text-green-300">{analytics.completedTasks}</p>
+            </div>
+            <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">At Risk</p>
+              <p className="text-lg font-bold text-red-700 dark:text-red-300">{analytics.atRiskTasks}</p>
+            </div>
+            <div className="bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-3 rounded-lg border border-orange-200 dark:border-orange-800">
+              <p className="text-xs font-medium text-orange-600 dark:text-orange-400">Overdue</p>
+              <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{analytics.overdueTasks}</p>
+            </div>
+            <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800">
+              <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Est. Budget</p>
+              <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{formatCurrency(analytics.totalEstimated)}</p>
+            </div>
+            <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 p-3 rounded-lg border border-indigo-200 dark:border-indigo-800">
+              <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Actual Cost</p>
+              <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">{formatCurrency(analytics.totalActual)}</p>
+            </div>
+            <div className="bg-gradient-to-r from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 p-3 rounded-lg border border-teal-200 dark:border-teal-800">
+              <p className="text-xs font-medium text-teal-600 dark:text-teal-400">Avg Progress</p>
+              <p className="text-lg font-bold text-teal-700 dark:text-teal-300">{analytics.avgProgress.toFixed(1)}%</p>
+            </div>
+            <div className={`p-3 rounded-lg border ${
+              analytics.budgetVariance > 0 
+                ? 'bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 border-red-200 dark:border-red-800' 
+                : 'bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800'
+            }`}>
+              <p className={`text-xs font-medium ${
+                analytics.budgetVariance > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'
+              }`}>Budget Var</p>
+              <p className={`text-lg font-bold ${
+                analytics.budgetVariance > 0 ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-300'
+              }`}>{analytics.budgetVariance.toFixed(1)}%</p>
+            </div>
+          </div>
+
+          {/* Quick Filter Buttons */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={activeFilters.length === 0 ? "default" : "outline"}
+              onClick={() => applyQuickFilter('all')}
+              className="flex items-center space-x-1"
+            >
+              <CheckSquare className="w-3 h-3" />
+              <span>All Tasks</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={activeFilters.includes('at-risk') ? "destructive" : "outline"}
+              onClick={() => applyQuickFilter('at-risk')}
+              className="flex items-center space-x-1"
+            >
+              <AlertTriangle className="w-3 h-3" />
+              <span>At-Risk</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={activeFilters.includes('overdue') ? "destructive" : "outline"}
+              onClick={() => applyQuickFilter('overdue')}
+              className="flex items-center space-x-1"
+            >
+              <Clock className="w-3 h-3" />
+              <span>Overdue</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={activeFilters.includes('active') ? "default" : "outline"}
+              onClick={() => applyQuickFilter('active')}
+              className="flex items-center space-x-1"
+            >
+              <Activity className="w-3 h-3" />
+              <span>Active</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={activeFilters.includes('completed') ? "default" : "outline"}
+              onClick={() => applyQuickFilter('completed')}
+              className="flex items-center space-x-1"
+            >
+              <CheckSquare className="w-3 h-3" />
+              <span>Completed</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Secondary Row - Search, Filters, and Controls */}
+        <div className="p-4 flex flex-wrap gap-3 items-center">
+          <div className="flex-1 min-w-64">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search tasks..."
+                className="w-full pl-10 pr-4 py-2 border border-border rounded-lg text-sm bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex space-x-2">
+            <input
+              type="date"
+              placeholder="Start date"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
+              value={dateRangeFilter.start}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, start: e.target.value})}
+            />
+            <input
+              type="date"
+              placeholder="End date"
+              className="px-3 py-2 border border-border rounded text-sm w-36 bg-background text-foreground"
+              value={dateRangeFilter.end}
+              onChange={(e) => setDateRangeFilter({...dateRangeFilter, end: e.target.value})}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearchTerm('');
+              setActiveFilters([]);
+              setDateRangeFilter({start: '', end: ''});
+            }}
+          >
+            Clear All
+          </Button>
+          <div className="flex items-center space-x-2">
+            <span className="text-xs text-muted-foreground">Sync Scroll</span>
+            <Button
+              size="sm"
+              variant={syncScroll ? "default" : "outline"}
+              onClick={() => setSyncScroll(!syncScroll)}
+              className="text-xs h-7 px-2"
+            >
+              {syncScroll ? "On" : "Off"}
+            </Button>
+          </div>
+          <div className="flex items-center space-x-2">
+            <span className="text-sm text-muted-foreground">Split View Controls:</span>
+            <Button
+              size="sm"
+              variant={!isGridCollapsed ? "default" : "outline"}
+              onClick={toggleGridPanel}
+              className="flex items-center space-x-1"
+              title={isGridCollapsed ? "Show Grid" : "Hide Grid"}
+            >
+              {isGridCollapsed ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
+              <span>Grid</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={!isGanttCollapsed ? "default" : "outline"}
+              onClick={toggleGanttPanel}
+              className="flex items-center space-x-1"
+              title={isGanttCollapsed ? "Show Gantt" : "Hide Gantt"}
+            >
+              {isGanttCollapsed ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
+              <span>Gantt</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+             {/* Enhanced Split Panel Layout - Horizontally Aligned */}
+       <div className="h-[calc(100vh-420px)] relative">
+         <PanelGroup 
+           direction="horizontal" 
+           className="h-full"
+           onLayout={handlePanelResize}
+         >
+           {/* Grid Panel */}
+           {!isGridCollapsed && (
+             <>
+               <Panel 
+                 defaultSize={isGanttCollapsed ? 100 : 50} 
+                 minSize={15}
+                 className={`transition-all duration-200 ease-in-out ${isAnimating ? 'opacity-50' : 'opacity-100'}`}
+               >
+                 <div className="h-full bg-card border border-border relative flex flex-col">
+                   {/* Grid Panel Header with Collapse Button */}
+                   <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+                     <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+                     <Button
+                       size="sm"
+                       variant="ghost"
+                       onClick={toggleGridPanel}
+                       className="h-6 w-6 p-0 hover:bg-muted"
+                       title="Hide Grid"
+                     >
+                       <PanelLeftClose className="w-3 h-3" />
+                     </Button>
+                   </div>
+                   <div className="flex-1 overflow-hidden">
+                     <GridViewContent />
+                   </div>
+                 </div>
+               </Panel>
+               
+               {!isGanttCollapsed && (
+                 <PanelResizeHandle className="group relative w-2 bg-border hover:bg-primary/20 transition-all duration-200">
+                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-1 bg-border group-hover:bg-primary/40 transition-colors" />
+                   <Button
+                     size="sm"
+                     variant="ghost"
+                     onClick={toggleGridPanel}
+                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 p-0 bg-background border border-border rounded-full shadow-md hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200"
+                     title="Collapse Grid"
+                   >
+                     <ChevronLeft className="w-3 h-3" />
+                   </Button>
+                 </PanelResizeHandle>
+               )}
+             </>
+           )}
+
+           {/* Gantt Panel */}
+           {!isGanttCollapsed && (
+             <>
+               {isGridCollapsed && (
+                 <PanelResizeHandle className="group relative w-2 bg-border hover:bg-primary/20 transition-all duration-200">
+                   <div className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 w-1 bg-border group-hover:bg-primary/40 transition-colors" />
+                   <Button
+                     size="sm"
+                     variant="ghost"
+                     onClick={toggleGridPanel}
+                     className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 p-0 bg-background border border-border rounded-full shadow-md hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200"
+                     title="Show Grid"
+                   >
+                     <ChevronRight className="w-3 h-3" />
+                   </Button>
+                 </PanelResizeHandle>
+               )}
+               
+               <Panel 
+                 defaultSize={isGridCollapsed ? 100 : 50} 
+                 minSize={15}
+                 className={`transition-all duration-200 ease-in-out ${isAnimating ? 'opacity-50' : 'opacity-100'}`}
+               >
+                 <div className="h-full bg-card border border-border relative flex flex-col">
+                   {/* Gantt Panel Header with Collapse Button */}
+                   <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+                     <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+                     <Button
+                       size="sm"
+                       variant="ghost"
+                       onClick={toggleGanttPanel}
+                       className="h-6 w-6 p-0 hover:bg-muted"
+                       title="Hide Gantt"
+                     >
+                       <PanelLeftOpen className="w-3 h-3" />
+                     </Button>
+                   </div>
+                   <div className="flex-1 overflow-hidden">
+                     <GanttViewContent />
+                   </div>
+                 </div>
+               </Panel>
+             </>
+           )}
+         </PanelGroup>
+
+        {/* Collapsed Panel Indicators */}
+        {isGridCollapsed && (
+          <div className="absolute left-0 top-0 bottom-0 w-12 bg-muted/50 border border-border rounded-lg flex flex-col items-center justify-center space-y-2 shadow-lg">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={toggleGridPanel}
+              className="h-8 w-8 p-0 hover:bg-background"
+              title="Show Grid"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </Button>
+            <div className="text-xs text-muted-foreground transform -rotate-90 whitespace-nowrap">Grid</div>
+          </div>
+        )}
+
+        {isGanttCollapsed && (
+          <div className="absolute right-0 top-0 bottom-0 w-12 bg-muted/50 border border-border rounded-lg flex flex-col items-center justify-center space-y-2 shadow-lg">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={toggleGanttPanel}
+              className="h-8 w-8 p-0 hover:bg-background"
+              title="Show Gantt"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </Button>
+            <div className="text-xs text-muted-foreground transform -rotate-90 whitespace-nowrap">Gantt</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
 // Main Schedule Page Component
 // ============================================================================
 
@@ -3750,7 +4250,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'gantt', 'grid', 'split', 'split2'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'gantt', 'grid', 'split', 'split2', 'split3'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -3772,6 +4272,7 @@ export default function Schedule() {
               {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'split' && <SplitView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'split2' && <Split2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
+              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
         </div>
