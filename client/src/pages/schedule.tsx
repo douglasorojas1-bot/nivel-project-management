@@ -4404,6 +4404,18 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                                     t.name.toLowerCase().includes('complete') ||
                                                     parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
       
+      // Calculate phase date range
+      const phaseDates = phaseTasks.length > 0 ? {
+        start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
+        end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
+      } : null;
+      
+      // Calculate phase health
+      const onTrackTasks = phaseTasks.filter(t => t.status === 'complete' || t.status === 'active').length;
+      const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
+      const phaseHealth = healthScore >= 75 ? 'on-track' : 
+                         healthScore >= 50 ? 'at-risk' : 'behind';
+      
       return {
         name,
         tasks: phaseTasks,
@@ -4412,6 +4424,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         progressPercent,
         criticalTasks,
         milestoneTasks,
+        phaseDates,
+        phaseHealth,
+        healthScore,
         status: progressPercent === 100 ? 'complete' : 
                 criticalTasks > 0 ? 'at-risk' : 
                 completedTasks > 0 ? 'active' : 'scheduled'
@@ -4435,7 +4450,21 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     ).length;
     const milestonesRemaining = totalMilestones - completedMilestones;
     
-    const criticalIssues = tasks.filter(t => t.status === 'at-risk').length;
+    // Enhanced critical issues analysis
+    const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const overdueMilestones = tasks.filter(t => 
+      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
+      t.status === 'at-risk'
+    ).length;
+    const criticalPathDelays = atRiskTasks; // Tasks marked as at-risk are likely on critical path
+    
+    const criticalIssues = {
+      total: atRiskTasks,
+      criticalPathDelays,
+      overdueMilestones,
+      label: overdueMilestones > 0 ? 'Overdue Milestones' : 
+             criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
+    };
     
     return { percentComplete, milestonesRemaining, criticalIssues };
   }, [tasks]);
@@ -4461,10 +4490,37 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
   const getPhaseBackground = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-50 border-green-200';
-      case 'active': return 'bg-blue-50 border-blue-200';
-      case 'at-risk': return 'bg-red-50 border-red-200';
-      default: return 'bg-gray-50 border-gray-200';
+      case 'complete': return 'bg-green-50 border-green-300 dark:bg-green-950 dark:border-green-700';
+      case 'active': return 'bg-blue-50 border-blue-300 dark:bg-blue-950 dark:border-blue-700';
+      case 'at-risk': return 'bg-red-50 border-red-300 dark:bg-red-950 dark:border-red-700';
+      default: return 'bg-gray-50 border-gray-300 dark:bg-gray-900 dark:border-gray-700';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'complete': return '✓';
+      case 'active': return '→';  
+      case 'at-risk': return '⚠';
+      default: return '○';
+    }
+  };
+
+  const getHealthColor = (health: string) => {
+    switch (health) {
+      case 'on-track': return 'text-green-600';
+      case 'at-risk': return 'text-yellow-600';
+      case 'behind': return 'text-red-600';
+      default: return 'text-gray-600';
+    }
+  };
+
+  const getHealthLabel = (health: string) => {
+    switch (health) {
+      case 'on-track': return 'On Track';
+      case 'at-risk': return 'At Risk';
+      case 'behind': return 'Behind Schedule';
+      default: return 'Unknown';
     }
   };
 
@@ -4507,9 +4563,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-red-600">
-                {executiveSummary.criticalIssues}
+                {executiveSummary.criticalIssues.total}
               </div>
-              <div className="text-sm font-medium text-gray-600">Critical Issues</div>
+              <div className="text-sm font-medium text-gray-600">{executiveSummary.criticalIssues.label}</div>
             </div>
           </div>
           
@@ -4562,29 +4618,68 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         </CardContent>
       </Card>
 
-      {/* Filter Controls */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-gray-500" />
-          <span className="text-sm font-medium">Filter:</span>
+      {/* Filter Controls with Tooltips */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <span className="text-sm font-medium">Filter:</span>
+          </div>
+          <div className="flex gap-2">
+            {[
+              { 
+                key: 'all', 
+                label: 'All Phases',
+                tooltip: 'Show all project phases regardless of status'
+              },
+              { 
+                key: 'critical', 
+                label: 'Critical Path Only',
+                tooltip: 'Show only phases with tasks on the critical path or at risk'
+              },
+              { 
+                key: 'current', 
+                label: 'Current Phase',
+                tooltip: 'Show active phases currently in progress'
+              },
+              { 
+                key: 'overdue', 
+                label: 'Overdue',
+                tooltip: 'Show phases with overdue tasks or milestones'
+              }
+            ].map((filter) => (
+              <Button
+                key={filter.key}
+                size="sm"
+                variant={selectedFilter === filter.key ? 'default' : 'outline'}
+                onClick={() => setSelectedFilter(filter.key as any)}
+                className="text-xs"
+                title={filter.tooltip}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-2">
-          {[
-            { key: 'all', label: 'All Phases' },
-            { key: 'critical', label: 'Critical Path Only' },
-            { key: 'current', label: 'Current Phase' },
-            { key: 'overdue', label: 'Overdue' }
-          ].map((filter) => (
-            <Button
-              key={filter.key}
-              size="sm"
-              variant={selectedFilter === filter.key ? 'default' : 'outline'}
-              onClick={() => setSelectedFilter(filter.key as any)}
-              className="text-xs"
-            >
-              {filter.label}
-            </Button>
-          ))}
+        
+        {/* Legend */}
+        <div className="flex items-center gap-4 text-xs text-gray-600">
+          <div className="flex items-center gap-1">
+            <span className="text-green-600">✓</span>
+            <span>Complete</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="text-blue-600">→</span>
+            <span>Active</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="text-red-600">⚠</span>
+            <span>At Risk</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="text-orange-600">◆</span>
+            <span>Major Milestone</span>
+          </div>
         </div>
       </div>
 
@@ -4603,11 +4698,29 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                       expandedPhases.has(phase.name) ? 'rotate-90' : ''
                     }`} 
                   />
-                  <div>
-                    <CardTitle className={`text-xl ${getPhaseColor(phase.status)}`}>
-                      Phase: {phase.name}
-                    </CardTitle>
-                    <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <CardTitle className={`text-xl ${getPhaseColor(phase.status)} flex items-center gap-2`}>
+                        <span className="text-lg" aria-label={`Phase status: ${phase.status}`}>
+                          {getStatusIcon(phase.status)}
+                        </span>
+                        Phase: {phase.name}
+                        {phase.milestoneTasks > 0 && (
+                          <span className="text-orange-600 text-lg" title={`${phase.milestoneTasks} major milestone(s)`}>
+                            ◆
+                          </span>
+                        )}
+                      </CardTitle>
+                    </div>
+                    
+                    {/* Key dates inline */}
+                    {phase.phaseDates && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {formatDate(phase.phaseDates.start.toISOString())} – {formatDate(phase.phaseDates.end.toISOString())}
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 dark:text-gray-400">
                       <span>{phase.progressPercent.toFixed(0)}% Complete</span>
                       <span>•</span>
                       <span>{phase.completedTasks} of {phase.totalTasks} tasks</span>
@@ -4654,44 +4767,90 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             <Collapsible open={expandedPhases.has(phase.name)}>
               <CollapsibleContent>
                 <div className="px-6 pb-6">
-                  <div className="bg-white rounded-lg p-4 space-y-3">
-                    <div className="text-sm font-medium text-gray-700 mb-3">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-4 space-y-4">
+                    {/* Phase Health Indicator */}
+                    <div className="border-b border-gray-200 dark:border-gray-700 pb-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Phase Health:</div>
+                          <div className={`text-lg font-semibold ${getHealthColor(phase.phaseHealth)}`}>
+                            {getHealthLabel(phase.phaseHealth)} ({phase.healthScore.toFixed(0)}%)
+                          </div>
+                        </div>
+                        <div className="text-right text-sm text-gray-600 dark:text-gray-400">
+                          <div>Tasks: {phase.completedTasks}/{phase.totalTasks}</div>
+                          {phase.milestoneTasks > 0 && (
+                            <div className="text-orange-600">
+                              {phase.milestoneTasks} milestone{phase.milestoneTasks !== 1 ? 's' : ''}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                       Tasks in this phase:
                     </div>
                     
-                    {phase.tasks.map((task) => (
-                      <div 
-                        key={task.id} 
-                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-150"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-2 h-2 rounded-full ${
-                            task.status === 'complete' ? 'bg-green-500' :
-                            task.status === 'active' ? 'bg-blue-500' :
-                            task.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
-                          }`} />
-                          <div>
-                            <div className="font-medium text-sm">{task.name}</div>
-                            <div className="text-xs text-gray-500">
-                              {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                    {phase.tasks.map((task) => {
+                      const isHighValue = parseFloat(task.estimatedCost?.toString() || '0') > 50000;
+                      const isMilestone = task.name.toLowerCase().includes('milestone') || isHighValue;
+                      
+                      return (
+                        <div 
+                          key={task.id} 
+                          className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-150 border border-gray-200 dark:border-gray-600"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className={`w-3 h-3 rounded-full ${
+                                  task.status === 'complete' ? 'bg-green-500' :
+                                  task.status === 'active' ? 'bg-blue-500' :
+                                  task.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                                }`}
+                                aria-label={`Task status: ${task.status}`}
+                              />
+                              <span className="text-sm" aria-label={`Task status: ${task.status}`}>
+                                {getStatusIcon(task.status)}
+                              </span>
+                              {isMilestone && (
+                                <span className="text-orange-600 text-sm" title="Major milestone">
+                                  ◆
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              <div className={`font-medium text-sm ${
+                                task.status === 'complete' ? 'text-green-700 dark:text-green-300' :
+                                task.status === 'at-risk' ? 'text-red-700 dark:text-red-300' :
+                                'text-gray-900 dark:text-gray-100'
+                              }`}>
+                                {task.name}
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                {formatDate(task.startDate)} – {formatDate(task.endDate)}
+                              </div>
                             </div>
                           </div>
+                          
+                          <div className="flex items-center gap-3 text-xs">
+                            <span className="text-gray-600 dark:text-gray-400 font-medium">
+                              {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
+                            </span>
+                            <Badge 
+                              variant={task.status === 'complete' ? 'default' : 
+                                      task.status === 'at-risk' ? 'destructive' : 'secondary'}
+                              className="text-xs"
+                            >
+                              {task.status === 'complete' ? '✓ Complete' :
+                               task.status === 'active' ? '→ Active' :
+                               task.status === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
+                            </Badge>
+                          </div>
                         </div>
-                        
-                        <div className="flex items-center gap-3 text-xs">
-                          <span className="text-gray-600">
-                            {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
-                          </span>
-                          <Badge 
-                            variant={task.status === 'complete' ? 'default' : 
-                                    task.status === 'at-risk' ? 'destructive' : 'secondary'}
-                            className="text-xs"
-                          >
-                            {task.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </CollapsibleContent>
