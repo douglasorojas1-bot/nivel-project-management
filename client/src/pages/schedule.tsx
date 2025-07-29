@@ -4541,8 +4541,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   return (
     <>
       <div className="space-y-6">
-        {/* Executive Summary - Sticky Header */}
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-4">
+        {/* Executive Summary - Non-Sticky Header */}
+        <div className="pb-4">
         <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
         <CardHeader>
           <CardTitle className="text-xl flex items-center gap-2">
