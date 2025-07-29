@@ -18,7 +18,7 @@ import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -495,6 +495,10 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
 // ============================================================================
 
 const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  // Required hooks for the component
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
@@ -843,6 +847,8 @@ interface SchedulePageProps {
 export default function SchedulePage({ params }: SchedulePageProps) {
   const projectId = parseInt(params.id);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline');
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Data fetching
   const { data: projects = [] } = useQuery<Project[]>({
@@ -976,10 +982,7 @@ export default function SchedulePage({ params }: SchedulePageProps) {
         {renderContent()}
       </div>
       
-      <AIBAR />
+      <AIBAR onClick={() => {}} />
     </div>
   );
 }
-    const isEditable = ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(field);
-
-    if (isEditing) {
