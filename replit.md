@@ -68,6 +68,7 @@ A comprehensive web application for real estate and construction project managem
     - Parallel Activities: 3 (blue card showing concurrent tasks)
     - Risk Score: 2.0/10 (green card indicating low risk)
   - **Professional Design**: Rounded pill toggle with blue styling, smooth expand/collapse animation, and authentic engineering calculations
+  - **Fixed Analytics Button Error**: Added missing scheduleMetrics calculation to Split3View component to resolve runtime error when clicking analytics toggle
 - **DETAIL VIEW STRIP ADDED**: Implemented comprehensive Task & Finance Metrics strip below Analytics panel
   - **Tasks Section**: 2x2 grid showing Total Tasks, Completed, At-Risk, and Overdue counts with color-coded styling
   - **Finance Section**: 2x2 grid displaying Est. Budget, Avg Progress, Actual Cost, and Budget Variance with "More metrics ▼" expansion option

@@ -3798,6 +3798,40 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     }
   }, [isGridCollapsed, isGanttCollapsed, toggleGridPanel, toggleGanttPanel]);
 
+  // Schedule metrics calculation (for Analytics panel)
+  const scheduleMetrics = useMemo(() => {
+    const cpmTasks = calculateCPM(tasks);
+    
+    // Total float calculation
+    const totalFloat = cpmTasks.reduce((acc, task) => acc + task.float, 0);
+    
+    // Critical path calculation
+    const criticalPathTasks = cpmTasks.filter(task => task.isCritical);
+    
+    // Calculate critical path length - from earliest start to latest end
+    let criticalPathLength = 0;
+    if (criticalPathTasks.length > 0) {
+      const projectStart = Math.min(...cpmTasks.map(t => t.es));
+      const projectEnd = Math.max(...cpmTasks.map(t => t.ef));
+      criticalPathLength = projectEnd - projectStart;
+    }
+    
+    // Parallel activities calculation
+    const activeTasks = tasks.filter(t => t.status === 'active');
+    const parallelActivities = activeTasks.length;
+    
+    // Risk score calculation
+    const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const riskScore = (atRiskTasks / Math.max(tasks.length, 1)) * 10;
+    
+    return {
+      criticalPathLength: Math.round(criticalPathLength),
+      totalFloat: Math.round(totalFloat),
+      parallelActivities,
+      riskScore
+    };
+  }, [tasks]);
+
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
     const totalTasks = enhancedTasks.length;
