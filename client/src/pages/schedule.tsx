@@ -4566,10 +4566,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-red-600">
-                {executiveSummary.criticalIssues.total}
+              <div className="text-3xl font-bold text-purple-600">
+                {phases?.filter(p => p.status === 'active')?.length || 0}
               </div>
-              <div className="text-sm font-medium text-gray-600">{executiveSummary.criticalIssues.label}</div>
+              <div className="text-sm font-medium text-gray-600">Active Phases</div>
             </div>
           </div>
 
@@ -4674,9 +4674,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     <span className="font-medium">{formatCurrency(parseFloat(project.totalBudget))}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Project Duration:</span>
+                    <span>Budget Variance:</span>
                     <span className="font-medium">
-                      {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                      {earnedValueMetrics?.costVariance ? formatCurrency(earnedValueMetrics.costVariance) : '$0'}
                     </span>
                   </div>
                 </div>
