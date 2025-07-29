@@ -4629,17 +4629,17 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             {[
               { 
                 key: 'all', 
-                label: 'All Phases',
+                label: 'All',
                 tooltip: 'Show all project phases regardless of status'
               },
               { 
                 key: 'critical', 
-                label: 'Critical Path Only',
+                label: 'Critical',
                 tooltip: 'Show only phases with tasks on the critical path or at risk'
               },
               { 
                 key: 'current', 
-                label: 'Current Phase',
+                label: 'Active',
                 tooltip: 'Show active phases currently in progress'
               },
               { 
@@ -4653,7 +4653,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 size="sm"
                 variant={selectedFilter === filter.key ? 'default' : 'outline'}
                 onClick={() => setSelectedFilter(filter.key as any)}
-                className="text-xs"
+                className="text-xs px-3"
                 title={filter.tooltip}
               >
                 {filter.label}
@@ -4662,36 +4662,73 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </div>
         </div>
         
-        {/* Legend */}
+        {/* Legend - Responsive */}
         <div className="flex items-center gap-4 text-xs text-gray-600">
-          <div className="flex items-center gap-1">
-            <span className="text-green-600">✓</span>
-            <span>Complete</span>
+          {/* Desktop Legend */}
+          <div className="hidden md:flex items-center gap-4">
+            <div className="flex items-center gap-1">
+              <span className="text-green-600">✓</span>
+              <span>Complete</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-blue-600">→</span>
+              <span>Active</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-red-600">⚠</span>
+              <span>At Risk</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-orange-600">◆</span>
+              <span>Milestone</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-blue-600">→</span>
-            <span>Active</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-red-600">⚠</span>
-            <span>At Risk</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-orange-600">◆</span>
-            <span>Major Milestone</span>
+          
+          {/* Mobile Legend Toggle */}
+          <div className="md:hidden">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs p-1 h-6"
+              title="Status Legend: ✓ Complete, → Active, ⚠ At Risk, ◆ Milestone"
+            >
+              Legend
+            </Button>
           </div>
         </div>
       </div>
 
       {/* Project Phases */}
-      <div className="space-y-4">
-        {filteredPhases.map((phase) => (
-          <Card key={phase.name} className={`${getPhaseBackground(phase.status)} transition-all duration-200`}>
-            <CardHeader 
-              className="cursor-pointer hover:bg-white/50 transition-colors duration-200"
-              onClick={() => togglePhase(phase.name)}
-            >
-              <div className="flex items-center justify-between">
+      <div className="space-y-4" style={{ gap: '1rem' }}>
+        {filteredPhases.map((phase) => {
+          const completedMilestones = phase.tasks.filter(t => 
+            (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
+            t.status === 'complete'
+          ).length;
+          
+          const upcomingTasks = phase.tasks.filter(t => 
+            t.status === 'active' || (t.status === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
+          ).slice(0, 3);
+          
+          return (
+            <Card key={phase.name} className={`${getPhaseBackground(phase.status)} transition-all duration-200 hover:shadow-md`}>
+              <CardHeader 
+                className="cursor-pointer hover:bg-white/50 transition-colors duration-200 group relative"
+                onClick={() => togglePhase(phase.name)}
+              >
+                {/* Hover Preview Tooltip */}
+                {upcomingTasks.length > 0 && (
+                  <div className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10 min-w-64 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                    <div className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Upcoming Tasks:</div>
+                    {upcomingTasks.map((task, idx) => (
+                      <div key={idx} className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                        • {task.name} ({formatDate(task.startDate)})
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <ChevronRight 
                     className={`h-5 w-5 transition-transform duration-200 ${
@@ -4700,14 +4737,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
-                      <CardTitle className={`text-xl ${getPhaseColor(phase.status)} flex items-center gap-2`}>
+                      <CardTitle className={`text-lg font-semibold ${getPhaseColor(phase.status)} flex items-center gap-2`} style={{ fontSize: '1.2em' }}>
                         <span className="text-lg" aria-label={`Phase status: ${phase.status}`}>
                           {getStatusIcon(phase.status)}
                         </span>
                         Phase: {phase.name}
-                        {phase.milestoneTasks > 0 && (
-                          <span className="text-orange-600 text-lg" title={`${phase.milestoneTasks} major milestone(s)`}>
-                            ◆
+                        {/* Milestone Count Badge */}
+                        {completedMilestones > 0 && (
+                          <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
+                            ♦ {completedMilestones}/5
                           </span>
                         )}
                       </CardTitle>
@@ -4760,8 +4798,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                      phase.status === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
                   </Badge>
                 </div>
-              </div>
-            </CardHeader>
+                </div>
+              </CardHeader>
             
             {/* Expanded Phase Details */}
             <Collapsible open={expandedPhases.has(phase.name)}>
@@ -4856,7 +4894,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </CollapsibleContent>
             </Collapsible>
           </Card>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
