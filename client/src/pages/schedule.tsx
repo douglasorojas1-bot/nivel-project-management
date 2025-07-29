@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'timeline' | 'split3';
+type ScheduleView = 'timeline' | 'timeline2' | 'split3';
 
 interface ViewProps {
   tasks: Task[];
@@ -4369,6 +4369,341 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 };
 
 // ============================================================================
+// Modern Timeline 2 View Component
+// ============================================================================
+
+const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
+  const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
+  const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
+  
+  // Group tasks into phases based on status and timing
+  const phases = useMemo(() => {
+    const phaseGroups: Record<string, Task[]> = {
+      'Planning': tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
+      'Demolition': tasks.filter(t => t.name.toLowerCase().includes('demolition')),
+      'Structural': tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
+      'MEP': tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
+      'Finishes': tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+    };
+    
+    // Add remaining tasks to appropriate phases or create "Other" phase
+    const assignedTasks = Object.values(phaseGroups).flat();
+    const unassignedTasks = tasks.filter(t => !assignedTasks.includes(t));
+    if (unassignedTasks.length > 0) {
+      phaseGroups['Other'] = unassignedTasks;
+    }
+    
+    return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
+      const completedTasks = phaseTasks.filter(t => t.status === 'complete').length;
+      const totalTasks = phaseTasks.length;
+      const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+      
+      const criticalTasks = phaseTasks.filter(t => t.status === 'at-risk').length;
+      const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
+                                                    t.name.toLowerCase().includes('complete') ||
+                                                    parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
+      
+      return {
+        name,
+        tasks: phaseTasks,
+        completedTasks,
+        totalTasks,
+        progressPercent,
+        criticalTasks,
+        milestoneTasks,
+        status: progressPercent === 100 ? 'complete' : 
+                criticalTasks > 0 ? 'at-risk' : 
+                completedTasks > 0 ? 'active' : 'scheduled'
+      };
+    }).filter(phase => phase.totalTasks > 0);
+  }, [tasks]);
+
+  // Executive summary metrics
+  const executiveSummary = useMemo(() => {
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => t.status === 'complete').length;
+    const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+    
+    const totalMilestones = tasks.filter(t => 
+      t.name.toLowerCase().includes('milestone') || 
+      parseFloat(t.estimatedCost?.toString() || '0') > 50000
+    ).length;
+    const completedMilestones = tasks.filter(t => 
+      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
+      t.status === 'complete'
+    ).length;
+    const milestonesRemaining = totalMilestones - completedMilestones;
+    
+    const criticalIssues = tasks.filter(t => t.status === 'at-risk').length;
+    
+    return { percentComplete, milestonesRemaining, criticalIssues };
+  }, [tasks]);
+
+  const togglePhase = (phaseName: string) => {
+    const newExpanded = new Set(expandedPhases);
+    if (newExpanded.has(phaseName)) {
+      newExpanded.delete(phaseName);
+    } else {
+      newExpanded.add(phaseName);
+    }
+    setExpandedPhases(newExpanded);
+  };
+
+  const getPhaseColor = (status: string) => {
+    switch (status) {
+      case 'complete': return 'text-green-600';
+      case 'active': return 'text-blue-600';
+      case 'at-risk': return 'text-red-600';
+      default: return 'text-gray-600';
+    }
+  };
+
+  const getPhaseBackground = (status: string) => {
+    switch (status) {
+      case 'complete': return 'bg-green-50 border-green-200';
+      case 'active': return 'bg-blue-50 border-blue-200';
+      case 'at-risk': return 'bg-red-50 border-red-200';
+      default: return 'bg-gray-50 border-gray-200';
+    }
+  };
+
+  const filteredPhases = useMemo(() => {
+    switch (selectedFilter) {
+      case 'critical':
+        return phases.filter(phase => phase.criticalTasks > 0);
+      case 'current':
+        return phases.filter(phase => phase.status === 'active' || phase.status === 'at-risk');
+      case 'overdue':
+        return phases.filter(phase => phase.status === 'at-risk');
+      default:
+        return phases;
+    }
+  }, [phases, selectedFilter]);
+
+  return (
+    <div className="space-y-6">
+      {/* Executive Summary */}
+      <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+        <CardHeader>
+          <CardTitle className="text-xl flex items-center gap-2">
+            <BarChart3 className="h-6 w-6 text-blue-600" />
+            Executive Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-6">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600">
+                {executiveSummary.percentComplete.toFixed(0)}%
+              </div>
+              <div className="text-sm font-medium text-gray-600">Complete</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-orange-600">
+                {executiveSummary.milestonesRemaining}
+              </div>
+              <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-red-600">
+                {executiveSummary.criticalIssues}
+              </div>
+              <div className="text-sm font-medium text-gray-600">Critical Issues</div>
+            </div>
+          </div>
+          
+          {/* View Details Toggle */}
+          <div className="mt-4 text-center">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
+              className="text-blue-600 border-blue-300 hover:bg-blue-50"
+            >
+              {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
+              <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdvancedMetrics ? 'rotate-180' : ''}`} />
+            </Button>
+          </div>
+          
+          {/* Advanced Metrics (Collapsible) */}
+          {showAdvancedMetrics && (
+            <div className="mt-4 pt-4 border-t border-blue-200">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>Schedule Performance (SPI):</span>
+                    <span className="font-medium">
+                      {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Cost Performance (CPI):</span>
+                    <span className="font-medium">
+                      {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>Total Budget:</span>
+                    <span className="font-medium">{formatCurrency(parseFloat(project.totalBudget))}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Project Duration:</span>
+                    <span className="font-medium">
+                      {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Filter Controls */}
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-gray-500" />
+          <span className="text-sm font-medium">Filter:</span>
+        </div>
+        <div className="flex gap-2">
+          {[
+            { key: 'all', label: 'All Phases' },
+            { key: 'critical', label: 'Critical Path Only' },
+            { key: 'current', label: 'Current Phase' },
+            { key: 'overdue', label: 'Overdue' }
+          ].map((filter) => (
+            <Button
+              key={filter.key}
+              size="sm"
+              variant={selectedFilter === filter.key ? 'default' : 'outline'}
+              onClick={() => setSelectedFilter(filter.key as any)}
+              className="text-xs"
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Project Phases */}
+      <div className="space-y-4">
+        {filteredPhases.map((phase) => (
+          <Card key={phase.name} className={`${getPhaseBackground(phase.status)} transition-all duration-200`}>
+            <CardHeader 
+              className="cursor-pointer hover:bg-white/50 transition-colors duration-200"
+              onClick={() => togglePhase(phase.name)}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ChevronRight 
+                    className={`h-5 w-5 transition-transform duration-200 ${
+                      expandedPhases.has(phase.name) ? 'rotate-90' : ''
+                    }`} 
+                  />
+                  <div>
+                    <CardTitle className={`text-xl ${getPhaseColor(phase.status)}`}>
+                      Phase: {phase.name}
+                    </CardTitle>
+                    <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
+                      <span>{phase.progressPercent.toFixed(0)}% Complete</span>
+                      <span>•</span>
+                      <span>{phase.completedTasks} of {phase.totalTasks} tasks</span>
+                      {phase.criticalTasks > 0 && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-600 font-medium">
+                            {phase.criticalTasks} critical
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-4">
+                  {/* Progress Bar */}
+                  <div className="w-32 h-3 bg-white rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full transition-all duration-300 ${
+                        phase.status === 'complete' ? 'bg-green-500' :
+                        phase.status === 'active' ? 'bg-blue-500' :
+                        phase.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                      }`}
+                      style={{ width: `${phase.progressPercent}%` }}
+                    />
+                  </div>
+                  
+                  {/* Status Badge */}
+                  <Badge 
+                    variant={phase.status === 'complete' ? 'default' : 
+                            phase.status === 'at-risk' ? 'destructive' : 'secondary'}
+                    className="text-xs"
+                  >
+                    {phase.status === 'complete' ? '✓ Complete' :
+                     phase.status === 'active' ? '→ Active' :
+                     phase.status === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+            
+            {/* Expanded Phase Details */}
+            <Collapsible open={expandedPhases.has(phase.name)}>
+              <CollapsibleContent>
+                <div className="px-6 pb-6">
+                  <div className="bg-white rounded-lg p-4 space-y-3">
+                    <div className="text-sm font-medium text-gray-700 mb-3">
+                      Tasks in this phase:
+                    </div>
+                    
+                    {phase.tasks.map((task) => (
+                      <div 
+                        key={task.id} 
+                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-150"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-2 h-2 rounded-full ${
+                            task.status === 'complete' ? 'bg-green-500' :
+                            task.status === 'active' ? 'bg-blue-500' :
+                            task.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                          }`} />
+                          <div>
+                            <div className="font-medium text-sm">{task.name}</div>
+                            <div className="text-xs text-gray-500">
+                              {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="text-gray-600">
+                            {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
+                          </span>
+                          <Badge 
+                            variant={task.status === 'complete' ? 'default' : 
+                                    task.status === 'at-risk' ? 'destructive' : 'secondary'}
+                            className="text-xs"
+                          >
+                            {task.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
 // Main Schedule Page Component
 // ============================================================================
 
@@ -4682,7 +5017,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'split3'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'timeline2', 'split3'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -4692,7 +5027,9 @@ export default function Schedule() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'split3' ? 'Detail view' : view === 'timeline' ? 'Timeline' : view}
+                    {view === 'split3' ? 'Detail view' : 
+                     view === 'timeline' ? 'Timeline' : 
+                     view === 'timeline2' ? 'Timeline 2' : view}
                   </button>
                 ))}
               </nav>
@@ -4700,6 +5037,7 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
+              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
