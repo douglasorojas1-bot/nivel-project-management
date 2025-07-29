@@ -3448,6 +3448,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
   
+  // Grid editing state
+  const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+  const [editValue, setEditValue] = useState<string>('');
+  const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
+    'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+  ]));
+  
   // Enhanced panel state management with local storage
   const [gridPanelSize, setGridPanelSize] = useState(() => {
     const saved = localStorage.getItem('split3-grid-size');
@@ -3469,6 +3476,256 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   // Hooks
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Available columns configuration (matching GridView)
+  const allColumns = [
+    { key: 'name', label: 'Task Name', type: 'text' },
+    { key: 'startDate', label: 'Start Date', type: 'date' },
+    { key: 'endDate', label: 'End Date', type: 'date' },
+    { key: 'duration', label: 'Duration (Days)', type: 'calculated' },
+    { key: 'progressPercent', label: 'Progress %', type: 'number' },
+    { key: 'status', label: 'Status', type: 'select' },
+    { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
+    { key: 'actualCost', label: 'Actual Cost', type: 'currency' },
+    { key: 'daysRemaining', label: 'Days Left', type: 'calculated' },
+    { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated' },
+    { key: 'scheduleVariance', label: 'Schedule Var', type: 'calculated' },
+    { key: 'riskLevel', label: 'Risk Level', type: 'calculated' }
+  ];
+
+  // Column visibility management
+  const toggleColumnVisibility = (columnKey: string) => {
+    const newVisibleColumns = new Set(visibleColumns);
+    if (newVisibleColumns.has(columnKey)) {
+      newVisibleColumns.delete(columnKey);
+    } else {
+      newVisibleColumns.add(columnKey);
+    }
+    setVisibleColumns(newVisibleColumns);
+  };
+
+  // Enhanced task calculations (matching GridView)
+  const enhancedTasks = useMemo(() => {
+    const today = new Date();
+    return tasks.map(task => {
+      const endDate = new Date(task.endDate);
+      const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+      const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+      const budgetVariance = estimatedCost > 0 ? 
+        ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
+      
+      // Calculate task duration in days
+      const startDate = new Date(task.startDate);
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      // Schedule variance calculation (simplified)
+      const expectedProgress = Math.min(100, Math.max(0, 
+        ((today.getTime() - new Date(task.startDate).getTime()) / 
+         (endDate.getTime() - new Date(task.startDate).getTime())) * 100
+      ));
+      const scheduleVariance = (task.progressPercent || 0) - expectedProgress;
+
+      // Risk level calculation
+      let riskLevel = 'low';
+      if (budgetVariance > 50 || scheduleVariance < -30 || daysRemaining < 0) {
+        riskLevel = 'high';
+      } else if (budgetVariance > 20 || scheduleVariance < -15 || daysRemaining < 3) {
+        riskLevel = 'medium';
+      }
+
+      return {
+        ...task,
+        duration,
+        daysRemaining,
+        budgetVariance,
+        scheduleVariance,
+        riskLevel,
+        expectedProgress
+      };
+    });
+  }, [tasks]);
+
+  // Cell editing handlers
+  const handleCellEdit = async (taskId: number, field: string, value: string) => {
+    try {
+      const updateData: any = {};
+      
+      // Convert value based on field type
+      if (field === 'progressPercent') {
+        updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
+      } else if (field === 'startDate' || field === 'endDate') {
+        updateData[field] = new Date(value).toISOString();
+      } else if (field === 'estimatedCost' || field === 'actualCost') {
+        updateData[field] = parseFloat(value.replace(/[^\d.]/g, '')) || 0;
+      } else {
+        updateData[field] = value;
+      }
+
+      if (updateTask) {
+        await updateTask(taskId, updateData);
+        
+        // Invalidate queries to refresh data
+        await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+        await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+        
+        toast({
+          title: "Task Updated",
+          description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
+        });
+      }
+      setEditingCell(null);
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      toast({
+        title: "Update Failed",
+        description: "Failed to update task. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleCellClick = (taskId: number, field: string, currentValue: any) => {
+    // Only allow editing for specific editable fields
+    if (['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(field)) {
+      setEditingCell({ taskId, field });
+      
+      // Format value for editing
+      if (field === 'startDate' || field === 'endDate') {
+        setEditValue(formatDate(currentValue).split('T')[0]); // Get YYYY-MM-DD format
+      } else {
+        setEditValue(currentValue?.toString() || '');
+      }
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent, taskId: number, field: string) => {
+    if (e.key === 'Enter') {
+      handleCellEdit(taskId, field, editValue);
+    } else if (e.key === 'Escape') {
+      setEditingCell(null);
+    }
+  };
+
+  // Render cell content based on field type
+  const renderCellContent = (task: any, field: string) => {
+    const value = task[field];
+    const isEditing = editingCell?.taskId === task.id && editingCell?.field === field;
+    const isEditable = ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(field);
+
+    if (isEditing) {
+      if (field === 'status') {
+        return (
+          <select
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => handleCellEdit(task.id, field, editValue)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            className="w-full p-1 text-sm border rounded"
+            autoFocus
+          >
+            <option value="scheduled">Scheduled</option>
+            <option value="active">Active</option>
+            <option value="complete">Complete</option>
+            <option value="at-risk">At Risk</option>
+          </select>
+        );
+      } else if (field === 'startDate' || field === 'endDate') {
+        return (
+          <input
+            type="date"
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => handleCellEdit(task.id, field, editValue)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            className="w-full p-1 text-sm border rounded"
+            autoFocus
+          />
+        );
+      } else {
+        return (
+          <input
+            type={field === 'progressPercent' || field.includes('Cost') ? 'number' : 'text'}
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => handleCellEdit(task.id, field, editValue)}
+            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            className="w-full p-1 text-sm border rounded"
+            autoFocus
+          />
+        );
+      }
+    }
+
+    // Display the formatted value
+    if (field === 'progressPercent') {
+      return (
+        <div className="flex items-center space-x-2">
+          <div className="w-16 h-3 bg-muted rounded overflow-hidden">
+            <div 
+              className={`h-full rounded transition-all duration-300 ${
+                task.status === 'complete' ? 'bg-green-500' :
+                task.status === 'active' ? 'bg-blue-500' :
+                task.status === 'at-risk' ? 'bg-red-500' :
+                'bg-gray-400'
+              }`}
+              style={{ width: `${Math.min(100, value || 0)}%` }}
+            />
+          </div>
+          <span className="text-xs font-medium">{value || 0}%</span>
+        </div>
+      );
+    } else if (field === 'status') {
+      return (
+        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+          value === 'complete' ? 'bg-success/10 text-success border-success/20' :
+          value === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
+          value === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
+          'bg-muted text-muted-foreground border-border'
+        }`}>
+          {value}
+        </span>
+      );
+    } else if (field === 'estimatedCost' || field === 'actualCost') {
+      const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
+      return (
+        <span className={isOverBudget ? 'text-red-600 font-semibold' : ''}>
+          {formatCurrency(value || 0)}
+        </span>
+      );
+    } else if (field === 'daysRemaining') {
+      const dayColor = value < 0 ? 'text-red-600 font-bold' :
+                      value < 3 ? 'text-warning font-semibold' : 'text-foreground';
+      return <span className={dayColor}>{value}</span>;
+    } else if (field === 'budgetVariance') {
+      const varianceColor = value > 20 ? 'text-red-600 font-bold' :
+                           value > 0 ? 'text-yellow-600' :
+                           value < -10 ? 'text-success' : 'text-foreground';
+      return <span className={varianceColor}>{value.toFixed(1)}%</span>;
+    } else if (field === 'scheduleVariance') {
+      const scheduleColor = value < -15 ? 'text-red-600 font-bold' :
+                           value < -5 ? 'text-yellow-600' :
+                           value > 10 ? 'text-success' : 'text-foreground';
+      return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
+    } else if (field === 'riskLevel') {
+      return (
+        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+          value === 'high' ? 'bg-error/10 text-error border-error/20' :
+          value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
+          'bg-success/10 text-success border-success/20'
+        }`}>
+          {value}
+        </span>
+      );
+    } else if (field === 'startDate' || field === 'endDate') {
+      return <span className="text-sm text-muted-foreground">{formatDate(value)}</span>;
+    } else if (field === 'duration') {
+      return <span className="text-sm">{value} days</span>;
+    }
+
+    return <span className={`text-sm ${isEditable ? 'cursor-pointer hover:bg-muted/50' : ''}`}>{value}</span>;
+  };
 
   // Save panel states to localStorage
   const savePanelState = useCallback((gridSize: number, ganttSize: number, gridCollapsed: boolean, ganttCollapsed: boolean) => {
@@ -3534,16 +3791,6 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     }
   }, [isGridCollapsed, isGanttCollapsed, toggleGridPanel, toggleGanttPanel]);
 
-  // Enhanced task data (simplified from GridView)
-  const enhancedTasks = useMemo(() => {
-    return tasks.map(task => {
-      const estimatedCost = parseFloat(task.estimatedCost) || 0;
-      const actualCost = parseFloat(task.actualCost) || 0;
-      const budgetVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost) * 100 : 0;
-      return { ...task, budgetVariance };
-    });
-  }, [tasks]);
-
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
     const totalTasks = enhancedTasks.length;
@@ -3597,74 +3844,83 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     });
   }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
 
-  // Grid with aligned columns matching Gantt chart layout
-  const GridViewContent: React.FC = () => (
-    <div className="h-full flex flex-col">
-      {/* Grid Header with same width as Gantt */}
-      <div className="bg-muted border-b" style={{ height: '48px' }}>
-        <div className="flex h-full">
-          <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
-          <div className="flex-1 grid grid-cols-4 gap-0">
-            <div className="p-3 border-r bg-card font-medium flex items-center">Start Date</div>
-            <div className="p-3 border-r bg-card font-medium flex items-center">End Date</div>
-            <div className="p-3 border-r bg-card font-medium flex items-center">Progress</div>
-            <div className="p-3 bg-card font-medium flex items-center">Status</div>
+  // Grid with dynamic columns and editable functionality
+  const GridViewContent: React.FC = () => {
+    const visibleColumnsArray = allColumns.filter(col => visibleColumns.has(col.key));
+    
+    return (
+      <div className="h-full flex flex-col">
+        {/* Grid Header with dynamic columns */}
+        <div className="bg-muted border-b" style={{ height: '48px' }}>
+          <div className="flex h-full">
+            <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
+            <div className="flex-1 flex">
+              {visibleColumnsArray.filter(col => col.key !== 'name').map((column, index) => (
+                <div key={column.key} className={`p-3 ${index < visibleColumnsArray.length - 2 ? 'border-r' : ''} bg-card font-medium flex items-center flex-1 min-w-24`}>
+                  {column.label}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      
-      {/* Grid Rows with same structure as Gantt */}
-      <div className="flex-1 overflow-y-auto bg-card">
-        {filteredTasks.map((task, index) => (
-          <div key={task.id} className="flex border-b border-border hover:bg-muted/50" style={{ height: '60px' }}>
-            {/* Task Name Column - Same width as Gantt */}
-            <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
-              <div className="font-medium text-sm truncate">{task.name}</div>
-              <div className="text-xs text-muted-foreground truncate">
-                {formatDate(task.startDate)} - {formatDate(task.endDate)}
+        
+        {/* Grid Rows with editable cells */}
+        <div className="flex-1 overflow-y-auto bg-card">
+          {filteredTasks.map((task, taskIndex) => (
+            <div key={task.id} className="flex border-b border-border hover:bg-muted/50" style={{ height: '60px' }}>
+              {/* Task Name Column - Always visible and same width as Gantt */}
+              <div 
+                className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center cursor-pointer hover:bg-muted/50"
+                onClick={() => handleCellClick(task.id, 'name', task.name)}
+              >
+                {editingCell?.taskId === task.id && editingCell?.field === 'name' ? (
+                  <input
+                    type="text"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onBlur={() => handleCellEdit(task.id, 'name', editValue)}
+                    onKeyDown={(e) => handleKeyPress(e, task.id, 'name')}
+                    className="w-full p-1 text-sm border rounded font-medium"
+                    autoFocus
+                  />
+                ) : (
+                  <>
+                    <div className="font-medium text-sm truncate">{task.name}</div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-            
-            {/* Data Columns */}
-            <div className="flex-1 grid grid-cols-4 gap-0">
-              <div className="py-3 px-4 border-r border-border flex items-center">
-                <span className="text-sm text-muted-foreground">{formatDate(task.startDate)}</span>
-              </div>
-              <div className="py-3 px-4 border-r border-border flex items-center">
-                <span className="text-sm text-muted-foreground">{formatDate(task.endDate)}</span>
-              </div>
-              <div className="py-3 px-4 border-r border-border flex items-center">
-                <div className="flex items-center space-x-2 w-full">
-                  <div className="w-16 h-3 bg-muted rounded overflow-hidden">
-                    <div 
-                      className={`h-full rounded transition-all duration-300 ${
-                        task.status === 'complete' ? 'bg-green-500' :
-                        task.status === 'active' ? 'bg-blue-500' :
-                        task.status === 'at-risk' ? 'bg-red-500' :
-                        'bg-gray-400'
-                      }`}
-                      style={{ width: `${Math.min(100, task.progressPercent || 0)}%` }}
-                    />
+              
+              {/* Dynamic Data Columns */}
+              <div className="flex-1 flex">
+                {visibleColumnsArray.filter(col => col.key !== 'name').map((column, index) => (
+                  <div 
+                    key={column.key} 
+                    className={`py-3 px-4 ${index < visibleColumnsArray.length - 2 ? 'border-r border-border' : ''} flex items-center flex-1 min-w-24 ${
+                      ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(column.key) 
+                        ? 'cursor-pointer hover:bg-muted/50' 
+                        : ''
+                    }`}
+                    onClick={() => handleCellClick(task.id, column.key, task[column.key as keyof typeof task])}
+                  >
+                    {renderCellContent(task, column.key)}
                   </div>
-                  <span className="text-xs font-medium">{task.progressPercent || 0}%</span>
-                </div>
-              </div>
-              <div className="py-3 px-4 flex items-center">
-                <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-                  task.status === 'complete' ? 'bg-success/10 text-success border-success/20' :
-                  task.status === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
-                  task.status === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
-                  'bg-muted text-muted-foreground border-border'
-                }`}>
-                  {task.status}
-                </span>
+                ))}
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+          
+          {filteredTasks.length === 0 && (
+            <div className="flex items-center justify-center h-32 text-muted-foreground">
+              No tasks match the current filters
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // Gantt without header component - with consistent alignment
   const GanttViewContent: React.FC = () => (
@@ -3848,26 +4104,17 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
                   <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
-                    <label className="flex items-center space-x-2 text-sm">
-                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
-                      <span>Task Name</span>
-                    </label>
-                    <label className="flex items-center space-x-2 text-sm">
-                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
-                      <span>Start Date</span>
-                    </label>
-                    <label className="flex items-center space-x-2 text-sm">
-                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
-                      <span>End Date</span>
-                    </label>
-                    <label className="flex items-center space-x-2 text-sm">
-                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
-                      <span>Progress %</span>
-                    </label>
-                    <label className="flex items-center space-x-2 text-sm">
-                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
-                      <span>Status</span>
-                    </label>
+                    {allColumns.map(column => (
+                      <label key={column.key} className="flex items-center space-x-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns.has(column.key)}
+                          onChange={() => toggleColumnVisibility(column.key)}
+                          className="rounded border-border bg-background checked:bg-primary checked:border-primary"
+                        />
+                        <span>{column.label}</span>
+                      </label>
+                    ))}
                   </div>
                   <div className="mt-3 pt-3 border-t">
                     <Button
