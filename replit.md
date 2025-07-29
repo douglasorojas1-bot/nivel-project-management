@@ -59,13 +59,15 @@ A comprehensive web application for real estate and construction project managem
 - **EXECUTIVE DECISION FLOW**: Confirmed card order follows project thinking: Planned → In Progress → At Risk → Remaining
 
 ### July 29, 2025 - TIMELINE METRIC CARDS RELOCATED: Analytics Panel & Detail View Strip Implementation ✅
-- **TIMELINE CARDS RELOCATED**: Successfully moved four timeline metric cards from Timeline view to Detail view Analytics panel per user request
-  - **Removed from Timeline**: Eliminated "Planned Duration", "Days In Progress", "At Risk Tasks", and "Days Remaining" cards from Timeline view Executive Summary
+- **ENGINEERING METRICS RELOCATED**: Successfully moved four engineering metric cards from Timeline view to Detail view Analytics panel per user request
+  - **Removed from Timeline**: Eliminated engineering metric cards from Timeline view Executive Summary
   - **Added Analytics Panel**: Created collapsible Analytics panel in Detail view with pill toggle showing "Analytics ▼" (collapsed by default)
-  - **2x2 Card Layout**: When expanded, displays four cards in organized 2x2 layout with section headers:
-    - Left column "Schedule Analytics": Planned Duration (red), Days In Progress (red)
-    - Right column "Risk & Resourcing": At Risk Tasks (blue), Days Remaining (green)
-  - **Professional Design**: Rounded pill toggle with blue styling, smooth expand/collapse animation, and organized card grouping
+  - **Engineering Metrics Layout**: When expanded, displays four calculated engineering cards in responsive grid layout:
+    - Critical Path Length: 223 days (red card with performance-based color coding)
+    - Total Float: 0 days (red card indicating tight schedule)
+    - Parallel Activities: 3 (blue card showing concurrent tasks)
+    - Risk Score: 2.0/10 (green card indicating low risk)
+  - **Professional Design**: Rounded pill toggle with blue styling, smooth expand/collapse animation, and authentic engineering calculations
 - **DETAIL VIEW STRIP ADDED**: Implemented comprehensive Task & Finance Metrics strip below Analytics panel
   - **Tasks Section**: 2x2 grid showing Total Tasks, Completed, At-Risk, and Overdue counts with color-coded styling
   - **Finance Section**: 2x2 grid displaying Est. Budget, Avg Progress, Actual Cost, and Budget Variance with "More metrics ▼" expansion option

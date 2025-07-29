@@ -4001,85 +4001,61 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
           {/* Analytics Cards - Only visible when expanded */}
           {isAnalyticsExpanded && (
-            <div className="grid grid-cols-2 gap-4">
-              {/* Row 1: Schedule Analytics */}
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground mb-3">Schedule Analytics</h3>
-                
-                {/* Critical Path Length (red) */}
-                <div className="bg-red-50 border-2 border-red-200 rounded-lg p-3 text-center">
-                  <div className="text-2xl font-bold text-red-600">
-                    {(() => {
-                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                      return totalDays;
-                    })()}
-                  </div>
-                  <div className="text-xs font-medium text-red-800">Planned Duration</div>
-                  <div className="text-xs text-red-600">
-                    ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
-                  </div>
-                </div>
-                
-                {/* Total Float (red) */}
-                <div className="bg-red-50 border-2 border-red-200 rounded-lg p-3 text-center">
-                  <div className="text-2xl font-bold text-red-600">
-                    {(() => {
-                      const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                      return Math.max(0, elapsed);
-                    })()}
-                  </div>
-                  <div className="text-xs font-medium text-red-800">Days In Progress</div>
-                  <div className="text-xs text-red-600">
-                    {(() => {
-                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                      const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                      return Math.round((elapsed / totalDays) * 100);
-                    })()}% complete
-                  </div>
-                </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Critical Path Length Card */}
+              <div className={`rounded-lg p-4 text-center border-2 ${
+                scheduleMetrics.criticalPathLength > 200 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.criticalPathLength > 100 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}>
+                <div className={`text-3xl font-bold ${
+                  scheduleMetrics.criticalPathLength > 200 ? 'text-red-600' :
+                  scheduleMetrics.criticalPathLength > 100 ? 'text-yellow-600' :
+                  'text-green-600'
+                }`}>{scheduleMetrics.criticalPathLength} days</div>
+                <div className="text-xs font-medium text-muted-foreground mt-1">Critical Path Length</div>
               </div>
 
-              {/* Row 2: Risk & Resourcing */}
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground mb-3">Risk & Resourcing</h3>
-                
-                {/* Parallel Activities (blue) */}
-                <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-3 text-center">
-                  <div className="text-2xl font-bold text-blue-600 flex items-center justify-center gap-1">
-                    {(() => {
-                      const totalTasks = tasks?.length || 0;
-                      const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                      return atRiskTasks;
-                    })()}
-                    <span className="text-base">⚠️</span>
-                  </div>
-                  <div className="text-xs font-medium text-blue-800">At Risk Tasks</div>
-                  <div className="text-xs text-blue-600">
-                    {(() => {
-                      const totalTasks = tasks?.length || 0;
-                      const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                      return `${atRiskTasks} of ${totalTasks} at risk`;
-                    })()}
-                  </div>
-                </div>
-                
-                {/* Risk Score (green) */}
-                <div className="bg-green-50 border-2 border-green-200 rounded-lg p-3 text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {(() => {
-                      const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                      return Math.max(0, remaining);
-                    })()}
-                  </div>
-                  <div className="text-xs font-medium text-green-800">Days Remaining</div>
-                  <div className="text-xs text-green-600">
-                    {(() => {
-                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                      const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                      return Math.round((remaining / totalDays) * 100);
-                    })()}% remaining
-                  </div>
-                </div>
+              {/* Total Float Card */}
+              <div className={`rounded-lg p-4 text-center border-2 ${
+                scheduleMetrics.totalFloat < 10 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.totalFloat < 50 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}>
+                <div className={`text-3xl font-bold ${
+                  scheduleMetrics.totalFloat < 10 ? 'text-red-600' :
+                  scheduleMetrics.totalFloat < 50 ? 'text-yellow-600' :
+                  'text-green-600'
+                }`}>{scheduleMetrics.totalFloat} days</div>
+                <div className="text-xs font-medium text-muted-foreground mt-1">Total Float</div>
+              </div>
+
+              {/* Parallel Activities Card */}
+              <div className={`rounded-lg p-4 text-center border-2 ${
+                scheduleMetrics.parallelActivities > 5 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.parallelActivities > 2 ? 'border-blue-500 bg-blue-50' :
+                'border-green-500 bg-green-50'
+              }`}>
+                <div className={`text-3xl font-bold ${
+                  scheduleMetrics.parallelActivities > 5 ? 'text-red-600' :
+                  scheduleMetrics.parallelActivities > 2 ? 'text-blue-600' :
+                  'text-green-600'
+                }`}>{scheduleMetrics.parallelActivities}</div>
+                <div className="text-xs font-medium text-muted-foreground mt-1">Parallel Activities</div>
+              </div>
+
+              {/* Risk Score Card */}
+              <div className={`rounded-lg p-4 text-center border-2 ${
+                scheduleMetrics.riskScore > 5 ? 'border-red-500 bg-red-50' :
+                scheduleMetrics.riskScore > 2 ? 'border-yellow-500 bg-yellow-50' :
+                'border-green-500 bg-green-50'
+              }`}>
+                <div className={`text-3xl font-bold ${
+                  scheduleMetrics.riskScore > 5 ? 'text-red-600' :
+                  scheduleMetrics.riskScore > 2 ? 'text-yellow-600' :
+                  'text-green-600'
+                }`}>{scheduleMetrics.riskScore.toFixed(1)}/10</div>
+                <div className="text-xs font-medium text-muted-foreground mt-1">Risk Score</div>
               </div>
             </div>
           )}
