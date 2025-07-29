@@ -104,10 +104,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
       {/* Gantt Chart */}
       <div className={`border rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
         {/* Timeline Header */}
-        <div className="bg-muted border-b">
-          <div className="flex">
-            <div className="w-64 p-3 border-r bg-card font-medium">Task Name</div>
-            <div className="flex-1 relative p-3">
+        <div className="bg-muted border-b" style={{ height: '48px' }}>
+          <div className="flex h-full">
+            <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
+            <div className="flex-1 relative p-3 flex items-center">
               {monthHeaders.map((header, index) => (
                 <div 
                   key={index}
@@ -2237,7 +2237,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[1000px]">
             <thead className="bg-muted border-b-2 border-border">
-              <tr>
+              <tr style={{ height: '48px' }}>
                 <th className="w-12 p-3 sticky left-0 bg-muted z-10">
                   <button 
                     onClick={handleSelectAll}
@@ -2289,6 +2289,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                         className={`border-b border-border transition-all duration-200 ${rowColor} group ${
                           selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''
                         }`}
+                        style={{ height: '60px' }}
+                        style={{ height: '60px' }}
                       >
                         <td className="p-3 sticky left-0 bg-card z-10">
                           <button 
