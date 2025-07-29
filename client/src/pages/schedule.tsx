@@ -4622,8 +4622,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       </Card>
       </div>
 
-      {/* Filter Controls with Tooltips - Enhanced Spacing */}
-      <div className="my-4 p-4 rounded-lg bg-gray-50 dark:bg-gray-900/50">
+      {/* Filter Controls with Tooltips - Sticky & Enhanced Spacing */}
+      <div className="sticky top-20 z-10 my-4 p-4 rounded-lg bg-gray-50/95 dark:bg-gray-900/75 backdrop-blur supports-[backdrop-filter]:bg-gray-50/60 dark:supports-[backdrop-filter]:bg-gray-900/60">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -4638,9 +4638,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 tooltip: 'Show all project phases regardless of status'
               },
               { 
-                key: 'critical', 
-                label: 'Critical Path',
-                tooltip: 'Show only phases with tasks on the critical path'
+                key: 'overdue', 
+                label: 'Active',
+                tooltip: 'Show phases currently in progress'
               },
               { 
                 key: 'current', 
@@ -4648,9 +4648,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 tooltip: 'Show phases with overdue tasks or at-risk milestones'
               },
               { 
-                key: 'overdue', 
-                label: 'Active',
-                tooltip: 'Show phases currently in progress'
+                key: 'critical', 
+                label: 'Critical Path',
+                tooltip: 'Show only phases with tasks on the critical path'
               }
             ].map((filter) => (
               <Button
@@ -4733,10 +4733,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       {/* Project Phases */}
       <div className="space-y-4" style={{ gap: '1rem' }}>
         {filteredPhases.map((phase) => {
-          const completedMilestones = phase.tasks.filter(t => 
-            (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
-            t.status === 'complete'
-          ).length;
+          const milestones = phase.tasks.filter(t => 
+            t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000
+          );
+          const completedMilestones = milestones.filter(t => t.status === 'complete').length;
+          const totalMilestones = milestones.length;
           
           const upcomingTasks = phase.tasks.filter(t => 
             t.status === 'active' || (t.status === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
@@ -4792,9 +4793,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                 → Active
                               </span>
                             )}
-                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status !== 'active' && completedMilestones > 0 && (
-                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
-                                ♦ {completedMilestones}/5
+                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status !== 'active' && totalMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} of ${totalMilestones} milestones completed`}>
+                                ♦ {completedMilestones}/{totalMilestones}
                               </span>
                             )}
                           </>
@@ -4817,9 +4818,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                 → Active
                               </span>
                             )}
-                            {completedMilestones > 0 && (
-                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} completed milestones`}>
-                                ♦ {completedMilestones}/5
+                            {totalMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} of ${totalMilestones} milestones completed`}>
+                                ♦ {completedMilestones}/{totalMilestones}
                               </span>
                             )}
                             {phase.status === 'complete' && (
@@ -4868,16 +4869,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     />
                   </div>
                   
-                  {/* Status Badge */}
-                  <Badge 
-                    variant={phase.status === 'complete' ? 'default' : 
-                            phase.status === 'at-risk' ? 'destructive' : 'secondary'}
-                    className="text-xs"
-                  >
-                    {phase.status === 'complete' ? '✓ Complete' :
-                     phase.status === 'active' ? '→ Active' :
-                     phase.status === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
-                  </Badge>
+                  {/* Progress Percentage */}
+                  <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {phase.progressPercent.toFixed(0)}%
+                  </span>
                 </div>
                 </div>
               </CardHeader>
