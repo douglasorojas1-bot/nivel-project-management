@@ -2512,6 +2512,19 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   // Split view filtering state
   const [splitFilters, setSplitFilters] = useState<{[key: string]: string}>({});
   const [splitSearchTerm, setSplitSearchTerm] = useState('');
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  // Apply quick filter functionality for split view
+  const applyQuickFilter = (filterType: string) => {
+    if (filterType === 'all') {
+      setActiveFilters([]);
+      setSplitFilters({});
+    } else {
+      setActiveFilters([filterType]);
+      setSplitFilters({ status: filterType });
+    }
+  };
 
   // Apply filters for split view
   const filteredSplitTasks = useMemo(() => {
@@ -2614,15 +2627,15 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       <div className="flex items-center justify-between space-x-4">
         <div className="flex items-center space-x-2">
           <Button
-            variant={!Object.keys(activeFilters).length ? "default" : "outline"}
+            variant={!activeFilters.length ? "default" : "outline"}
             size="sm"
-            onClick={() => setActiveFilters({})}
+            onClick={() => setActiveFilters([])}
             className="text-xs"
           >
             All Tasks
           </Button>
           <Button
-            variant={activeFilters['at-risk'] ? "default" : "outline"}
+            variant={activeFilters.includes('at-risk') ? "default" : "outline"}
             size="sm"
             onClick={() => applyQuickFilter('at-risk')}
             className="text-xs"
@@ -2631,7 +2644,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             At Risk
           </Button>
           <Button
-            variant={activeFilters['overdue'] ? "default" : "outline"}
+            variant={activeFilters.includes('overdue') ? "default" : "outline"}
             size="sm"
             onClick={() => applyQuickFilter('overdue')}
             className="text-xs"
@@ -2640,7 +2653,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             Overdue
           </Button>
           <Button
-            variant={activeFilters['active'] ? "default" : "outline"}
+            variant={activeFilters.includes('active') ? "default" : "outline"}
             size="sm"
             onClick={() => applyQuickFilter('active')}
             className="text-xs"
@@ -2649,7 +2662,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             Active
           </Button>
           <Button
-            variant={activeFilters['completed'] ? "default" : "outline"}
+            variant={activeFilters.includes('completed') ? "default" : "outline"}
             size="sm"
             onClick={() => applyQuickFilter('completed')}
             className="text-xs"
@@ -3104,11 +3117,33 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     });
   };
 
+  // Apply search and filter to tasks for both panels
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      // Search filter
+      if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+        return false;
+      }
+      
+      // Quick filters
+      if (activeFilters.includes('at-risk') && task.status !== 'at-risk') return false;
+      if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
+      if (activeFilters.includes('active') && task.status !== 'active') return false;
+      if (activeFilters.includes('completed') && task.status !== 'complete') return false;
+      
+      // Date range filter
+      if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
+      if (dateRangeFilter.end && new Date(task.endDate) > new Date(dateRangeFilter.end)) return false;
+      
+      return true;
+    });
+  }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
+
   // Grid without header component for Split view - call GridView directly without its header
   const GridViewContent: React.FC = () => (
     <div className="h-full overflow-hidden">
       <GridView 
-        tasks={tasks} 
+        tasks={filteredTasks} 
         project={project} 
         earnedValueMetrics={earnedValueMetrics} 
         updateTask={updateTask}
@@ -3120,7 +3155,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
     <div className="h-full overflow-hidden">
-      <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
+      <GanttView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />
     </div>
   );
 
@@ -3295,7 +3330,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             size="sm"
             onClick={() => {
               setSearchTerm('');
-              setActiveFilters({});
+              setActiveFilters([]);
               setDateRangeFilter({start: '', end: ''});
             }}
           >
@@ -3330,16 +3365,26 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           {showGridPanel && (
             <>
               <Panel defaultSize={50} minSize={30}>
-                <div className="h-full border-r border-border">
-                  <GridViewContent />
+                <div className="h-full border-r border-border overflow-hidden">
+                  <div className="h-full" style={{ 
+                    scrollbarGutter: 'stable',
+                    '--grid-row-height': '56px'
+                  } as React.CSSProperties}>
+                    <GridViewContent />
+                  </div>
                 </div>
               </Panel>
               <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
             </>
           )}
           <Panel defaultSize={showGridPanel ? 50 : 100} minSize={30}>
-            <div className="h-full">
-              <GanttViewContent />
+            <div className="h-full overflow-hidden">
+              <div className="h-full" style={{ 
+                scrollbarGutter: 'stable',
+                '--gantt-row-height': '56px'
+              } as React.CSSProperties}>
+                <GanttViewContent />
+              </div>
             </div>
           </Panel>
         </PanelGroup>
