@@ -4624,12 +4624,12 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-purple-600">
-                {earnedValueMetrics?.schedulePerformanceIndex ? 
-                  (earnedValueMetrics.schedulePerformanceIndex * 100).toFixed(0) : '0'}%
+                {earnedValueMetrics?.costPerformanceIndex ? 
+                  (earnedValueMetrics.costPerformanceIndex * 100).toFixed(0) : '0'}%
               </div>
-              <div className="text-xs font-medium text-purple-800">Schedule Health</div>
+              <div className="text-xs font-medium text-purple-800">Cost Health</div>
               <div className="text-xs text-purple-600">
-                SPI: {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
+                CPI: {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
               </div>
             </div>
           </div>
