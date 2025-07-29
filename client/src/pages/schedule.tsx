@@ -107,7 +107,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
         <div className="bg-muted border-b">
           <div className="flex">
             <div className="w-64 p-3 border-r bg-card font-medium">Task Name</div>
-            <div className="flex-1 relative h-12">
+            <div className="flex-1 relative p-3">
               {monthHeaders.map((header, index) => (
                 <div 
                   key={index}
@@ -145,23 +145,15 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b border-border ${index % 2 === 0 ? 'bg-card' : 'bg-muted/50'} relative`} style={{ minHeight: '80px' }}>
-                <div className="w-64 p-4 border-r border-border flex flex-col justify-center">
-                  <div className="font-medium text-sm mb-1 leading-tight">{task.name}</div>
-                  <div className="text-xs text-muted-foreground mb-1">
+              <div key={task.id} className={`flex border-b border-border hover:bg-muted/50 relative`} style={{ height: '60px' }}>
+                <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
+                  <div className="font-medium text-sm truncate">{task.name}</div>
+                  <div className="text-xs text-muted-foreground truncate">
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
-                  </div>
-                  <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                    task.status === 'complete' ? 'bg-success/10 text-success' :
-                    task.status === 'active' ? 'bg-primary/10 text-primary' :
-                    task.status === 'at-risk' ? 'bg-error/10 text-error' :
-                    'bg-muted text-muted-foreground'
-                  }`}>
-                    {task.status}
                   </div>
                 </div>
                 
-                <div className="flex-1 relative flex items-center" style={{ minHeight: '80px' }}>
+                <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                   {/* Task Bar Background */}
                   <div 
                     className="absolute h-6 rounded bg-muted border border-border shadow-sm z-20 transition-all duration-200"
