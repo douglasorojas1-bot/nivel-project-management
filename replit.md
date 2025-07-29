@@ -34,6 +34,19 @@ A comprehensive web application for real estate and construction project managem
 
 ## Recent Changes
 
+### July 29, 2025 - SCHEDULE VIEW STREAMLINING: Timeline & Detail View Only ✅
+- **SIMPLIFIED TAB STRUCTURE**: Successfully streamlined schedule page to only show Timeline and Detail view tabs per user request
+  - **Tab Array Updated**: Reduced from 6 tabs to 2 tabs (['timeline', 'split3'])
+  - **Split3 Renamed**: "Split 3" tab renamed to "Detail view" with proper display mapping
+  - **View Type Updated**: Updated ScheduleView type definition to only include 'timeline' | 'split3'
+  - **Content Rendering Cleaned**: Removed unused view components (grid, gantt, split, split2) from content rendering
+  - **Default View Maintained**: activeView state initialization remains 'timeline' which is valid
+- **DETAIL VIEW FUNCTIONALITY**: Detail view (formerly Split3) combines Grid and Gantt views with resizable panels
+  - **Enhanced Tasks Integration**: Fixed Detail view to use enhancedTasks instead of filtered basic tasks
+  - **Calculated Fields Support**: Proper support for calculated columns like Days Left, Budget Var %, Schedule Var
+  - **Column Settings Fixed**: Resolved checkbox errors for calculated fields by using enhanced task data
+- **USER PREFERENCE COMPLIANCE**: Maintained only the two views user specifically requested (Timeline and Detail view)
+
 ### July 25, 2025 - DARK MODE FIXES COMPLETE: All Critical White Background Issues Resolved ✅
 - **THEME TOGGLE INTEGRATION**: Fixed missing theme toggle buttons across all pages
   - **Root Cause Identified**: Pages were using individual headers with Navigation component that didn't accept props

@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'split' | 'split2' | 'split3';
+type ScheduleView = 'timeline' | 'split3';
 
 interface ViewProps {
   tasks: Task[];
@@ -4682,17 +4682,17 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'gantt', 'grid', 'split', 'split2', 'split3'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'split3'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
+                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                       activeView === view
                         ? 'border-primary text-primary'
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view}
+                    {view === 'split3' ? 'Detail view' : view === 'timeline' ? 'Timeline' : view}
                   </button>
                 ))}
               </nav>
@@ -4700,10 +4700,6 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'grid' && <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
-              {activeView === 'gantt' && <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'split' && <SplitView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
-              {activeView === 'split2' && <Split2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
