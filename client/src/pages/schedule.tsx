@@ -3825,9 +3825,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     });
   };
 
-  // Apply search and filter to tasks for both panels
+  // Apply search and filter to enhanced tasks for both panels
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
+    return enhancedTasks.filter(task => {
       // Search filter
       if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
@@ -3845,7 +3845,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       
       return true;
     });
-  }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
+  }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
 
   // Grid with dynamic columns and editable functionality
   const GridViewContent: React.FC = () => {
@@ -3885,29 +3885,12 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => {
-            // Calculate enhanced task data for dynamic colors (same as standalone Grid)
-            const today = new Date();
-            const endDate = new Date(task.endDate);
-            const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-            const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-            const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
-            const budgetVariance = estimatedCost > 0 ? 
-              ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
-            
-            // Risk level calculation (same as standalone Grid)
-            let riskLevel = 'low';
-            if (budgetVariance > 50 || daysRemaining < 0) {
-              riskLevel = 'high';
-            } else if (budgetVariance > 20 || daysRemaining < 3) {
-              riskLevel = 'medium';
-            }
-
-            // Row background colors based on risk level and status (same as standalone Grid)
+            // Row background colors based on risk level and status (using enhanced task data)
             const getRowClassName = () => {
-              if (riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
-              if (riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
+              if (task.riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
+              if (task.riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
               if (task.status === 'complete') return 'bg-success/10 hover:bg-success/20';
-              if (daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
+              if (task.daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
               return 'hover:bg-muted/50';
             };
             
