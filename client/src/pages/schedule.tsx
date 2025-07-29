@@ -4551,6 +4551,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {/* First Row - Project Performance */}
           <div className="grid grid-cols-3 gap-6">
             <div className="text-center">
               <div className="text-3xl font-bold text-blue-600">
@@ -4569,6 +4570,67 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 {executiveSummary.criticalIssues.total}
               </div>
               <div className="text-sm font-medium text-gray-600">{executiveSummary.criticalIssues.label}</div>
+            </div>
+          </div>
+
+          {/* Second Row - Timeline Metrics */}
+          <div className="grid grid-cols-4 gap-4 mt-6 pt-4 border-t border-blue-200">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-blue-600">
+                {(() => {
+                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                  return totalDays;
+                })()}
+              </div>
+              <div className="text-xs font-medium text-blue-800">Total Duration</div>
+              <div className="text-xs text-blue-600">
+                ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
+              </div>
+            </div>
+            
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-green-600">
+                {(() => {
+                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                  return Math.max(0, elapsed);
+                })()}
+              </div>
+              <div className="text-xs font-medium text-green-800">Days Elapsed</div>
+              <div className="text-xs text-green-600">
+                {(() => {
+                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                  return Math.round((elapsed / totalDays) * 100);
+                })()}% timeline
+              </div>
+            </div>
+            
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-green-600">
+                {(() => {
+                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+                  return Math.max(0, remaining);
+                })()}
+              </div>
+              <div className="text-xs font-medium text-green-800">Days Remaining</div>
+              <div className="text-xs text-green-600">
+                {(() => {
+                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+                  return Math.round((remaining / totalDays) * 100);
+                })()}% remaining
+              </div>
+            </div>
+
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-purple-600">
+                {earnedValueMetrics?.schedulePerformanceIndex ? 
+                  (earnedValueMetrics.schedulePerformanceIndex * 100).toFixed(0) : '0'}%
+              </div>
+              <div className="text-xs font-medium text-purple-800">Schedule Health</div>
+              <div className="text-xs text-purple-600">
+                SPI: {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
+              </div>
             </div>
           </div>
           
