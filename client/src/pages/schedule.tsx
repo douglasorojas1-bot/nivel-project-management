@@ -3045,48 +3045,68 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              variant={activeFilters.length === 0 ? "default" : "outline"}
+              variant="outline"
               onClick={() => applyQuickFilter('all')}
-              className="flex items-center space-x-1"
+              className={`flex items-center space-x-1 rounded-full px-4 py-2 transition-all ${
+                activeFilters.length === 0
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
               <CheckSquare className="w-3 h-3" />
-              <span>All Tasks</span>
+              <span className="text-sm font-medium">All Tasks</span>
             </Button>
             <Button
               size="sm"
-              variant={activeFilters.includes('at-risk') ? "destructive" : "outline"}
+              variant="outline"
               onClick={() => applyQuickFilter('at-risk')}
-              className="flex items-center space-x-1"
+              className={`flex items-center space-x-1 rounded-full px-4 py-2 transition-all ${
+                activeFilters.includes('at-risk')
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
               <AlertTriangle className="w-3 h-3" />
-              <span>At-Risk</span>
+              <span className="text-sm font-medium">At-Risk</span>
             </Button>
             <Button
               size="sm"
-              variant={activeFilters.includes('overdue') ? "destructive" : "outline"}
+              variant="outline"
               onClick={() => applyQuickFilter('overdue')}
-              className="flex items-center space-x-1"
+              className={`flex items-center space-x-1 rounded-full px-4 py-2 transition-all ${
+                activeFilters.includes('overdue')
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
               <Clock className="w-3 h-3" />
-              <span>Overdue</span>
+              <span className="text-sm font-medium">Overdue</span>
             </Button>
             <Button
               size="sm"
-              variant={activeFilters.includes('active') ? "default" : "outline"}
+              variant="outline"
               onClick={() => applyQuickFilter('active')}
-              className="flex items-center space-x-1"
+              className={`flex items-center space-x-1 rounded-full px-4 py-2 transition-all ${
+                activeFilters.includes('active')
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
               <Activity className="w-3 h-3" />
-              <span>Active</span>
+              <span className="text-sm font-medium">Active</span>
             </Button>
             <Button
               size="sm"
-              variant={activeFilters.includes('completed') ? "default" : "outline"}
+              variant="outline"
               onClick={() => applyQuickFilter('completed')}
-              className="flex items-center space-x-1"
+              className={`flex items-center space-x-1 rounded-full px-4 py-2 transition-all ${
+                activeFilters.includes('completed')
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
               <CheckSquare className="w-3 h-3" />
-              <span>Completed</span>
+              <span className="text-sm font-medium">Completed</span>
             </Button>
           </div>
         </div>
@@ -3129,18 +3149,23 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               setActiveFilters([]);
               setDateRangeFilter({start: '', end: ''});
             }}
+            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
           >
-            Clear All
+            <span className="text-sm font-medium">Clear All</span>
           </Button>
           <div className="flex items-center space-x-2">
             <span className="text-xs text-muted-foreground">Sync Scroll</span>
             <Button
               size="sm"
-              variant={syncScroll ? "default" : "outline"}
+              variant="outline"
               onClick={() => setSyncScroll(!syncScroll)}
-              className="text-xs h-7 px-2"
+              className={`rounded-full px-3 py-1 transition-all ${
+                syncScroll
+                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+              }`}
             >
-              {syncScroll ? "On" : "Off"}
+              <span className="text-sm font-medium">{syncScroll ? "On" : "Off"}</span>
             </Button>
           </div>
           <div className="flex items-center space-x-2">
@@ -3149,10 +3174,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 variant="outline"
                 size="sm"
                 onClick={() => setShowColumnSettings(!showColumnSettings)}
-                className="flex items-center space-x-1"
+                className="flex items-center space-x-1 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
               >
                 <Settings className="w-4 h-4" />
-                <span>Columns</span>
+                <span className="text-sm font-medium">Columns</span>
               </Button>
               
               {showColumnSettings && (
@@ -3592,10 +3617,14 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 variant="outline" 
                 size="sm" 
                 onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
-                className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                className="flex items-center space-x-2 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30"
               >
-                {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
-                <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdvancedMetrics ? 'rotate-180' : ''}`} />
+                <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                  {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-blue-700 dark:text-blue-300 transition-transform duration-200 ${
+                  showAdvancedMetrics ? 'rotate-180' : ''
+                }`} />
               </Button>
             </div>
           </div>
@@ -3729,12 +3758,16 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <Button
                 key={filter.key}
                 size="sm"
-                variant={selectedFilter === filter.key ? 'default' : 'outline'}
+                variant="outline"
                 onClick={() => setSelectedFilter(filter.key as any)}
-                className="text-xs px-3"
+                className={`rounded-full px-4 py-2 transition-all ${
+                  selectedFilter === filter.key
+                    ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                    : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                }`}
                 title={filter.tooltip}
               >
-                {filter.label}
+                <span className="text-sm font-medium">{filter.label}</span>
               </Button>
             ))}
           </div>
@@ -3768,9 +3801,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="text-xs p-2 h-7 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
+                    className="rounded-full px-3 py-1 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
                   >
                     <Info className="h-3 w-3 mr-1" />
                     Legend
