@@ -102,7 +102,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
       )}
 
       {/* Gantt Chart */}
-      <div className="border rounded-lg overflow-hidden">
+      <div className={`border rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
         {/* Timeline Header */}
         <div className="bg-muted border-b">
           <div className="flex">
@@ -138,7 +138,6 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
 
         {/* Task Rows */}
         <div className="bg-card relative">
-
           {tasks.map((task, index) => {
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
@@ -3143,7 +3142,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   // Grid without header component for Split view - call GridView directly without its header
   const GridViewContent: React.FC = () => (
-    <div className="h-full overflow-hidden">
+    <div className="h-full">
       <GridView 
         tasks={filteredTasks} 
         project={project} 
@@ -3156,7 +3155,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
-    <div className="h-full overflow-hidden">
+    <div className="h-full">
       <GanttView 
         tasks={filteredTasks} 
         project={project} 
@@ -3200,55 +3199,65 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               
               {showColumnSettings && (
                 <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
-                  <h4 className="font-semibold mb-3 text-sm">Column Visibility</h4>
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Task Name</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Start Date</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Duration</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Progress</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Est. Budget</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
-                      <label className="text-sm">Actual Cost</label>
-                    </div>
+                  <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Task Name</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Start Date</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>End Date</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Duration (Days)</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Progress %</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Status</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Est. Cost</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Actual Cost</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Days Left</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Budget Var %</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Schedule Var</span>
+                    </label>
+                    <label className="flex items-center space-x-2 text-sm">
+                      <input type="checkbox" defaultChecked className="rounded border-border bg-background checked:bg-primary checked:border-primary" />
+                      <span>Risk Level</span>
+                    </label>
                   </div>
-                  <div className="flex space-x-2 mt-4">
-                    <Button
-                      size="sm"
-                      variant="default"
-                      onClick={() => {
-                        toast({
-                          title: "Columns Updated",
-                          description: "Column settings applied successfully"
-                        });
-                        setShowColumnSettings(false);
-                      }}
-                      className="flex-1"
-                    >
-                      Apply
-                    </Button>
+                  <div className="mt-3 pt-3 border-t">
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setShowColumnSettings(false)}
-                      className="flex-1"
+                      className="w-full"
                     >
-                      Cancel
+                      Close
                     </Button>
                   </div>
                 </div>
@@ -3414,26 +3423,16 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           {showGridPanel && (
             <>
               <Panel defaultSize={50} minSize={30}>
-                <div className="h-full border-r border-border overflow-hidden">
-                  <div className="h-full" style={{ 
-                    scrollbarGutter: 'stable',
-                    '--grid-row-height': '56px'
-                  } as React.CSSProperties}>
-                    <GridViewContent />
-                  </div>
+                <div className="h-full border-r border-border">
+                  <GridViewContent />
                 </div>
               </Panel>
               <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
             </>
           )}
           <Panel defaultSize={showGridPanel ? 50 : 100} minSize={30}>
-            <div className="h-full overflow-hidden">
-              <div className="h-full" style={{ 
-                scrollbarGutter: 'stable',
-                '--gantt-row-height': '56px'
-              } as React.CSSProperties}>
-                <GanttViewContent />
-              </div>
+            <div className="h-full">
+              <GanttViewContent />
             </div>
           </Panel>
         </PanelGroup>
