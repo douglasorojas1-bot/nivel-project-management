@@ -4552,7 +4552,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         </CardHeader>
         <CardContent>
           {/* First Row - Project Performance */}
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-3 gap-6 relative">
             <div className="text-center">
               <div className="text-3xl font-bold text-blue-600">
                 {executiveSummary.percentComplete.toFixed(0)}%
@@ -4571,10 +4571,26 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </div>
               <div className="text-sm font-medium text-gray-600">Phases In Progress</div>
             </div>
+            
+            {/* View Details Toggle - Top Right */}
+            <div className="absolute top-0 right-0">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
+                className="text-blue-600 border-blue-300 hover:bg-blue-50"
+              >
+                {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
+                <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdvancedMetrics ? 'rotate-180' : ''}`} />
+              </Button>
+            </div>
           </div>
 
+          {/* Divider Line */}
+          <div className="border-t border-blue-200 mt-4"></div>
+
           {/* Second Row - Timeline Metrics */}
-          <div className="grid grid-cols-4 gap-4 mt-6 pt-4 border-t border-blue-200">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-4">
             {/* 1. Planned Duration */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold text-blue-600">
@@ -4590,15 +4606,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
             
             {/* 2. In Progress */}
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-purple-600">
+            <div className="bg-purple-100 border-2 border-purple-300 rounded-lg p-3 text-center shadow-sm">
+              <div className="text-2xl font-bold text-purple-700">
                 {(() => {
                   const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
                   return Math.max(0, elapsed);
                 })()}
               </div>
-              <div className="text-xs font-medium text-purple-800">Days In Progress</div>
-              <div className="text-xs text-purple-600">
+              <div className="text-xs font-medium text-purple-900">Days In Progress</div>
+              <div className="text-xs text-purple-700">
                 {(() => {
                   const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
                   const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
@@ -4645,19 +4661,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </div>
             </div>
           </div>
-          
-          {/* View Details Toggle */}
-          <div className="mt-4 text-center">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
-              className="text-blue-600 border-blue-300 hover:bg-blue-50"
-            >
-              {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
-              <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdvancedMetrics ? 'rotate-180' : ''}`} />
-            </Button>
-          </div>
+
           
           {/* Advanced Metrics (Collapsible) */}
           {showAdvancedMetrics && (

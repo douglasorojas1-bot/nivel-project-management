@@ -52,6 +52,11 @@ A comprehensive web application for real estate and construction project managem
   - **Smart Visibility**: Only displays milestone badges for phases containing actual milestones
 - **CONSISTENT SPACING**: Maintained 1rem gaps throughout for scannable, airy design
 - **ENHANCED TOOLTIPS**: Clear filter explanations prevent guesswork ("Show phases currently in progress", etc.)
+- **FINAL INVERSION GUARDRAILS**: Enhanced purple card visibility with darker colors and stronger border to prevent background fade
+- **STRATEGIC BUTTON PLACEMENT**: Moved "View Details" toggle to top-right corner for better discoverability
+- **VISUAL HIERARCHY**: Added faint divider line under top KPIs to separate from timeline cards
+- **RESPONSIVE OPTIMIZATION**: Timeline cards collapse to 2x2 grid on narrow screens instead of single wide row
+- **EXECUTIVE DECISION FLOW**: Confirmed card order follows project thinking: Planned → In Progress → At Risk → Remaining
 
 ### July 29, 2025 - SCHEDULE VIEW STREAMLINING: Timeline & Detail View Only ✅
 - **SIMPLIFIED TAB STRUCTURE**: Successfully streamlined schedule page to only show Timeline and Detail view tabs per user request
