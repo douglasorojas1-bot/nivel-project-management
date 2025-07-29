@@ -98,6 +98,31 @@ A comprehensive web application for real estate and construction project managem
   - **Budget Integration**: Shows percentage of total project budget spent per milestone
   - **Hover Effects**: Subtle shadow transitions for better user experience
 
+### July 29, 2025 - MILESTONE MICRO-TUNING: Enhanced UX with Collapsible Groups & Smart Budget Display ✅
+- **SMART BUDGET DISPLAY**: Eliminated empty "Budget Spent" fields for better visual consistency
+  - **Completed Milestones**: Show actual budget spent with percentage of total project budget
+  - **Upcoming Milestones**: Display "TBD" in italics for estimated budget instead of empty "Not started" text
+  - **In-Progress Tasks**: Show "—" for budget when no spending has occurred yet
+- **COLLAPSIBLE GROUPS**: Intelligent grouping to prevent overwhelming long lists
+  - **Auto-Collapse Logic**: Groups with more than 3 items auto-collapse, showing first 2 with "Show X more ▶" button
+  - **Smart Defaults**: Groups with 2 or fewer items remain expanded by default
+  - **Progressive Disclosure**: Users can expand full list when needed without cluttering interface
+- **STICKY GROUP HEADERS**: Enhanced navigation with persistent group labels during scroll
+  - **Backdrop Blur**: Semi-transparent sticky headers with blur effects for professional appearance
+  - **Z-Index Management**: Proper layering ensures headers stay visible without covering content
+  - **Context Awareness**: Users always know which time horizon section they're viewing
+- **MOBILE ACCORDION**: Responsive collapse behavior optimized for mobile viewing
+  - **Touch-Friendly Controls**: Expand/Collapse buttons specifically for mobile screens (md:hidden)
+  - **Space Optimization**: Accordion behavior saves screen real estate on smaller devices
+  - **Desktop Preservation**: Full expanded view maintained on larger screens
+- **LEGEND HOVER HINT**: Interactive icon legend for one-time user education
+  - **Information Icon**: Small "ⓘ" button next to milestone title for discrete help access
+  - **Comprehensive Legend**: Explains all status icons (✅⚠️🕒🔜) and sparkline meaning
+  - **Popover Design**: Clean popover interface with icon explanations and sparkline description
+- **OVERLAP PREVENTION**: Added bottom margin (mb-24) to milestone cards preventing AI banner conflicts
+  - **Z-Index Harmony**: Proper element layering ensures no floating elements cover milestone content
+  - **Safe Spacing**: Adequate bottom padding ensures complete milestone visibility during scroll
+
 ### July 29, 2025 - TIMELINE 2 FILTER HEADER FIX: Sticky Header Overlap Issue Resolved ✅
 - **FILTER HEADER POSITIONING FIXED**: Resolved critical sticky header overlap issue in Timeline 2 view
   - **Changed from Sticky to Fixed**: Removed sticky positioning that was causing overlap with phase cards during scroll

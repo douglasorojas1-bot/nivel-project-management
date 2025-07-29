@@ -4081,11 +4081,42 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         </div>
 
         {/* Key Project Milestones */}
-        <Card className="mt-8 bg-card border border-border">
+        <Card className="mt-8 mb-24 bg-card border border-border">
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Calendar className="h-6 w-6 text-blue-600" />
               Key Project Milestones
+              
+              {/* Legend Hover Hint */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="ml-2 w-4 h-4 rounded-full bg-muted text-muted-foreground text-xs flex items-center justify-center hover:bg-muted-foreground hover:text-muted transition-colors">
+                    ⓘ
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-3 text-sm">
+                  <div className="space-y-2">
+                    <div className="font-semibold">Icon Legend:</div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span>✅</span> <span>Completed On Time</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>⚠️</span> <span>Completed Late</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>🕒</span> <span>In Progress</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>🔜</span> <span>Upcoming</span>
+                      </div>
+                    </div>
+                    <div className="pt-2 text-xs text-muted-foreground">
+                      Sparklines show Target → Actual completion dates
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </CardTitle>
             <p className="text-sm text-muted-foreground">
               Track major project phases and completion milestones
@@ -4234,16 +4265,32 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const MilestoneGroup = ({ title, milestones, bgColor, textColor, icon }: any) => {
                 if (milestones.length === 0) return null;
                 
+                const [isExpanded, setIsExpanded] = React.useState(milestones.length <= 3); // Auto-collapse if more than 3 items
+                const [showAll, setShowAll] = React.useState(milestones.length <= 2); // Show all if 2 or fewer
+                
+                const visibleMilestones = showAll ? milestones : milestones.slice(0, 2);
+                const hiddenCount = milestones.length - visibleMilestones.length;
+                
                 return (
                   <div className="mb-8">
-                    <div className={`flex items-center gap-2 mb-4 px-3 py-2 rounded-lg ${bgColor}`}>
+                    {/* Sticky Group Header */}
+                    <div className={`sticky top-20 z-10 flex items-center gap-2 mb-4 px-3 py-2 rounded-lg ${bgColor} backdrop-blur-sm border border-border/50`}>
                       <span className="text-lg">{icon}</span>
                       <h4 className={`font-semibold ${textColor}`}>{title}</h4>
                       <span className={`text-sm ${textColor} opacity-75`}>({milestones.length})</span>
+                      
+                      {/* Mobile Accordion Toggle */}
+                      <button 
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        className="ml-auto md:hidden text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {isExpanded ? 'Collapse ▲' : 'Expand ▼'}
+                      </button>
                     </div>
                     
-                    <div className="space-y-4">
-                      {milestones.map((milestone: any) => (
+                    {/* Collapsible Content */}
+                    <div className={`space-y-4 ${!isExpanded ? 'hidden md:block' : ''}`}>
+                      {visibleMilestones.map((milestone: any) => (
                         <div key={milestone.id} className="bg-card border border-border rounded-lg p-4 hover:shadow-md transition-shadow">
                           <div className="flex items-start gap-4">
                             <div className="text-2xl mt-1">{getStatusIcon(milestone.status)}</div>
@@ -4279,22 +4326,43 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                   {renderSparkline(milestone.targetDate, milestone.actualDate)}
                                 </div>
                                 
-                                <div>
-                                  <span className="text-sm font-medium text-muted-foreground">Budget Spent:</span>
-                                  <div className="font-medium text-foreground">
-                                    {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : 'Not started'}
-                                  </div>
-                                  {milestone.budgetSpent > 0 && (
-                                    <div className="text-xs text-muted-foreground">
-                                      {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total budget
+                                {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
+                                {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
+                                  <div>
+                                    <span className="text-sm font-medium text-muted-foreground">Budget Spent:</span>
+                                    <div className="font-medium text-foreground">
+                                      {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
                                     </div>
-                                  )}
-                                </div>
+                                    {milestone.budgetSpent > 0 && (
+                                      <div className="text-xs text-muted-foreground">
+                                        {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total budget
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                                
+                                {/* Show TBD for upcoming milestones */}
+                                {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
+                                  <div>
+                                    <span className="text-sm font-medium text-muted-foreground">Estimated Budget:</span>
+                                    <div className="font-medium text-muted-foreground italic">TBD</div>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>
                         </div>
                       ))}
+                      
+                      {/* Show More Button */}
+                      {hiddenCount > 0 && (
+                        <button
+                          onClick={() => setShowAll(true)}
+                          className="w-full py-2 px-4 border border-dashed border-border rounded-lg text-sm text-muted-foreground hover:text-foreground hover:border-solid transition-all duration-200"
+                        >
+                          Show {hiddenCount} more ▶
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
