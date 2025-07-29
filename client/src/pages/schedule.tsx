@@ -4496,90 +4496,59 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   return (
     <>
       <div className="space-y-6">
-        {/* Executive Summary - Non-Sticky Header */}
-        <div className="pb-4">
-        <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
-        <CardHeader>
-          <CardTitle className="text-xl flex items-center gap-2">
-            <BarChart3 className="h-6 w-6 text-blue-600" />
-            Executive Summary
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* First Row - Project Performance */}
-          <div className="grid grid-cols-3 gap-6 relative">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600">
-                {executiveSummary.percentComplete.toFixed(0)}%
-              </div>
-              <div className="text-sm font-medium text-gray-600">Complete</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-orange-600">
-                {executiveSummary.milestonesRemaining}
-              </div>
-              <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600">
-                {phases?.filter(p => p.status === 'active')?.length || 0}
-              </div>
-              <div className="text-sm font-medium text-gray-600">Phases In Progress</div>
-            </div>
+        {/* Executive Summary Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          {(() => {
+            // Calculate executive summary metrics
+            const percentComplete = Math.round(executiveSummary.percentComplete);
+            const atRiskTasks = tasks.filter(t => t.status === 'at-risk' || 
+              (t.progressPercent || 0) < 50 && t.status === 'active').length;
             
-            {/* View Details Toggle - Top Right */}
-            <div className="absolute top-0 right-0">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
-                className="text-blue-600 border-blue-300 hover:bg-blue-50"
-              >
-                {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
-                <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdvancedMetrics ? 'rotate-180' : ''}`} />
-              </Button>
-            </div>
-          </div>
-
-
-
-          
-          {/* Advanced Metrics (Collapsible) */}
-          {showAdvancedMetrics && (
-            <div className="mt-4 pt-4 border-t border-blue-200">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span>Schedule Performance (SPI):</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Cost Performance (CPI):</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
-                    </span>
+            // Calculate days remaining from project end date
+            const today = new Date();
+            const projectEnd = new Date(project.endDate);
+            const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+            
+            return (
+              <>
+                {/* Project Complete Card - Blue */}
+                <div className="border-2 border-blue-500 bg-blue-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">{percentComplete}%</div>
+                    <div className="text-sm font-medium text-blue-700">Complete</div>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span>Total Budget:</span>
-                    <span className="font-medium">{formatCurrency(parseFloat(project.totalBudget))}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Budget Variance:</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.costVariance ? formatCurrency(earnedValueMetrics.costVariance) : '$0'}
-                    </span>
+
+                {/* Milestones Remaining Card - Purple */}
+                <div className="border-2 border-purple-500 bg-purple-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-purple-600">{executiveSummary.milestonesRemaining}</div>
+                    <div className="text-sm font-medium text-purple-700">Milestones Remaining</div>
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      </div>
+
+                {/* At Risk Tasks Card - Orange/Red */}
+                <div className="border-2 border-orange-500 bg-orange-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                    </div>
+                    <div className="text-sm font-medium text-orange-700">At Risk Tasks</div>
+                  </div>
+                </div>
+
+                {/* Days Remaining Card - Green */}
+                <div className="border-2 border-green-500 bg-green-50 p-4 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">{daysRemaining}</div>
+                    <div className="text-sm font-medium text-green-700">Days Remaining</div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </div>
 
       {/* Filter Controls with Tooltips - Sticky & Enhanced Spacing */}
       <div className="sticky top-20 z-10 my-4 p-4 rounded-lg bg-gray-50/95 dark:bg-gray-900/75 backdrop-blur supports-[backdrop-filter]:bg-gray-50/60 dark:supports-[backdrop-filter]:bg-gray-900/60">
