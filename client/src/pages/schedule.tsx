@@ -3442,8 +3442,6 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
-  // Analytics panel state (collapsed by default)
-  const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
   
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -4017,152 +4015,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   return (
     <div className="h-full space-y-4">
-      {/* Analytics Panel - Collapsible */}
-      <div className="bg-card rounded-lg border border-border shadow-sm">
-        <div className="p-4">
-          {/* Analytics Toggle Pill */}
-          <div className="flex justify-center mb-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsAnalyticsExpanded(!isAnalyticsExpanded)}
-              className="flex items-center space-x-2 px-4 py-2 rounded-full border-2 border-blue-200 hover:border-blue-300 transition-all duration-200"
-            >
-              <span className="text-sm font-medium text-blue-700">Analytics</span>
-              <ChevronDown className={`w-4 h-4 text-blue-700 transition-transform duration-200 ${isAnalyticsExpanded ? 'rotate-180' : ''}`} />
-            </Button>
-          </div>
-
-          {/* Analytics Cards - Only visible when expanded */}
-          {isAnalyticsExpanded && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Critical Path Length Card */}
-              <div className={`rounded-lg p-4 text-center border-2 ${
-                scheduleMetrics.criticalPathLength > 200 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.criticalPathLength > 100 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}>
-                <div className={`text-3xl font-bold ${
-                  scheduleMetrics.criticalPathLength > 200 ? 'text-red-600' :
-                  scheduleMetrics.criticalPathLength > 100 ? 'text-yellow-600' :
-                  'text-green-600'
-                }`}>{scheduleMetrics.criticalPathLength} days</div>
-                <div className="text-xs font-medium text-muted-foreground mt-1">Critical Path Length</div>
-              </div>
-
-              {/* Total Float Card */}
-              <div className={`rounded-lg p-4 text-center border-2 ${
-                scheduleMetrics.totalFloat < 10 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.totalFloat < 50 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}>
-                <div className={`text-3xl font-bold ${
-                  scheduleMetrics.totalFloat < 10 ? 'text-red-600' :
-                  scheduleMetrics.totalFloat < 50 ? 'text-yellow-600' :
-                  'text-green-600'
-                }`}>{scheduleMetrics.totalFloat} days</div>
-                <div className="text-xs font-medium text-muted-foreground mt-1">Total Float</div>
-              </div>
-
-              {/* Parallel Activities Card */}
-              <div className={`rounded-lg p-4 text-center border-2 ${
-                scheduleMetrics.parallelActivities > 5 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.parallelActivities > 2 ? 'border-blue-500 bg-blue-50' :
-                'border-green-500 bg-green-50'
-              }`}>
-                <div className={`text-3xl font-bold ${
-                  scheduleMetrics.parallelActivities > 5 ? 'text-red-600' :
-                  scheduleMetrics.parallelActivities > 2 ? 'text-blue-600' :
-                  'text-green-600'
-                }`}>{scheduleMetrics.parallelActivities}</div>
-                <div className="text-xs font-medium text-muted-foreground mt-1">Parallel Activities</div>
-              </div>
-
-              {/* Risk Score Card */}
-              <div className={`rounded-lg p-4 text-center border-2 ${
-                scheduleMetrics.riskScore > 5 ? 'border-red-500 bg-red-50' :
-                scheduleMetrics.riskScore > 2 ? 'border-yellow-500 bg-yellow-50' :
-                'border-green-500 bg-green-50'
-              }`}>
-                <div className={`text-3xl font-bold ${
-                  scheduleMetrics.riskScore > 5 ? 'text-red-600' :
-                  scheduleMetrics.riskScore > 2 ? 'text-yellow-600' :
-                  'text-green-600'
-                }`}>{scheduleMetrics.riskScore.toFixed(1)}/10</div>
-                <div className="text-xs font-medium text-muted-foreground mt-1">Risk Score</div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
 
       {/* Detail View Strip - Task & Finance Metrics */}
       <div className="bg-card rounded-lg border border-border shadow-sm">
         <div className="p-4">
           <h3 className="text-lg font-semibold text-foreground mb-4">Task & Finance Metrics</h3>
           
-          <div className="grid grid-cols-2 gap-6">
-            {/* Tasks Column */}
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-blue-600 uppercase tracking-wide">Tasks</h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="text-center">
-                  <div className="text-xl font-bold text-blue-700">{analytics.totalTasks}</div>
-                  <div className="text-xs text-blue-600">Total Tasks</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-green-600">{analytics.completedTasks}</div>
-                  <div className="text-xs text-green-600">Completed</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-red-600">{analytics.atRiskTasks}</div>
-                  <div className="text-xs text-red-600">At-Risk</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-orange-600">{analytics.overdueTasks}</div>
-                  <div className="text-xs text-orange-600">Overdue</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Finance Column */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-purple-600 uppercase tracking-wide">Finance</h4>
-                <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground">
-                  More metrics ▼
-                </Button>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="text-center">
-                  <div className="text-xl font-bold text-purple-700">{formatCurrency(analytics.totalEstimated)}</div>
-                  <div className="text-xs text-purple-600">Est. Budget</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-teal-600">{analytics.avgProgress.toFixed(0)}%</div>
-                  <div className="text-xs text-teal-600">Avg Progress</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-purple-700">{formatCurrency(analytics.totalActual)}</div>
-                  <div className="text-xs text-purple-600">Actual Cost</div>
-                </div>
-                <div className="text-center">
-                  <div className={`text-xl font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                    {analytics.budgetVariance.toFixed(1)}%
-                  </div>
-                  <div className="text-xs text-muted-foreground">Budget Var</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Full-Width Header Spanning Both Panes */}
-      <div className="bg-card rounded-lg border border-border shadow-sm sticky top-0 z-10">
-        {/* Primary Row - Metrics Cards */}
-        <div className="p-4 border-b border-border">
-          <div className="grid grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+          {/* Row 1: Task Metrics */}
+          <div className="grid grid-cols-4 gap-4 mb-4">
             <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
               <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Tasks</p>
               <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{analytics.totalTasks}</p>
@@ -4179,6 +4039,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <p className="text-xs font-medium text-orange-600 dark:text-orange-400">Overdue</p>
               <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{analytics.overdueTasks}</p>
             </div>
+          </div>
+
+          {/* Row 2: Finance Metrics */}
+          <div className="grid grid-cols-4 gap-4">
             <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800">
               <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Est. Budget</p>
               <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{formatCurrency(analytics.totalEstimated)}</p>
@@ -4204,8 +4068,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               }`}>{analytics.budgetVariance.toFixed(1)}%</p>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Quick Filter Buttons */}
+      {/* Full-Width Header Spanning Both Panes */}
+      <div className="bg-card rounded-lg border border-border shadow-sm sticky top-0 z-10">
+        {/* Quick Filter Buttons */}
+        <div className="p-4 border-b border-border">
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
