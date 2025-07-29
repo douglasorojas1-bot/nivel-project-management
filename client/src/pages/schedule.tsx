@@ -14,7 +14,7 @@ import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -4172,27 +4172,50 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 </>
               )}
             </div>
-            <span className="text-sm text-muted-foreground">Split View Controls:</span>
-            <Button
-              size="sm"
-              variant={!isGridCollapsed ? "default" : "outline"}
-              onClick={toggleGridPanel}
-              className="flex items-center space-x-1"
-              title={isGridCollapsed ? "Show Grid" : "Hide Grid"}
-            >
-              {isGridCollapsed ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
-              <span>Grid</span>
-            </Button>
-            <Button
-              size="sm"
-              variant={!isGanttCollapsed ? "default" : "outline"}
-              onClick={toggleGanttPanel}
-              className="flex items-center space-x-1"
-              title={isGanttCollapsed ? "Show Gantt" : "Hide Gantt"}
-            >
-              {isGanttCollapsed ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
-              <span>Gantt</span>
-            </Button>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-muted-foreground">View Mode:</span>
+              <div className="flex items-center bg-muted/30 rounded-lg p-1">
+                <Button
+                  size="sm"
+                  variant={!isGridCollapsed && isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(true);
+                  }}
+                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  title="Show Grid Only"
+                >
+                  <Grid3x3 className="w-3 h-3" />
+                  <span>Grid Only</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={!isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  title="Show Both Grid and Gantt"
+                >
+                  <Layout className="w-3 h-3" />
+                  <span>Split View</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(true);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  title="Show Gantt Only"
+                >
+                  <BarChart3 className="w-3 h-3" />
+                  <span>Gantt Only</span>
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
