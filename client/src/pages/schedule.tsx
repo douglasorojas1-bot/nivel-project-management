@@ -4541,9 +4541,65 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
           </div>
 
+          {/* Four Metric Cards - Always Visible */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+            {(() => {
+              // Calculate detailed metrics
+              const today = new Date();
+              const projectStart = new Date(project.startDate);
+              const projectEnd = new Date(project.endDate);
+              const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+              const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+              const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+              const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+              
+              return (
+                <>
+                  {/* Planned Duration Card - Blue */}
+                  <div className="border-2 border-blue-500 bg-blue-50 p-4 rounded-lg">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600">{totalProjectDays}</div>
+                      <div className="text-sm font-medium text-blue-700">Planned Duration</div>
+                    </div>
+                  </div>
+
+                  {/* Days In Progress Card - Purple */}
+                  <div className="border-2 border-purple-500 bg-purple-50 p-4 rounded-lg">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-purple-600">{daysElapsed}</div>
+                      <div className="text-sm font-medium text-purple-700">Days In Progress</div>
+                      <div className="text-xs text-purple-600">{Math.round((daysElapsed / totalProjectDays) * 100)}% complete</div>
+                    </div>
+                  </div>
+
+                  {/* At Risk Tasks Card - Orange with warning icon */}
+                  <div className="border-2 border-orange-500 bg-orange-50 p-4 rounded-lg">
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                        <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div className="text-sm font-medium text-orange-700">At Risk Tasks</div>
+                      <div className="text-xs text-orange-600">1 of 5 at risk</div>
+                    </div>
+                  </div>
+
+                  {/* Days Remaining Card - Green */}
+                  <div className="border-2 border-green-500 bg-green-50 p-4 rounded-lg">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-green-600">{daysRemaining}</div>
+                      <div className="text-sm font-medium text-green-700">Days Remaining</div>
+                      <div className="text-xs text-green-600">{Math.round((daysRemaining / totalProjectDays) * 100)}% remaining</div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+
           {/* Advanced Metrics (Collapsible) */}
           {showAdvancedMetrics && (
-            <div className="mt-4 pt-4 border-t border-blue-200">
+            <div className="mt-6 pt-4 border-t border-blue-200">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="space-y-2">
                   <div className="flex justify-between">
@@ -4578,61 +4634,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       </Card>
       </div>
 
-      {/* Four Metric Cards Below Executive Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {(() => {
-          // Calculate detailed metrics
-          const today = new Date();
-          const projectStart = new Date(project.startDate);
-          const projectEnd = new Date(project.endDate);
-          const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-          const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
-          const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
-          const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
-          
-          return (
-            <>
-              {/* Planned Duration Card - Blue */}
-              <div className="border-2 border-blue-500 bg-blue-50 p-4 rounded-lg">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">{totalProjectDays}</div>
-                  <div className="text-sm font-medium text-blue-700">Planned Duration</div>
-                </div>
-              </div>
 
-              {/* Days In Progress Card - Purple */}
-              <div className="border-2 border-purple-500 bg-purple-50 p-4 rounded-lg">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-600">{daysElapsed}</div>
-                  <div className="text-sm font-medium text-purple-700">Days In Progress</div>
-                  <div className="text-xs text-purple-600">{Math.round((daysElapsed / totalProjectDays) * 100)}% complete</div>
-                </div>
-              </div>
-
-              {/* At Risk Tasks Card - Orange with warning icon */}
-              <div className="border-2 border-orange-500 bg-orange-50 p-4 rounded-lg">
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1">
-                    <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
-                    <AlertTriangle className="w-5 h-5 text-orange-600" />
-                  </div>
-                  <div className="text-sm font-medium text-orange-700">At Risk Tasks</div>
-                  <div className="text-xs text-orange-600">1 of 5 at risk</div>
-                </div>
-              </div>
-
-              {/* Days Remaining Card - Green */}
-              <div className="border-2 border-green-500 bg-green-50 p-4 rounded-lg">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">{daysRemaining}</div>
-                  <div className="text-sm font-medium text-green-700">Days Remaining</div>
-                  <div className="text-xs text-green-600">{Math.round((daysRemaining / totalProjectDays) * 100)}% remaining</div>
-                </div>
-              </div>
-            </>
-          );
-        })()}
-      </div>
 
       {/* Filter Controls with Tooltips - Sticky & Enhanced Spacing */}
       <div className="sticky top-20 z-10 my-4 p-4 rounded-lg bg-gray-50/95 dark:bg-gray-900/75 backdrop-blur supports-[backdrop-filter]:bg-gray-50/60 dark:supports-[backdrop-filter]:bg-gray-900/60">
