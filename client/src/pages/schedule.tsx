@@ -26,7 +26,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 
 // Define the types for our views and props
-type ScheduleView = 'timeline' | 'timeline2' | 'split3';
+type ScheduleView = 'timeline' | 'split3';
 
 interface ViewProps {
   tasks: Task[];
@@ -214,208 +214,152 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
   );
 };
 
-// Executive High-Level Timeline View - Major Milestones and Phases  
-const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
-  const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
-  const [selectedTimelineMetric, setSelectedTimelineMetric] = useState<'totalDuration' | 'daysElapsed' | 'daysRemaining' | 'scheduleProgress' | 'spi' | 'cpi' | null>(null);
-  const [showTimelineDetails, setShowTimelineDetails] = useState(false);
-  
-  // Open timeline metric dialog function
-  const openTimelineMetricDialog = (metric: 'totalDuration' | 'daysElapsed' | 'daysRemaining' | 'scheduleProgress' | 'spi' | 'cpi') => {
-    setSelectedTimelineMetric(metric);
-    setShowTimelineDetails(false);
-  };
-  
-  // Timeline navigation state
-  const projectStart = new Date(project.startDate);
-  const projectEnd = new Date(project.endDate);
-  const projectRange = projectEnd.getTime() - projectStart.getTime();
-  const projectDurationYears = projectRange / (1000 * 60 * 60 * 24 * 365);
-  const isLongProject = projectDurationYears > 1;
+// Enhanced Editable Grid View (Spreadsheet-like)  
+const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless = false }) => {
 
-  // Dynamic Timeline Metrics - synchronized with project plan and real data
-  const timelineMetrics = useMemo(() => {
-    const today = new Date();
-    
-    // Use PLANNED project dates for timeline calculations (not task dates)
-    const plannedProjectRange = projectRange;
-    
-    // Total Duration - based on PLANNED project timeline
-    const totalDurationDays = Math.ceil(plannedProjectRange / (1000 * 60 * 60 * 24));
-    
-    // Days Elapsed - from PLANNED project start to today
-    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
-    
-    // Days Remaining - from today to PLANNED project end
-    const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
-    
-    // Schedule Progress - based on PLANNED project timeline
-    const scheduleProgress = plannedProjectRange > 0 
-      ? Math.min(100, Math.max(0, ((today.getTime() - projectStart.getTime()) / plannedProjectRange) * 100))
-      : 0;
-    
-    // Work Progress - based on actual task completion
-    const completedTasks = tasks.filter(t => t.status === 'complete').length;
-    const totalTasks = tasks.length;
-    const workProgress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
-    
-    // Average task progress by weight (estimated cost)
-    const weightedProgress = tasks.reduce((acc, task) => {
-      const weight = parseFloat(task.estimatedCost?.toString() || '1') || 1;
-      const progress = task.progressPercent || 0;
-      return acc + (weight * progress);
-    }, 0);
-    const totalWeight = tasks.reduce((acc, task) => {
-      return acc + (parseFloat(task.estimatedCost?.toString() || '1') || 1);
-    }, 0);
-    const avgWeightedProgress = totalWeight > 0 ? weightedProgress / totalWeight : 0;
-    
-    // Task date analysis for comparison
-    const actualStartDates = tasks.filter(t => t.startDate).map(t => new Date(t.startDate));
-    const actualEndDates = tasks.filter(t => t.endDate).map(t => new Date(t.endDate));
-    
-    const actualProjectStart = actualStartDates.length > 0 
-      ? new Date(Math.min(...actualStartDates.map(d => d.getTime())))
-      : projectStart;
-    const actualProjectEnd = actualEndDates.length > 0 
-      ? new Date(Math.max(...actualEndDates.map(d => d.getTime())))
-      : projectEnd;
-    
-    return {
-      totalDurationDays,
-      daysElapsed,
-      daysRemaining,
-      scheduleProgress,
-      workProgress,
-      avgWeightedProgress,
-      actualProjectStart,
-      actualProjectEnd,
-      isAheadOfSchedule: avgWeightedProgress > scheduleProgress,
-      scheduleVariance: avgWeightedProgress - scheduleProgress,
-      // Add planned dates for dialog reference
-      plannedProjectStart: projectStart,
-      plannedProjectEnd: projectEnd
-    };
-  }, [tasks, project.startDate, project.endDate, projectStart, projectEnd, projectRange]);
-  
-  const [timelineStart, setTimelineStart] = useState(projectStart);
-  const [viewportMonths, setViewportMonths] = useState(
-    isLongProject ? 12 : Math.max(6, Math.ceil(projectDurationYears * 12))
-  );
-
-  
-  const today = new Date();
-  const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
-
-  // Enhanced resource allocation calculation
-  const getResourceAllocation = (phase: any) => {
-    // Map individual task names to resource info
-    const taskName = phase.name.toLowerCase();
-    
-    if (taskName.includes('permit') || taskName.includes('planning')) {
-      return { team: 'Planning Team', count: 3, utilization: 85, lead: 'PM', skillLevel: 'Senior' };
-    } else if (taskName.includes('demo')) {
-      return { team: 'Demo Crew', count: 6, utilization: 95, lead: 'Demo Lead', skillLevel: 'Skilled' };
-    } else if (taskName.includes('structural')) {
-      return { team: 'Structure Team', count: 8, utilization: 90, lead: 'Site Manager', skillLevel: 'Mixed' };
-    } else if (taskName.includes('mep') || taskName.includes('electrical') || taskName.includes('plumbing')) {
-      return { team: 'MEP Team', count: 6, utilization: 85, lead: 'MEP Lead', skillLevel: 'Skilled' };
-    } else if (taskName.includes('interior') || taskName.includes('finish')) {
-      return { team: 'Finish Crew', count: 8, utilization: 80, lead: 'Finish Lead', skillLevel: 'Skilled' };
-    } else {
-      return { team: 'General', count: 4, utilization: 75, lead: 'TBD', skillLevel: 'Mixed' };
-    }
-  };
-
-  // Budget burn rate calculation
-  const getBudgetBurnRate = (task: any) => {
-    const taskBudget = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-    const taskActual = parseFloat(task.actualCost?.toString() || '0') || 0;
-    const burnRate = taskBudget > 0 ? (taskActual / taskBudget) * 100 : 0;
-    const variance = burnRate - (task.progressPercent || 0);
-    return { taskBudget, taskActual, burnRate, variance };
-  };
-
-  // Group tasks into major phases for high-level view
-  const getProjectPhases = () => {
-    // Use actual individual tasks instead of grouped phases for consistency
-    return tasks.map((task, index) => ({
-      id: task.id.toString(),
-      name: task.name, // Use actual task name
-      startDate: task.startDate,
-      endDate: task.endDate,
-      status: task.status,
-      color: task.status === 'complete' ? 'bg-success' : 
-             task.status === 'active' || task.status === 'at-risk' ? 'bg-warning' : 'bg-muted',
-      dependencies: task.dependencies ? task.dependencies.split(',').filter(d => d.trim()) : [],
-      tasks: [task], // Each phase is just one task
-      progressPercent: task.progressPercent || 0
-    }));
-  };
-
-  // Enhanced major milestones with types and dependencies
-  const getMajorMilestones = () => {
-    return [
-      {
-        id: 'kickoff',
-        name: "Project Kickoff",
-        date: project.startDate,
-        type: "start",
-        icon: "🚀",
-        priority: "high",
-        description: "Project initiation and planning phase begins",
-        dependencies: [],
-        deliverables: ["Project Charter", "Initial Risk Assessment"]
-      },
-      {
-        id: 'permits',
-        name: "Permits Approved",
-        date: new Date(projectStart.getTime() + (projectRange * 0.15)),
-        type: "milestone",
-        icon: "📋",
-        priority: "critical",
-        description: "All permits and approvals secured",
-        dependencies: ['kickoff'],
-        deliverables: ["Building Permits", "Regulatory Approvals"]
-      },
-      {
-        id: 'construction',
-        name: "Construction Start",
-        date: new Date(projectStart.getTime() + (projectRange * 0.25)),
-        type: "milestone",
-        icon: "🏗️",
-        priority: "high",
-        description: "Physical construction work begins",
-        dependencies: ['permits'],
-        deliverables: ["Site Mobilization", "Safety Setup"]
-      },
-      {
-        id: 'structure',
-        name: "Structure Complete",
-        date: new Date(projectStart.getTime() + (projectRange * 0.6)),
-        type: "milestone",
-        icon: "🏢",
-        priority: "high",
-        description: "Structural and MEP work finished",
-        dependencies: ['construction'],
-        deliverables: ["Structural Completion", "MEP Rough-in"]
-      },
-      {
-        id: 'completion',
-        name: "Project Completion",
-        date: project.endDate,
-        type: "end",
-        icon: "🎉",
-        priority: "critical",
-        description: "Final handover and project closure",
-        dependencies: ['structure'],
-        deliverables: ["Final Inspections", "Client Handover"]
+  // Enhanced task calculations with risk assessment and variances
+  const enhancedTasks = useMemo(() => {
+    return tasks.map(task => {
+      const startDate = new Date(task.startDate);
+      const endDate = new Date(task.endDate);
+      const now = new Date();
+      
+      // Calculate duration and remaining days
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      const daysRemaining = Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+      
+      // Calculate budget variance
+      const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
+      const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+      const budgetVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost) * 100 : 0;
+      
+      // Calculate schedule variance (simplified)
+      const expectedProgress = startDate <= now ? Math.min(100, ((now.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100) : 0;
+      const actualProgress = task.progressPercent || 0;
+      const scheduleVariance = actualProgress - expectedProgress;
+      
+      // Risk assessment
+      let riskLevel: 'low' | 'medium' | 'high' | 'critical' = 'low';
+      if (task.status === 'at-risk' || budgetVariance > 30 || scheduleVariance < -25 || daysRemaining < 0) {
+        riskLevel = 'critical';
+      } else if (budgetVariance > 20 || scheduleVariance < -15 || daysRemaining < 3) {
+        riskLevel = 'high';
+      } else if (budgetVariance > 10 || scheduleVariance < -10 || daysRemaining < 7) {
+        riskLevel = 'medium';
       }
-    ];
-  };
 
-  const phases = getProjectPhases();
-  const milestones = getMajorMilestones();
+      return {
+        ...task,
+        duration,
+        daysRemaining,
+        budgetVariance,
+        scheduleVariance,
+        riskLevel,
+        expectedProgress
+      };
+    });
+  }, [tasks]);
+
+  // Advanced filtering logic  
+  const filteredTasks = useMemo(() => {
+    let filtered = enhancedTasks;
+
+    // Search filter
+    if (searchTerm) {
+      filtered = filtered.filter(task => 
+        task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        task.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Column filters
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) {
+        filtered = filtered.filter(task => {
+          const taskValue = task[key as keyof typeof task];
+          if (typeof taskValue === 'string') {
+            return taskValue.toLowerCase().includes(value.toLowerCase());
+          }
+          return String(taskValue).includes(value);
+        });
+      }
+    });
+
+    // Date range filter
+    if (dateRangeFilter.start || dateRangeFilter.end) {
+      filtered = filtered.filter(task => {
+        const taskStart = new Date(task.startDate);
+        const taskEnd = new Date(task.endDate);
+        const filterStart = dateRangeFilter.start ? new Date(dateRangeFilter.start) : new Date('1900-01-01');
+        const filterEnd = dateRangeFilter.end ? new Date(dateRangeFilter.end) : new Date('2100-01-01');
+        
+        return (taskStart >= filterStart && taskStart <= filterEnd) ||
+               (taskEnd >= filterStart && taskEnd <= filterEnd);
+      });
+    }
+
+    return filtered;
+  }, [enhancedTasks, searchTerm, filters, dateRangeFilter]);
+
+  // Sorting logic
+  const sortedTasks = useMemo(() => {
+    if (!sortConfig) return filteredTasks;
+
+    return [...filteredTasks].sort((a, b) => {
+      const aValue = a[sortConfig.key as keyof typeof a];
+      const bValue = b[sortConfig.key as keyof typeof b];
+
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+
+      if (sortConfig.key.includes('Date')) {
+        const aDate = new Date(aValue as string);
+        const bDate = new Date(bValue as string);
+        return sortConfig.direction === 'asc' ? 
+          aDate.getTime() - bDate.getTime() : 
+          bDate.getTime() - aDate.getTime();
+      }
+
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      const aStr = String(aValue).toLowerCase();
+      const bStr = String(bValue).toLowerCase();
+      return sortConfig.direction === 'asc' ? 
+        aStr.localeCompare(bStr) : 
+        bStr.localeCompare(aStr);
+    });
+  }, [filteredTasks, sortConfig]);
+
+  // Grouping logic
+  const groupedTasks = useMemo(() => {
+    if (groupBy === 'none') return { 'All Tasks': sortedTasks };
+
+    return sortedTasks.reduce((groups, task) => {
+      let groupKey = '';
+      
+      switch (groupBy) {
+        case 'status':
+          groupKey = task.status || 'No Status';
+          break;
+        case 'priority':
+          groupKey = task.riskLevel || 'No Priority';
+          break;
+        case 'startDate':
+          groupKey = new Date(task.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          break;
+        default:
+          groupKey = 'All Tasks';
+      }
+
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(task);
+      return groups;
+    }, {} as Record<string, typeof sortedTasks>);
+  }, [sortedTasks, groupBy]);
 
   // Calculate phase progress
   const getPhaseProgress = (phase: any) => {
@@ -1195,8 +1139,41 @@ const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics 
   );
 };
 
-// Enhanced Editable Grid View (Spreadsheet-like)
-const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless = false }) => {
+// Simple timeline view component for schedule page
+const SimpleTimelineView: React.FC<ViewProps> = ({ tasks, project, updateTask }) => {
+  return (
+    <div className="space-y-4">
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4">Project Timeline</h3>
+        <div className="space-y-2">
+          {tasks.map(task => (
+            <div key={task.id} className="flex items-center justify-between p-3 bg-muted rounded-md">
+              <div>
+                <span className="font-medium text-foreground">{task.name}</span>
+                <div className="text-sm text-muted-foreground">
+                  {new Date(task.startDate).toLocaleDateString()} - {new Date(task.endDate).toLocaleDateString()}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className={`inline-block px-2 py-1 rounded text-xs ${
+                  task.status === 'complete' ? 'bg-green-100 text-green-800' :
+                  task.status === 'active' ? 'bg-blue-100 text-blue-800' :
+                  task.status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                  'bg-gray-100 text-gray-800'
+                }`}>
+                  {task.status}
+                </div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  {task.progressPercent || 0}% complete
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
@@ -1811,10 +1788,20 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     );
   };
 
+// Main Schedule Page Component
+const SchedulePage: React.FC = () => {
+  const { data: projects } = useQuery<Project[]>({ queryKey: ['/api/projects'] });
+  const { data: project } = useProjectData();
+  const { data: tasks } = useQuery<Task[]>({ queryKey: ['/api/tasks'] });
+
+  if (!project || !tasks) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
+
   return (
     <div className="space-y-6">
       {/* Enhanced Header with Controls */}
-      {!headerless && (
+      <div className="bg-card border border-border rounded-lg p-6">(
       <div className="bg-card p-6 rounded-lg border border-border">
         <div className="flex justify-between items-start mb-4">
           <div>
@@ -2257,11 +2244,42 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 // Split View Component - Grid + Gantt Combined
 // ============================================================================
 
+// Simple Split View Component
 const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
-  // Split view state
-  const [gridCollapsed, setGridCollapsed] = useState(false);
-  const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(null);
-  const [syncScroll, setSyncScroll] = useState(true);
+  return (
+    <div className="space-y-4">
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4">Split View</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <h4 className="font-medium text-foreground mb-3">Task Grid</h4>
+            <div className="space-y-2">
+              {tasks.slice(0, 3).map(task => (
+                <div key={task.id} className="p-3 bg-muted rounded-md">
+                  <div className="font-medium text-foreground">{task.name}</div>
+                  <div className="text-sm text-muted-foreground">{task.progressPercent || 0}% complete</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="font-medium text-foreground mb-3">Timeline View</h4>
+            <div className="space-y-2">
+              {tasks.slice(0, 3).map(task => (
+                <div key={task.id} className="flex items-center justify-between p-3 bg-muted rounded-md">
+                  <span className="text-foreground">{task.name}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {new Date(task.startDate).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
   
   // Refs for synchronized scrolling
   const gridScrollRef = useRef<HTMLDivElement>(null);
@@ -4328,7 +4346,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Modern Timeline 2 View Component
 // ============================================================================
 
-const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
+const TimelineView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
@@ -5193,7 +5211,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline', 'timeline2', 'split3'] as ScheduleView[]).map((view) => (
+                {(['timeline', 'split3'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -5204,8 +5222,7 @@ export default function Schedule() {
                     }`}
                   >
                     {view === 'split3' ? 'Detail view' : 
-                     view === 'timeline' ? 'Timeline' : 
-                     view === 'timeline2' ? 'Timeline 2' : view}
+                     view === 'timeline' ? 'Timeline' : view}
                   </button>
                 ))}
               </nav>
@@ -5213,7 +5230,6 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline' && <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
@@ -5530,6 +5546,22 @@ export default function Schedule() {
              </div>
           </DialogContent>
         </Dialog>
+
+        {/* Key Project Milestones Section */}
+        <div className="mt-8">
+          <Card className="bg-card border-border shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-3 text-xl font-semibold text-foreground">
+                <Calendar className="w-6 h-6 text-primary" />
+                Key Project Milestones
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">Track major project phases and completion milestones</p>
+            </CardHeader>
+            <CardContent className="p-6">
+              <KeyMilestones />
+            </CardContent>
+          </Card>
+        </div>
     </div>
   );
 }
