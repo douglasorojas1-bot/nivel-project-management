@@ -3442,6 +3442,9 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+  // Analytics panel state (collapsed by default)
+  const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
+  
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
@@ -3980,6 +3983,171 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   return (
     <div className="h-full space-y-4">
+      {/* Analytics Panel - Collapsible */}
+      <div className="bg-card rounded-lg border border-border shadow-sm">
+        <div className="p-4">
+          {/* Analytics Toggle Pill */}
+          <div className="flex justify-center mb-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAnalyticsExpanded(!isAnalyticsExpanded)}
+              className="flex items-center space-x-2 px-4 py-2 rounded-full border-2 border-blue-200 hover:border-blue-300 transition-all duration-200"
+            >
+              <span className="text-sm font-medium text-blue-700">Analytics</span>
+              <ChevronDown className={`w-4 h-4 text-blue-700 transition-transform duration-200 ${isAnalyticsExpanded ? 'rotate-180' : ''}`} />
+            </Button>
+          </div>
+
+          {/* Analytics Cards - Only visible when expanded */}
+          {isAnalyticsExpanded && (
+            <div className="grid grid-cols-2 gap-4">
+              {/* Row 1: Schedule Analytics */}
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-foreground mb-3">Schedule Analytics</h3>
+                
+                {/* Critical Path Length (red) */}
+                <div className="bg-red-50 border-2 border-red-200 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-red-600">
+                    {(() => {
+                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                      return totalDays;
+                    })()}
+                  </div>
+                  <div className="text-xs font-medium text-red-800">Planned Duration</div>
+                  <div className="text-xs text-red-600">
+                    ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
+                  </div>
+                </div>
+                
+                {/* Total Float (red) */}
+                <div className="bg-red-50 border-2 border-red-200 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-red-600">
+                    {(() => {
+                      const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                      return Math.max(0, elapsed);
+                    })()}
+                  </div>
+                  <div className="text-xs font-medium text-red-800">Days In Progress</div>
+                  <div className="text-xs text-red-600">
+                    {(() => {
+                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                      const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                      return Math.round((elapsed / totalDays) * 100);
+                    })()}% complete
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Risk & Resourcing */}
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-foreground mb-3">Risk & Resourcing</h3>
+                
+                {/* Parallel Activities (blue) */}
+                <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-blue-600 flex items-center justify-center gap-1">
+                    {(() => {
+                      const totalTasks = tasks?.length || 0;
+                      const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+                      return atRiskTasks;
+                    })()}
+                    <span className="text-base">⚠️</span>
+                  </div>
+                  <div className="text-xs font-medium text-blue-800">At Risk Tasks</div>
+                  <div className="text-xs text-blue-600">
+                    {(() => {
+                      const totalTasks = tasks?.length || 0;
+                      const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
+                      return `${atRiskTasks} of ${totalTasks} at risk`;
+                    })()}
+                  </div>
+                </div>
+                
+                {/* Risk Score (green) */}
+                <div className="bg-green-50 border-2 border-green-200 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-bold text-green-600">
+                    {(() => {
+                      const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+                      return Math.max(0, remaining);
+                    })()}
+                  </div>
+                  <div className="text-xs font-medium text-green-800">Days Remaining</div>
+                  <div className="text-xs text-green-600">
+                    {(() => {
+                      const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                      const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+                      return Math.round((remaining / totalDays) * 100);
+                    })()}% remaining
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Detail View Strip - Task & Finance Metrics */}
+      <div className="bg-card rounded-lg border border-border shadow-sm">
+        <div className="p-4">
+          <h3 className="text-lg font-semibold text-foreground mb-4">Task & Finance Metrics</h3>
+          
+          <div className="grid grid-cols-2 gap-6">
+            {/* Tasks Column */}
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold text-blue-600 uppercase tracking-wide">Tasks</h4>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="text-center">
+                  <div className="text-xl font-bold text-blue-700">{analytics.totalTasks}</div>
+                  <div className="text-xs text-blue-600">Total Tasks</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-green-600">{analytics.completedTasks}</div>
+                  <div className="text-xs text-green-600">Completed</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-red-600">{analytics.atRiskTasks}</div>
+                  <div className="text-xs text-red-600">At-Risk</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-orange-600">{analytics.overdueTasks}</div>
+                  <div className="text-xs text-orange-600">Overdue</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Finance Column */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-semibold text-purple-600 uppercase tracking-wide">Finance</h4>
+                <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground">
+                  More metrics ▼
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="text-center">
+                  <div className="text-xl font-bold text-purple-700">{formatCurrency(analytics.totalEstimated)}</div>
+                  <div className="text-xs text-purple-600">Est. Budget</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-teal-600">{analytics.avgProgress.toFixed(0)}%</div>
+                  <div className="text-xs text-teal-600">Avg Progress</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-purple-700">{formatCurrency(analytics.totalActual)}</div>
+                  <div className="text-xs text-purple-600">Actual Cost</div>
+                </div>
+                <div className="text-center">
+                  <div className={`text-xl font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    {analytics.budgetVariance.toFixed(1)}%
+                  </div>
+                  <div className="text-xs text-muted-foreground">Budget Var</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Full-Width Header Spanning Both Panes */}
       <div className="bg-card rounded-lg border border-border shadow-sm sticky top-0 z-10">
         {/* Primary Row - Metrics Cards */}
@@ -4586,81 +4754,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
           </div>
 
-          {/* Divider Line */}
-          <div className="border-t border-blue-200 mt-4"></div>
 
-          {/* Second Row - Timeline Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-4">
-            {/* 1. Planned Duration */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return totalDays;
-                })()}
-              </div>
-              <div className="text-xs font-medium text-blue-800">Planned Duration</div>
-              <div className="text-xs text-blue-600">
-                ≈ {Math.round((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
-              </div>
-            </div>
-            
-            {/* 2. In Progress */}
-            <div className="bg-purple-100 border-2 border-purple-300 rounded-lg p-3 text-center shadow-sm">
-              <div className="text-2xl font-bold text-purple-700">
-                {(() => {
-                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.max(0, elapsed);
-                })()}
-              </div>
-              <div className="text-xs font-medium text-purple-900">Days In Progress</div>
-              <div className="text-xs text-purple-700">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  const elapsed = Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.round((elapsed / totalDays) * 100);
-                })()}% complete
-              </div>
-            </div>
-
-            {/* 3. At Risk */}
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-red-600 flex items-center justify-center gap-1">
-                {(() => {
-                  const totalTasks = tasks?.length || 0;
-                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                  return atRiskTasks;
-                })()}
-                <span className="text-base">⚠️</span>
-              </div>
-              <div className="text-xs font-medium text-red-800">At Risk Tasks</div>
-              <div className="text-xs text-red-600">
-                {(() => {
-                  const totalTasks = tasks?.length || 0;
-                  const atRiskTasks = tasks?.filter(t => t.status === 'at-risk')?.length || 0;
-                  return `${atRiskTasks} of ${totalTasks} at risk`;
-                })()}
-              </div>
-            </div>
-            
-            {/* 4. Remaining */}
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-green-600">
-                {(() => {
-                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.max(0, remaining);
-                })()}
-              </div>
-              <div className="text-xs font-medium text-green-800">Days Remaining</div>
-              <div className="text-xs text-green-600">
-                {(() => {
-                  const totalDays = Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                  const remaining = Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                  return Math.round((remaining / totalDays) * 100);
-                })()}% remaining
-              </div>
-            </div>
-          </div>
 
           
           {/* Advanced Metrics (Collapsible) */}

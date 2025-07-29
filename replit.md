@@ -58,6 +58,22 @@ A comprehensive web application for real estate and construction project managem
 - **RESPONSIVE OPTIMIZATION**: Timeline cards collapse to 2x2 grid on narrow screens instead of single wide row
 - **EXECUTIVE DECISION FLOW**: Confirmed card order follows project thinking: Planned → In Progress → At Risk → Remaining
 
+### July 29, 2025 - TIMELINE METRIC CARDS RELOCATED: Analytics Panel & Detail View Strip Implementation ✅
+- **TIMELINE CARDS RELOCATED**: Successfully moved four timeline metric cards from Timeline view to Detail view Analytics panel per user request
+  - **Removed from Timeline**: Eliminated "Planned Duration", "Days In Progress", "At Risk Tasks", and "Days Remaining" cards from Timeline view Executive Summary
+  - **Added Analytics Panel**: Created collapsible Analytics panel in Detail view with pill toggle showing "Analytics ▼" (collapsed by default)
+  - **2x2 Card Layout**: When expanded, displays four cards in organized 2x2 layout with section headers:
+    - Left column "Schedule Analytics": Planned Duration (red), Days In Progress (red)
+    - Right column "Risk & Resourcing": At Risk Tasks (blue), Days Remaining (green)
+  - **Professional Design**: Rounded pill toggle with blue styling, smooth expand/collapse animation, and organized card grouping
+- **DETAIL VIEW STRIP ADDED**: Implemented comprehensive Task & Finance Metrics strip below Analytics panel
+  - **Tasks Section**: 2x2 grid showing Total Tasks, Completed, At-Risk, and Overdue counts with color-coded styling
+  - **Finance Section**: 2x2 grid displaying Est. Budget, Avg Progress, Actual Cost, and Budget Variance with "More metrics ▼" expansion option
+  - **Executive Design**: Clean layout with section headers, centered metrics, and professional color scheme
+- **STREAMLINED TIMELINE VIEW**: Timeline view now focused purely on executive-level timeline visualization without detailed metric cards
+- **STATE MANAGEMENT**: Added isAnalyticsExpanded state (default false) for collapsible Analytics panel functionality
+- **USER PREFERENCE COMPLIANCE**: Maintained clean Timeline view while providing comprehensive analytics access in Detail view only
+
 ### July 29, 2025 - SCHEDULE VIEW STREAMLINING: Timeline & Detail View Only ✅
 - **SIMPLIFIED TAB STRUCTURE**: Successfully streamlined schedule page to only show Timeline and Detail view tabs per user request
   - **Tab Array Updated**: Reduced from 6 tabs to 2 tabs (['timeline', 'split3'])
