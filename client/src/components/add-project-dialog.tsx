@@ -240,14 +240,14 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   variant="outline" 
                   onClick={() => onOpenChange(false)}
                   disabled={createProjectMutation.isPending}
-                  className="px-6"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit" 
                   disabled={createProjectMutation.isPending}
-                  className="px-6 bg-green-600 hover:bg-green-700"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                 >
                   {createProjectMutation.isPending ? "Creating..." : "Create Project"}
                 </Button>

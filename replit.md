@@ -40,6 +40,8 @@ A comprehensive web application for real estate and construction project managem
   - **Projects Page**: Updated Portfolio/Cards view toggle buttons, New Project button, View Dashboard buttons, and Edit Project buttons
   - **Permissions Page**: Updated Export Log button and Refresh Audit Data button
   - **PermissionsManager Component**: Updated all buttons (Add User, Cancel, Update Role, Manage Role, Delete User, Test button)
+  - **Dialog Components**: Updated all dialog buttons (portfolio-view, add-project-dialog, edit-project-dialog, portfolio-teaser)
+- **PORTFOLIO/CARDS CONTAINER FIX**: Updated Portfolio/Cards toggle container shape to match button design with rounded-full styling
 - **CONSISTENT DESIGN PATTERN**: All buttons now use schedule page styling: `rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border`
   - **Professional Appearance**: Clean blue pill-shaped design across entire application
   - **Dark Mode Support**: Proper dark mode variants with blue-900/20 backgrounds and blue-300 text

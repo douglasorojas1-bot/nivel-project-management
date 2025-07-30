@@ -225,7 +225,7 @@ export function PortfolioTeaser({
             <Link href="/projects" className="flex-shrink-0">
               <Button 
                 variant="link" 
-                className="text-primary hover:text-primary/80 p-0 h-auto font-medium text-sm"
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border text-sm"
                 onClick={() => {
                   // Set portfolio view mode when navigating
                   if (typeof window !== 'undefined') {
@@ -241,7 +241,7 @@ export function PortfolioTeaser({
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-4 py-2 h-9 w-32"
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-xs w-32"
               >
                 Baseline History
               </Button>
@@ -253,7 +253,7 @@ export function PortfolioTeaser({
             <Button 
               variant="outline" 
               size="sm" 
-              className="w-full text-foreground border-border hover:border-primary/50 hover:bg-primary/10 text-xs px-4 py-2 h-9"
+              className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-xs"
               onClick={onAIInsights}
             >
               <Sparkles className="mr-2 h-3 w-3" />

@@ -201,7 +201,7 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex gap-3 md:mt-0 md:ml-4">
-            <div className="flex border rounded-lg p-1 bg-muted">
+            <div className="flex border rounded-full p-1 bg-muted">
               <Button
                 variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
                 size="sm"
