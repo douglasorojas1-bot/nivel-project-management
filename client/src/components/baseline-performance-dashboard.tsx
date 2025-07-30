@@ -64,6 +64,11 @@ export function BaselinePerformanceDashboard({
   // Removed userRole state - no longer needed after toggle removal
   const [isBaselineComparisonExpanded, setIsBaselineComparisonExpanded] = useState(false);
   const [isPredictiveAnalyticsExpanded, setIsPredictiveAnalyticsExpanded] = useState(false);
+  
+  // Drill-in detail expansion states for forecast cards
+  const [isTimelineDetailExpanded, setIsTimelineDetailExpanded] = useState(false);
+  const [isBudgetDetailExpanded, setIsBudgetDetailExpanded] = useState(false);
+  const [isRiskDetailExpanded, setIsRiskDetailExpanded] = useState(false);
 interface ExplanationData {
   metric: string;
   value: number;
@@ -667,22 +672,45 @@ interface ExplanationData {
                       <Calendar className="h-4 w-4" />
                       Timeline Forecast
                     </h4>
+                    
+                    {/* Headline Impact - So-What Context */}
+                    <div className="mb-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                      <p className="text-blue-900 font-medium text-sm">
+                        This delay pushes completion into {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}—plan for handover in {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long' })}.
+                      </p>
+                    </div>
+
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Original End:</span>
-                        <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Projected End:</span>
-                        <span className="font-medium text-orange-600">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
-                      </div>
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm">Schedule Impact:</span>
                         <span className="font-bold text-red-600">+{projectedCompletion.delayDays} days</span>
                       </div>
-                      <div className="mt-3 p-2 bg-blue-50 rounded text-xs text-blue-800">
-                        Based on current SPI of {selected.spi.toFixed(2)} and performance trends
-                      </div>
+                      
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsTimelineDetailExpanded(!isTimelineDetailExpanded)}
+                        className="w-full justify-between text-blue-700 hover:bg-blue-100"
+                      >
+                        Learn more
+                        <ChevronDown className={`h-4 w-4 transition-transform ${isTimelineDetailExpanded ? 'rotate-180' : ''}`} />
+                      </Button>
+                      
+                      {isTimelineDetailExpanded && (
+                        <div className="space-y-2 pt-2 border-t border-blue-200">
+                          <div className="flex justify-between items-center">
+                            <span className="text-blue-700 text-sm">Original End:</span>
+                            <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-blue-700 text-sm">Projected End:</span>
+                            <span className="font-medium text-orange-600">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
+                          </div>
+                          <div className="mt-3 p-2 bg-blue-50 rounded text-xs text-blue-800">
+                            Based on current SPI of {selected.spi.toFixed(2)} and performance trends
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -694,22 +722,45 @@ interface ExplanationData {
                       <DollarSign className="h-4 w-4" />
                       Budget Forecast
                     </h4>
+                    
+                    {/* Headline Impact - So-What Context */}
+                    <div className="mb-4 p-3 bg-orange-50 rounded-lg border-l-4 border-orange-400">
+                      <p className="text-orange-900 font-medium text-sm">
+                        You'll need an extra ${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}k—consider a scope review or contingency draw.
+                      </p>
+                    </div>
+
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Original Budget:</span>
-                        <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Projected Final:</span>
-                        <span className="font-medium text-red-600">${Math.round(selected.totalBudget / selected.cpi).toLocaleString()}</span>
-                      </div>
                       <div className="flex justify-between items-center">
                         <span className="text-green-700 text-sm">Budget Impact:</span>
                         <span className="font-bold text-red-600">+${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}</span>
                       </div>
-                      <div className="mt-3 p-2 bg-green-50 rounded text-xs text-green-800">
-                        Based on current CPI of {selected.cpi.toFixed(2)} and cost trends
-                      </div>
+                      
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsBudgetDetailExpanded(!isBudgetDetailExpanded)}
+                        className="w-full justify-between text-green-700 hover:bg-green-100"
+                      >
+                        Learn more
+                        <ChevronDown className={`h-4 w-4 transition-transform ${isBudgetDetailExpanded ? 'rotate-180' : ''}`} />
+                      </Button>
+                      
+                      {isBudgetDetailExpanded && (
+                        <div className="space-y-2 pt-2 border-t border-green-200">
+                          <div className="flex justify-between items-center">
+                            <span className="text-green-700 text-sm">Original Budget:</span>
+                            <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-green-700 text-sm">Projected Final:</span>
+                            <span className="font-medium text-red-600">${Math.round(selected.totalBudget / selected.cpi).toLocaleString()}</span>
+                          </div>
+                          <div className="mt-3 p-2 bg-green-50 rounded text-xs text-green-800">
+                            Based on current CPI of {selected.cpi.toFixed(2)} and cost trends
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -721,24 +772,47 @@ interface ExplanationData {
                       <AlertTriangle className="h-4 w-4" />
                       Risk Forecast
                     </h4>
+                    
+                    {/* Headline Impact - So-What Context */}
+                    <div className="mb-4 p-3 bg-red-50 rounded-lg border-l-4 border-red-400">
+                      <p className="text-red-900 font-medium text-sm">
+                        At {Math.round(performanceScore)}% success probability, flag this project for leadership escalation.
+                      </p>
+                    </div>
+
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Risk Level:</span>
-                        <Badge className={`${riskLevel.bgColor} ${riskLevel.color}`}>
-                          {riskLevel.level}
-                        </Badge>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Recovery Time:</span>
-                        <span className="font-medium">{analytics.scheduleCompression.compressionDays} days</span>
-                      </div>
                       <div className="flex justify-between items-center">
                         <span className="text-red-700 text-sm">Success Probability:</span>
                         <span className="font-bold text-orange-600">{Math.round(performanceScore)}%</span>
                       </div>
-                      <div className="mt-3 p-2 bg-red-50 rounded text-xs text-red-800">
-                        Predictive analysis based on current performance indicators
-                      </div>
+                      
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsRiskDetailExpanded(!isRiskDetailExpanded)}
+                        className="w-full justify-between text-red-700 hover:bg-red-100"
+                      >
+                        Learn more
+                        <ChevronDown className={`h-4 w-4 transition-transform ${isRiskDetailExpanded ? 'rotate-180' : ''}`} />
+                      </Button>
+                      
+                      {isRiskDetailExpanded && (
+                        <div className="space-y-2 pt-2 border-t border-red-200">
+                          <div className="flex justify-between items-center">
+                            <span className="text-red-700 text-sm">Risk Level:</span>
+                            <Badge className={`${riskLevel.bgColor} ${riskLevel.color}`}>
+                              {riskLevel.level}
+                            </Badge>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-red-700 text-sm">Recovery Time:</span>
+                            <span className="font-medium">{analytics.scheduleCompression.compressionDays} days</span>
+                          </div>
+                          <div className="mt-3 p-2 bg-red-50 rounded text-xs text-red-800">
+                            Predictive analysis based on current performance indicators
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
