@@ -160,7 +160,7 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
     progressPercent: 0,
     name: 'No Baseline Selected',
     createdAt: new Date().toISOString(),
-    totalBudget: parseFloat(currentProject?.totalBudget || "0"),
+    totalBudget: typeof currentProject?.totalBudget === 'string' ? parseFloat(currentProject.totalBudget) : (currentProject?.totalBudget || 0),
     isActive: false
   };
 

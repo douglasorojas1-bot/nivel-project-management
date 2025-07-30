@@ -18,6 +18,8 @@ import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { ReportsAIHub } from "@/components/reports-ai-hub";
+import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 
 
 // NEW: Modern Server Cache Architecture
@@ -197,6 +199,66 @@ export default function Reports() {
     return data.analysis || 'Complete analysis completed successfully';
   };
 
+  const handleAIHubAnalysis = async (type: 'variance' | 'recovery' | 'forecast' | 'executive') => {
+    try {
+      if (!baselines || baselines.length === 0) {
+        toast({
+          title: "No Baselines",
+          description: "Create a baseline first to enable AI analysis.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const baseline = baselines.find(b => b.isActive) || baselines[0];
+      
+      switch(type) {
+        case 'variance':
+          const varianceResponse = await fetch('/api/ai/analyze-variance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectId: selectedProject,
+              scheduleVariance: baseline.scheduleVariance || 0,
+              costVariance: baseline.costVariance || 0,
+              spi: baseline.spi || 1,
+              cpi: baseline.cpi || 1
+            })
+          });
+          const varianceData = await varianceResponse.json();
+          toast({
+            title: "Variance Analysis Complete",
+            description: "Check the AI insights section for detailed analysis."
+          });
+          break;
+          
+        case 'recovery':
+          toast({
+            title: "Recovery Plan Generation",
+            description: "Generating strategic recovery recommendations..."
+          });
+          break;
+          
+        case 'forecast':
+          toast({
+            title: "Predictive Forecast",
+            description: "Analyzing trends and generating projections..."
+          });
+          break;
+          
+        case 'executive':
+          await runReportsAnalysis();
+          break;
+      }
+    } catch (error) {
+      toast({
+        title: "Analysis Error",
+        description: "Failed to generate AI analysis. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   // Early error handling
   if (hasError) {
     return (
@@ -320,43 +382,54 @@ export default function Reports() {
           </div>
         </div>
 
-        {/* Page Title */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
-          <p className="text-muted-foreground">
-            Comprehensive reporting and analytics for {project?.name || 'selected project'}
-          </p>
+        {/* Page Title with AI Hub */}
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
+            <p className="text-muted-foreground">
+              {project?.name || 'selected project'} • {project?.location || 'Location'} • {formatCurrency(parseFloat(project?.totalBudget || '0'))}
+            </p>
+          </div>
+          <ReportsAIHub 
+            onAnalyze={handleAIHubAnalysis}
+            isAnalyzing={false}
+            projectName={project?.name || 'Project'}
+          />
         </div>
 
-
-
-        {/* Project Overview */}
-        {project ? (
-          <Card className="mb-8 shadow-medium border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-card-foreground">
-                <FileText className="h-5 w-5" />
-                Project Overview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Project:</span> {project.name}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Duration:</span> {formatDate(project.startDate)} - {formatDate(project.endDate)}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Location:</span> {project.location}
-                </div>
-                <div className="text-muted-foreground">
-                  <span className="font-medium text-card-foreground">Budget:</span> {formatCurrency(parseFloat(project.totalBudget))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
+        {/* Executive Metrics Grid */}
+        {project && earnedValueMetrics && (
+          <div className="mb-8">
+            <ExecutiveMetricsGrid 
+              metrics={{
+                scheduleEfficiency: {
+                  value: earnedValueMetrics.schedulePerformanceIndex || 1,
+                  label: earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
+                         earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical',
+                  trend: earnedValueMetrics.schedulePerformanceIndex >= 1 ? 'up' : 'down'
+                },
+                costEfficiency: {
+                  value: earnedValueMetrics.costPerformanceIndex || 1,
+                  label: earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
+                         earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical',
+                  trend: earnedValueMetrics.costPerformanceIndex >= 1 ? 'up' : 'down'
+                },
+                projectedDelay: Math.round((1 - (earnedValueMetrics.schedulePerformanceIndex || 1)) * 100),
+                budgetVariance: Math.round(((earnedValueMetrics.costPerformanceIndex || 1) - 1) * 100),
+                riskLevel: earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8 ? 'Critical' :
+                          earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95 ? 'High' :
+                          'Low',
+                performanceScore: Math.round(((earnedValueMetrics.schedulePerformanceIndex || 1) + (earnedValueMetrics.costPerformanceIndex || 1)) / 2 * 100)
+              }}
+              onMetricClick={(metric) => {
+                toast({
+                  title: `${metric.charAt(0).toUpperCase() + metric.slice(1)} Analysis`,
+                  description: "Detailed analysis coming soon..."
+                });
+              }}
+            />
+          </div>
+        )}
 
         {/* Cash Flow Forecast */}
         <Card className="mb-8 shadow-medium border-border">

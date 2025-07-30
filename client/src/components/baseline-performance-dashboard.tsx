@@ -64,6 +64,10 @@ interface ExplanationData {
   value: number;
   description: string;
   calculation: string;
+  title?: string;
+  score?: string;
+  explanation?: string;
+  details?: string[];
 }
 
   const [explanationData, setExplanationData] = useState<ExplanationData | null>(null);
@@ -273,7 +277,7 @@ interface ExplanationData {
         break;
     }
     
-    setExplanationData(explanationContent);
+    setExplanationData(explanationContent as ExplanationData);
     setShowExplanationDialog(true);
   };
 
