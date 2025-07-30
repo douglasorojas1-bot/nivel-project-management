@@ -1157,34 +1157,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                     </tr>
                   )}
                   {groupTasks.map((task: any, index: number) => {
-                    // Debug: log task info to console
-                    console.log('Task:', task.name, 'Status:', task.status, 'Progress:', task.progressPercent, 'Days remaining:', task.daysRemaining);
-                    
-                    // Enhanced dynamic row styling based on multiple factors
-                    const getTaskRowStyling = () => {
-                      const today = new Date();
-                      const endDate = new Date(task.endDate);
-                      const isOverdue = endDate < today && task.status !== 'complete';
-                      const isCritical = task.status === 'at-risk' && task.riskLevel === 'high';
-                      const isHighRisk = task.riskLevel === 'high';
-                      const isCompleted = task.status === 'complete';
-                      const budgetOverrun = task.budgetVariance > 20;
-                      
-                      if (isOverdue || isCritical || (task.status === 'at-risk' && budgetOverrun)) {
-                        return 'grid-row-critical';
-                      } else if (isHighRisk || task.status === 'at-risk') {
-                        return 'grid-row-at-risk';
-                      } else if (isCompleted) {
-                        return 'grid-row-completed';
-                      } else if (task.progress > 75 && task.status === 'active') {
-                        return 'grid-row-on-track';
-                      } else if (task.riskLevel === 'medium') {
-                        return 'grid-row-high-risk';
-                      }
-                      return 'grid-row-normal';
-                    };
-                    
-                    const rowColor = getTaskRowStyling();
+                    const rowColor = task.riskLevel === 'high' ? 'bg-error/10 hover:bg-error/20 border-l-4 border-error' :
+                                   task.riskLevel === 'medium' ? 'bg-warning/10 hover:bg-warning/20 border-l-4 border-warning' :
+                                   task.status === 'complete' ? 'bg-success/10 hover:bg-success/20 border-l-4 border-success' :
+                                   task.daysRemaining < 0 ? 'bg-error/20 hover:bg-error/30 border-l-4 border-error' :
+                                   'hover:bg-muted border-l-4 border-transparent';
                     
                     return (
                       <tr 
@@ -2567,146 +2544,62 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       }
     }
 
-    // Display the formatted value with enhanced dynamic coloring
+    // Display the formatted value
     if (field === 'progressPercent') {
-      const progressColor = task.status === 'complete' ? 'bg-green-500' :
-                           task.status === 'at-risk' ? 'bg-red-500' :
-                           value > 75 ? 'bg-blue-500' :
-                           value > 50 ? 'bg-yellow-500' :
-                           'bg-gray-400';
-      
       return (
         <div className="flex items-center space-x-2">
-          <div className="w-20 h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+          <div className="w-16 h-3 bg-muted rounded overflow-hidden">
             <div 
-              className={`h-full ${progressColor} rounded-full transition-all duration-500 relative`}
+              className={`h-full rounded transition-all duration-300 ${
+                task.status === 'complete' ? 'bg-green-500' :
+                task.status === 'active' ? 'bg-blue-500' :
+                task.status === 'at-risk' ? 'bg-red-500' :
+                'bg-gray-400'
+              }`}
               style={{ width: `${Math.min(100, value || 0)}%` }}
-            >
-              <div className="absolute inset-0 bg-white/20 rounded-full animate-pulse"></div>
-            </div>
+            />
           </div>
-          <span className={`text-xs font-medium ${
-            task.status === 'complete' ? 'text-green-600 dark:text-green-400' :
-            task.status === 'at-risk' ? 'text-red-600 dark:text-red-400' :
-            'text-foreground'
-          }`}>
-            {value || 0}%
-          </span>
+          <span className="text-xs font-medium">{value || 0}%</span>
         </div>
       );
     } else if (field === 'status') {
-      const statusIcon = value === 'complete' ? '✅' :
-                        value === 'active' ? '🔄' :
-                        value === 'at-risk' ? '⚠️' :
-                        '⏸️';
       return (
-        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${
-          value === 'complete' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-300' :
-          value === 'active' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300' :
-          value === 'at-risk' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300' :
-          'bg-gray-100 dark:bg-gray-900/30 text-gray-700 dark:text-gray-300 border-gray-300'
+        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+          value === 'complete' ? 'bg-success/10 text-success border-success/20' :
+          value === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
+          value === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
+          'bg-muted text-muted-foreground border-border'
         }`}>
-          <span>{statusIcon}</span>
           {value}
         </span>
       );
     } else if (field === 'estimatedCost' || field === 'actualCost') {
       const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
-      const isUnderBudget = field === 'actualCost' && task.budgetVariance < -10;
-      const icon = isOverBudget ? '📈' : isUnderBudget ? '📉' : '💰';
       return (
-        <span className={`flex items-center gap-1 font-medium ${
-          isOverBudget ? 'text-red-600 dark:text-red-400' :
-          isUnderBudget ? 'text-green-600 dark:text-green-400' :
-          'text-foreground'
-        }`}>
-          <span className="text-xs">{icon}</span>
+        <span className={isOverBudget ? 'text-red-600 font-semibold' : ''}>
           {formatCurrency(value || 0)}
         </span>
       );
     } else if (field === 'daysRemaining') {
-      const dayColor = value < 0 ? 'text-red-600 dark:text-red-400 font-bold' :
-                      value < 3 ? 'text-orange-600 dark:text-orange-400 font-semibold' :
-                      value < 7 ? 'text-yellow-600 dark:text-yellow-400' :
-                      'text-green-600 dark:text-green-400';
-      const icon = value < 0 ? '🔴' : value < 3 ? '🟠' : value < 7 ? '🟡' : '🟢';
-      return (
-        <span className={`flex items-center gap-1 ${dayColor}`}>
-          <span>{icon}</span>
-          {value}
-        </span>
-      );
+      const dayColor = value < 0 ? 'text-red-600 font-bold' :
+                      value < 3 ? 'text-warning font-semibold' : 'text-foreground';
+      return <span className={dayColor}>{value}</span>;
     } else if (field === 'budgetVariance') {
-      const varianceColor = value > 20 ? 'text-red-600 dark:text-red-400 font-bold' :
-                           value > 10 ? 'text-orange-600 dark:text-orange-400 font-semibold' :
-                           value > 0 ? 'text-yellow-600 dark:text-yellow-400' :
-                           value < -15 ? 'text-green-600 dark:text-green-400 font-semibold' :
-                           value < -5 ? 'text-green-500 dark:text-green-400' : 'text-foreground';
-      const icon = value > 20 ? '📈' : value > 0 ? '📊' : value < -10 ? '📉' : '➖';
-      return (
-        <span className={`flex items-center gap-1 ${varianceColor}`}>
-          <span>{icon}</span>
-          {value.toFixed(1)}%
-        </span>
-      );
+      const varianceColor = value > 20 ? 'text-red-600 font-bold' :
+                           value > 0 ? 'text-yellow-600' :
+                           value < -10 ? 'text-success' : 'text-foreground';
+      return <span className={varianceColor}>{value.toFixed(1)}%</span>;
     } else if (field === 'scheduleVariance') {
-      const scheduleColor = value < -15 ? 'text-red-600 dark:text-red-400 font-bold' :
-                           value < -7 ? 'text-orange-600 dark:text-orange-400 font-semibold' :
-                           value < -2 ? 'text-yellow-600 dark:text-yellow-400' :
-                           value > 15 ? 'text-green-600 dark:text-green-400 font-semibold' :
-                           value > 5 ? 'text-green-500 dark:text-green-400' : 'text-foreground';
-      const icon = value < -10 ? '⏰' : value < 0 ? '⏱️' : value > 10 ? '⚡' : '⏳';
-      return (
-        <span className={`flex items-center gap-1 ${scheduleColor}`}>
-          <span>{icon}</span>
-          {value.toFixed(1)} days
-        </span>
-      );
-    } else if (field === 'riskLevel') {
-      const riskConfig = {
-        high: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-300', border: 'border-red-300', icon: '🔥' },
-        medium: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-700 dark:text-yellow-300', border: 'border-yellow-300', icon: '⚠️' },
-        low: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-300', border: 'border-green-300', icon: '✅' }
-      };
-      const config = riskConfig[value] || riskConfig.low;
-      return (
-        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${config.bg} ${config.text} ${config.border}`}>
-          <span>{config.icon}</span>
-          {value}
-        </span>
-      );
-    } else if (field === 'name') {
-      const today = new Date();
-      const endDate = new Date(task.endDate);
-      const isOverdue = endDate < today && task.status !== 'complete';
-      return (
-        <span className={`font-medium ${
-          isOverdue ? 'text-red-600 dark:text-red-400' :
-          task.status === 'complete' ? 'text-green-600 dark:text-green-400' :
-          task.riskLevel === 'high' ? 'text-orange-600 dark:text-orange-400' :
-          'text-foreground'
-        }`}>
-          {value}
-        </span>
-      );
-    } else if (field === 'startDate' || field === 'endDate') {
-      const today = new Date();
-      const date = new Date(value);
-      const isOverdue = field === 'endDate' && date < today && task.status !== 'complete';
-      return (
-        <span className={`${
-          isOverdue ? 'text-red-600 dark:text-red-400 font-semibold' :
-          'text-foreground'
-        }`}>
-          {formatDate(value)}
-        </span>
-      );
+      const scheduleColor = value < -15 ? 'text-red-600 font-bold' :
+                           value < -5 ? 'text-yellow-600' :
+                           value > 10 ? 'text-success' : 'text-foreground';
+      return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
     } else if (field === 'riskLevel') {
       return (
-        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${
-          value === 'high' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300' :
-          value === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-300' :
-          'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-300'
+        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+          value === 'high' ? 'bg-error/10 text-error border-error/20' :
+          value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
+          'bg-success/10 text-success border-success/20'
         }`}>
           {value}
         </span>
@@ -2909,27 +2802,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => {
-            // Enhanced dynamic row styling based on multiple performance factors
+            // Row background colors based on risk level and status (using enhanced task data)
             const getRowClassName = () => {
-              const today = new Date();
-              const endDate = new Date(task.endDate);
-              const isOverdue = endDate < today && task.status !== 'complete';
-              const isCritical = task.status === 'at-risk' && task.riskLevel === 'high';
-              const isCompleted = task.status === 'complete';
-              const budgetOverrun = task.budgetVariance > 20;
-              
-              if (isOverdue || isCritical || (task.status === 'at-risk' && budgetOverrun)) {
-                return 'grid-row-critical';
-              } else if (task.riskLevel === 'high' || task.status === 'at-risk') {
-                return 'grid-row-at-risk';
-              } else if (isCompleted) {
-                return 'grid-row-completed';
-              } else if (task.progressPercent > 75 && task.status === 'active') {
-                return 'grid-row-on-track';
-              } else if (task.riskLevel === 'medium') {
-                return 'grid-row-high-risk';
-              }
-              return 'grid-row-normal';
+              if (task.riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
+              if (task.riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
+              if (task.status === 'complete') return 'bg-success/10 hover:bg-success/20';
+              if (task.daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
+              return 'hover:bg-muted/50';
             };
             
             return (
