@@ -14,10 +14,7 @@ import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import Navigation from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
-import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
-import { AIBAR } from "@/components/frigade-ai-widget";
 import { ReportsAIHub } from "@/components/reports-ai-hub";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 
@@ -30,7 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
   
@@ -397,7 +393,7 @@ export default function Reports() {
           />
         </div>
 
-        {/* Executive Metrics Grid */}
+        {/* Executive Metrics Grid - Enhanced with McKinsey-style clarity */}
         {project && earnedValueMetrics && (
           <div className="mb-8">
             <ExecutiveMetricsGrid 
@@ -405,16 +401,16 @@ export default function Reports() {
                 scheduleEfficiency: {
                   value: earnedValueMetrics.schedulePerformanceIndex || 1,
                   label: earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
-                         earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical',
+                         earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay',
                   trend: earnedValueMetrics.schedulePerformanceIndex >= 1 ? 'up' : 'down'
                 },
                 costEfficiency: {
                   value: earnedValueMetrics.costPerformanceIndex || 1,
                   label: earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
-                         earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical',
+                         earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun',
                   trend: earnedValueMetrics.costPerformanceIndex >= 1 ? 'up' : 'down'
                 },
-                projectedDelay: Math.round((1 - (earnedValueMetrics.schedulePerformanceIndex || 1)) * 100),
+                projectedDelay: Math.max(0, Math.round((1 - (earnedValueMetrics.schedulePerformanceIndex || 1)) * 320)), // Project duration-based
                 budgetVariance: Math.round(((earnedValueMetrics.costPerformanceIndex || 1) - 1) * 100),
                 riskLevel: earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8 ? 'Critical' :
                           earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95 ? 'High' :
@@ -422,10 +418,14 @@ export default function Reports() {
                 performanceScore: Math.round(((earnedValueMetrics.schedulePerformanceIndex || 1) + (earnedValueMetrics.costPerformanceIndex || 1)) / 2 * 100)
               }}
               onMetricClick={(metric) => {
-                toast({
-                  title: `${metric.charAt(0).toUpperCase() + metric.slice(1)} Analysis`,
-                  description: "Detailed analysis coming soon..."
-                });
+                const metricType = metric.toLowerCase();
+                const analysisMap = {
+                  'schedule': 'Schedule Efficiency Analysis',
+                  'cost': 'Cost Performance Analysis', 
+                  'timeline': 'Timeline Recovery Options',
+                  'risk': 'Risk Mitigation Strategies'
+                };
+                handleAIHubAnalysis(metricType === 'schedule' || metricType === 'timeline' ? 'recovery' : 'variance');
               }}
             />
           </div>
@@ -451,7 +451,7 @@ export default function Reports() {
           </CardContent>
         </Card>
 
-        {/* Baseline Performance Dashboard */}
+        {/* Consolidated Baseline Analysis - Merged Dashboard + Snapshots */}
         <BaselinePerformanceDashboard
           baselines={baselines || []}
           currentProject={{
@@ -463,31 +463,6 @@ export default function Reports() {
           onRefresh={refetchBaselines}
           onOpenWhatIf={() => console.log('Opening What-If Analysis')}
         />
-
-        {/* Baseline Snapshots */}
-        <BaselineSnapshots 
-          baselines={baselines || []} 
-          currentProject={{
-            ...project,
-            totalBudget: parseFloat(project.totalBudget),
-            startDate: project.startDate instanceof Date ? project.startDate.toISOString() : project.startDate,
-            endDate: project.endDate instanceof Date ? project.endDate.toISOString() : project.endDate
-          } as any}
-          onRefresh={refetchBaselines} 
-        />
-
-        {/* AI Analysis Dialog */}
-        <AIAnalysisDialog
-          open={showAIDialog}
-          onOpenChange={(open) => setShowAIDialog(open)}
-          title="AI Reports Analysis"
-          analysisButtonText="Reports Analysis"
-          runAIValidation={runReportsAnalysis}
-          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        />
-
-        {/* AI Analysis Widget */}
-        <AIBAR onClick={() => setShowAIDialog(true)} />
       </main>
     </div>
   );

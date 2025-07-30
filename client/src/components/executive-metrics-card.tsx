@@ -135,32 +135,32 @@ export function ExecutiveMetricsGrid({ metrics, onMetricClick }: ExecutiveMetric
       <ExecutiveMetricCard
         title="Schedule Efficiency"
         value={metrics.scheduleEfficiency.label}
-        subtitle={`SPI: ${metrics.scheduleEfficiency.value.toFixed(2)}`}
+        subtitle={`SPI: ${metrics.scheduleEfficiency.value.toFixed(1)} ${metrics.scheduleEfficiency.value < 1 ? '(Behind)' : '(Ahead)'}`}
         trend={metrics.scheduleEfficiency.trend}
-        trendValue={metrics.scheduleEfficiency.trend === 'up' ? 'Improving' : 'Declining'}
+        trendValue={metrics.scheduleEfficiency.trend === 'up' ? 'Improving' : 'Behind schedule'}
         color={metrics.scheduleEfficiency.value >= 0.95 ? 'green' : metrics.scheduleEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('schedule')}
-        tooltip="Schedule Performance Index - Click for detailed breakdown"
+        tooltip="Schedule Performance: Work completed vs. planned timeline. Click for recovery plan."
       />
 
       <ExecutiveMetricCard
         title="Cost Efficiency"
         value={metrics.costEfficiency.label}
-        subtitle={`CPI: ${metrics.costEfficiency.value.toFixed(2)}`}
+        subtitle={`CPI: ${metrics.costEfficiency.value.toFixed(1)} ${metrics.costEfficiency.value < 1 ? '(Over)' : '(Under)'}`}
         trend={metrics.costEfficiency.trend}
-        trendValue={metrics.costEfficiency.trend === 'up' ? 'Improving' : 'Over budget'}
+        trendValue={metrics.costEfficiency.trend === 'up' ? 'Under budget' : 'Over budget'}
         color={metrics.costEfficiency.value >= 0.95 ? 'green' : metrics.costEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('cost')}
-        tooltip="Cost Performance Index - Click for variance analysis"
+        tooltip="Cost Performance: Budget efficiency and spend control. Click for variance analysis."
       />
 
       <ExecutiveMetricCard
         title="Timeline Impact"
-        value={`${metrics.projectedDelay} days`}
-        subtitle={metrics.projectedDelay > 0 ? 'Behind schedule' : 'On track'}
-        color={metrics.projectedDelay <= 0 ? 'green' : metrics.projectedDelay <= 7 ? 'orange' : 'red'}
+        value={metrics.projectedDelay > 0 ? `+${metrics.projectedDelay} days` : 'On time'}
+        subtitle={metrics.projectedDelay > 0 ? `${Math.round(metrics.projectedDelay/30)} months delay` : 'No delay projected'}
+        color={metrics.projectedDelay <= 0 ? 'green' : metrics.projectedDelay <= 30 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('timeline')}
-        tooltip="Projected schedule delay - Click for recovery options"
+        tooltip="Schedule impact: Projected completion delay based on current performance. Click for recovery plan."
       />
 
       <ExecutiveMetricCard
