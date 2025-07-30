@@ -382,16 +382,16 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             </ResponsiveContainer>
           </div>
           
-          {/* Executive Analysis */}
-          <div className="mt-6 p-5 bg-muted border border-border rounded-lg">
-            <h4 className="font-semibold text-hierarchy-primary mb-3 flex items-center">
-              <TrendingUp className="w-4 h-4 mr-2 text-primary" />
+          {/* Executive Analysis - White Card */}
+          <div className="mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
+            <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
+              <TrendingUp className="w-4 h-4 mr-2 text-blue-600" />
               Executive Cash Flow Analysis
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
               <div>
-                <p className="text-hierarchy-secondary">
-                  <strong className="text-hierarchy-primary">Current Position:</strong>
+                <p className="text-gray-600">
+                  <strong className="text-gray-900">Current Position:</strong>
                   <br />
                   {projectMetrics.variance > 0 ? 
                     <span className="text-red-600 font-medium">Over planned spend</span> : 
@@ -400,8 +400,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 </p>
               </div>
               <div>
-                <p className="text-hierarchy-secondary">
-                  <strong className="text-hierarchy-primary">Budget Utilization:</strong>
+                <p className="text-gray-600">
+                  <strong className="text-gray-900">Budget Utilization:</strong>
                   <br />
                   <span className="font-medium">
                     {((projectMetrics.totalActualCost / totalBudget) * 100).toFixed(1)}%
@@ -409,8 +409,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 </p>
               </div>
               <div>
-                <p className="text-hierarchy-secondary">
-                  <strong className="text-hierarchy-primary">Burn Rate Trend:</strong>
+                <p className="text-gray-600">
+                  <strong className="text-gray-900">Burn Rate Trend:</strong>
                   <br />
                   <span className="font-medium">
                     {formatCurrency(monthlyBurnRate)}/month

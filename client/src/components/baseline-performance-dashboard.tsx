@@ -381,7 +381,7 @@ interface ExplanationData {
       baselinesLength: baselines?.length || 0
     });
     return (
-      <Card>
+      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
         <CardContent className="p-8 text-center">
           <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No Performance Data</h3>
@@ -389,8 +389,7 @@ interface ExplanationData {
           <Button 
             onClick={createBaseline} 
             disabled={isCreatingBaseline}
-            className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-            style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
             title="Create baseline snapshot to track future performance"
           >
             {isCreatingBaseline ? (
@@ -489,7 +488,7 @@ interface ExplanationData {
                   <Button 
                     onClick={createBaseline}
                     disabled={isCreatingBaseline}
-                    className="rounded-full px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:scale-105 transition-all duration-200 font-medium"
+                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                     title="Create new baseline snapshot from current project state"
                   >
                     {isCreatingBaseline ? (
