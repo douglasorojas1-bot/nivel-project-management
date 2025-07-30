@@ -209,7 +209,10 @@ export default function Reports() {
             <p className="text-muted-foreground mb-4">
               There was an error loading the reports data. Please try refreshing the page.
             </p>
-            <Button onClick={() => window.location.reload()}>
+            <Button 
+              onClick={() => window.location.reload()}
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+            >
               Refresh Page
             </Button>
           </CardContent>

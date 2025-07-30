@@ -211,7 +211,7 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
             <Button 
               onClick={createNewBaseline}
               disabled={isCreating}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
             >
               <Plus className="mr-2 h-4 w-4" />
               {isCreating ? 'Creating...' : 'Create First Baseline'}
@@ -286,7 +286,7 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
             <Button 
               onClick={createNewBaseline}
               disabled={isCreating}
-              className="bg-blue-900 hover:bg-blue-800 text-white"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
             >
               <Plus className="mr-2 h-4 w-4" />
               {isCreating ? 'Creating...' : 'Set as New Baseline'}
@@ -365,12 +365,12 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
           {/* AI Analysis */}
           <div className="space-y-4">
             <Button 
-              variant="outline" 
+              variant="ghost" 
               onClick={analyzeVariance}
               disabled={isAnalyzing || !selectedId}
-              className="border-blue-200 hover:border-blue-300"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
             >
-              <Sparkles className="mr-2 h-4 w-4 text-blue-950" />
+              <Sparkles className="mr-2 h-4 w-4" />
               {isAnalyzing ? 'Analyzing...' : 'Analyze Variance with AI'}
             </Button>
 
@@ -384,9 +384,9 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
                   {selected && (Math.abs(selected.scheduleVariance) > 5 || Math.abs(selected.costVariance) > 10000) && (
                     <div className="mt-4 pt-4 border-t border-blue-200">
                       <Button 
-                        variant="outline" 
+                        variant="ghost" 
                         onClick={() => openWhatIfWithVariance(selected.scheduleVariance, selected.costVariance)}
-                        className="border-purple-200 hover:border-purple-300 text-purple-700 hover:text-purple-900"
+                        className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                       >
                         <Sparkles className="mr-2 h-4 w-4" />
                         Sim fix for this variance

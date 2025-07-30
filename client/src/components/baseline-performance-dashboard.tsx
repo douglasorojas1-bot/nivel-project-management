@@ -373,7 +373,7 @@ interface ExplanationData {
           <Button 
             onClick={createBaseline} 
             disabled={isCreatingBaseline}
-            className="bg-primary hover:bg-primary/90"
+            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
           >
             {isCreatingBaseline ? (
               <>
@@ -538,7 +538,7 @@ interface ExplanationData {
                   <Button 
                     onClick={createBaseline}
                     disabled={isCreatingBaseline}
-                    className="bg-primary hover:bg-primary/90"
+                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                   >
                     {isCreatingBaseline ? (
                       <>
@@ -650,7 +650,7 @@ interface ExplanationData {
                 <Button 
                   onClick={generateAIInsights}
                   disabled={isAnalyzing}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                 >
                   <Sparkles className="mr-2 h-4 w-4" />
                   {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
@@ -910,7 +910,7 @@ interface ExplanationData {
                   <Button 
                     onClick={generateAIInsights}
                     disabled={isAnalyzing}
-                    className="bg-purple-600 hover:bg-purple-700"
+                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                   >
                     <Sparkles className="mr-2 h-4 w-4" />
                     {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
