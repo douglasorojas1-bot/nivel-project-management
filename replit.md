@@ -42,7 +42,8 @@ A comprehensive web application for real estate and construction project managem
   - **PermissionsManager Component**: Updated all buttons (Add User, Cancel, Update Role, Manage Role, Delete User, Test button)
   - **Dialog Components**: Updated all dialog buttons (portfolio-view, add-project-dialog, edit-project-dialog, portfolio-teaser)
   - **AuditTrail Component**: Updated all buttons (Clear filters, Show/Hide History, Summarize Changes, Export CSV buttons)
-  - **Schedule Page View Mode**: Updated Grid Only, Split View, Gantt Only buttons and Export button with consistent pill styling
+  - **Schedule Page View Mode**: Updated Grid Only, Split View, Gantt Only buttons, Export button, and Columns button with consistent pill styling
+  - **View Mode Container**: Updated toggle container to use rounded-full shape matching button design
 - **PORTFOLIO/CARDS CONTAINER FIX**: Updated Portfolio/Cards toggle container shape to match button design with rounded-full styling
 - **CONSISTENT DESIGN PATTERN**: All buttons now use schedule page styling: `rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border`
   - **Professional Appearance**: Clean blue pill-shaped design across entire application
