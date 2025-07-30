@@ -169,17 +169,16 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card 
-          className="border shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
           onClick={() => setExplanationDialog('burnRate')}
-          style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
           title="Click to see burn rate calculation methodology"
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <DollarSign className="h-5 w-5 mr-2" style={{color: '#001F3F'}} />
+              <DollarSign className="h-5 w-5 mr-2 text-blue-600" />
               <div>
-                <p className="text-sm font-medium" style={{color: '#001F3F'}}>Monthly Burn Rate</p>
-                <p className="text-xl font-bold" style={{color: '#001F3F'}}>{formatCurrency(monthlyBurnRate)}</p>
+                <p className="text-sm font-medium text-gray-900">Monthly Burn Rate</p>
+                <p className="text-xl font-bold text-blue-600">{formatCurrency(monthlyBurnRate)}</p>
                 <p className="text-xs text-gray-600 mt-1">Average monthly spending</p>
               </div>
             </div>
@@ -187,17 +186,16 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         </Card>
         
         <Card 
-          className="border shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
           onClick={() => setExplanationDialog('utilization')}
-          style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
           title="Click to see budget utilization breakdown"
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <TrendingUp className="h-5 w-5 mr-2" style={{color: '#001F3F'}} />
+              <TrendingUp className="h-5 w-5 mr-2 text-teal-600" />
               <div>
-                <p className="text-sm font-medium" style={{color: '#001F3F'}}>Budget Utilization</p>
-                <p className="text-xl font-bold" style={{color: '#001F3F'}}>
+                <p className="text-sm font-medium text-gray-900">Budget Utilization</p>
+                <p className="text-xl font-bold text-teal-600">
                   {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
                 </p>
                 <p className="text-xs text-gray-600 mt-1">Percentage of budget used</p>
@@ -207,17 +205,16 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         </Card>
         
         <Card 
-          className="border shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
           onClick={() => setExplanationDialog('remaining')}
-          style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
           title="Click to see remaining budget calculation"
         >
           <CardContent className="p-4">
             <div className="flex items-center">
-              <DollarSign className="h-5 w-5 mr-2" style={{color: '#001F3F'}} />
+              <DollarSign className="h-5 w-5 mr-2 text-violet-600" />
               <div>
-                <p className="text-sm font-medium" style={{color: '#001F3F'}}>Remaining Budget</p>
-                <p className="text-xl font-bold" style={{color: '#001F3F'}}>
+                <p className="text-sm font-medium text-gray-900">Remaining Budget</p>
+                <p className="text-xl font-bold text-violet-600">
                   {formatCurrency(Math.max(0, totalBudget - currentActual))}
                 </p>
                 <p className="text-xs text-gray-600 mt-1">Available for future tasks</p>
@@ -227,18 +224,18 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         </Card>
       </div>
 
-      {/* Cash Flow Chart */}
-      <Card style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
-        <CardHeader>
-          <CardTitle className="flex items-center" style={{color: '#001F3F'}}>
-            <TrendingUp className="mr-2 h-5 w-5" style={{color: '#001F3F'}} />
+      {/* Cash Flow Chart - White Card with Professional Styling */}
+      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+        <CardHeader className="p-4">
+          <CardTitle className="flex items-center text-gray-900">
+            <TrendingUp className="mr-2 h-5 w-5 text-blue-600" />
             Cash Flow Forecast
           </CardTitle>
           <p className="text-sm text-gray-600">
             Executive cash flow analysis - Real-time budget tracking with enhanced variance detection for strategic decision making
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4">
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart 

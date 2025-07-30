@@ -12,7 +12,7 @@ import {
   TrendingUp, TrendingDown, AlertTriangle, Target, Calendar, DollarSign, 
   Activity, Zap, BarChart3, LineChart, PieChart, Clock, CheckCircle2,
   AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2, Calculator,
-  ChevronDown, ChevronUp
+  ChevronDown, ChevronUp, Flag
 } from 'lucide-react';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
 
@@ -676,11 +676,14 @@ interface ExplanationData {
                       Timeline Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context with Blue Accent */}
-                    <div className="mb-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
-                      <p className="text-blue-900 font-medium text-sm">
-                        This delay pushes completion into {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}—plan for handover in {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long' })}.
-                      </p>
+                    {/* Headline Impact - Toned Down Callout */}
+                    <div className="mb-4 p-3 bg-white border-l-4 border-l-blue-500 border-b border-gray-100">
+                      <div className="flex items-start gap-2">
+                        <Flag className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-gray-900 font-medium text-sm">
+                          This delay pushes completion into {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}—plan for handover in {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long' })}.
+                        </p>
+                      </div>
                     </div>
 
                     <div className="space-y-3">
@@ -726,11 +729,14 @@ interface ExplanationData {
                       Budget Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context with Orange Warning */}
-                    <div className="mb-4 p-3 bg-orange-50 rounded-lg border-l-4 border-orange-400">
-                      <p className="text-orange-900 font-medium text-sm">
-                        You'll need an extra ${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}k—consider a scope review or contingency draw.
-                      </p>
+                    {/* Headline Impact - Toned Down Callout */}
+                    <div className="mb-4 p-3 bg-white border-l-4 border-l-teal-500 border-b border-gray-100">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-gray-900 font-medium text-sm">
+                          You'll need an extra ${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}k—consider a scope review or contingency draw.
+                        </p>
+                      </div>
                     </div>
 
                     <div className="space-y-3">
@@ -776,11 +782,14 @@ interface ExplanationData {
                       Risk Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context with Red Critical Alert */}
-                    <div className="mb-4 p-3 bg-red-50 rounded-lg border-l-4 border-red-400">
-                      <p className="text-red-900 font-medium text-sm">
-                        At {Math.round(performanceScore)}% success probability, flag this project for leadership escalation.
-                      </p>
+                    {/* Headline Impact - Toned Down Callout */}
+                    <div className="mb-4 p-3 bg-white border-l-4 border-l-red-500 border-b border-gray-100">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-gray-900 font-medium text-sm">
+                          At {Math.round(performanceScore)}% success probability, flag this project for leadership escalation.
+                        </p>
+                      </div>
                     </div>
 
                     <div className="space-y-3">
@@ -793,10 +802,10 @@ interface ExplanationData {
                         variant="ghost"
                         size="sm"
                         onClick={() => setIsRiskDetailExpanded(!isRiskDetailExpanded)}
-                        className="w-full justify-between text-red-700 hover:bg-red-100"
+                        className="w-full justify-between text-gray-700 hover:bg-gray-50"
                       >
                         Learn more
-                        <ChevronDown className={`h-4 w-4 transition-transform ${isRiskDetailExpanded ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`h-5 w-5 transition-transform ${isRiskDetailExpanded ? 'rotate-180' : ''}`} />
                       </Button>
                       
                       {isRiskDetailExpanded && (

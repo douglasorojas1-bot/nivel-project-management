@@ -58,6 +58,8 @@ A comprehensive web application for real estate and construction project managem
   - **Real-time Updates**: All components maintain synchronized data updates with enhanced visual feedback
 
 ### July 30, 2025 - COMPREHENSIVE WHITE CARD DESIGN SYSTEM: Complete Visual Design Implementation ✅
+
+### July 30, 2025 - TONE-DOWN REFINEMENTS COMPLETE: Professional Callout System & Collapsible Defaults ✅
 - **WHITE CARDS WITH LIGHT-GRAY FRAMES**: Implemented comprehensive white card design system across entire reports page
   - **Pure White Backgrounds**: All cards and panels now use `bg-white` instead of theme backgrounds
   - **Light Gray Borders**: Consistent `border border-gray-200` with 8px corner radii (`rounded-lg`)
@@ -89,6 +91,16 @@ A comprehensive web application for real estate and construction project managem
   - **Dropdown Interface**: All analysis options accessible through unified dropdown menu
   - **Eliminated Scattered Buttons**: Removed duplicate AI buttons throughout panels and sections
   - **User Memory**: System remembers last analysis selection for improved UX
+- **TONE-DOWN CALLOUT REFINEMENTS**: Professional callout system implementation per attached feedback
+  - **White Background Callouts**: Replaced full-width colored backgrounds with white backgrounds and left accent borders
+  - **4px Accent Borders**: Color-coded left borders (blue for schedule, teal for cost, red for risk) with proper icon placement
+  - **Professional Icons**: Flag and AlertTriangle icons with appropriate color coding for contextual emphasis
+  - **Subtle Separation**: Light gray bottom borders for clean visual hierarchy without overwhelming colored backgrounds
+  - **Improved Learn More**: Larger chevron icons (h-5 w-5) with neutral gray styling for better usability
+- **CONSISTENT COLLAPSE BEHAVIOR**: Default collapsed state implementation per refinement #4
+  - **All Sections Collapsed**: Baseline Comparison and Predictive Analytics panels default to collapsed on page load
+  - **Progressive Disclosure**: Users can expand sections as needed for executive-friendly scanning
+  - **Accordion Functionality**: All collapsible sections default to false state for clean interface loading
 - **TECHNICAL EXCELLENCE**: Clean implementation maintaining all existing functionality
   - **Zero TypeScript Errors**: All LSP diagnostics resolved with proper type safety
   - **Responsive Design**: Cards maintain layout integrity across all screen sizes
