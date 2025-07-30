@@ -503,12 +503,12 @@ interface ExplanationData {
                   </Button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Schedule Performance */}
-                <Card className="border-l-4 border-l-blue-500">
+                {/* Schedule Performance - White Card with Blue Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Schedule Performance</h4>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
                         SPI: {selected.spi.toFixed(2)}
                       </Badge>
                     </div>
@@ -518,11 +518,11 @@ interface ExplanationData {
                       ) : selected.scheduleVariance < 0 ? (
                         <ArrowDown className="h-4 w-4 text-red-600" />
                       ) : (
-                        <Minus className="h-4 w-4 text-gray-600" />
+                        <Minus className="h-4 w-4 text-blue-600" />
                       )}
                       <span className={`text-lg font-bold ${
                         selected.scheduleVariance > 0 ? 'text-green-600' : 
-                        selected.scheduleVariance < 0 ? 'text-red-600' : 'text-gray-600'
+                        selected.scheduleVariance < 0 ? 'text-red-600' : 'text-blue-600'
                       }`}>
                         ${Math.abs(selected.scheduleVariance / 1000).toFixed(0)}k
                       </span>
@@ -538,12 +538,12 @@ interface ExplanationData {
                   </CardContent>
                 </Card>
 
-                {/* Cost Performance */}
-                <Card className="border-l-4 border-l-green-500">
+                {/* Cost Performance - White Card with Teal Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Cost Performance</h4>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs bg-teal-50 text-teal-700 border-teal-200">
                         CPI: {selected.cpi.toFixed(2)}
                       </Badge>
                     </div>
@@ -553,11 +553,11 @@ interface ExplanationData {
                       ) : selected.costVariance < 0 ? (
                         <ArrowDown className="h-4 w-4 text-red-600" />
                       ) : (
-                        <Minus className="h-4 w-4 text-gray-600" />
+                        <Minus className="h-4 w-4 text-teal-600" />
                       )}
                       <span className={`text-lg font-bold ${
                         selected.costVariance > 0 ? 'text-green-600' : 
-                        selected.costVariance < 0 ? 'text-red-600' : 'text-gray-600'
+                        selected.costVariance < 0 ? 'text-red-600' : 'text-teal-600'
                       }`}>
                         ${Math.abs(selected.costVariance).toLocaleString()}
                       </span>
@@ -573,18 +573,18 @@ interface ExplanationData {
                   </CardContent>
                 </Card>
 
-                {/* Progress Performance */}
-                <Card className="border-l-4 border-l-purple-500">
+                {/* Progress Performance - White Card with Violet Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Progress Status</h4>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs bg-violet-50 text-violet-700 border-violet-200">
                         {selected.progressPercent}%
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                                      <CheckCircle2 className="h-4 w-4 text-primary" />
-                <span className="text-lg font-bold text-primary">
+                      <CheckCircle2 className="h-4 w-4 text-violet-600" />
+                      <span className="text-lg font-bold text-violet-600">
                         {selected.progressPercent}%
                       </span>
                       <span className="text-sm text-gray-500">complete</span>
@@ -601,14 +601,14 @@ interface ExplanationData {
         </TabsContent>
 
         <TabsContent value="trends" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LineChart className="h-5 w-5" />
+          <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+            <CardHeader className="p-4">
+              <CardTitle className="flex items-center gap-2 text-gray-900">
+                <LineChart className="h-5 w-5 text-blue-600" />
                 Performance Trends
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4">
               {/* REFINEMENT #2: Auto-hide empty charts when <2 data points */}
               {trendData && trendData.length >= 2 ? (
                 <div className="h-80">
@@ -648,25 +648,25 @@ interface ExplanationData {
         </TabsContent>
 
         <TabsContent value="forecasting" className="space-y-6">
-          {/* REFINEMENT #4: Collapsible Predictive Analytics */}
-          <Card>
+          {/* Collapsible Predictive Analytics - White Card */}
+          <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader 
-              className="cursor-pointer"
+              className="cursor-pointer p-4"
               onClick={() => setIsPredictiveAnalyticsExpanded(!isPredictiveAnalyticsExpanded)}
             >
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5" />
+              <CardTitle className="flex items-center gap-2 text-gray-900">
+                <Target className="h-5 w-5 text-blue-600" />
                 Predictive Analytics
-                {isPredictiveAnalyticsExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
+                {isPredictiveAnalyticsExpanded ? <ChevronUp className="h-4 w-4 ml-2 text-gray-600" /> : <ChevronDown className="h-4 w-4 ml-2 text-gray-600" />}
               </CardTitle>
               {!isPredictiveAnalyticsExpanded && (
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-gray-500 mt-1">
                   AI-enhanced forecasting based on current performance trends and historical data
                 </p>
               )}
             </CardHeader>
             {isPredictiveAnalyticsExpanded && (
-              <CardContent>
+              <CardContent className="p-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Timeline Forecasting - White Card with Blue Accent */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
@@ -821,15 +821,15 @@ interface ExplanationData {
                 </Card>
               </div>
 
-              {/* Forecasting Chart */}
-              <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <LineChart className="h-5 w-5" />
+              {/* Forecasting Chart - White Card */}
+              <Card className="mt-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                <CardHeader className="p-4">
+                  <CardTitle className="flex items-center gap-2 text-gray-900">
+                    <LineChart className="h-5 w-5 text-blue-600" />
                     Performance Trajectory
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-4">
                   {/* REFINEMENT #2: Auto-hide empty charts when <2 data points */}
                   {trendData && trendData.length >= 2 ? (
                     <div className="h-80">
