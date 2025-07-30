@@ -198,7 +198,7 @@ export default function Permissions() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>System Audit Trail</CardTitle>
-                <Button size="sm" variant="outline" onClick={handleExportAuditLog}>
+                <Button size="sm" variant="outline" onClick={handleExportAuditLog} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30">
                   <Download className="h-4 w-4 mr-2" />
                   Export Log
                 </Button>
@@ -208,7 +208,7 @@ export default function Permissions() {
               <div className="mb-4 p-3 bg-muted/30 rounded-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Button onClick={() => refetch()} variant="outline" size="sm">
+                    <Button onClick={() => refetch()} variant="outline" size="sm" className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30">
                       Refresh Audit Data
                     </Button>
                     <Badge variant="outline" className="font-mono">

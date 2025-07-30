@@ -206,7 +206,7 @@ export default function Projects() {
                 variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('portfolio')}
-                className="text-xs"
+                className="text-xs rounded-full px-4 py-2"
               >
                 <Building2 className="mr-1 h-3 w-3" />
                 Portfolio
@@ -215,13 +215,13 @@ export default function Projects() {
                 variant={viewMode === 'cards' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('cards')}
-                className="text-xs"
+                className="text-xs rounded-full px-4 py-2"
               >
                 <Eye className="mr-1 h-3 w-3" />
                 Cards
               </Button>
             </div>
-            <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="shadow-soft">
+            <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
               <Plus className="mr-2 h-4 w-4" />
               New Project
             </Button>
@@ -274,14 +274,14 @@ export default function Projects() {
                       
                       <div className="pt-4 space-y-2">
                         <Link href={`/project/${project.id}`}>
-                          <Button variant="outline" className="w-full">
+                          <Button variant="outline" className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30">
                             <Eye className="mr-2 h-4 w-4" />
                             View Dashboard
                           </Button>
                         </Link>
                         <Button 
                           variant="ghost" 
-                          className="w-full" 
+                          className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
                           onClick={() => setEditingProject(project)}
                         >
                           <Edit className="mr-2 h-4 w-4" />

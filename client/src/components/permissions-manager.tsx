@@ -418,7 +418,7 @@ export function PermissionsManager() {
               console.log("🧪 TEST BUTTON: Opening role manager for user1");
               handleManageRole("1");
             }}
-            className="mr-4"
+            className="mr-4 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
           >
             Test: Manage John Doe's Role
           </Button>
@@ -438,7 +438,7 @@ export function PermissionsManager() {
             </CardTitle>
             <Dialog open={isAddingUser} onOpenChange={setIsAddingUser}>
               <DialogTrigger asChild>
-                <Button size="sm">
+                <Button size="sm" className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
                   <UserPlus className="h-4 w-4 mr-2" />
                   Add User
                 </Button>
@@ -489,10 +489,10 @@ export function PermissionsManager() {
                     </Select>
                   </div>
                   <div className="flex justify-end gap-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsAddingUser(false)}>
+                    <Button variant="outline" onClick={() => setIsAddingUser(false)} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30">
                       Cancel
                     </Button>
-                    <Button onClick={handleAddUser}>
+                    <Button onClick={handleAddUser} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
                       Add User
                     </Button>
                   </div>
@@ -541,10 +541,11 @@ export function PermissionsManager() {
                         setEditingUserId(null);
                         setEditingUserRoleId("");
                       }}
+                      className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
                     >
                       Cancel
                     </Button>
-                    <Button onClick={handleUpdateUserRole}>
+                    <Button onClick={handleUpdateUserRole} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
                       Update Role
                     </Button>
                   </div>
@@ -579,6 +580,7 @@ export function PermissionsManager() {
                       console.log("🟦 SIMPLE BUTTON CLICKED for user:", user.id, user.name);
                       handleManageRole(user.id.toString());
                     }}
+                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
                   >
                     <Settings className="h-4 w-4 mr-1" />
                     Manage Role
@@ -591,7 +593,7 @@ export function PermissionsManager() {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDeleteUser(user.id.toString())}
-                    className="text-red-600 hover:text-red-700"
+                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
