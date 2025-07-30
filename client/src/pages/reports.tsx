@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { CashFlowSkeleton } from "@/components/ui/component-skeletons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot } from "lucide-react";
+import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
@@ -18,15 +18,19 @@ import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { BaselineSnapshots } from "@/components/baseline-snapshots";
 import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
 import { AIBAR } from "@/components/frigade-ai-widget";
-import { ReportExportToolbar } from "@/components/report-export-toolbar";
+
 
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUIState } from "@/lib/ui-state";
+import { exportService, ExportOptions } from "@/lib/export-service";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
   const [showAIDialog, setShowAIDialog] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const { toast } = useToast();
   
   // NEW: Unified Data Management - Single Source of Truth
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
@@ -69,6 +73,35 @@ export default function Reports() {
   });
 
   // Legacy generateReport function replaced by ReportExportToolbar component
+
+  // Export handler function
+  const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'financial' | 'timeline') => {
+    setExporting(true);
+    try {
+      const exportOptions: ExportOptions = { format, reportType };
+      await exportService.exportReport({
+        project: project!,
+        tasks: tasks || [],
+        earnedValueMetrics: earnedValueMetrics,
+        reportDate: new Date().toISOString(),
+        reportType: 'executive'
+      }, exportOptions);
+      
+      toast({
+        title: "Export Successful",
+        description: `${reportType} report exported as ${format.toUpperCase()}`,
+      });
+    } catch (error) {
+      console.error('Export error:', error);
+      toast({
+        title: "Export Failed",
+        description: "Unable to generate report. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // AI Analysis functions
   const runReportsAnalysis = async (): Promise<string> => {
@@ -259,7 +292,29 @@ export default function Reports() {
               </Select>
             </div>
           </div>
-          {/* Export functionality moved to ReportExportToolbar component */}
+          {/* Export Buttons */}
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
+              onClick={() => handleExport('pdf', 'executive')} 
+              disabled={isLoading || exporting}
+            >
+              <Printer className="w-3 h-3 mr-1" />
+              PDF
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
+              onClick={() => handleExport('csv', 'detailed')} 
+              disabled={isLoading || exporting}
+            >
+              <Database className="w-3 h-3 mr-1" />
+              Excel
+            </Button>
+          </div>
         </div>
 
         {/* Page Title */}
@@ -270,17 +325,7 @@ export default function Reports() {
           </p>
         </div>
 
-        {/* Export Toolbar */}
-        <ReportExportToolbar
-          reportData={{
-            project: project!,
-            tasks: tasks || [],
-            earnedValueMetrics: earnedValueMetrics,
-            reportDate: new Date().toISOString(),
-            reportType: 'executive'
-          }}
-          isLoading={isLoading}
-        />
+
 
         {/* Project Overview */}
         {project ? (
