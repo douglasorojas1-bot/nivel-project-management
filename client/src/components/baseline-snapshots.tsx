@@ -211,7 +211,8 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
             <Button 
               onClick={createNewBaseline}
               disabled={isCreating}
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+              className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200"
+              style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
             >
               <Plus className="mr-2 h-4 w-4" />
               {isCreating ? 'Creating...' : 'Create First Baseline'}
@@ -226,31 +227,32 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-blue-950">Baseline Snapshots</h2>
+          <h2 className="text-2xl font-bold" style={{color: '#001F3F'}}>Baseline Snapshots</h2>
           <p className="text-sm text-gray-600 mt-1">
             Compare current project performance against historical baselines
           </p>
         </div>
-        <Badge variant="outline" className="bg-blue-50 border-blue-200">
+        <Badge variant="outline" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F', color: '#001F3F'}}>
           {baselines.length} Baseline{baselines.length !== 1 ? 's' : ''}
         </Badge>
       </div>
 
       {/* AI Auto-Suggestion */}
       {aiSuggestion && (
-        <Card className="border-blue-200 bg-blue-50">
-          <CardContent className="p-4">
+        <Card style={{borderColor: '#001F3F', backgroundColor: '#F3F4F6'}}>
+          <CardContent className="p-6">
             <div className="flex items-start gap-3">
-              <Sparkles className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <Sparkles className="h-5 w-5 mt-0.5 flex-shrink-0" style={{color: '#001F3F'}} />
               <div className="flex-1">
-                <p className="text-sm font-medium text-blue-900">AI Suggestion</p>
-                <p className="text-sm text-blue-700 mt-1">{aiSuggestion}</p>
+                <p className="text-sm font-medium" style={{color: '#001F3F'}}>AI Suggestion</p>
+                <p className="text-sm text-gray-700 mt-1">{aiSuggestion}</p>
               </div>
               <Button 
                 size="sm" 
                 onClick={createNewBaseline}
                 disabled={isCreating}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="hover:scale-105 transition-all duration-200"
+                style={{backgroundColor: '#001F3F', color: '#FFFFFF'}}
               >
                 {isCreating ? 'Creating...' : 'Create Baseline'}
               </Button>
@@ -260,8 +262,8 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
       )}
 
       {/* Baseline Selection Card */}
-      <Card className="bg-card shadow-sm">
-        <CardContent className="p-6">
+      <Card className="bg-card shadow-sm" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
+        <CardContent className="p-8">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
               <span className="text-sm font-medium text-gray-700">Baseline Comparison:</span>
@@ -286,7 +288,9 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
             <Button 
               onClick={createNewBaseline}
               disabled={isCreating}
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+              className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+              style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+              title="Create new baseline snapshot to track future progress"
             >
               <Plus className="mr-2 h-4 w-4" />
               {isCreating ? 'Creating...' : 'Set as New Baseline'}
@@ -368,7 +372,9 @@ export function BaselineSnapshots({ baselines, currentProject, onRefresh, onOpen
               variant="ghost" 
               onClick={analyzeVariance}
               disabled={isAnalyzing || !selectedId}
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+              className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+              style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+              title="SPI = EV / PV: Measures schedule efficiency. Generate AI analysis for detailed variance explanation."
             >
               <Sparkles className="mr-2 h-4 w-4" />
               {isAnalyzing ? 'Analyzing...' : 'Analyze Variance with AI'}

@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Target, Calendar, DollarSign, 
   Activity, Zap, BarChart3, LineChart, PieChart, Clock, CheckCircle2,
-  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2, Calculator
+  AlertCircle, XCircle, Sparkles, ArrowUp, ArrowDown, Minus, Loader2, Calculator,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
 
@@ -57,6 +58,7 @@ export function BaselinePerformanceDashboard({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
   const [showExplanationDialog, setShowExplanationDialog] = useState(false);
+  const [isAccordionExpanded, setIsAccordionExpanded] = useState(false);
 interface ExplanationData {
   metric: string;
   value: number;
@@ -373,7 +375,9 @@ interface ExplanationData {
           <Button 
             onClick={createBaseline} 
             disabled={isCreatingBaseline}
-            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+            className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+            style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+            title="Create baseline snapshot to track future performance"
           >
             {isCreatingBaseline ? (
               <>
@@ -393,16 +397,19 @@ interface ExplanationData {
 
   return (
     <div className="space-y-6">
-      {/* Executive Summary Header */}
-      <Card className="border-primary/20 bg-primary/5">
-        <CardHeader>
+      {/* Executive Summary Header with Collapsible Accordion */}
+      <Card style={{borderColor: '#001F3F', backgroundColor: '#F3F4F6'}}>
+        <CardHeader className="cursor-pointer" onClick={() => setIsAccordionExpanded(!isAccordionExpanded)}>
           <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-2xl text-foreground flex items-center gap-2">
-                <Activity className="h-6 w-6" />
-                Performance Intelligence Dashboard
-              </CardTitle>
-              <p className="text-primary mt-1">Advanced baseline analytics and predictive insights</p>
+            <div className="flex items-center gap-3">
+              <Activity className="h-6 w-6" style={{color: '#001F3F'}} />
+              <div>
+                <CardTitle className="text-2xl text-foreground flex items-center gap-2" style={{color: '#001F3F'}}>
+                  Performance Intelligence Dashboard
+                  {isAccordionExpanded ? <ChevronUp className="h-5 w-5 ml-2" /> : <ChevronDown className="h-5 w-5 ml-2" />}
+                </CardTitle>
+                <p className="mt-1 text-gray-600">Advanced baseline analytics and predictive insights</p>
+              </div>
             </div>
             <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
               {riskLevel.level} RISK
@@ -411,26 +418,28 @@ interface ExplanationData {
         </CardHeader>
       </Card>
 
-      {/* Key Performance Indicators - Now Clickable */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* Key Performance Indicators - Collapsible */}
+      {isAccordionExpanded && (
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 transition-all duration-300 ease-in-out">
         <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
+          className="cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200"
           onClick={() => openExplanationDialog('performance', selected)}
+          style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
         >
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Performance Score</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-2xl font-bold" style={{color: '#001F3F'}}>
                   {Math.round(performanceScore)}%
                 </p>
               </div>
-              <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center">
-                <BarChart3 className="h-6 w-6 text-primary" />
+              <div className="h-12 w-12 rounded-full flex items-center justify-center" style={{backgroundColor: '#F3F4F6'}}>
+                <BarChart3 className="h-6 w-6" style={{color: '#001F3F'}} />
               </div>
             </div>
             <Progress value={performanceScore} className="mt-2" />
-            <p className="text-xs text-primary mt-1">Click to see calculation</p>
+            <p className="text-xs mt-1" style={{color: '#001F3F'}}>Click to see calculation</p>
           </CardContent>
         </Card>
 
@@ -503,14 +512,16 @@ interface ExplanationData {
           </CardContent>
         </Card>
       </div>
+      )}
 
-      {/* Main Dashboard Tabs */}
+      {/* Main Dashboard Tabs - Collapsible */}
+      {isAccordionExpanded && (
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="trends">Trends</TabsTrigger>
-          <TabsTrigger value="forecasting">Forecasting</TabsTrigger>
-          <TabsTrigger value="insights">AI Insights</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-4" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
+          <TabsTrigger value="overview" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Overview</TabsTrigger>
+          <TabsTrigger value="trends" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Trends</TabsTrigger>
+          <TabsTrigger value="forecasting" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Forecasting</TabsTrigger>
+          <TabsTrigger value="insights" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">AI Insights</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -538,7 +549,9 @@ interface ExplanationData {
                   <Button 
                     onClick={createBaseline}
                     disabled={isCreatingBaseline}
-                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+                    className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+                    style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                    title="Create new baseline snapshot from current project state"
                   >
                     {isCreatingBaseline ? (
                       <>
@@ -910,7 +923,9 @@ interface ExplanationData {
                   <Button 
                     onClick={generateAIInsights}
                     disabled={isAnalyzing}
-                    className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+                    className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+                    style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                    title="Generate comprehensive AI analysis using advanced baseline performance algorithms"
                   >
                     <Sparkles className="mr-2 h-4 w-4" />
                     {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
@@ -921,6 +936,7 @@ interface ExplanationData {
           </Card>
         </TabsContent>
       </Tabs>
+      )}
 
       {/* Explanation Dialog */}
       <Dialog open={showExplanationDialog} onOpenChange={setShowExplanationDialog}>
