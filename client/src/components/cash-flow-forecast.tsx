@@ -252,7 +252,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
           {/* Enhanced Chart with Variance Analysis */}
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart 
+              <LineChart 
                 data={cashFlowData} 
                 margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
               >
@@ -372,14 +372,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   }}
                 />
                 
-                {/* Variance Fill Area between lines */}
-                <Area
-                  type="monotone"
-                  dataKey="variance"
-                  fill="#EF4444"
-                  fillOpacity={0.1}
-                  stroke="none"
-                />
+                {/* Note: Variance highlighting through tooltips and annotations */}
                 
                 {/* Planned Spend Line - Dashed with 70% Opacity */}
                 <Line 
@@ -425,59 +418,79 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                     stroke: "white"
                   }}
                 />
-              </AreaChart>
+              </LineChart>
             </ResponsiveContainer>
           </div>
           
-          {/* Secondary Monthly Burn Chart for Granular Analysis */}
-          <div className="h-32 mt-6">
-            <h5 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+          {/* Monthly Burn Analysis - Larger for Better Readability */}
+          <div className="h-64 mt-6">
+            <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
               <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
-              Monthly Spend Analysis
+              Monthly Spend Breakdown - Variance Analysis
             </h5>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={cashFlowData} 
-                margin={{ top: 10, right: 20, left: 40, bottom: 20 }}
+                margin={{ top: 20, right: 30, left: 50, bottom: 40 }}
               >
                 <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
                 <XAxis 
                   dataKey="month" 
-                  tick={{ fontSize: 9, fill: "#6B7280" }}
-                  interval={1}
+                  tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+                  interval={0}
                   axisLine={{ stroke: "#D1D5DB" }}
+                  tickLine={{ stroke: "#D1D5DB" }}
+                  angle={-45}
+                  textAnchor="end"
+                  height={60}
                 />
                 <YAxis 
-                  tick={{ fontSize: 9, fill: "#6B7280" }}
+                  tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
                   tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
                   axisLine={{ stroke: "#D1D5DB" }}
+                  tickLine={{ stroke: "#D1D5DB" }}
+                  label={{ 
+                    value: 'Monthly Spend ($k)', 
+                    angle: -90, 
+                    position: 'insideLeft',
+                    style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
+                  }}
                 />
                 <Tooltip 
-                  formatter={(value: number, name: string) => [
-                    formatCurrency(value),
-                    name === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'
-                  ]}
-                  labelFormatter={(label) => `${label} Monthly Spend`}
+                  formatter={(value: number, name: string) => {
+                    const displayName = name === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly';
+                    return [formatCurrency(value), displayName];
+                  }}
+                  labelFormatter={(label) => `${label} - Monthly Analysis`}
                   contentStyle={{
                     backgroundColor: "white",
                     border: "1px solid #E5E7EB",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    padding: "6px 8px"
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    fontWeight: "500",
+                    padding: "8px 12px"
                   }}
                 />
                 <Bar 
                   dataKey="monthlyPlanned" 
                   fill="#3B82F6" 
-                  fillOpacity={0.3}
-                  name="Planned Monthly"
-                  radius={[2, 2, 0, 0]}
+                  fillOpacity={0.6}
+                  name="monthlyPlanned"
+                  radius={[3, 3, 0, 0]}
                 />
                 <Bar 
                   dataKey="monthlyActual" 
                   fill="#EF4444" 
-                  name="Actual Monthly"
-                  radius={[2, 2, 0, 0]}
+                  name="monthlyActual"
+                  radius={[3, 3, 0, 0]}
+                />
+                <Legend 
+                  formatter={(value) => value === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'}
+                  wrapperStyle={{
+                    fontSize: "12px",
+                    fontWeight: "500",
+                    paddingTop: "10px"
+                  }}
                 />
               </BarChart>
             </ResponsiveContainer>
