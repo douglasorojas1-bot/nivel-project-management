@@ -342,8 +342,17 @@ export function GanttChart({ tasks }: GanttChartProps) {
             const budgetVariance = getBudgetVariance(task);
             const dependencies = getTaskDependencies(task);
             
+            // Dynamic row background colors based on task status
+            const getRowBackgroundColor = () => {
+              if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+              if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+              if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+              if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+              return 'hover:bg-muted/20'; // fallback
+            };
+            
             return (
-              <div key={task.id} className="grid grid-cols-16 gap-2 items-center px-6 py-4 hover:bg-muted/20 transition-colors border-b border-border/50">
+              <div key={task.id} className={`grid grid-cols-16 gap-2 items-center px-6 py-4 transition-colors border-b border-border/50 ${getRowBackgroundColor()}`}>
                 <div className="col-span-4">
                   <div className="flex items-center gap-3">
                     {/* Enhanced task type icon */}

@@ -746,11 +746,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
     // Conditional formatting - row color based on task status
     const getRowClassName = () => {
-      if (task.riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
-      if (task.riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
-      if (task.status === 'complete') return 'bg-success/10 hover:bg-success/20';
-      if (task.daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
-      return 'hover:bg-muted';
+      if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+      if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+      if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+      if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+      return 'hover:bg-muted/20'; // fallback
     };
 
     // Enhanced display with conditional formatting
@@ -2802,13 +2802,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => {
-            // Row background colors based on risk level and status (using enhanced task data)
+            // Row background colors based on task status - consistent with gantt chart
             const getRowClassName = () => {
-              if (task.riskLevel === 'high') return 'bg-error/10 hover:bg-error/20';
-              if (task.riskLevel === 'medium') return 'bg-warning/10 hover:bg-warning/20';
-              if (task.status === 'complete') return 'bg-success/10 hover:bg-success/20';
-              if (task.daysRemaining < 0) return 'bg-error/20 hover:bg-error/30';
-              return 'hover:bg-muted/50';
+              if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+              if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+              if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+              if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+              return 'hover:bg-muted/20'; // fallback
             };
             
             return (
