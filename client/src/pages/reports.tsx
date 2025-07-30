@@ -393,7 +393,7 @@ export default function Reports() {
           />
         </div>
 
-        {/* Executive Metrics Grid - Enhanced with McKinsey-style clarity */}
+        {/* Executive Metrics Grid - Enhanced with professional clarity */}
         {project && earnedValueMetrics && (
           <div className="mb-8">
             <ExecutiveMetricsGrid 

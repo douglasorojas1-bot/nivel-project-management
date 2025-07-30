@@ -412,7 +412,7 @@ interface ExplanationData {
                   Performance Intelligence Dashboard
                   {isAccordionExpanded ? <ChevronUp className="h-5 w-5 ml-2" /> : <ChevronDown className="h-5 w-5 ml-2" />}
                 </CardTitle>
-                <p className="mt-1 text-gray-600">McKinsey-style performance analytics</p>
+                <p className="mt-1 text-gray-600">Professional performance analytics</p>
               </div>
             </div>
             <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
