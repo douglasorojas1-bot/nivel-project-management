@@ -850,7 +850,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               variant="outline"
               size="sm"
               onClick={exportToCSV}
-              className="flex items-center space-x-1"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 flex items-center space-x-1"
             >
               <Download className="w-4 h-4" />
               <span>Export</span>
@@ -3233,7 +3233,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(false);
                     setIsGanttCollapsed(true);
                   }}
-                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
                   title="Show Grid Only"
                 >
                   <Grid3x3 className="w-3 h-3" />
@@ -3246,7 +3246,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(false);
                     setIsGanttCollapsed(false);
                   }}
-                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
                   title="Show Both Grid and Gantt"
                 >
                   <Layout className="w-3 h-3" />
@@ -3259,7 +3259,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(true);
                     setIsGanttCollapsed(false);
                   }}
-                  className="flex items-center space-x-1 h-7 px-3 text-xs"
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
                   title="Show Gantt Only"
                 >
                   <BarChart3 className="w-3 h-3" />
