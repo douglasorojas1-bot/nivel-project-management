@@ -3,9 +3,10 @@ import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, Area, AreaChart, BarChart, Bar } from "recharts";
 import { formatCurrency } from "@/lib/earned-value";
-import { TrendingUp, DollarSign } from "lucide-react";
+import { TrendingUp, DollarSign, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface CashFlowForecastProps {
   tasks: Task[];
@@ -30,8 +31,9 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   // Always prioritize centralized tasks for real-time updates, fallback to props if empty
   const tasks = centralizedTasks.length > 0 ? centralizedTasks : propTasks;
   
-  // State for managing explanation dialogs
+  // State for managing explanation dialogs and monthly chart visibility
   const [explanationDialog, setExplanationDialog] = useState<'burnRate' | 'utilization' | 'remaining' | null>(null);
+  const [showMonthlyChart, setShowMonthlyChart] = useState(false);
 
   const generateCashFlowData = useMemo((): CashFlowDataPoint[] => {
     const startDate = new Date(projectStartDate);
@@ -422,12 +424,26 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             </ResponsiveContainer>
           </div>
           
-          {/* Monthly Burn Analysis - Larger for Better Readability */}
-          <div className="h-64 mt-6">
-            <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-              <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
-              Monthly Spend Breakdown - Variance Analysis
-            </h5>
+          {/* Collapsible Monthly Analysis Button */}
+          <div className="mt-6">
+            <Button
+              onClick={() => setShowMonthlyChart(!showMonthlyChart)}
+              variant="outline"
+              className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center justify-center gap-2"
+            >
+              <BarChart3 className="w-4 h-4" />
+              {showMonthlyChart ? 'Hide' : 'Show'} Monthly Spend Analysis
+              {showMonthlyChart ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </Button>
+          </div>
+          
+          {/* Collapsible Monthly Analysis Chart - Much Larger When Visible */}
+          {showMonthlyChart && (
+            <div className="h-80 mt-4">
+              <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
+                Monthly Spend Breakdown - Variance Analysis
+              </h5>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={cashFlowData} 
@@ -494,7 +510,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                 />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+            </div>
+          )}
           
           {/* Executive Analysis - White Card */}
           <div className="mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
