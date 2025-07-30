@@ -400,13 +400,13 @@ export default function Reports() {
               metrics={{
                 scheduleEfficiency: {
                   value: earnedValueMetrics.schedulePerformanceIndex || 1,
-                  label: earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
+                  label: earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On-Track Schedule' : 
                          earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay',
                   trend: earnedValueMetrics.schedulePerformanceIndex >= 1 ? 'up' : 'down'
                 },
                 costEfficiency: {
                   value: earnedValueMetrics.costPerformanceIndex || 1,
-                  label: earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
+                  label: earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On-Budget' :
                          earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun',
                   trend: earnedValueMetrics.costPerformanceIndex >= 1 ? 'up' : 'down'
                 },

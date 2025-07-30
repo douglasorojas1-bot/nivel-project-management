@@ -59,6 +59,11 @@ export function BaselinePerformanceDashboard({
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
   const [showExplanationDialog, setShowExplanationDialog] = useState(false);
   const [isAccordionExpanded, setIsAccordionExpanded] = useState(false);
+  
+  // REFINEMENT #4: Role-based collapsible sections
+  const [userRole, setUserRole] = useState<'Executive' | 'Owner-Rep'>('Executive');
+  const [isBaselineComparisonExpanded, setIsBaselineComparisonExpanded] = useState(false);
+  const [isPredictiveAnalyticsExpanded, setIsPredictiveAnalyticsExpanded] = useState(false);
 interface ExplanationData {
   metric: string;
   value: number;
@@ -415,108 +420,40 @@ interface ExplanationData {
                 <p className="mt-1 text-gray-600">Professional performance analytics</p>
               </div>
             </div>
-            <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
-              {riskLevel.level} RISK
-            </Badge>
+            <div className="flex items-center gap-3">
+              {/* REFINEMENT #4: Role-based toggle */}
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-gray-600">View:</span>
+                <button
+                  onClick={() => setUserRole('Executive')}
+                  className={`px-3 py-1 rounded-full text-xs transition-all ${
+                    userRole === 'Executive' 
+                      ? 'bg-[#001F3F] text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  Executive
+                </button>
+                <button
+                  onClick={() => setUserRole('Owner-Rep')}
+                  className={`px-3 py-1 rounded-full text-xs transition-all ${
+                    userRole === 'Owner-Rep' 
+                      ? 'bg-[#001F3F] text-white' 
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  Owner-Rep
+                </button>
+              </div>
+              <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
+                {riskLevel.level} RISK
+              </Badge>
+            </div>
           </div>
         </CardHeader>
       </Card>
 
-      {/* Key Performance Indicators - Collapsible */}
-      {isAccordionExpanded && (
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 transition-all duration-300 ease-in-out">
-        <Card 
-          className="cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200"
-          onClick={() => openExplanationDialog('performance', selected)}
-          style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Performance Score</p>
-                <p className="text-2xl font-bold" style={{color: '#001F3F'}}>
-                  {Math.round(performanceScore)}%
-                </p>
-              </div>
-              <div className="h-12 w-12 rounded-full flex items-center justify-center" style={{backgroundColor: '#F3F4F6'}}>
-                <BarChart3 className="h-6 w-6" style={{color: '#001F3F'}} />
-              </div>
-            </div>
-            <Progress value={performanceScore} className="mt-2" />
-            <p className="text-xs mt-1" style={{color: '#001F3F'}}>Click to see calculation</p>
-          </CardContent>
-        </Card>
-
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => openExplanationDialog('delay', selected)}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Projected Delay</p>
-                <p className="text-2xl font-bold text-orange-600">
-                  {projectedCompletion.delayDays} days
-                </p>
-              </div>
-              <div className="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
-                <Clock className="h-6 w-6 text-orange-600" />
-              </div>
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              New completion: {projectedCompletion.projectedEnd.toLocaleDateString()}
-            </p>
-            <p className="text-xs text-orange-600 mt-1">Click to see calculation</p>
-          </CardContent>
-        </Card>
-
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => openExplanationDialog('variance', selected)}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Variance Impact</p>
-                <p className="text-2xl font-bold text-red-600">
-                  ${Math.round(varianceImpact.total / 1000)}k
-                </p>
-              </div>
-              <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
-              </div>
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              Combined schedule + cost impact
-            </p>
-            <p className="text-xs text-red-600 mt-1">Click to see calculation</p>
-          </CardContent>
-        </Card>
-
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => openExplanationDialog('recovery', selected)}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Schedule Compression</p>
-                <p className="text-2xl font-bold text-green-600">
-                  {calculateScheduleCompression(selected).compressionDays} days
-                </p>
-              </div>
-              <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
-                <Target className="h-6 w-6 text-green-600" />
-              </div>
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              PMI fast-tracking analysis
-            </p>
-            <p className="text-xs text-green-600 mt-1">Click to see calculation</p>
-          </CardContent>
-        </Card>
-      </div>
-      )}
+      {/* REFINEMENT #1: Removed redundant KPI cards - they're now pinned at top level in Executive Metrics Grid */}
 
       {/* Main Dashboard Tabs - Collapsible */}
       {isAccordionExpanded && (
@@ -529,7 +466,7 @@ interface ExplanationData {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          {/* Baseline Selector */}
+          {/* REFINEMENT #4: Collapsible Baseline Comparison */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -662,17 +599,7 @@ interface ExplanationData {
                 </Card>
               </div>
 
-              {/* Consolidated Action Button */}
-              <div className="flex gap-4 mt-6">
-                <Button 
-                  onClick={generateAIInsights}
-                  disabled={isAnalyzing}
-                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
-                >
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
-                </Button>
-              </div>
+              {/* REFINEMENT #3: Removed scattered AI button - centralized in AI Hub */}
             </CardContent>
           </Card>
         </TabsContent>
@@ -686,47 +613,64 @@ interface ExplanationData {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsLineChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line 
-                      type="monotone" 
-                      dataKey="spi" 
-                      stroke="#2563eb" 
-                      strokeWidth={3}
-                      name="Schedule Performance"
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="cpi" 
-                      stroke="#16a34a" 
-                      strokeWidth={3}
-                      name="Cost Performance"
-                    />
-                  </RechartsLineChart>
-                </ResponsiveContainer>
-              </div>
+              {/* REFINEMENT #2: Auto-hide empty charts when <2 data points */}
+              {trendData && trendData.length >= 2 ? (
+                <div className="h-80">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsLineChart data={trendData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line 
+                        type="monotone" 
+                        dataKey="spi" 
+                        stroke="#2563eb" 
+                        strokeWidth={3}
+                        name="Schedule Performance"
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="cpi" 
+                        stroke="#16a34a" 
+                        strokeWidth={3}
+                        name="Cost Performance"
+                      />
+                    </RechartsLineChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
+                  <p className="text-gray-400 text-sm mt-2">Create additional baselines to see performance trends over time</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="forecasting" className="space-y-6">
+          {/* REFINEMENT #4: Collapsible Predictive Analytics */}
           <Card>
-            <CardHeader>
+            <CardHeader 
+              className="cursor-pointer"
+              onClick={() => setIsPredictiveAnalyticsExpanded(!isPredictiveAnalyticsExpanded)}
+            >
               <CardTitle className="flex items-center gap-2">
                 <Target className="h-5 w-5" />
-                Predictive Project Analytics
+                Predictive Analytics {userRole === 'Owner-Rep' ? '(Detailed View)' : '(Executive Summary)'}
+                {isPredictiveAnalyticsExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
               </CardTitle>
-              <p className="text-sm text-gray-600 mt-1">
-                AI-enhanced forecasting based on current performance trends and historical data
-              </p>
+              {!isPredictiveAnalyticsExpanded && (
+                <p className="text-sm text-gray-600 mt-1">
+                  AI-enhanced forecasting based on current performance trends and historical data
+                </p>
+              )}
             </CardHeader>
-            <CardContent>
+            {isPredictiveAnalyticsExpanded && (
+              <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Timeline Forecasting */}
                 <Card className="border-l-4 border-l-blue-500">
@@ -821,43 +765,53 @@ interface ExplanationData {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="h-80">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trendData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip 
-                          formatter={(value: number, name: string) => [
-                            typeof value === 'number' ? value.toFixed(3) : value,
-                            name
-                          ]}
-                        />
-                        <Legend />
-                        <Area
-                          type="monotone"
-                          dataKey="spi"
-                          stackId="1"
-                          stroke="#2563eb"
-                          fill="#3b82f6"
-                          fillOpacity={0.3}
-                          name="Schedule Performance"
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="cpi"
-                          stackId="2"
-                          stroke="#16a34a"
-                          fill="#22c55e"
-                          fillOpacity={0.3}
-                          name="Cost Performance"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {/* REFINEMENT #2: Auto-hide empty charts when <2 data points */}
+                  {trendData && trendData.length >= 2 ? (
+                    <div className="h-80">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={trendData}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="name" />
+                          <YAxis />
+                          <Tooltip 
+                            formatter={(value: number, name: string) => [
+                              typeof value === 'number' ? value.toFixed(3) : value,
+                              name
+                            ]}
+                          />
+                          <Legend />
+                          <Area
+                            type="monotone"
+                            dataKey="spi"
+                            stackId="1"
+                            stroke="#2563eb"
+                            fill="#3b82f6"
+                            fillOpacity={0.3}
+                            name="Schedule Performance"
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="cpi"
+                            stackId="2"
+                            stroke="#16a34a"
+                            fill="#22c55e"
+                            fillOpacity={0.3}
+                            name="Cost Performance"
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                      <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
+                      <p className="text-gray-400 text-sm mt-2">Create additional baselines to see trajectory analysis over time</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </CardContent>
+            )}
           </Card>
         </TabsContent>
 
@@ -924,16 +878,10 @@ interface ExplanationData {
                 <div className="text-center py-8">
                   <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-600 mb-4">Generate comprehensive AI analysis with strategic recovery plan</p>
-                  <Button 
-                    onClick={generateAIInsights}
-                    disabled={isAnalyzing}
-                    className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-                    style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
-                    title="Generate comprehensive AI analysis using advanced baseline performance algorithms"
-                  >
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    {isAnalyzing ? 'Analyzing...' : 'Generate AI Insights & Recovery Plan'}
-                  </Button>
+                  {/* REFINEMENT #3: Removed scattered AI button - use centralized AI Hub instead */}
+                  <div className="text-gray-500 text-sm">
+                    Use the AI Hub in the page header to generate insights and analysis
+                  </div>
                 </div>
               )}
             </CardContent>

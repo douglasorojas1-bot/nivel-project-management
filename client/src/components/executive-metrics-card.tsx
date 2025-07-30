@@ -135,23 +135,23 @@ export function ExecutiveMetricsGrid({ metrics, onMetricClick }: ExecutiveMetric
       <ExecutiveMetricCard
         title="Schedule Efficiency"
         value={metrics.scheduleEfficiency.label}
-        subtitle={`SPI: ${metrics.scheduleEfficiency.value.toFixed(1)} ${metrics.scheduleEfficiency.value < 1 ? '(Behind)' : '(Ahead)'}`}
+        subtitle={metrics.scheduleEfficiency.value < 1 ? 'Behind Schedule' : 'Ahead of Schedule'}
         trend={metrics.scheduleEfficiency.trend}
         trendValue={metrics.scheduleEfficiency.trend === 'up' ? 'Improving' : 'Behind schedule'}
         color={metrics.scheduleEfficiency.value >= 0.95 ? 'green' : metrics.scheduleEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('schedule')}
-        tooltip="Schedule Performance: Work completed vs. planned timeline. Click for recovery plan."
+        tooltip={`Schedule Performance Index (SPI): ${metrics.scheduleEfficiency.value.toFixed(2)} - Work completed vs. planned timeline. Click for recovery plan.`}
       />
 
       <ExecutiveMetricCard
         title="Cost Efficiency"
         value={metrics.costEfficiency.label}
-        subtitle={`CPI: ${metrics.costEfficiency.value.toFixed(1)} ${metrics.costEfficiency.value < 1 ? '(Over)' : '(Under)'}`}
+        subtitle={metrics.costEfficiency.value < 1 ? 'Over Budget' : 'Under Budget'}
         trend={metrics.costEfficiency.trend}
         trendValue={metrics.costEfficiency.trend === 'up' ? 'Under budget' : 'Over budget'}
         color={metrics.costEfficiency.value >= 0.95 ? 'green' : metrics.costEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('cost')}
-        tooltip="Cost Performance: Budget efficiency and spend control. Click for variance analysis."
+        tooltip={`Cost Performance Index (CPI): ${metrics.costEfficiency.value.toFixed(2)} - Budget efficiency and spend control. Click for variance analysis.`}
       />
 
       <ExecutiveMetricCard
