@@ -210,7 +210,7 @@ export default function Reports() {
         return;
       }
 
-      const baseline = baselines.find(b => b.isActive) || baselines[0];
+      const baseline = baselines.find((b: any) => b.isActive) || baselines[0];
       
       switch(type) {
         case 'variance':
