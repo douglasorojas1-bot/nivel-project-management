@@ -3174,10 +3174,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 variant="outline"
                 size="sm"
                 onClick={() => setShowColumnSettings(!showColumnSettings)}
-                className="flex items-center space-x-1 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
               >
-                <Settings className="w-4 h-4" />
-                <span className="text-sm font-medium">Columns</span>
+                <Settings className="w-3 h-3" />
+                <span>Columns</span>
               </Button>
               
               {showColumnSettings && (
