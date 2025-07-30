@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, Area, AreaChart, BarChart, Bar } from "recharts";
 import { formatCurrency } from "@/lib/earned-value";
 import { TrendingUp, DollarSign } from "lucide-react";
 import { useDashboardState } from "@/lib/dashboard-state";
@@ -19,6 +19,9 @@ interface CashFlowDataPoint {
   plannedCumulative: number;
   actualCumulative: number;
   month: string;
+  monthlyPlanned: number;
+  monthlyActual: number;
+  variance: number;
 }
 
 export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEndDate, projectBudget }: CashFlowForecastProps) {
@@ -85,11 +88,21 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         }
       });
       
+      // Calculate monthly spend for granular analysis
+      const prevPlanned = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1].plannedCumulative : 0;
+      const prevActual = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1].actualCumulative : 0;
+      const monthlyPlanned = Math.round(plannedCumulative) - prevPlanned;
+      const monthlyActual = Math.round(actualCumulative) - prevActual;
+      const variance = Math.round(actualCumulative) - Math.round(plannedCumulative);
+
       dataPoints.push({
         date: pointDate.toISOString().split('T')[0],
         plannedCumulative: Math.round(plannedCumulative),
         actualCumulative: Math.round(actualCumulative),
-        month: `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`
+        month: `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`,
+        monthlyPlanned,
+        monthlyActual,
+        variance
       });
       
       currentPoint = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 1);
@@ -236,11 +249,12 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
           </p>
         </CardHeader>
         <CardContent className="p-4">
+          {/* Enhanced Chart with Variance Analysis */}
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart 
+              <AreaChart 
                 data={cashFlowData} 
-                margin={{ top: 20, right: 40, left: 40, bottom: 20 }}
+                margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
               >
                 {/* Executive-grade grid */}
                 <CartesianGrid 
@@ -249,136 +263,223 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   strokeOpacity={0.2}
                 />
                 
-                {/* Professional X-axis */}
+                {/* Enhanced X-axis with Date Label */}
                 <XAxis 
                   dataKey="month" 
+                  label={{ 
+                    value: 'Date', 
+                    position: 'insideBottom', 
+                    offset: -5,
+                    style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
+                  }}
                   tick={{ 
-                    fontSize: 11, 
-                    fill: "hsl(var(--muted-foreground))",
+                    fontSize: 10, 
+                    fill: "#6B7280",
                     fontWeight: 500 
                   }}
-                  interval="preserveStartEnd"
+                  interval={1} // Show every other month to reduce crowding
                   axisLine={{ 
-                    stroke: "hsl(var(--border))", 
+                    stroke: "#D1D5DB", 
                     strokeWidth: 1 
                   }}
                   tickLine={{ 
-                    stroke: "hsl(var(--border))", 
+                    stroke: "#D1D5DB", 
                     strokeWidth: 1 
                   }}
                 />
                 
-                {/* Executive Y-axis */}
+                {/* Enhanced Y-axis with Cash Flow Label */}
                 <YAxis 
                   domain={yAxisDomain}
+                  label={{ 
+                    value: 'Cash Flow ($k)', 
+                    angle: -90, 
+                    position: 'insideLeft',
+                    style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
+                  }}
                   tick={{ 
-                    fontSize: 11, 
-                    fill: "hsl(var(--muted-foreground))",
+                    fontSize: 10, 
+                    fill: "#6B7280",
                     fontWeight: 500 
                   }}
                   tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
                   axisLine={{ 
-                    stroke: "hsl(var(--border))", 
+                    stroke: "#D1D5DB", 
                     strokeWidth: 1 
                   }}
                   tickLine={{ 
-                    stroke: "hsl(var(--border))", 
+                    stroke: "#D1D5DB", 
                     strokeWidth: 1 
                   }}
                 />
                 
-                {/* Executive tooltip */}
+                {/* Enhanced Interactive Tooltip with Delta */}
                 <Tooltip 
-                  formatter={(value: number, name: string) => [
-                    formatCurrency(value), 
-                    name === 'plannedCumulative' ? 'Planned Spend' : 'Actual Spend'
-                  ]}
-                  labelFormatter={(label) => `Period: ${label}`}
+                  formatter={(value: number, name: string, props) => {
+                    const dataPoint = props.payload;
+                    if (name === 'plannedCumulative') {
+                      return [formatCurrency(value), 'Planned Spend'];
+                    } else if (name === 'actualCumulative') {
+                      const delta = dataPoint.variance;
+                      const deltaText = delta < 0 ? `(${formatCurrency(Math.abs(delta))} under)` : `(+${formatCurrency(delta)} over)`;
+                      return [formatCurrency(value), `Actual Spend ${deltaText}`];
+                    }
+                    return [formatCurrency(value), name];
+                  }}
+                  labelFormatter={(label) => `${label} Cumulative Spend`}
                   contentStyle={{
-                    backgroundColor: "hsl(var(--popover))",
-                    border: "1px solid hsl(var(--border))",
+                    backgroundColor: "white",
+                    border: "1px solid #E5E7EB",
                     borderRadius: "8px",
                     boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                     fontSize: "12px",
-                    fontWeight: "500"
-                  }}
-                />
-                
-                {/* Executive legend */}
-                <Legend 
-                  wrapperStyle={{
-                    fontSize: "12px",
                     fontWeight: "500",
-                    paddingTop: "10px"
+                    padding: "8px 12px"
                   }}
                 />
                 
-                {/* Executive "Today" reference line */}
+                {/* Top-Right Legend */}
+                <Legend 
+                  verticalAlign="top"
+                  height={25}
+                  iconType="line"
+                  wrapperStyle={{
+                    fontSize: "11px",
+                    fontWeight: "500",
+                    paddingTop: "0px",
+                    paddingRight: "20px",
+                    textAlign: "right"
+                  }}
+                />
+                
+                {/* Enhanced "Today" Marker with Orange Accent */}
                 <ReferenceLine 
                   x={todayMarker} 
-                  stroke="hsl(var(--warning))" 
-                  strokeWidth={3}
-                  strokeDasharray="8 4"
+                  stroke="#F97316" 
+                  strokeWidth={2}
+                  strokeDasharray="4 2"
                   label={{ 
                     value: "Today", 
                     position: "top",
-                    offset: 5,
+                    offset: 8,
                     style: { 
-                      fill: "hsl(var(--warning))", 
-                      fontSize: "12px", 
+                      fill: "#F97316", 
+                      fontSize: "11px", 
                       fontWeight: "700",
                       textAnchor: "middle",
-                      dominantBaseline: "middle",
-                      background: "hsl(var(--card))",
-                      padding: "4px 8px",
-                      borderRadius: "4px"
+                      dominantBaseline: "middle"
                     }
                   }}
                 />
                 
-                {/* Planned spend line - Executive blue gradient */}
+                {/* Variance Fill Area between lines */}
+                <Area
+                  type="monotone"
+                  dataKey="variance"
+                  fill="#EF4444"
+                  fillOpacity={0.1}
+                  stroke="none"
+                />
+                
+                {/* Planned Spend Line - Dashed with 70% Opacity */}
                 <Line 
                   type="monotone" 
                   dataKey="plannedCumulative" 
-                  stroke="hsl(var(--primary))" 
-                  strokeWidth={4}
+                  stroke="#3B82F6" 
+                  strokeWidth={2}
+                  strokeOpacity={0.7}
                   name="Planned Spend"
-                  strokeDasharray="8 4"
+                  strokeDasharray="6 3"
                   dot={{ 
-                    fill: "hsl(var(--primary))", 
-                    strokeWidth: 2, 
-                    r: 5,
-                    fillOpacity: 0.8 
+                    fill: "#3B82F6", 
+                    strokeWidth: 1, 
+                    r: 3,
+                    fillOpacity: 0.7 
                   }}
                   activeDot={{ 
-                    r: 8, 
-                    fill: "hsl(var(--primary))", 
-                    strokeWidth: 3,
-                    stroke: "hsl(var(--card))"
+                    r: 6, 
+                    fill: "#3B82F6", 
+                    strokeWidth: 2,
+                    stroke: "white",
+                    fillOpacity: 0.9
                   }}
                 />
                 
-                {/* Actual spend line - Executive red gradient */}
+                {/* Actual Spend Line - Solid and Thicker */}
                 <Line 
                   type="monotone" 
                   dataKey="actualCumulative" 
-                  stroke="hsl(var(--destructive))" 
-                  strokeWidth={4}
+                  stroke="#EF4444" 
+                  strokeWidth={3}
                   name="Actual Spend"
                   dot={{ 
-                    fill: "hsl(var(--destructive))", 
+                    fill: "#EF4444", 
                     strokeWidth: 2, 
-                    r: 5,
-                    fillOpacity: 0.8 
+                    r: 4,
+                    fillOpacity: 1 
                   }}
                   activeDot={{ 
-                    r: 8, 
-                    fill: "hsl(var(--destructive))", 
+                    r: 7, 
+                    fill: "#EF4444", 
                     strokeWidth: 3,
-                    stroke: "hsl(var(--card))"
+                    stroke: "white"
                   }}
                 />
-              </LineChart>
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          
+          {/* Secondary Monthly Burn Chart for Granular Analysis */}
+          <div className="h-32 mt-6">
+            <h5 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+              <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
+              Monthly Spend Analysis
+            </h5>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart 
+                data={cashFlowData} 
+                margin={{ top: 10, right: 20, left: 40, bottom: 20 }}
+              >
+                <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
+                <XAxis 
+                  dataKey="month" 
+                  tick={{ fontSize: 9, fill: "#6B7280" }}
+                  interval={1}
+                  axisLine={{ stroke: "#D1D5DB" }}
+                />
+                <YAxis 
+                  tick={{ fontSize: 9, fill: "#6B7280" }}
+                  tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                  axisLine={{ stroke: "#D1D5DB" }}
+                />
+                <Tooltip 
+                  formatter={(value: number, name: string) => [
+                    formatCurrency(value),
+                    name === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'
+                  ]}
+                  labelFormatter={(label) => `${label} Monthly Spend`}
+                  contentStyle={{
+                    backgroundColor: "white",
+                    border: "1px solid #E5E7EB",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    padding: "6px 8px"
+                  }}
+                />
+                <Bar 
+                  dataKey="monthlyPlanned" 
+                  fill="#3B82F6" 
+                  fillOpacity={0.3}
+                  name="Planned Monthly"
+                  radius={[2, 2, 0, 0]}
+                />
+                <Bar 
+                  dataKey="monthlyActual" 
+                  fill="#EF4444" 
+                  name="Actual Monthly"
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
             </ResponsiveContainer>
           </div>
           
@@ -397,6 +498,12 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                     <span className="text-red-600 font-medium">Over planned spend</span> : 
                     <span className="text-green-600 font-medium">Under planned spend</span>
                   } by {formatCurrency(Math.abs(projectMetrics.variance))}
+                  {/* Directional Annotation */}
+                  {projectMetrics.variance < 0 && (
+                    <span className="text-xs text-gray-500 block mt-1">
+                      ↓ ${Math.abs(projectMetrics.variance / 1000).toFixed(0)}k under planned
+                    </span>
+                  )}
                 </p>
               </div>
               <div>
