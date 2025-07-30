@@ -195,7 +195,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
           </div>
         ))}
         {filteredLogs.length > 3 && (
-          <Button variant="link" size="sm" className="text-xs p-0 h-auto">
+          <Button variant="link" size="sm" className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border text-xs">
             View all {filteredLogs.length} changes
           </Button>
         )}
@@ -261,6 +261,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
               setFilterAction('all');
               setFilterUser('all');
             }}
+            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
           >
             <Filter className="h-4 w-4 mr-2" />
             Clear
@@ -287,7 +288,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
             <Button 
               variant="ghost" 
               onClick={() => setShowDetails(!showDetails)}
-              className="flex items-center gap-2"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center gap-2"
             >
               <History className="h-4 w-4" />
               {showDetails ? 'Hide' : 'Show'} History Details
@@ -296,7 +297,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
               variant="outline" 
               onClick={summarize} 
               disabled={isLoading}
-              className="border-purple-200 hover:border-purple-300 flex items-center gap-2"
+              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 flex items-center gap-2"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -323,7 +324,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <p className="font-medium">Change Log</p>
-                <Button variant="ghost" size="sm" className="text-xs">
+                <Button variant="ghost" size="sm" className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border text-xs">
                   Export CSV
                 </Button>
               </div>
@@ -342,7 +343,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="mt-2"
+                      className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border mt-2"
                       onClick={() => {
                         setSearchTerm('');
                         setFilterAction('all');
