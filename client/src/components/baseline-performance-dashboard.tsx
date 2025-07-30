@@ -411,23 +411,28 @@ interface ExplanationData {
 
   return (
     <div className="space-y-6">
-      {/* Executive Summary Header with Collapsible Accordion */}
-      <Card style={{borderColor: '#001F3F', backgroundColor: '#F3F4F6'}}>
-        <CardHeader className="cursor-pointer" onClick={() => setIsAccordionExpanded(!isAccordionExpanded)}>
+      {/* Executive Summary Header - White Card with Light Gray Border */}
+      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+        <CardHeader className="cursor-pointer p-4" onClick={() => setIsAccordionExpanded(!isAccordionExpanded)}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Activity className="h-6 w-6" style={{color: '#001F3F'}} />
+              <Activity className="h-6 w-6 text-blue-600" />
               <div>
-                <CardTitle className="text-2xl text-foreground flex items-center gap-2" style={{color: '#001F3F'}}>
+                <CardTitle className="text-2xl text-gray-900 flex items-center gap-2">
                   Performance Intelligence Dashboard
-                  {isAccordionExpanded ? <ChevronUp className="h-5 w-5 ml-2" /> : <ChevronDown className="h-5 w-5 ml-2" />}
+                  {isAccordionExpanded ? <ChevronUp className="h-5 w-5 ml-2 text-gray-600" /> : <ChevronDown className="h-5 w-5 ml-2 text-gray-600" />}
                 </CardTitle>
-                <p className="mt-1 text-gray-600">Professional performance analytics</p>
+                <p className="mt-1 text-gray-600 text-sm">
+                  On Track <span className="text-gray-400 text-xs">(SPI {selected.spi.toFixed(2)})</span> • Over Budget <span className="text-gray-400 text-xs">(CPI {selected.cpi.toFixed(2)})</span>
+                </p>
               </div>
             </div>
-            {/* Removed Executive/Owner-Rep toggle per user request */}
             <div className="flex items-center gap-3">
-              <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
+              <Badge className={`px-3 py-1 rounded-full text-sm font-medium ${
+                riskLevel.level === 'Critical' ? 'bg-red-100 text-red-800' :
+                riskLevel.level === 'High' ? 'bg-orange-100 text-orange-800' :
+                'bg-green-100 text-green-800'
+              }`}>
                 {riskLevel.level} RISK
               </Badge>
             </div>
@@ -437,41 +442,40 @@ interface ExplanationData {
 
       {/* REFINEMENT #1: Removed redundant KPI cards - they're now pinned at top level in Executive Metrics Grid */}
 
-      {/* Main Dashboard Tabs - Collapsible */}
+      {/* Main Dashboard Tabs - Collapsible Sections */}
       {isAccordionExpanded && (
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        {/* Removed AI Insights tab per user request */}
-        <TabsList className="grid w-full grid-cols-3" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
-          <TabsTrigger value="overview" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Overview</TabsTrigger>
-          <TabsTrigger value="trends" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Trends</TabsTrigger>
-          <TabsTrigger value="forecasting" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Forecasting</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-lg p-1 mb-6">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Overview</TabsTrigger>
+          <TabsTrigger value="trends" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Trends</TabsTrigger>
+          <TabsTrigger value="forecasting" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Forecasting</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          {/* REFINEMENT #4: Collapsible Baseline Comparison */}
-          <Card>
+          {/* Collapsible Baseline Comparison - White Card */}
+          <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader 
-              className="cursor-pointer"
+              className="cursor-pointer p-4"
               onClick={() => setIsBaselineComparisonExpanded(!isBaselineComparisonExpanded)}
             >
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
+                <CardTitle className="flex items-center gap-2 text-gray-900">
+                  <Calendar className="h-5 w-5 text-blue-600" />
                   Baseline Comparison
-                  {isBaselineComparisonExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
+                  {isBaselineComparisonExpanded ? <ChevronUp className="h-4 w-4 ml-2 text-gray-600" /> : <ChevronDown className="h-4 w-4 ml-2 text-gray-600" />}
                 </CardTitle>
                 {!isBaselineComparisonExpanded && (
                   <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-600">Click to expand comparison details</span>
+                    <span className="text-sm text-gray-500">Click to expand comparison details</span>
                   </div>
                 )}
               </div>
             </CardHeader>
             {isBaselineComparisonExpanded && (
-              <CardContent>
+              <CardContent className="p-4">
                 <div className="flex items-center gap-4 mb-6">
                   <Select value={selectedBaseline} onValueChange={setSelectedBaseline}>
-                    <SelectTrigger className="w-[250px]">
+                    <SelectTrigger className="w-[250px] bg-white border border-gray-300">
                       <SelectValue placeholder="Select baseline" />
                     </SelectTrigger>
                     <SelectContent>
@@ -485,8 +489,7 @@ interface ExplanationData {
                   <Button 
                     onClick={createBaseline}
                     disabled={isCreatingBaseline}
-                    className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-                    style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                    className="rounded-full px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:scale-105 transition-all duration-200 font-medium"
                     title="Create new baseline snapshot from current project state"
                   >
                     {isCreatingBaseline ? (
@@ -665,15 +668,15 @@ interface ExplanationData {
             {isPredictiveAnalyticsExpanded && (
               <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Timeline Forecasting */}
-                <Card className="border-l-4 border-l-blue-500">
+                {/* Timeline Forecasting - White Card with Blue Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
-                    <h4 className="font-semibold text-blue-900 mb-3 flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-blue-600" />
                       Timeline Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context */}
+                    {/* Headline Impact - So-What Context with Blue Accent */}
                     <div className="mb-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
                       <p className="text-blue-900 font-medium text-sm">
                         This delay pushes completion into {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}—plan for handover in {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'long' })}.
@@ -715,15 +718,15 @@ interface ExplanationData {
                   </CardContent>
                 </Card>
 
-                {/* Budget Forecasting */}
-                <Card className="border-l-4 border-l-green-500">
+                {/* Budget Forecasting - White Card with Teal Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
-                    <h4 className="font-semibold text-green-900 mb-3 flex items-center gap-2">
-                      <DollarSign className="h-4 w-4" />
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <DollarSign className="h-4 w-4 text-teal-600" />
                       Budget Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context */}
+                    {/* Headline Impact - So-What Context with Orange Warning */}
                     <div className="mb-4 p-3 bg-orange-50 rounded-lg border-l-4 border-orange-400">
                       <p className="text-orange-900 font-medium text-sm">
                         You'll need an extra ${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}k—consider a scope review or contingency draw.
@@ -765,15 +768,15 @@ interface ExplanationData {
                   </CardContent>
                 </Card>
 
-                {/* Risk Forecasting */}
-                <Card className="border-l-4 border-l-red-500">
+                {/* Risk Forecasting - White Card with Red Accent */}
+                <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
-                    <h4 className="font-semibold text-red-900 mb-3 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4" />
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-red-600" />
                       Risk Forecast
                     </h4>
                     
-                    {/* Headline Impact - So-What Context */}
+                    {/* Headline Impact - So-What Context with Red Critical Alert */}
                     <div className="mb-4 p-3 bg-red-50 rounded-lg border-l-4 border-red-400">
                       <p className="text-red-900 font-medium text-sm">
                         At {Math.round(performanceScore)}% success probability, flag this project for leadership escalation.

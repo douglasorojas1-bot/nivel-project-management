@@ -1,0 +1,73 @@
+1. White Cards with Light-Gray Frames
+Background: Pure white for every card or panel.
+
+Borders: 1 px solid light-gray around each card. Soft, 8 px corner radii.
+
+Shadow (optional): A whisper of depth (e.g. very subtle drop shadow) so cards feel distinct.
+
+Padding & Spacing: Generous internal padding (16 px) and consistent vertical gutters (24 px) between cards.
+
+Why? Keeps the page bright, airy and focused—cards float independently, but none overwhelm the others.
+
+2. Unified Accent Palette, Strong Alerts
+Core Metrics (always the same colors):
+
+Schedule: Mid-blue
+
+Cost: Teal-green
+
+Progress: Violet
+
+Warning & Critical:
+
+Warning/At-Risk: Orange (e.g. for “behind schedule,” small deltas)
+
+Critical: Red (for serious alerts like “Critical Overrun”)
+
+Use these colors only for data points, labels and indicators—never for card fills. Alerts remain impossible to miss because red/orange always pop against white.
+
+3. The KPI Strip at the Top
+Single horizontal strip under the page title, housing your four high-level cards.
+
+Cards slotted side-by-side, equal width, each with its accent border and value text in that accent.
+
+No duplicates anywhere else. One strip, one glance—no hunting for the headline KPIs in each section.
+
+4. Section Headers & Collapsible Panels
+Every major section (Overview, Trends, Forecasting, AI Insights) lives in a collapsible panel: header row with title and chevron.
+
+Default state depends on role-toggle (Executive = panels collapsed; PM = open).
+
+This frees up vertical space and prevents “consulting-deck” overload.
+
+5. Plain-Language Labels with Acronyms Discreetly Tucked Away
+Show “On Track”, “Over Budget”, “7 months delay,” “51 % risk” as primary labels.
+
+Tuck “SPI 1.00” or “CPI 1.00” in muted parentheses or a small tooltip icon—visible for power users, invisible for everyone else.
+
+6. Progress Bars & Forecast Deltas
+Rail (empty): light-gray track, 6 px tall, pill-ended.
+
+Fill: accent color matching the KPI, same height, animated in on load.
+
+Delta values (“+523 days,” “+$483 k”) sit above their cards in bold accent color, with a tiny chevron (▲▼) to reinforce direction.
+
+If a delta crosses into warning or critical, swap the accent for orange/red—so your “Critical Delay” card border and delta both instantly scream “attention.”
+
+7. Charts with Contextual Callouts
+Axis labels (“Performance Index,” “Baseline Date”) always present so charts aren’t cryptic.
+
+Data lines in the KPI accents; no secondary greys or gradients.
+
+Annotations: On the final data point, drop a discreet label: “SPI 0.38 → schedule at risk.” That one-sentence callout turns a dry chart into an actionable insight.
+
+8. AI Hub Centered, Never Repeated
+One “AI Hub” button in the page header.
+
+Dropdown offers all four analyses (Exec Summary, Variance, Recovery, Forecast).
+
+Remove any in-tab “Generate AI” buttons. Users always know where to go—no hunting through each panel.
+
+Remember each user’s last selection so they never have to re-choose on every visit.
+
+Executive view collapses detail and surfaces only headlines; Owner-Rep view expands everything.

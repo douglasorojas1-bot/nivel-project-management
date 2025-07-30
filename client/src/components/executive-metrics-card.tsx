@@ -61,14 +61,13 @@ export function ExecutiveMetricCard({
 
   return (
     <Card 
-      className={`cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200 ${onClick ? '' : 'cursor-default'}`}
+      className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 ${onClick ? 'cursor-pointer hover:scale-105' : 'cursor-default'}`}
       onClick={onClick}
-      style={{backgroundColor: '#F9FAFB', borderColor: '#001F3F'}}
       title={tooltip}
     >
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-medium" style={{color: '#001F3F'}}>{title}</p>
+          <p className="text-sm font-medium text-gray-900">{title}</p>
           {icon && (
             <div className={`h-8 w-8 ${style.bg} rounded-full flex items-center justify-center`}>
               {icon}

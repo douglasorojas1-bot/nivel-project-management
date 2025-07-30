@@ -320,126 +320,180 @@ export default function Reports() {
       </header>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        {/* Top Bar with Project Selector */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Link href="/dashboard/1" className="hover:text-foreground transition-colors">
-                Dashboard
-              </Link>
-              <span>/</span>
-              <span className="text-foreground font-medium">Reports</span>
-            </div>
-            <div className="h-4 w-px bg-border"></div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Project:</span>
-              <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                <SelectTrigger className="w-[280px] h-9">
-                  <SelectValue placeholder="Select a project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
-                    Active Projects
-                  </div>
-                  {((projects as any) || [])?.map((proj: any) => (
-                    <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-primary" />
-                        <span>{proj.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {/* Export Buttons */}
-          <div className="flex items-center space-x-2">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
-              onClick={() => handleExport('pdf', 'executive')} 
-              disabled={isLoading || exporting}
-            >
-              <Printer className="w-3 h-3 mr-1" />
-              PDF
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
-              onClick={() => handleExport('csv', 'detailed')} 
-              disabled={isLoading || exporting}
-            >
-              <Database className="w-3 h-3 mr-1" />
-              Excel
-            </Button>
-          </div>
-        </div>
-
-        {/* Page Title with AI Hub */}
-        <div className="mb-8 flex justify-between items-center">
+        {/* Page Title and AI Hub Header */}
+        <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
-            <p className="text-muted-foreground">
-              {project?.name || 'selected project'} • {project?.location || 'Location'} • {formatCurrency(parseFloat(project?.totalBudget || '0'))}
-            </p>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Link href="/dashboard/1" className="hover:text-foreground transition-colors">
+                  Dashboard
+                </Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">Reports</span>
+              </div>
+              <div className="h-4 w-px bg-border"></div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
+                  <SelectTrigger className="w-[280px] h-9">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
+                      Active Projects
+                    </div>
+                    {((projects as any) || [])?.map((proj: any) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
-          <ReportsAIHub 
-            onAnalyze={handleAIHubAnalysis}
-            isAnalyzing={false}
-            projectName={project?.name || 'Project'}
-          />
+          {/* Centralized AI Hub and Export Tools */}
+          <div className="flex items-center gap-4">
+            <ReportsAIHub 
+              onAnalyze={runReportsAnalysis}
+              onVarianceAnalysis={(type: string) => handleAIHubAnalysis(type)}
+              baselines={baselines || []}
+            />
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
+                onClick={() => handleExport('pdf', 'executive')} 
+                disabled={isLoading || exporting}
+              >
+                <Printer className="w-3 h-3 mr-1" />
+                PDF
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
+                onClick={() => handleExport('csv', 'detailed')} 
+                disabled={isLoading || exporting}
+              >
+                <Database className="w-3 h-3 mr-1" />
+                Excel
+              </Button>
+            </div>
+          </div>
         </div>
 
-        {/* Executive Metrics Grid - Enhanced with professional clarity */}
+        {/* KPI Strip at the Top - Single Horizontal Strip */}
         {project && earnedValueMetrics && (
           <div className="mb-8">
-            <ExecutiveMetricsGrid 
-              metrics={{
-                scheduleEfficiency: {
-                  value: earnedValueMetrics.schedulePerformanceIndex || 1,
-                  label: earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On-Track Schedule' : 
-                         earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay',
-                  trend: earnedValueMetrics.schedulePerformanceIndex >= 1 ? 'up' : 'down'
-                },
-                costEfficiency: {
-                  value: earnedValueMetrics.costPerformanceIndex || 1,
-                  label: earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On-Budget' :
-                         earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun',
-                  trend: earnedValueMetrics.costPerformanceIndex >= 1 ? 'up' : 'down'
-                },
-                projectedDelay: Math.max(0, Math.round((1 - (earnedValueMetrics.schedulePerformanceIndex || 1)) * 320)), // Project duration-based
-                budgetVariance: Math.round(((earnedValueMetrics.costPerformanceIndex || 1) - 1) * 100),
-                riskLevel: earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8 ? 'Critical' :
-                          earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95 ? 'High' :
-                          'Low',
-                performanceScore: Math.round(((earnedValueMetrics.schedulePerformanceIndex || 1) + (earnedValueMetrics.costPerformanceIndex || 1)) / 2 * 100)
-              }}
-              onMetricClick={(metric) => {
-                const metricType = metric.toLowerCase();
-                const analysisMap = {
-                  'schedule': 'Schedule Efficiency Analysis',
-                  'cost': 'Cost Performance Analysis', 
-                  'timeline': 'Timeline Recovery Options',
-                  'risk': 'Risk Mitigation Strategies'
-                };
-                handleAIHubAnalysis(metricType === 'schedule' || metricType === 'timeline' ? 'recovery' : 'variance');
-              }}
-            />
+            <div className="grid grid-cols-4 gap-6">
+              {/* Schedule Performance - Blue Accent */}
+              <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-gray-600 mb-2">Schedule Performance</h3>
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold text-gray-900">
+                      {earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
+                       earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay'}
+                    </span>
+                    <span className="text-xs text-gray-400">(SPI {earnedValueMetrics.schedulePerformanceIndex?.toFixed(2) || '1.00'})</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.min(100, (earnedValueMetrics.schedulePerformanceIndex || 1) * 100)}%` }}
+                    ></div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Cost Performance - Teal Accent */}
+              <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-gray-600 mb-2">Cost Performance</h3>
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold text-gray-900">
+                      {earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
+                       earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
+                    </span>
+                    <span className="text-xs text-gray-400">(CPI {earnedValueMetrics.costPerformanceIndex?.toFixed(2) || '1.00'})</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    <div 
+                      className="bg-teal-600 h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.min(100, (earnedValueMetrics.costPerformanceIndex || 1) * 100)}%` }}
+                    ></div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Project Progress - Violet Accent */}
+              <Card className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-gray-600 mb-2">Project Progress</h3>
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold text-gray-900">
+                      {Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%
+                    </span>
+                    <span className="text-xs text-gray-400">Complete</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    <div 
+                      className="bg-violet-600 h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%` }}
+                    ></div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Risk Level - Orange/Red Warning */}
+              <Card className={`bg-white border border-gray-200 border-l-4 ${
+                (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-l-red-500' : 
+                (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-l-orange-500' : 
+                'border-l-green-500'
+              } rounded-lg shadow-sm`}>
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-gray-600 mb-2">Risk Level</h3>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-2xl font-bold ${
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-700' : 
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-700' : 
+                      'text-green-700'
+                    }`}>
+                      {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'Critical' :
+                       (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'High' : 'Low'}
+                    </span>
+                    <span className="text-xs text-gray-400">Risk</span>
+                  </div>
+                  <div className="mt-3 text-xs text-gray-500">
+                    {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 
+                     '▲ Immediate action required' :
+                     (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 
+                     '▲ Monitor closely' : 
+                     '▼ Performing well'}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         )}
 
-        {/* Cash Flow Forecast */}
-        <Card className="mb-8 shadow-medium border-border">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-card-foreground">
-              <TrendingUp className="h-5 w-5" />
+        {/* Main Report Sections */}
+
+        {/* Cash Flow Forecast - White Card with Light Gray Border */}
+        <Card className="mb-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardHeader className="p-4">
+            <CardTitle className="flex items-center gap-2 text-gray-900">
+              <TrendingUp className="h-5 w-5 text-blue-600" />
               Cash Flow Forecast
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4">
             <Suspense fallback={<CashFlowSkeleton />}>
               <CashFlowForecast 
                 tasks={tasks || []}
@@ -456,9 +510,9 @@ export default function Reports() {
           baselines={baselines || []}
           currentProject={{
             ...project,
-            totalBudget: parseFloat(project.totalBudget),
-            startDate: project.startDate instanceof Date ? project.startDate.toISOString() : project.startDate,
-            endDate: project.endDate instanceof Date ? project.endDate.toISOString() : project.endDate
+            totalBudget: parseFloat(project?.totalBudget || '0'),
+            startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
+            endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
           } as any}
           onRefresh={refetchBaselines}
           onOpenWhatIf={() => console.log('Opening What-If Analysis')}
