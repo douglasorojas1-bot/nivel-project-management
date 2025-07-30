@@ -208,7 +208,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {/* Percent Complete - Industry-standard cost-weighted metric (EV/Budget) */}
-      <Card className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg bg-white border border-gray-200 rounded-lg shadow-sm" onClick={() => setSelectedCard('progress')}>
+      <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${progressColors.border} ${progressColors.bg}`} onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -243,7 +243,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       </Card>
 
       {/* Project Status - Overall health indicator */}
-      <Card className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg bg-white border border-gray-200 rounded-lg shadow-sm" onClick={() => setSelectedCard('status')}>
+      <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${statusColors.border} ${statusColors.bg}`} onClick={() => setSelectedCard('status')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -269,7 +269,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       </Card>
 
       {/* Budget Usage - Actual spending vs total budget */}
-      <Card className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg bg-white border border-gray-200 rounded-lg shadow-sm" onClick={() => setSelectedCard('budget')}>
+      <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${budgetColors.border} ${budgetColors.bg}`} onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -304,7 +304,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       </Card>
 
       {/* Schedule - Days remaining until completion */}
-      <Card className="cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg bg-white border border-gray-200 rounded-lg shadow-sm" onClick={() => setSelectedCard('schedule')}>
+      <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${scheduleColors.border} ${scheduleColors.bg}`} onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-5">
           <div className="flex items-center">
             <div className="flex-shrink-0">

@@ -234,9 +234,9 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+      <Card className="card-depth">
         <CardHeader className="pb-3">
-          <CardTitle className="text-gray-900 flex items-center justify-between">
+          <CardTitle className="text-hierarchy-primary flex items-center justify-between">
             <span>Earned Value Analysis</span>
             <TooltipProvider>
               <Tooltip>
@@ -257,7 +257,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Planned Value (PV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${pvColors.border} ${pvColors.bg}`}
               onClick={() => openMetricDialog('pv')}
             >
               <CardContent className="p-4">
@@ -281,7 +281,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Earned Value (EV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${evColors.border} ${evColors.bg}`}
               onClick={() => openMetricDialog('ev')}
             >
               <CardContent className="p-4">
@@ -312,7 +312,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Actual Cost (AC) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${acColors.border} ${acColors.bg}`}
               onClick={() => openMetricDialog('ac')}
             >
               <CardContent className="p-4">
@@ -346,7 +346,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Performance Index (SPI) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${spiColors.border} ${spiColors.bg}`}
               onClick={() => openMetricDialog('spi')}
             >
               <CardContent className="p-4">
@@ -379,7 +379,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Cost Performance Index (CPI) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cpiColors.border} ${cpiColors.bg}`}
               onClick={() => openMetricDialog('cpi')}
             >
               <CardContent className="p-4">
@@ -415,7 +415,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Variance (SV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${svColors.border} ${svColors.bg}`}
               onClick={() => openMetricDialog('sv')}
             >
               <CardContent className="p-4">
@@ -441,7 +441,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Cost Variance (CV) */}
             <Card 
-              className="cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 bg-white border border-gray-200 rounded-lg shadow-sm"
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cvColors.border} ${cvColors.bg}`}
               onClick={() => openMetricDialog('cv')}
             >
               <CardContent className="p-4">
