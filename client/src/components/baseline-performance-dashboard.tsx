@@ -468,13 +468,26 @@ interface ExplanationData {
         <TabsContent value="overview" className="space-y-6">
           {/* REFINEMENT #4: Collapsible Baseline Comparison */}
           <Card>
-            <CardHeader>
+            <CardHeader 
+              className="cursor-pointer"
+              onClick={() => setIsBaselineComparisonExpanded(!isBaselineComparisonExpanded)}
+            >
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <Calendar className="h-5 w-5" />
-                  Baseline Comparison
+                  Baseline Comparison {userRole === 'Owner-Rep' ? '(Detailed View)' : '(Executive Summary)'}
+                  {isBaselineComparisonExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
                 </CardTitle>
-                <div className="flex items-center gap-4">
+                {!isBaselineComparisonExpanded && (
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm text-gray-600">Click to expand comparison details</span>
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+            {isBaselineComparisonExpanded && (
+              <CardContent>
+                <div className="flex items-center gap-4 mb-6">
                   <Select value={selectedBaseline} onValueChange={setSelectedBaseline}>
                     <SelectTrigger className="w-[250px]">
                       <SelectValue placeholder="Select baseline" />
@@ -504,10 +517,7 @@ interface ExplanationData {
                     )}
                   </Button>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Schedule Performance */}
                 <Card className="border-l-4 border-l-blue-500">
                   <CardContent className="p-4">
@@ -600,7 +610,8 @@ interface ExplanationData {
               </div>
 
               {/* REFINEMENT #3: Removed scattered AI button - centralized in AI Hub */}
-            </CardContent>
+              </CardContent>
+            )}
           </Card>
         </TabsContent>
 

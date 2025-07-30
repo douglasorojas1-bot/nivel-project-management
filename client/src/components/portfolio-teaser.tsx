@@ -249,16 +249,11 @@ export function PortfolioTeaser({
           </div>
           
           {/* Bottom Row - AI Insights (Full Width) */}
-          <div className="w-full">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-xs"
-              onClick={onAIInsights}
-            >
-              <Sparkles className="mr-2 h-3 w-3" />
-              AI Insights
-            </Button>
+          {/* REFINEMENT #3: Removed scattered AI Insights button - use centralized AI Hub */}
+          <div className="w-full text-center">
+            <div className="text-xs text-muted-foreground">
+              Use AI Hub in page header for portfolio analysis
+            </div>
           </div>
         </div>
       </CardContent>

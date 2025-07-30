@@ -20,7 +20,6 @@ import {
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
 import { useProjectStore } from "@/stores/projectStore";
-import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { RiskCalculator } from "@/lib/risk-config";
 
 interface GanttChartDetailedProps {
@@ -35,7 +34,6 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("network");
   const [showEngineeringDetails, setShowEngineeringDetails] = useState(false);
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [metricDialog, setMetricDialog] = useState<string | null>(null);
 
 
@@ -321,14 +319,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                 <DialogTitle className="text-2xl font-heading">Engineering Schedule Analysis</DialogTitle>
                 <DialogDescription>Deep dive into project timeline, dependencies, and critical path</DialogDescription>
               </div>
+              {/* REFINEMENT #3: Removed scattered AI Analysis button - use centralized AI Hub */}
               <div className="flex items-center gap-2">
-                <Button
-                  onClick={() => setShowAIDialog(true)}
-                  className="bg-blue-900 hover:bg-blue-800 text-white shadow-lg px-4 py-2"
-                >
-                  <Bot className="h-4 w-4 mr-2" />
-                  AI Analysis
-                </Button>
+                <div className="text-sm text-muted-foreground">
+                  Use AI Hub in page header for engineering analysis
+                </div>
                 <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
                   <X className="h-4 w-4" />
                 </Button>
@@ -972,16 +967,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         </DialogContent>
       </Dialog>
 
-      {/* AI Analysis Dialog */}
-      <AIAnalysisDialog 
-        open={showAIDialog}
-        onOpenChange={setShowAIDialog}
-        title="AI Engineering Analysis"
-        analysisButtonText="Engineering Analysis"
-        runAIValidation={async () => "Engineering analysis completed"}
-        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
-        showChatButton={false}
-      />
+      {/* REFINEMENT #3: Removed AI Analysis Dialog - use centralized AI Hub */}
     </>
   );
 }
