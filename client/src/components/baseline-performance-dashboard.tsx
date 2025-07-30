@@ -61,7 +61,7 @@ export function BaselinePerformanceDashboard({
   const [isAccordionExpanded, setIsAccordionExpanded] = useState(false);
   
   // REFINEMENT #4: Role-based collapsible sections
-  const [userRole, setUserRole] = useState<'Executive' | 'Owner-Rep'>('Executive');
+  // Removed userRole state - no longer needed after toggle removal
   const [isBaselineComparisonExpanded, setIsBaselineComparisonExpanded] = useState(false);
   const [isPredictiveAnalyticsExpanded, setIsPredictiveAnalyticsExpanded] = useState(false);
 interface ExplanationData {
@@ -420,31 +420,8 @@ interface ExplanationData {
                 <p className="mt-1 text-gray-600">Professional performance analytics</p>
               </div>
             </div>
+            {/* Removed Executive/Owner-Rep toggle per user request */}
             <div className="flex items-center gap-3">
-              {/* REFINEMENT #4: Role-based toggle */}
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-gray-600">View:</span>
-                <button
-                  onClick={() => setUserRole('Executive')}
-                  className={`px-3 py-1 rounded-full text-xs transition-all ${
-                    userRole === 'Executive' 
-                      ? 'bg-[#001F3F] text-white' 
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  Executive
-                </button>
-                <button
-                  onClick={() => setUserRole('Owner-Rep')}
-                  className={`px-3 py-1 rounded-full text-xs transition-all ${
-                    userRole === 'Owner-Rep' 
-                      ? 'bg-[#001F3F] text-white' 
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  Owner-Rep
-                </button>
-              </div>
               <Badge className={`${riskLevel.bgColor} ${riskLevel.color} font-semibold px-3 py-1`}>
                 {riskLevel.level} RISK
               </Badge>
@@ -458,11 +435,11 @@ interface ExplanationData {
       {/* Main Dashboard Tabs - Collapsible */}
       {isAccordionExpanded && (
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
+        {/* Removed AI Insights tab per user request */}
+        <TabsList className="grid w-full grid-cols-3" style={{backgroundColor: '#F3F4F6', borderColor: '#001F3F'}}>
           <TabsTrigger value="overview" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Overview</TabsTrigger>
           <TabsTrigger value="trends" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Trends</TabsTrigger>
           <TabsTrigger value="forecasting" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">Forecasting</TabsTrigger>
-          <TabsTrigger value="insights" className="data-[state=active]:bg-[#001F3F] data-[state=active]:text-white">AI Insights</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -475,7 +452,7 @@ interface ExplanationData {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <Calendar className="h-5 w-5" />
-                  Baseline Comparison {userRole === 'Owner-Rep' ? '(Detailed View)' : '(Executive Summary)'}
+                  Baseline Comparison
                   {isBaselineComparisonExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
                 </CardTitle>
                 {!isBaselineComparisonExpanded && (
@@ -671,7 +648,7 @@ interface ExplanationData {
             >
               <CardTitle className="flex items-center gap-2">
                 <Target className="h-5 w-5" />
-                Predictive Analytics {userRole === 'Owner-Rep' ? '(Detailed View)' : '(Executive Summary)'}
+                Predictive Analytics
                 {isPredictiveAnalyticsExpanded ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
               </CardTitle>
               {!isPredictiveAnalyticsExpanded && (
@@ -826,78 +803,7 @@ interface ExplanationData {
           </Card>
         </TabsContent>
 
-        <TabsContent value="insights" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-purple-600" />
-                AI-Powered Insights & Recovery Plan
-              </CardTitle>
-              <p className="text-sm text-gray-600 mt-1">
-                Comprehensive analysis with strategic recovery recommendations
-              </p>
-            </CardHeader>
-            <CardContent>
-              {aiInsights ? (
-                <div className="space-y-4">
-                  <div className="bg-purple-50 p-4 rounded-lg">
-                    <div className="prose prose-sm max-w-none">
-                      <div className="whitespace-pre-wrap text-purple-900">{aiInsights}</div>
-                    </div>
-                  </div>
-                  
-                  {/* Recovery Plan Section */}
-                  <Card className="border-blue-200 bg-blue-50">
-                    <CardContent className="p-4">
-                      <h4 className="font-semibold text-blue-900 mb-3 flex items-center gap-2">
-                        <Target className="h-4 w-4" />
-                        Strategic Recovery Plan
-                      </h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <h5 className="font-medium text-blue-800 mb-2">Immediate Actions (0-30 days)</h5>
-                          <ul className="text-sm text-blue-700 space-y-1">
-                            <li>• Accelerate critical path tasks with additional resources</li>
-                            <li>• Implement daily progress tracking and reporting</li>
-                            <li>• Review and optimize resource allocation</li>
-                            <li>• Address identified bottlenecks and delays</li>
-                          </ul>
-                        </div>
-                        <div>
-                          <h5 className="font-medium text-blue-800 mb-2">Strategic Actions (30-90 days)</h5>
-                          <ul className="text-sm text-blue-700 space-y-1">
-                            <li>• Implement performance-based incentives</li>
-                            <li>• Consider parallel task execution where possible</li>
-                            <li>• Review scope for potential optimization</li>
-                            <li>• Establish contingency plans for high-risk activities</li>
-                          </ul>
-                        </div>
-                      </div>
-                      <div className="mt-4 p-3 bg-card rounded border border-primary/20">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-blue-800">Recovery Success Probability:</span>
-                          <span className="text-lg font-bold text-blue-600">{Math.round(performanceScore)}%</span>
-                        </div>
-                        <div className="mt-2">
-                          <Progress value={performanceScore} className="h-2" />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 mb-4">Generate comprehensive AI analysis with strategic recovery plan</p>
-                  {/* REFINEMENT #3: Removed scattered AI button - use centralized AI Hub instead */}
-                  <div className="text-gray-500 text-sm">
-                    Use the AI Hub in the page header to generate insights and analysis
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+{/* Removed AI Insights tab content per user request */}
       </Tabs>
       )}
 
