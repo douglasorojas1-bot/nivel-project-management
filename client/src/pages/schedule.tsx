@@ -3169,101 +3169,103 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </Button>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">View Mode:</span>
-            <div className="flex items-center bg-muted/30 rounded-full p-1">
+            <div className="relative">
               <Button
                 size="sm"
-                variant={!isGridCollapsed && isGanttCollapsed ? "default" : "ghost"}
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(true);
-                }}
+                variant="outline"
+                onClick={() => setShowColumnSettings(!showColumnSettings)}
                 className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
-                title="Show Grid Only"
+                title="Column Settings"
               >
-                <Grid3x3 className="w-3 h-3" />
-                <span>Grid Only</span>
+                <Settings className="w-3 h-3" />
+                <span>Columns</span>
               </Button>
-              <Button
-                size="sm"
-                variant={!isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
-                title="Show Both Grid and Gantt"
-              >
-                <Layout className="w-3 h-3" />
-                <span>Split View</span>
-              </Button>
-              <Button
-                size="sm"
-                variant={isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
-                onClick={() => {
-                  setIsGridCollapsed(true);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
-                title="Show Gantt Only"
-              >
-                <BarChart3 className="w-3 h-3" />
-                <span>Gantt Only</span>
-              </Button>
-              <div className="relative">
+              
+              {showColumnSettings && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 bg-black/10 backdrop-blur-sm z-[90]" 
+                    onClick={() => setShowColumnSettings(false)}
+                  />
+                  {/* Modal */}
+                  <div className="fixed right-4 top-20 z-[100] bg-card border border-border rounded-lg shadow-xl p-4 w-64 max-h-[400px] overflow-y-auto">
+                    <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {allColumns.map(column => (
+                        <label key={column.key} className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={visibleColumns.has(column.key)}
+                            onChange={() => toggleColumnVisibility(column.key)}
+                            disabled={column.key === 'name'}
+                            className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
+                              column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
+                            }`}
+                          />
+                          <span className={column.key === 'name' ? 'opacity-75' : ''}>
+                            {column.label}
+                            {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="mt-3 pt-3 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowColumnSettings(false)}
+                        className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 w-full"
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-muted-foreground">View Mode:</span>
+              <div className="flex items-center bg-muted/30 rounded-full p-1">
                 <Button
                   size="sm"
-                  variant="ghost"
-                  onClick={() => setShowColumnSettings(!showColumnSettings)}
+                  variant={!isGridCollapsed && isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(true);
+                  }}
                   className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
-                  title="Column Settings"
+                  title="Show Grid Only"
                 >
-                  <Settings className="w-3 h-3" />
-                  <span>Columns</span>
+                  <Grid3x3 className="w-3 h-3" />
+                  <span>Grid Only</span>
                 </Button>
-                
-                {showColumnSettings && (
-                  <>
-                    {/* Backdrop */}
-                    <div 
-                      className="fixed inset-0 bg-black/10 backdrop-blur-sm z-[90]" 
-                      onClick={() => setShowColumnSettings(false)}
-                    />
-                    {/* Modal */}
-                    <div className="fixed right-4 top-20 z-[100] bg-card border border-border rounded-lg shadow-xl p-4 w-64 max-h-[400px] overflow-y-auto">
-                      <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
-                      <div className="space-y-2 max-h-64 overflow-y-auto">
-                        {allColumns.map(column => (
-                          <label key={column.key} className="flex items-center space-x-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={visibleColumns.has(column.key)}
-                              onChange={() => toggleColumnVisibility(column.key)}
-                              disabled={column.key === 'name'}
-                              className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
-                                column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
-                              }`}
-                            />
-                            <span className={column.key === 'name' ? 'opacity-75' : ''}>
-                              {column.label}
-                              {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                      <div className="mt-3 pt-3 border-t">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setShowColumnSettings(false)}
-                          className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 w-full"
-                        >
-                          Close
-                        </Button>
-                      </div>
-                    </div>
-                  </>
-                )}
+                <Button
+                  size="sm"
+                  variant={!isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
+                  title="Show Both Grid and Gantt"
+                >
+                  <Layout className="w-3 h-3" />
+                  <span>Split View</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(true);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
+                  title="Show Gantt Only"
+                >
+                  <BarChart3 className="w-3 h-3" />
+                  <span>Gantt Only</span>
+                </Button>
               </div>
             </div>
           </div>
