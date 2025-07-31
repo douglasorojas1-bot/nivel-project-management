@@ -171,19 +171,27 @@ A comprehensive web application for real estate and construction project managem
   - **Consolidated Information**: Merged redundant sections while preserving all critical decision-making data
   - **Executive Scanning**: Optimized for rapid executive assessment with clear visual hierarchy and action triggers
 
-### July 31, 2025 - NAVY BUTTON CONSISTENCY: AI Hub Navy Theme Applied Across All Pages ✅
+### July 31, 2025 - TWO-TIER BUTTON SYSTEM: Navy Primary Actions & Gray Secondary Controls Complete ✅
+- **CLEAN TWO-TIER DESIGN HIERARCHY**: Established professional button system eliminating visual inconsistency of three different color styles
+  - **Navy Tier (#001F3F)**: Reserved exclusively for primary action buttons (New Project, Edit Project, View Dashboard, New Baseline, Create Baseline)
+  - **Gray Tier**: Applied to secondary controls and utility buttons (view mode toggles, filters, column settings) for proper visual hierarchy
+  - **Eliminated Blue Variants**: Removed competing blue styling from view mode buttons (Grid Only, Split View, Gantt Only) replacing with neutral gray
 - **NAVY THEME IMPLEMENTATION**: Applied consistent navy AI Hub button styling (#001F3F) across reports, schedule, and projects pages
   - **Reports Page**: Updated New Baseline and Create Baseline buttons with navy theme and hover scale effects
   - **Schedule Page**: Updated View Details button in timeline and Analytics button in detail view with navy styling
   - **Projects Page**: Updated New Project, View Dashboard, Edit Project, and Portfolio/Cards toggle buttons with navy theme
-- **CONSISTENT DESIGN PATTERN**: All buttons now use navy styling: `rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium` with `backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'`
-  - **Professional Navy Theme**: Clean navy pill-shaped design (#001F3F) with white text across entire application
+- **GRAY SECONDARY CONTROLS**: Converted view mode buttons to neutral gray styling for better hierarchy
+  - **View Mode Buttons**: Grid Only, Split View, Gantt Only now use `bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300`
+  - **Professional Subordination**: Gray styling ensures secondary controls remain visually subordinate to primary actions
+  - **Executive Appropriateness**: Maintains clean, minimal design without visual overwhelm
+- **CONSISTENT DESIGN PATTERN**: Navy buttons use `rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium` with `backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'`
+  - **Professional Navy Theme**: Clean navy pill-shaped design (#001F3F) with white text for primary actions only
   - **Hover Effects**: Consistent scale transforms (hover:scale-105) and smooth transitions on interaction
-  - **Active State Logic**: Toggle buttons use conditional styling with navy background for active state and navy text for inactive state
+  - **Clear Hierarchy**: Navy = primary actions that drive workflow, Gray = secondary controls and utilities
 - **PORTFOLIO/CARDS TOGGLE**: Updated toggle buttons with proper active/inactive states using navy theme
   - **Active State**: Navy background (#001F3F) with white text and navy border
   - **Inactive State**: Navy text with gray border and hover effects transitioning to navy border
-- **COMPLETE VISUAL CONSISTENCY**: All pages now match the navy AI Hub button styling throughout all components and tabs
+- **VISUAL CONSISTENCY ACHIEVED**: Eliminated three-color chaos, established clean two-tier system throughout entire application
 
 ### July 29, 2025 - DETAIL VIEW FINAL POLISH: Professional Metric Cards Enhancement ✅
 - **UNIFORM CARD HEIGHTS**: Implemented fixed min-height (5rem) for all metric cards to prevent layout shifts
