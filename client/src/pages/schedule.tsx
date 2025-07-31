@@ -2258,9 +2258,9 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
     const totalTasks = enhancedTasks.length;
-    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
-    const atRiskTasks = enhancedTasks.filter(t => t.status === 'at-risk').length;
-    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && t.status !== 'complete').length;
+    const completedTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const atRiskTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && calculateTaskStatus(t, new Date()) !== 'complete').length;
     const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost) || 0), 0);
     const totalActual = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost) || 0), 0);
     const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(totalTasks, 1);
@@ -3019,9 +3019,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
     const totalTasks = enhancedTasks.length;
-    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
-    const atRiskTasks = enhancedTasks.filter(t => t.status === 'at-risk').length;
-    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && t.status !== 'complete').length;
+    const completedTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const atRiskTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && calculateTaskStatus(t, new Date()) !== 'complete').length;
     const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost) || 0), 0);
     const totalActual = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost) || 0), 0);
     const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(totalTasks, 1);
@@ -3741,11 +3741,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     }
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
-      const completedTasks = phaseTasks.filter(t => t.status === 'complete').length;
+      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
       const totalTasks = phaseTasks.length;
       const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
       
-      const criticalTasks = phaseTasks.filter(t => t.status === 'at-risk').length;
+      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
       const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
                                                     t.name.toLowerCase().includes('complete') ||
                                                     parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
@@ -3757,7 +3757,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       } : null;
       
       // Calculate phase health
-      const onTrackTasks = phaseTasks.filter(t => t.status === 'complete' || t.status === 'active').length;
+      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
       const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
       const phaseHealth = healthScore >= 75 ? 'on-track' : 
                          healthScore >= 50 ? 'at-risk' : 'behind';
@@ -4149,11 +4149,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           const milestones = phase.tasks.filter(t => 
             t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000
           );
-          const completedMilestones = milestones.filter(t => t.status === 'complete').length;
+          const completedMilestones = milestones.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
           const totalMilestones = milestones.length;
           
           const upcomingTasks = phase.tasks.filter(t => 
-            t.status === 'active' || (t.status === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
+            calculateTaskStatus(t, new Date()) === 'active' || (calculateTaskStatus(t, new Date()) === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
           ).slice(0, 3);
           
           return (
