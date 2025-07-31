@@ -997,8 +997,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
     return (
       <div
-        className="px-3 py-2 cursor-pointer rounded min-h-[36px] flex items-center transition-colors duration-150"
-        onClick={() => handleCellClick(task.id, field, value)}
+        className="px-3 py-2 rounded min-h-[36px] flex items-center transition-colors duration-150"
+        onClick={field === 'status' || field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' ? undefined : () => handleCellClick(task.id, field, value)}
       >
         {cellContent}
       </div>
