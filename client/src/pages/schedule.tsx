@@ -1413,7 +1413,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                     
                     const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-500' :
                                    task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-500' :
-                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-500' :
+                                   calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-500' :
                                    task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-200 border-l-4 border-red-500' :
                                    'hover:bg-gray-50 border-l-4 border-transparent';
                     
@@ -3109,10 +3109,11 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           {filteredTasks.map((task, taskIndex) => {
             // Row background colors based on task status - consistent with gantt chart
             const getRowClassName = () => {
-              if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
-              if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
-              if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
-              if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+              const currentStatus = calculateTaskStatus(task, new Date());
+              if (currentStatus === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+              if (currentStatus === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+              if (currentStatus === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+              if (currentStatus === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
               return 'hover:bg-muted/20'; // fallback
             };
             
@@ -4331,14 +4332,14 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                             <div className="flex items-center gap-2">
                               <div 
                                 className={`w-3 h-3 rounded-full ${
-                                  task.status === 'complete' ? 'bg-green-500' :
-                                  task.status === 'active' ? 'bg-blue-500' :
-                                  task.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                                  calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-500' :
+                                  calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-500' :
+                                  calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
                                 }`}
-                                aria-label={`Task status: ${task.status}`}
+                                aria-label={`Task status: ${calculateTaskStatus(task, new Date())}`}
                               />
-                              <div className="text-sm" aria-label={`Task status: ${task.status}`}>
-                                {getStatusIcon(task.status)}
+                              <div className="text-sm" aria-label={`Task status: ${calculateTaskStatus(task, new Date())}`}>
+                                {getStatusIcon(calculateTaskStatus(task, new Date()))}
                               </div>
                               {isMilestone && (
                                 <span className="text-orange-600 text-sm" title="Major milestone">
@@ -4348,8 +4349,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                             </div>
                             <div>
                               <div className={`font-medium text-sm ${
-                                task.status === 'complete' ? 'text-green-700 dark:text-green-300' :
-                                task.status === 'at-risk' ? 'text-red-700 dark:text-red-300' :
+                                calculateTaskStatus(task, new Date()) === 'complete' ? 'text-green-700 dark:text-green-300' :
+                                calculateTaskStatus(task, new Date()) === 'at-risk' ? 'text-red-700 dark:text-red-300' :
                                 'text-gray-900 dark:text-gray-100'
                               }`}>
                                 {task.name}
@@ -4611,7 +4612,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           <CardContent className="p-6">
                             <div className="flex items-start gap-6">
                               <div className="mt-1 p-3 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors duration-200" role="img">
-                                {getStatusIcon(milestone.status)}
+                                {getStatusIcon(calculateTaskStatus(milestone, new Date()))}
                               </div>
                               
                               <div className="flex-1">
