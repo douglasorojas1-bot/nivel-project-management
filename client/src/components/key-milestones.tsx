@@ -176,7 +176,7 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
           <div key={milestone.id} className="relative">
             {/* Professional Timeline Icon */}
             <div className="absolute left-3.5 top-4 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white border-2 border-gray-300">
-              <div className={`h-2 w-2 rounded-full ${
+              <div className={`h-5 w-5 rounded-full ${
                 milestone.status === 'completed-on-time' ? 'bg-green-500' :
                 milestone.status === 'completed-late' ? 'bg-orange-500' :
                 milestone.status === 'at-risk' ? 'bg-red-500' : 'bg-blue-500'
