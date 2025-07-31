@@ -97,15 +97,31 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       const monthlyActual = Math.round(actualCumulative) - prevActual;
       const variance = Math.round(actualCumulative) - Math.round(plannedCumulative);
 
+      // Create consistent month label that represents the period ending at pointDate
+      const monthLabel = `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`;
+      
       dataPoints.push({
         date: pointDate.toISOString().split('T')[0],
         plannedCumulative: Math.round(plannedCumulative),
         actualCumulative: Math.round(actualCumulative),
-        month: `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`,
+        month: monthLabel,
         monthlyPlanned,
         monthlyActual,
         variance
       });
+      
+      // Debug logging for current month to verify labeling
+      if (currentPoint.getMonth() === new Date().getMonth() && currentPoint.getFullYear() === new Date().getFullYear()) {
+        console.log('📅 CURRENT MONTH DATA POINT - DETAILED:', {
+          currentPointMonth: currentPoint.getMonth(),
+          currentPointYear: currentPoint.getFullYear(),
+          pointDate: pointDate.toDateString(),
+          monthLabel: monthLabel,
+          todayMonth: new Date().getMonth(),
+          todayYear: new Date().getFullYear(),
+          todayDate: new Date().toDateString()
+        });
+      }
       
       // Debug: Log data point creation to verify month labeling
       if (currentPoint.getMonth() === new Date().getMonth()) {
@@ -124,26 +140,29 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     return dataPoints;
   }, [tasks, projectStartDate, projectEndDate]);
 
-  // Find today's position in the chart data - FIXED: Use actual current date
+  // Find today's position in the chart data - FIXED: Match exact data point format
   const todayMarker = useMemo(() => {
     const today = new Date(); // Use actual current date
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
-    // For cash flow chart, we need to match the month end format used in data generation
-    // Since cash flow data uses month-end dates, find the corresponding month marker
+    // Match the exact format used in data generation: month-end approach
+    // Find the data point that represents the current month
     const currentMonth = today.getMonth();
     const currentYear = today.getFullYear();
+    
+    // The data points use this exact format, so we need to match it
     const marker = `${months[currentMonth]} ${currentYear.toString().slice(-2)}`;
     
-    console.log('🔍 TODAY MARKER DEBUG - FIXED:', {
-      todayMarker: marker,
-      month: currentMonth,
+    console.log('🔍 TODAY MARKER DEBUG - COMPREHENSIVE FIX:', {
+      todayDate: today.toDateString(),
+      todayISO: today.toISOString(),
+      currentDay: today.getDate(),
+      currentMonth: currentMonth,
+      currentYear: currentYear,
       monthName: months[currentMonth],
-      year: currentYear.toString().slice(-2),
-      fullDate: today.toDateString(),
-      actualDate: today.toISOString(),
-      day: today.getDate(),
-      expectedMarker: marker
+      yearShort: currentYear.toString().slice(-2),
+      calculatedMarker: marker,
+      dataPointsPreview: cashFlowData?.slice(0, 3)?.map(d => d.month) || []
     });
     return marker;
   }, []);
