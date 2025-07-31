@@ -206,7 +206,12 @@ export default function Projects() {
                 variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('portfolio')}
-                className="text-xs rounded-full px-4 py-2"
+                className={`text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 ${
+                  viewMode === 'portfolio' 
+                    ? 'text-white border-[#001F3F]' 
+                    : 'text-[#001F3F] border-gray-300 hover:border-[#001F3F]'
+                }`}
+                style={viewMode === 'portfolio' ? {backgroundColor: '#001F3F'} : {}}
               >
                 <Building2 className="mr-1 h-3 w-3" />
                 Portfolio
@@ -215,7 +220,12 @@ export default function Projects() {
                 variant={viewMode === 'cards' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('cards')}
-                className="text-xs rounded-full px-4 py-2"
+                className={`text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 ${
+                  viewMode === 'cards' 
+                    ? 'text-white border-[#001F3F]' 
+                    : 'text-[#001F3F] border-gray-300 hover:border-[#001F3F]'
+                }`}
+                style={viewMode === 'cards' ? {backgroundColor: '#001F3F'} : {}}
               >
                 <Eye className="mr-1 h-3 w-3" />
                 Cards
