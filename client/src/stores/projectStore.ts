@@ -156,6 +156,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const cpmTasks = calculateCPM(updatedTasks);
       return { tasks: updatedTasks, cpmTasks };
     });
+    get().recalculateTaskStatus(taskId);
     get().recalculateMetrics();
     
     // Add audit log for task update
@@ -221,6 +222,87 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const cpmTasks = calculateCPM(updatedTasks);
       return { tasks: updatedTasks, cpmTasks };
     });
+    get().recalculateTaskStatus(taskId);
+    get().recalculateMetrics();
+  },
+  
+  recalculateTaskStatus: (taskId) => {
+    const { tasks, project } = get();
+    const task = tasks.find(t => t.id === taskId);
+    if (!task || !project) return;
+    
+    // Calculate task-level metrics
+    const progressPercent = task.progressPercent || 0;
+    const estimatedCost = parseFloat(task.estimatedCost || '0');
+    const actualCost = parseFloat(task.actualCost || '0');
+    const startDate = new Date(task.startDate);
+    const endDate = new Date(task.endDate);
+    const currentDate = new Date();
+    
+    // Schedule variance calculation
+    const totalDuration = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+    const expectedProgress = currentDate > endDate ? 100 : 
+                           currentDate < startDate ? 0 :
+                           ((currentDate.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
+    const scheduleVariance = progressPercent - expectedProgress;
+    
+    // Cost variance calculation  
+    const expectedCost = (progressPercent / 100) * estimatedCost;
+    const costVariance = expectedCost - actualCost;
+    const costVariancePercent = estimatedCost > 0 ? (costVariance / estimatedCost) * 100 : 0;
+    
+    // Task-level CPI and SPI
+    const taskSPI = expectedProgress > 0 ? progressPercent / expectedProgress : 1.0;
+    const taskCPI = actualCost > 0 ? expectedCost / actualCost : 1.0;
+    
+    // Status classification with adaptive thresholds
+    let status: 'complete' | 'at-risk' | 'active' | 'scheduled';
+    let rowColor: 'row-green' | 'row-red' | 'row-blue' | 'row-gray';
+    
+    if (progressPercent >= 100) {
+      status = 'complete';
+      rowColor = 'row-green';
+    } else if (progressPercent === 0 && currentDate < startDate) {
+      status = 'scheduled';  
+      rowColor = 'row-gray';
+    } else if (scheduleVariance < -10 || costVariancePercent < -15 || taskSPI < 0.8 || taskCPI < 0.8) {
+      status = 'at-risk';
+      rowColor = 'row-red'; 
+    } else {
+      status = 'active';
+      rowColor = 'row-blue';
+    }
+    
+    // Update task with new calculated values
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { 
+          ...t, 
+          status,
+          rowColor,
+          scheduleVariance,
+          costVariance: costVariance,
+          taskSPI,
+          taskCPI
+        } : t
+      ),
+    }));
+  },
+  
+  batchUpdateTasks: (updates) => {
+    set((state) => {
+      const updatedTasks = [...state.tasks];
+      updates.forEach(({ id, data }) => {
+        const index = updatedTasks.findIndex(t => t.id === id);
+        if (index !== -1) {
+          updatedTasks[index] = { ...updatedTasks[index], ...data };
+        }
+      });
+      return { tasks: updatedTasks };
+    });
+    
+    // Recalculate status for all updated tasks
+    updates.forEach(({ id }) => get().recalculateTaskStatus(id));
     get().recalculateMetrics();
   },
 

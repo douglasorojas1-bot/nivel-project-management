@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useCallback } from "react";
 import { useParams, Link } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { useProjectStore } from "@/stores/projectStore";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import Navigation from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -250,16 +251,16 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Available columns configuration - ALL DYNAMIC
+  // Available columns configuration with inline editing rules
   const allColumns = [
-    { key: 'name', label: 'Task Name', type: 'text', editable: true },
+    { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true }, // LOCKED - never editable
     { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
     { key: 'endDate', label: 'End Date', type: 'date', editable: true },
-    { key: 'status', label: 'Status', type: 'calculated', dynamic: true },
-    { key: 'duration', label: 'Duration (Days)', type: 'calculated', dynamic: true },
+    { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: true }, // Can be edited to auto-adjust end date
     { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
     { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
     { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
+    { key: 'status', label: 'Status', type: 'calculated', editable: false, readOnly: true }, // READ-ONLY - calculated
     { key: 'daysRemaining', label: 'Days Left', type: 'calculated', dynamic: true },
     { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated', dynamic: true },
     { key: 'scheduleVariance', label: 'Schedule Var', type: 'calculated', dynamic: true },
@@ -1806,35 +1807,89 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     </div>
   );
 
-  // Split Grid View Component with editing functionality
+  // Enhanced Split Grid View Component with comprehensive inline editing
   const SplitGridView = () => {
     const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
     const [editValue, setEditValue] = useState<string>('');
+    const [pendingSaves, setPendingSaves] = useState<Map<number, Partial<Task>>>(new Map());
+    const { recalculateTaskStatus, batchUpdateTasks } = useProjectStore();
+    const { toast } = useToast();
+
+    // Batch save timer - saves after 500ms of inactivity
+    const batchSaveTimer = useRef<NodeJS.Timeout>();
+
+    const triggerBatchSave = useCallback(() => {
+      if (batchSaveTimer.current) {
+        clearTimeout(batchSaveTimer.current);
+      }
+      
+      batchSaveTimer.current = setTimeout(() => {
+        if (pendingSaves.size > 0) {
+          const updates = Array.from(pendingSaves.entries()).map(([id, data]) => ({ id, data }));
+          batchUpdateTasks(updates);
+          setPendingSaves(new Map());
+          console.log('🔄 Batch saved', updates.length, 'task updates');
+        }
+      }, 500);
+    }, [pendingSaves, batchUpdateTasks]);
 
     const handleCellEdit = async (taskId: number, field: string, value: string) => {
       try {
         const updateData: any = {};
         
-        // Convert value based on field type
+        // Enhanced value conversion with validation
         if (field === 'progressPercent') {
-          updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
+          const numValue = Math.max(0, Math.min(100, parseFloat(value) || 0));
+          updateData[field] = numValue;
         } else if (field === 'estimatedCost' || field === 'actualCost') {
-          updateData[field] = parseFloat(value.replace(/[^\d.]/g, '')) || 0;
+          const numValue = parseFloat(value.replace(/[^\d.]/g, '')) || 0;
+          if (numValue < 0) {
+            toast({ title: "Invalid Value", description: "Cost cannot be negative", variant: "destructive" });
+            return;
+          }
+          updateData[field] = numValue.toString();
+        } else if (field === 'duration') {
+          const days = Math.max(1, parseInt(value) || 1);
+          updateData.duration = days;
+          // Auto-adjust end date based on start date + duration
+          const task = tasks.find(t => t.id === taskId);
+          if (task) {
+            const startDate = new Date(task.startDate);
+            const newEndDate = new Date(startDate.getTime() + (days * 24 * 60 * 60 * 1000));
+            updateData.endDate = newEndDate.toISOString();
+          }
+        } else if (field === 'startDate' || field === 'endDate') {
+          updateData[field] = new Date(value).toISOString();
         } else {
           updateData[field] = value;
         }
 
+        // Add to pending saves for batch processing
+        const existing = pendingSaves.get(taskId) || {};
+        setPendingSaves(new Map(pendingSaves.set(taskId, { ...existing, ...updateData })));
+        
+        // Immediate store update for instant UI feedback
         if (updateTask) {
-          await updateTask(taskId, updateData);
+          updateTask(taskId, updateData);
         }
+        
+        // Trigger recalculation immediately for status/color updates
+        recalculateTaskStatus(taskId);
+        
+        // Trigger batch save
+        triggerBatchSave();
+        
         setEditingCell(null);
+        toast({ title: "Task Updated", description: `${field} updated successfully` });
       } catch (error) {
         console.error('Failed to update task:', error);
+        toast({ title: "Update Failed", description: "Could not update task", variant: "destructive" });
       }
     };
 
-    const handleCellClick = (taskId: number, field: string, currentValue: any) => {
-      if (['name', 'progressPercent', 'estimatedCost', 'actualCost'].includes(field)) {
+    const handleCellClick = (taskId: number, field: string, currentValue: any, column: any) => {
+      // Only allow editing for explicitly editable columns
+      if (column.editable && !column.locked && !column.readOnly) {
         setEditingCell({ taskId, field });
         setEditValue(currentValue?.toString() || '');
       }
@@ -1845,6 +1900,16 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         handleCellEdit(taskId, field, editValue);
       } else if (e.key === 'Escape') {
         setEditingCell(null);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        // Move to next editable cell
+        const currentTask = tasks.find(t => t.id === taskId);
+        const currentColumnIndex = allColumns.filter(col => col.editable).findIndex(c => c.key === field);
+        const nextColumn = allColumns.filter(col => col.editable)[currentColumnIndex + 1];
+        if (nextColumn && nextColumn.editable) {
+          setEditingCell({ taskId, field: nextColumn.key });
+          setEditValue('');
+        }
       }
     };
 
@@ -1873,41 +1938,28 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 <tr 
                   key={task.id}
                   data-task-id={task.id}
-                  className={`border-b hover:bg-muted/50 cursor-pointer transition-colors ${
+                  className={`task-grid-row border-b hover:bg-muted/50 cursor-pointer transition-colors ${
                     highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
+                  } ${
+                    (task as any).rowColor || 'row-gray'
                   }`}
                   onMouseEnter={() => handleTaskHover(task.id)}
                   onMouseLeave={() => handleTaskHover(null)}
                   onClick={() => scrollToTask(task.id)}
                 >
                   <td 
-                    className="py-3 px-4 font-medium cursor-text"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCellClick(task.id, 'name', task.name);
-                    }}
+                    className="py-3 px-4 font-medium locked-column"
+                    title="Task names are locked and cannot be edited here"
                   >
-                    {editingCell?.taskId === task.id && editingCell?.field === 'name' ? (
-                      <input
-                        type="text"
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onBlur={() => handleCellEdit(task.id, 'name', editValue)}
-                        onKeyDown={(e) => handleKeyPress(e, task.id, 'name')}
-                        className="w-full border-0 bg-transparent focus:outline-none"
-                        autoFocus
-                      />
-                    ) : (
-                      task.name
-                    )}
+                    {task.name}
                   </td>
                   <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
                   <td className="py-3 px-4 text-muted-foreground">{task.duration} days</td>
                   <td 
-                    className="py-3 px-4 cursor-text"
+                    className="py-3 px-4 inline-edit-cell"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleCellClick(task.id, 'progressPercent', task.progressPercent);
+                      handleCellClick(task.id, 'progressPercent', task.progressPercent, { editable: true });
                     }}
                   >
                     {editingCell?.taskId === task.id && editingCell?.field === 'progressPercent' ? (

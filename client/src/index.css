@@ -425,6 +425,69 @@
     box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
   }
 
+  /* Task Grid Row Status Colors */
+  .row-green {
+    background-color: rgba(34, 197, 94, 0.08) !important;
+    border-left: 3px solid #22c55e;
+  }
+
+  .row-red {
+    background-color: rgba(239, 68, 68, 0.08) !important;
+    border-left: 3px solid #ef4444;
+  }
+
+  .row-blue {
+    background-color: rgba(59, 130, 246, 0.08) !important;
+    border-left: 3px solid #3b82f6;
+  }
+
+  .row-gray {
+    background-color: rgba(107, 114, 128, 0.05) !important;
+    border-left: 3px solid #6b7280;
+  }
+
+  /* Smooth transitions for row color changes */
+  .task-grid-row {
+    transition: background-color 200ms ease-in-out, border-left-color 200ms ease-in-out;
+  }
+
+  /* Enhanced inline editing styles */
+  .inline-edit-cell {
+    position: relative;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 150ms ease;
+  }
+
+  .inline-edit-cell:hover {
+    background-color: rgba(59, 130, 246, 0.05);
+  }
+
+  .inline-edit-cell.editing {
+    background-color: rgba(59, 130, 246, 0.1);
+    border: 1px solid #3b82f6;
+  }
+
+  .inline-edit-input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-family: inherit;
+    font-size: inherit;
+    padding: 2px 4px;
+  }
+
+  /* Locked column styles */
+  .locked-column {
+    background-color: #f8fafc;
+    cursor: default;
+  }
+
+  .locked-column:hover {
+    background-color: #f8fafc !important;
+  }
+
   .shadow-premium {
     box-shadow: 0 8px 16px 0 hsla(var(--shadow-premium)), 0 16px 32px 0 hsla(var(--shadow-strong));
   }
