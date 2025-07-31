@@ -222,6 +222,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
+  const [openStatusDropdown, setOpenStatusDropdown] = useState<number | null>(null);
   
   // Advanced filtering state
   const [filters, setFilters] = useState<{[key: string]: string}>({});
@@ -838,49 +839,78 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           />
         );
       } else if (field === 'status') {
-        return (
-          <select
-            className="w-full px-2 py-1 border rounded text-xs font-medium bg-white cursor-pointer"
-            value={value}
-            onClick={(e) => e.stopPropagation()}
-            onChange={async (e) => {
-              e.stopPropagation();
-              const newValue = e.target.value;
-              
-              // Update the task immediately
-              try {
-                const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
-                  method: 'PATCH',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ status: newValue })
-                });
+        const statusOptions = [
+          { value: 'scheduled', label: 'Scheduled' },
+          { value: 'active', label: 'Active' },
+          { value: 'at-risk', label: 'At Risk' },
+          { value: 'complete', label: 'Complete' }
+        ];
+        
+        const updateStatus = async (newValue: string) => {
+          try {
+            const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: newValue })
+            });
 
-                if (!response.ok) throw new Error('Failed to update task');
-                
-                // Invalidate queries to refresh data
-                await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
-                
-                toast({
-                  title: "Status Updated",
-                  description: `Task status changed to ${newValue}`,
-                });
-                
-              } catch (error) {
-                console.error('Error updating status:', error);
-                toast({
-                  title: "Update Failed",
-                  description: "Failed to update task status. Please try again.",
-                  variant: "destructive",
-                });
-              }
-            }}
-          >
-            <option value="scheduled">Scheduled</option>
-            <option value="active">Active</option>
-            <option value="at-risk">At Risk</option>
-            <option value="complete">Complete</option>
-          </select>
+            if (!response.ok) throw new Error('Failed to update task');
+            
+            await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+            await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+            
+            toast({
+              title: "Status Updated",
+              description: `Task status changed to ${newValue}`,
+            });
+            
+          } catch (error) {
+            console.error('Error updating status:', error);
+            toast({
+              title: "Update Failed",
+              description: "Failed to update task status. Please try again.",
+              variant: "destructive",
+            });
+          }
+          setOpenStatusDropdown(null);
+        };
+        
+        const isDropdownOpen = openStatusDropdown === task.id;
+        
+        return (
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              className={`w-full px-2 py-1 border rounded text-xs font-medium bg-white cursor-pointer text-left ${
+                value === 'complete' ? 'border-green-300 bg-green-50' :
+                value === 'active' ? 'border-blue-300 bg-blue-50' :
+                value === 'at-risk' ? 'border-red-300 bg-red-50' :
+                'border-gray-300 bg-gray-50'
+              }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenStatusDropdown(isDropdownOpen ? null : task.id);
+              }}
+            >
+              {value || 'Select Status'}
+            </button>
+            
+            {isDropdownOpen && (
+              <div className="absolute top-full left-0 right-0 z-50 bg-white border border-gray-300 rounded shadow-lg mt-1">
+                {statusOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    className="w-full px-2 py-1 text-xs text-left hover:bg-gray-100 cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      updateStatus(option.value);
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
         return (
