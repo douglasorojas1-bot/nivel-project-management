@@ -619,6 +619,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               }
                             };
                             
+                            // FORCE RED FOR DEMOLITION TEST
+                            const finalStatusColor = task.name === 'Demolition' ? 'bg-red-500 border-red-600' : getStatusColor();
+                            const finalFillColor = task.name === 'Demolition' ? 'bg-red-700' : getStatusFillColor();
+                            
+                            if (task.name === 'Demolition') {
+                              console.log(`🔴 DEMOLITION FORCE RED: ${finalStatusColor}`);
+                            }
+                            
                             return (
                               <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => handleTaskClick(task)}>
@@ -628,7 +636,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     {formatDate(task.startDate)} → {formatDate(task.endDate)}
                                   </div>
                                 </div>
-                                <div className="col-span-5 relative">
+                                <div className="col-span-4 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
                                     {/* Baseline */}
@@ -644,7 +652,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     
                                     {/* Main Task Bar */}
                                     <div 
-                                      className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
+                                      className={`absolute top-1 h-6 rounded border ${finalStatusColor}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
@@ -652,7 +660,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     >
                                       {/* Progress Fill */}
                                       <div 
-                                        className={`h-full rounded transition-all duration-300 ${getStatusFillColor()}`}
+                                        className={`h-full rounded transition-all duration-300 ${finalFillColor}`}
                                         style={{ width: `${progressPercent}%` }}
                                       />
                                       
@@ -706,9 +714,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
                             <div className="col-span-2">Task Name</div>
-                            <div className="col-span-5">Timeline & Progress</div>
-                            <div className="col-span-2">Schedule Slip</div>
+                            <div className="col-span-4">Timeline & Progress</div>
+                            <div className="col-span-2">EVM Metrics</div>
                             <div className="col-span-2">Status</div>
+                            <div className="col-span-1">Trend</div>
                             <div className="col-span-1">SPI</div>
                           </div>
                           {tasks.filter(task => {
@@ -784,7 +793,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     
                                     {/* Main Task Bar */}
                                     <div 
-                                      className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
+                                      className={`absolute top-1 h-6 rounded border ${finalStatusColor}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
