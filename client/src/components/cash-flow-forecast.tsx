@@ -113,9 +113,9 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     return dataPoints;
   }, [tasks, projectStartDate, projectEndDate]);
 
-  // Find today's position in the chart data - FIXED: Use current date July 31st
+  // Find today's position in the chart data - FIXED: Use actual current date
   const todayMarker = useMemo(() => {
-    const today = new Date('2025-07-31'); // Current date July 31st 2025
+    const today = new Date(); // Use actual current date
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const marker = `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
     console.log('🔍 TODAY MARKER DEBUG:', {
@@ -123,7 +123,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       month: today.getMonth(),
       monthName: months[today.getMonth()],
       year: today.getFullYear().toString().slice(-2),
-      fullDate: today.toDateString()
+      fullDate: today.toDateString(),
+      actualDate: today.toISOString()
     });
     return marker;
   }, []);
