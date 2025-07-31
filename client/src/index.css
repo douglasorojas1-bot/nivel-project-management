@@ -711,9 +711,9 @@
     background-color: rgba(0, 31, 63, 0.06) !important;
   }
 
-  /* Clean pill button styling for consistency */
+  /* Clean pill button styling for consistency - White background with navy outline */
   .pill-button-navy-outline {
-    background-color: white;
+    background-color: white !important;
     border: 1px solid #e5e7eb; /* Light gray border default */
     color: #374151; /* Gray text default */
     border-radius: 9999px; /* Full rounded */
@@ -723,8 +723,8 @@
   }
 
   .pill-button-navy-outline:hover {
-    border-color: #001F3F;
-    background-color: rgba(0, 31, 63, 0.02);
+    border-color: #001F3F !important;
+    background-color: white !important;
   }
 
   .pill-button-navy-outline.active {
@@ -733,20 +733,44 @@
     background-color: rgba(0, 31, 63, 0.04) !important;
   }
 
-  /* Dark mode support for pill buttons */
+  /* Dark mode support for pill buttons - maintain white background */
   .dark .pill-button-navy-outline {
-    background-color: hsl(var(--card));
-    border-color: hsl(var(--border));
-    color: hsl(var(--foreground));
+    background-color: white !important;
+    border-color: #e5e7eb;
+    color: #374151;
   }
 
   .dark .pill-button-navy-outline:hover {
-    border-color: #001F3F;
-    background-color: rgba(0, 31, 63, 0.1);
+    border-color: #001F3F !important;
+    background-color: white !important;
   }
 
   .dark .pill-button-navy-outline.active {
     border-color: #001F3F !important;
     color: #001F3F !important;
-    background-color: rgba(0, 31, 63, 0.15) !important;
+    background-color: rgba(0, 31, 63, 0.04) !important;
+  }
+
+  /* Universal pill button class for consistent white background with navy outline */
+  .btn-pill-white-navy {
+    background-color: white !important;
+    border: 1px solid #e5e7eb !important;
+    color: #374151 !important;
+    border-radius: 9999px !important;
+    padding: 0.5rem 1rem !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  .btn-pill-white-navy:hover {
+    border-color: #001F3F !important;
+    background-color: white !important;
+    color: #374151 !important;
+  }
+
+  .btn-pill-white-navy.active,
+  .btn-pill-white-navy[data-state="active"] {
+    border-color: #001F3F !important;
+    color: #001F3F !important;
+    background-color: rgba(0, 31, 63, 0.04) !important;
   }
