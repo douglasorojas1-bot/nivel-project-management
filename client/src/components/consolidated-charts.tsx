@@ -310,8 +310,9 @@ export function ConsolidatedCharts({
           successProbability: Math.round((currentSPI + currentCPI) * 50), // Simple heuristic
           riskLevel: (function() {
             const successProbability = Math.round((currentSPI + currentCPI) * 50);
-            return successProbability <= 40 ? 'HIGH' : 
-                   successProbability <= 60 ? 'MEDIUM' : 'LOW';
+            return successProbability < 20 ? 'CRITICAL' : 
+                   successProbability <= 39 ? 'HIGH' :
+                   successProbability <= 69 ? 'MEDIUM' : 'LOW';
           })()
         }
       };
@@ -569,12 +570,16 @@ export function ConsolidatedCharts({
                       {/* Ultra-light Grid Lines */}
                       <CartesianGrid strokeDasharray="1 1" stroke="#f3f4f6" strokeOpacity={0.8} />
                       
-                      {/* X-Axis with actual dates and light vertical ticks */}
+                      {/* X-Axis with auto-rotating labels to prevent crowding */}
                       <XAxis 
                         dataKey="name" 
                         fontSize={10}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
+                        interval="preserveStartEnd"
                       />
                       
                       {/* Y-Axis with Performance Index Label */}
@@ -594,12 +599,12 @@ export function ConsolidatedCharts({
                       {/* Historical Tooltip */}
                       <Tooltip content={<HistoricalTooltip />} />
                       
-                      {/* Legend top-right inside plot area */}
+                      {/* Legend top-right inside plot area - larger for presentations */}
                       <Legend 
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '11px', fontWeight: '500', paddingBottom: '5px' }}
+                        wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
                       />
                       
                       {/* Solid Blue SPI Line */}
@@ -617,7 +622,7 @@ export function ConsolidatedCharts({
                           dataKey="spi" 
                           position="top" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={9}
+                          fontSize={14}
                           fill="#2563eb"
                           offset={5}
                         />
@@ -638,7 +643,7 @@ export function ConsolidatedCharts({
                           dataKey="cpi" 
                           position="bottom" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={9}
+                          fontSize={14}
                           fill="#16a34a"
                           offset={5}
                         />
@@ -736,8 +741,9 @@ export function ConsolidatedCharts({
                         <span className="text-red-700 text-sm">Risk Level:</span>
                         <Badge 
                           className={`text-xs ${
+                            analytics.forecast.impacts.riskLevel === 'CRITICAL' ? 'bg-red-200 text-red-800 border-red-300' :
                             analytics.forecast.impacts.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
-                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
+                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
                             'bg-green-100 text-green-700 border-green-200'
                           }`}
                         >
@@ -783,6 +789,9 @@ export function ConsolidatedCharts({
                         fontSize={10}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
                       />
                       
                       {/* Y-Axis: Projected Performance Index */}
@@ -802,13 +811,26 @@ export function ConsolidatedCharts({
                       {/* Forecast Tooltip */}
                       <Tooltip content={(props) => <ForecastTooltip {...props} impacts={analytics.forecast.impacts} />} />
                       
-                      {/* Legend top-right inside plot area */}
+                      {/* Legend top-right inside plot area - larger for presentations */}
                       <Legend 
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '11px', fontWeight: '500', paddingBottom: '5px' }}
+                        wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
                       />
+                      
+                      {/* Visual divider line marking "history ends, projection begins" */}
+                      <ReferenceLine 
+                        x={analytics.forecast.forecastData[0]?.name} 
+                        stroke="#94a3b8" 
+                        strokeDasharray="3 3" 
+                        strokeWidth={1}
+                      />
+                      
+                      {/* Zone Band Legend Key below Y-axis */}
+                      <text x="5%" y="95%" fontSize={10} fill="#6b7280">
+                        ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
+                      </text>
                       
                       {/* SPI Projection Line - Dashed throughout (represents projections) */}
                       <Line 
@@ -828,7 +850,7 @@ export function ConsolidatedCharts({
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={9}
+                          fontSize={14}
                           fill="#2563eb"
                           offset={5}
                         />
@@ -852,7 +874,7 @@ export function ConsolidatedCharts({
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={9}
+                          fontSize={14}
                           fill="#16a34a"
                           offset={5}
                         />
