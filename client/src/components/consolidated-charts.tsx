@@ -12,7 +12,7 @@ import {
   ArrowUp, ArrowDown, Minus, Loader2,
   ChevronDown, ChevronUp, Flag
 } from 'lucide-react';
-import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList } from 'recharts';
 
 interface Baseline {
   id: string;
@@ -143,6 +143,37 @@ export function ConsolidatedCharts({
     }
   };
 
+  // Custom tooltip formatter for enhanced context
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+          <p className="font-semibold text-gray-900 mb-2">{label}</p>
+          {payload.map((entry: any, index: number) => (
+            <div key={index} className="mb-1">
+              <p className="text-sm" style={{ color: entry.color }}>
+                <span className="font-medium">{entry.dataKey.toUpperCase()}: </span>
+                <span className="font-bold">{entry.value.toFixed(3)}</span>
+              </p>
+              {entry.dataKey === 'spi' && (
+                <p className="text-xs text-gray-600 ml-2">
+                  Schedule: ${data.scheduleVarianceDollars?.toLocaleString()} {data.isScheduleAhead ? 'ahead' : 'behind'}
+                </p>
+              )}
+              {entry.dataKey === 'cpi' && (
+                <p className="text-xs text-gray-600 ml-2">
+                  Cost: ${data.costVarianceDollars?.toLocaleString()} {data.isCostUnder ? 'under' : 'over'}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   // Advanced baseline analytics
   const analytics = useMemo(() => {
     if (!baselines.length) return null;
@@ -154,22 +185,71 @@ export function ConsolidatedCharts({
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
-    let trendData = sortedBaselines.map((baseline, index) => ({
-      name: `Baseline ${index + 1}`,
-      date: new Date(baseline.createdAt).toLocaleDateString(),
-      spi: baseline.spi || 1.0,
-      cpi: baseline.cpi || 1.0,
-      progress: baseline.progressPercent || 0,
-      scheduleVariance: baseline.scheduleVariance || 0,
-      costVariance: (baseline.costVariance || 0) / 1000 // Convert to thousands
-    }));
+    let trendData = sortedBaselines.map((baseline, index) => {
+      const baselineDate = new Date(baseline.createdAt);
+      const formattedDate = baselineDate.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric' 
+      });
+      
+      return {
+        name: formattedDate, // Use formatted date as display name
+        rawDate: baseline.createdAt,
+        spi: baseline.spi || 1.0,
+        cpi: baseline.cpi || 1.0,
+        progress: baseline.progressPercent || 0,
+        scheduleVariance: baseline.scheduleVariance || 0,
+        costVariance: (baseline.costVariance || 0) / 1000, // Convert to thousands
+        // Enhanced data for tooltips
+        scheduleVarianceDollars: Math.abs(baseline.scheduleVariance || 0),
+        costVarianceDollars: Math.abs(baseline.costVariance || 0),
+        isScheduleAhead: (baseline.scheduleVariance || 0) > 0,
+        isCostUnder: (baseline.costVariance || 0) > 0
+      };
+    });
 
     // TEMPORARY DEBUG: Add mock data if not enough baselines for testing export
     if (trendData.length < 2) {
       trendData = [
-        { name: 'Baseline 1', date: '11/1/2024', spi: 0.95, cpi: 1.02, progress: 25, scheduleVariance: -15000, costVariance: 8 },
-        { name: 'Baseline 2', date: '12/1/2024', spi: 0.89, cpi: 0.96, progress: 42, scheduleVariance: -28000, costVariance: -12 },
-        { name: 'Current', date: new Date().toLocaleDateString(), spi: selected.spi || 0.92, cpi: selected.cpi || 0.94, progress: selected.progressPercent || 55, scheduleVariance: selected.scheduleVariance || -35000, costVariance: (selected.costVariance || -18000) / 1000 }
+        { 
+          name: 'Nov 01', 
+          rawDate: '2024-11-01T00:00:00.000Z',
+          spi: 0.95, 
+          cpi: 1.02, 
+          progress: 25, 
+          scheduleVariance: -15000, 
+          costVariance: 8,
+          scheduleVarianceDollars: 15000,
+          costVarianceDollars: 8000,
+          isScheduleAhead: false,
+          isCostUnder: true
+        },
+        { 
+          name: 'Dec 01', 
+          rawDate: '2024-12-01T00:00:00.000Z',
+          spi: 0.89, 
+          cpi: 0.96, 
+          progress: 42, 
+          scheduleVariance: -28000, 
+          costVariance: -12,
+          scheduleVarianceDollars: 28000,
+          costVarianceDollars: 12000,
+          isScheduleAhead: false,
+          isCostUnder: false
+        },
+        { 
+          name: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 
+          rawDate: new Date().toISOString(),
+          spi: selected.spi || 0.92, 
+          cpi: selected.cpi || 0.94, 
+          progress: selected.progressPercent || 55, 
+          scheduleVariance: selected.scheduleVariance || -35000, 
+          costVariance: (selected.costVariance || -18000) / 1000,
+          scheduleVarianceDollars: Math.abs(selected.scheduleVariance || 35000),
+          costVarianceDollars: Math.abs(selected.costVariance || 18000),
+          isScheduleAhead: (selected.scheduleVariance || 0) > 0,
+          isCostUnder: (selected.costVariance || 0) > 0
+        }
       ];
     }
 
@@ -403,26 +483,96 @@ export function ConsolidatedCharts({
               {/* TEMPORARY DEBUG: Force show charts for testing export */}
               {trendData && (trendData.length >= 2 || true) ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <RechartsLineChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
+                    <RechartsLineChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                      {/* Performance Zones - Subtle Background */}
+                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.1} />
+                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.1} />
+                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.1} />
+                      
+                      {/* Reference Line at 1.0 - "On-Plan" */}
+                      <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
+                        <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
+                          On-Plan
+                        </text>
+                      </ReferenceLine>
+                      
+                      {/* Lighter Grid Lines */}
+                      <CartesianGrid strokeDasharray="2 2" stroke="#e5e7eb" strokeOpacity={0.5} />
+                      
+                      {/* Enhanced X-Axis with dates */}
+                      <XAxis 
+                        dataKey="name" 
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={{ stroke: '#e5e7eb' }}
+                      />
+                      
+                      {/* Y-Axis with Performance Index Label */}
+                      <YAxis 
+                        domain={[0, 1.0]}
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={{ stroke: '#e5e7eb' }}
+                        label={{ 
+                          value: 'Performance Index (SPI/CPI)', 
+                          angle: -90, 
+                          position: 'insideLeft',
+                          style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
+                        }}
+                      />
+                      
+                      {/* Custom Enhanced Tooltip */}
+                      <Tooltip content={<CustomTooltip />} />
+                      
+                      {/* Legend positioned in plot area */}
+                      <Legend 
+                        verticalAlign="top" 
+                        align="right"
+                        iconType="line"
+                        wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }}
+                      />
+                      
+                      {/* Schedule Performance Line */}
                       <Line 
                         type="monotone" 
                         dataKey="spi" 
                         stroke="#2563eb" 
                         strokeWidth={3}
-                        name="Schedule Performance"
-                      />
+                        name="Schedule Performance (SPI)"
+                        dot={{ fill: '#2563eb', r: 4 }}
+                        activeDot={{ r: 6, stroke: '#2563eb', strokeWidth: 2 }}
+                      >
+                        {/* End-Point Data Labels */}
+                        <LabelList 
+                          dataKey="spi" 
+                          position="top" 
+                          formatter={(value: number) => value.toFixed(2)}
+                          fontSize={10}
+                          fill="#2563eb"
+                          offset={8}
+                        />
+                      </Line>
+                      
+                      {/* Cost Performance Line */}
                       <Line 
                         type="monotone" 
                         dataKey="cpi" 
                         stroke="#16a34a" 
                         strokeWidth={3}
-                        name="Cost Performance"
-                      />
+                        name="Cost Performance (CPI)"
+                        dot={{ fill: '#16a34a', r: 4 }}
+                        activeDot={{ r: 6, stroke: '#16a34a', strokeWidth: 2 }}
+                      >
+                        {/* End-Point Data Labels */}
+                        <LabelList 
+                          dataKey="cpi" 
+                          position="bottom" 
+                          formatter={(value: number) => value.toFixed(2)}
+                          fontSize={10}
+                          fill="#16a34a"
+                          offset={8}
+                        />
+                      </Line>
                     </RechartsLineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -531,35 +681,98 @@ export function ConsolidatedCharts({
                   {/* TEMPORARY DEBUG: Force show charts for testing export */}
                   {trendData && (trendData.length >= 2 || true) ? (
                       <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={trendData}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" />
-                          <YAxis />
-                          <Tooltip 
-                            formatter={(value: number, name: string) => [
-                              typeof value === 'number' ? value.toFixed(3) : value,
-                              name
-                            ]}
+                        <AreaChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                          {/* Performance Zones - Subtle Background */}
+                          <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.08} />
+                          <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.08} />
+                          <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.08} />
+                          
+                          {/* Reference Line at 1.0 - "On-Plan" */}
+                          <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
+                            <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
+                              On-Plan
+                            </text>
+                          </ReferenceLine>
+                          
+                          {/* Lighter Grid Lines */}
+                          <CartesianGrid strokeDasharray="2 2" stroke="#e5e7eb" strokeOpacity={0.5} />
+                          
+                          {/* Enhanced X-Axis with dates */}
+                          <XAxis 
+                            dataKey="name" 
+                            fontSize={11}
+                            tickLine={false}
+                            axisLine={{ stroke: '#e5e7eb' }}
                           />
-                          <Legend />
+                          
+                          {/* Y-Axis with Performance Index Label */}
+                          <YAxis 
+                            domain={[0, 1.0]}
+                            fontSize={11}
+                            tickLine={false}
+                            axisLine={{ stroke: '#e5e7eb' }}
+                            label={{ 
+                              value: 'Performance Index (SPI/CPI)', 
+                              angle: -90, 
+                              position: 'insideLeft',
+                              style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
+                            }}
+                          />
+                          
+                          {/* Custom Enhanced Tooltip */}
+                          <Tooltip content={<CustomTooltip />} />
+                          
+                          {/* Legend positioned in plot area */}
+                          <Legend 
+                            verticalAlign="top" 
+                            align="right"
+                            iconType="rect"
+                            wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }}
+                          />
+                          
+                          {/* Schedule Performance Area */}
                           <Area
                             type="monotone"
                             dataKey="spi"
                             stackId="1"
                             stroke="#2563eb"
                             fill="#3b82f6"
-                            fillOpacity={0.3}
-                            name="Schedule Performance"
-                          />
+                            fillOpacity={0.25}
+                            name="Schedule Performance (SPI)"
+                            strokeWidth={2}
+                          >
+                            {/* End-Point Data Labels */}
+                            <LabelList 
+                              dataKey="spi" 
+                              position="top" 
+                              formatter={(value: number) => value.toFixed(2)}
+                              fontSize={10}
+                              fill="#2563eb"
+                              offset={8}
+                            />
+                          </Area>
+                          
+                          {/* Cost Performance Area */}
                           <Area
                             type="monotone"
                             dataKey="cpi"
                             stackId="2"
                             stroke="#16a34a"
                             fill="#22c55e"
-                            fillOpacity={0.3}
-                            name="Cost Performance"
-                          />
+                            fillOpacity={0.25}
+                            name="Cost Performance (CPI)"
+                            strokeWidth={2}
+                          >
+                            {/* End-Point Data Labels */}
+                            <LabelList 
+                              dataKey="cpi" 
+                              position="bottom" 
+                              formatter={(value: number) => value.toFixed(2)}
+                              fontSize={10}
+                              fill="#16a34a"
+                              offset={8}
+                            />
+                          </Area>
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
