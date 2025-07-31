@@ -678,51 +678,75 @@
   background: transparent !important;
 }
 
-/* NAVY THEME ACTIVE STATE CONSISTENCY - OUTLINE ONLY */
-  .text-blue-600 {
-    color: #001F3F !important; /* Navy blue for active text */
+/* PROFESSIONAL NAVY OUTLINE BUTTON SYSTEM */
+  
+  /* Navy outline for selected/active states */
+  .border-blue-600 {
+    border-color: #001F3F !important; /* Navy blue outline */
   }
 
-  .border-blue-600 {
-    border-color: #001F3F !important; /* Navy blue outline for selected buttons */
+  .text-blue-600 {
+    color: #001F3F !important; /* Navy blue text for active state */
   }
 
   .text-blue-700 {
-    color: #001F3F !important; /* Navy blue for text */
+    color: #001F3F !important; /* Navy blue text consistency */
   }
 
-  .border-blue-200 {
-    border-color: #001F3F !important; /* Navy blue outline for light variants */
-  }
-
-  .border-blue-300 {
-    border-color: #001F3F !important; /* Navy blue outline for medium variants */
-  }
-
-  /* Keep backgrounds neutral for gray buttons, only add navy outline when selected */
+  /* Professional selected state with subtle background */
   .bg-blue-50 {
-    background-color: transparent !important; /* No background change */
+    background-color: rgba(0, 31, 63, 0.04) !important; /* Very subtle navy tint for selected */
   }
 
   .bg-blue-100 {
-    background-color: transparent !important; /* No background change */
+    background-color: rgba(0, 31, 63, 0.06) !important; /* Slightly more for emphasis */
   }
 
-  .bg-blue-600 {
-    background-color: transparent !important; /* No background change for gray buttons */
+  /* Hover states - subtle and professional */
+  .hover\:bg-blue-50:hover {
+    background-color: rgba(0, 31, 63, 0.04) !important;
   }
 
-  .hover\:bg-blue-700:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important; /* Very subtle navy tint on hover */
+  .hover\:bg-blue-100:hover {
+    background-color: rgba(0, 31, 63, 0.06) !important;
   }
 
-  /* Selected gray button styling - navy outline only */
-  .selected-gray-button {
-    border: 2px solid #001F3F !important;
+  /* Clean pill button styling for consistency */
+  .pill-button-navy-outline {
+    background-color: white;
+    border: 1px solid #e5e7eb; /* Light gray border default */
+    color: #374151; /* Gray text default */
+    border-radius: 9999px; /* Full rounded */
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+  }
+
+  .pill-button-navy-outline:hover {
+    border-color: #001F3F;
+    background-color: rgba(0, 31, 63, 0.02);
+  }
+
+  .pill-button-navy-outline.active {
+    border-color: #001F3F !important;
     color: #001F3F !important;
-    background-color: transparent !important;
+    background-color: rgba(0, 31, 63, 0.04) !important;
   }
 
-  .selected-gray-button:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important;
+  /* Dark mode support for pill buttons */
+  .dark .pill-button-navy-outline {
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border));
+    color: hsl(var(--foreground));
+  }
+
+  .dark .pill-button-navy-outline:hover {
+    border-color: #001F3F;
+    background-color: rgba(0, 31, 63, 0.1);
+  }
+
+  .dark .pill-button-navy-outline.active {
+    border-color: #001F3F !important;
+    color: #001F3F !important;
+    background-color: rgba(0, 31, 63, 0.15) !important;
   }
