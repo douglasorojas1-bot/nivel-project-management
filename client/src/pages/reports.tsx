@@ -359,9 +359,8 @@ export default function Reports() {
           {/* Centralized AI Hub and Export Tools */}
           <div className="flex items-center gap-4">
             <ReportsAIHub 
-              onAnalyze={runReportsAnalysis}
-              onVarianceAnalysis={(type: string) => handleAIHubAnalysis(type)}
-              baselines={baselines || []}
+              onAnalyze={handleAIHubAnalysis}
+              projectName={project?.name || 'Unknown Project'}
             />
             <div className="flex items-center space-x-2">
               <Button 
