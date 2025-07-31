@@ -429,7 +429,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
             <Button
               onClick={() => setShowMonthlyChart(!showMonthlyChart)}
               variant="outline"
-              className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center justify-center gap-2"
+              className="w-full rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center justify-center gap-2"
             >
               <BarChart3 className="w-4 h-4" />
               {showMonthlyChart ? 'Hide' : 'Show'} Monthly Spend Analysis

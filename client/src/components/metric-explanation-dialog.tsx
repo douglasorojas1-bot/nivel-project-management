@@ -243,7 +243,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
           {/* Collapsible Step-by-Step Calculations */}
           <Collapsible open={showDetails} onOpenChange={setShowDetails}>
             <CollapsibleTrigger asChild>
-              <Button variant="outline" className="w-full justify-between">
+              <Button variant="outline" className="w-full justify-between rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm">
                 <span className="flex items-center gap-2">
                   <Calculator className="h-4 w-4" />
                   View Detailed Calculations
