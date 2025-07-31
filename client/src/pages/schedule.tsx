@@ -2309,10 +2309,16 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         return false;
       }
       
-      // Quick filters
+      // Quick filters with debugging for Timeline 2
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
-      if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
+      if (activeFilters.includes('active')) {
+        const status = calculateTaskStatus(task, new Date());
+        if (status === 'active') {
+          console.log(`🎯 TIMELINE 2 ACTIVE FILTER - Found active task: ${task.name || 'UNNAMED'} (status: ${status})`);
+        }
+        if (status !== 'active') return false;
+      }
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
       // Date range filter
