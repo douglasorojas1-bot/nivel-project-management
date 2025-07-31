@@ -565,6 +565,18 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const progressPercent = task.progressPercent || 0;
                             const currentStatus = calculateTaskStatus(task, new Date());
                             
+                            // DEBUG: Log status calculation for each task
+                            console.log(`🔍 TASK GRID DEBUG - ${task.name}:`, {
+                              taskId: task.id,
+                              taskName: task.name,
+                              startDate: task.startDate,
+                              endDate: task.endDate,
+                              progressPercent: task.progressPercent,
+                              currentDate: new Date().toISOString(),
+                              calculatedStatus: currentStatus,
+                              isCritical: cmpTask?.isCritical || false
+                            });
+                            
                             // Get status-based colors
                             const getStatusColor = () => {
                               switch (currentStatus) {
@@ -691,6 +703,19 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const taskFloat = getTaskFloat(task);
                             const progressPercent = task.progressPercent || 0;
                             const currentStatus = calculateTaskStatus(task, new Date());
+                            
+                            // DEBUG: Log status calculation for each non-critical task
+                            console.log(`🔍 NON-CRITICAL TASK GRID DEBUG - ${task.name}:`, {
+                              taskId: task.id,
+                              taskName: task.name,
+                              startDate: task.startDate,
+                              endDate: task.endDate,
+                              progressPercent: task.progressPercent,
+                              currentDate: new Date().toISOString(),
+                              calculatedStatus: currentStatus,
+                              isCritical: cmpTask?.isCritical || false,
+                              taskFloat: taskFloat
+                            });
                             
                             // Get status-based colors
                             const getStatusColor = () => {

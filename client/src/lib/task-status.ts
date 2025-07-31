@@ -20,14 +20,42 @@ export function calculateTaskStatus(
   const endDate = new Date(task.endDate);
   const startDate = new Date(task.startDate);
   
+  // DEBUG: Comprehensive logging for status calculation
+  console.log(`🔥 CENTRALIZED STATUS DEBUG - ${task.name}:`, {
+    taskId: task.id,
+    taskName: task.name,
+    currentDate: currentDate.toISOString(),
+    endDate: endDate.toISOString(),
+    startDate: startDate.toISOString(),
+    progress: progress,
+    isOverdue: currentDate > endDate,
+    isIncomplete: progress < 100,
+    overdueAndIncomplete: currentDate > endDate && progress < 100
+  });
+  
   // PRIORITY 1: Calendar-based overdue check (PMI standard)
   // Any task past deadline with incomplete work = at-risk (regardless of other factors)
-  if (currentDate > endDate && progress < 100) {
+  const isOverdueCheck = currentDate > endDate;
+  const isIncompleteCheck = progress < 100;
+  const shouldBeAtRisk = isOverdueCheck && isIncompleteCheck;
+  
+  console.log(`🔍 OVERDUE CHECK - ${task.name}:`, {
+    currentTime: currentDate.getTime(),
+    endTime: endDate.getTime(),
+    isOverdueCheck,
+    progress,
+    isIncompleteCheck,
+    shouldBeAtRisk
+  });
+  
+  if (shouldBeAtRisk) {
+    console.log(`🚨 OVERDUE TASK DETECTED - ${task.name}: Setting status to 'at-risk'`);
     return 'at-risk';
   }
   
   // PRIORITY 2: Completion status
   if (progress >= 100) {
+    console.log(`✅ COMPLETE TASK - ${task.name}: Setting status to 'complete'`);
     return 'complete';
   }
   
@@ -51,17 +79,36 @@ export function calculateTaskStatus(
   const isBehindSchedule = scheduleVariance < -15; // 15% tolerance
   const isOverBudget = budgetVariance > 20; // 20% tolerance
   
+  console.log(`📊 EVM ANALYSIS - ${task.name}:`, {
+    expectedProgress: expectedProgress.toFixed(1),
+    actualProgress: progress,
+    scheduleVariance: scheduleVariance.toFixed(1),
+    budgetVariance: budgetVariance.toFixed(1),
+    isBehindSchedule,
+    isOverBudget
+  });
+  
   if (isBehindSchedule || isOverBudget) {
+    console.log(`⚠️ VARIANCE RISK DETECTED - ${task.name}: Setting status to 'at-risk'`);
     return 'at-risk';
   }
   
   // PRIORITY 4: Schedule-based activity status
   if (currentDate >= startDate && progress > 0) {
+    console.log(`🔄 ACTIVE TASK - ${task.name}: Setting status to 'active'`);
     return 'active';
   }
   
   // Default: future tasks or tasks not yet started
+  console.log(`⏰ SCHEDULED TASK - ${task.name}: Setting status to 'scheduled'`);
   return 'scheduled';
+}
+
+// Add final status logging
+export function calculateTaskStatusWithLogging(task: Task, currentDate: Date = new Date()): TaskStatus {
+  const status = calculateTaskStatus(task, currentDate);
+  console.log(`✨ FINAL STATUS RESULT - ${task.name}: ${status}`);
+  return status;
 }
 
 /**
