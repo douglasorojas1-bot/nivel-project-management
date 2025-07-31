@@ -759,18 +759,70 @@
     border-radius: 9999px !important;
     padding: 0.5rem 1rem !important;
     font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.25rem !important;
     transition: all 0.2s ease-in-out !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 2rem !important;
   }
 
   .btn-pill-white-navy:hover {
     border-color: #001F3F !important;
     background-color: white !important;
     color: #374151 !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1) !important;
   }
 
   .btn-pill-white-navy.active,
   .btn-pill-white-navy[data-state="active"] {
     border-color: #001F3F !important;
-    color: #001F3F !important;
-    background-color: rgba(0, 31, 63, 0.04) !important;
+    color: white !important;
+    background-color: #001F3F !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 31, 63, 0.3) !important;
+  }
+
+  /* Professional pill buttons matching the interface design */
+  .btn-pill-professional {
+    background-color: white !important;
+    border: 1px solid #d1d5db !important;
+    color: #6b7280 !important;
+    border-radius: 9999px !important;
+    padding: 0.375rem 0.875rem !important;
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.25rem !important;
+    transition: all 0.15s ease-in-out !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 2rem !important;
+    gap: 0.375rem !important;
+  }
+
+  .btn-pill-professional:hover {
+    border-color: #9ca3af !important;
+    color: #374151 !important;
+    background-color: #f9fafb !important;
+  }
+
+  .btn-pill-professional.active,
+  .btn-pill-professional[data-state="active"] {
+    border-color: #001F3F !important;
+    color: white !important;
+    background-color: #001F3F !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 31, 63, 0.2) !important;
+  }
+
+  /* Icon spacing for pill buttons */
+  .btn-pill-professional svg,
+  .btn-pill-white-navy svg {
+    width: 1rem !important;
+    height: 1rem !important;
+    margin-right: 0.25rem !important;
   }
