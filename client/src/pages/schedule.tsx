@@ -3234,7 +3234,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(false);
                     setIsGanttCollapsed(true);
                   }}
-                  className="rounded-full px-4 py-2 bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900/30 border flex items-center space-x-1 text-xs"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
                   title="Show Grid Only"
                 >
                   <Grid3x3 className="w-3 h-3" />
@@ -3247,7 +3247,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(false);
                     setIsGanttCollapsed(false);
                   }}
-                  className="rounded-full px-4 py-2 bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900/30 border flex items-center space-x-1 text-xs"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
                   title="Show Both Grid and Gantt"
                 >
                   <Layout className="w-3 h-3" />
@@ -3260,7 +3260,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     setIsGridCollapsed(true);
                     setIsGanttCollapsed(false);
                   }}
-                  className="rounded-full px-4 py-2 bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900/30 border flex items-center space-x-1 text-xs"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
                   title="Show Gantt Only"
                 >
                   <BarChart3 className="w-3 h-3" />
@@ -3762,10 +3762,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 size="sm"
                 variant="outline"
                 onClick={() => setSelectedFilter(filter.key as any)}
-                className={`rounded-full px-4 py-2 transition-all ${
+                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm ${
                   selectedFilter === filter.key
                     ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
-                    : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                    : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
                 }`}
                 title={filter.tooltip}
               >
