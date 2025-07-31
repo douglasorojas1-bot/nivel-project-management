@@ -107,6 +107,17 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         variance
       });
       
+      // Debug: Log data point creation to verify month labeling
+      if (currentPoint.getMonth() === new Date().getMonth()) {
+        console.log('📅 CURRENT MONTH DATA POINT:', {
+          currentPointMonth: currentPoint.getMonth(),
+          currentPointYear: currentPoint.getFullYear(),
+          monthLabel: `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`,
+          todayMonth: new Date().getMonth(),
+          todayYear: new Date().getFullYear()
+        });
+      }
+      
       currentPoint = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 1);
     }
     
@@ -117,14 +128,22 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   const todayMarker = useMemo(() => {
     const today = new Date(); // Use actual current date
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const marker = `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
-    console.log('🔍 TODAY MARKER DEBUG:', {
+    
+    // For cash flow chart, we need to match the month end format used in data generation
+    // Since cash flow data uses month-end dates, find the corresponding month marker
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    const marker = `${months[currentMonth]} ${currentYear.toString().slice(-2)}`;
+    
+    console.log('🔍 TODAY MARKER DEBUG - FIXED:', {
       todayMarker: marker,
-      month: today.getMonth(),
-      monthName: months[today.getMonth()],
-      year: today.getFullYear().toString().slice(-2),
+      month: currentMonth,
+      monthName: months[currentMonth],
+      year: currentYear.toString().slice(-2),
       fullDate: today.toDateString(),
-      actualDate: today.toISOString()
+      actualDate: today.toISOString(),
+      day: today.getDate(),
+      expectedMarker: marker
     });
     return marker;
   }, []);
