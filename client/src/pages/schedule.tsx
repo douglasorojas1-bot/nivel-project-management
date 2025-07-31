@@ -596,7 +596,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     
     switch (filterType) {
       case 'at-risk':
-        setFilters({ riskLevel: 'high' });
+        setFilters({ status: 'at-risk' });
         break;
       case 'overdue':
         setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
@@ -1648,11 +1648,11 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         return false;
       }
       
-      if (splitFilters.status && task.status !== splitFilters.status) return false;
-      if (splitFilters.risk && task.status !== 'at-risk') return false;
+      if (splitFilters.status && calculateTaskStatus(task, new Date()) !== splitFilters.status) return false;
+      if (splitFilters.risk && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (splitFilters.overdue && task.daysRemaining >= 0) return false;
-      if (splitFilters.active && task.status !== 'active') return false;
-      if (splitFilters.completed && task.status !== 'complete') return false;
+      if (splitFilters.active && calculateTaskStatus(task, new Date()) !== 'active') return false;
+      if (splitFilters.completed && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
       return true;
     });
@@ -2299,9 +2299,9 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       }
       
       // Quick filters
-      if (activeFilters.includes('at-risk') && task.status !== 'at-risk') return false;
+      if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
-      if (activeFilters.includes('active') && task.status !== 'active') return false;
+      if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && task.status !== 'complete') return false;
       
       // Date range filter
@@ -3056,10 +3056,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       }
       
       // Quick filters
-      if (activeFilters.includes('at-risk') && task.status !== 'at-risk') return false;
+      if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
-      if (activeFilters.includes('active') && task.status !== 'active') return false;
-      if (activeFilters.includes('completed') && task.status !== 'complete') return false;
+      if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
+      if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
