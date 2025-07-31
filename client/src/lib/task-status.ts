@@ -23,13 +23,21 @@ export function calculateTaskStatus(
   // PRIORITY 1: Calendar-based overdue check (PMI standard)
   // Any task past deadline with incomplete work = at-risk (regardless of other factors)
   if (currentDate > endDate && progress < 100) {
-    return 'at-risk';
+    const status = 'at-risk';
+    if (task.name === 'Demolition') {
+      console.log(`🔥 Demolition status → ${status}`);
+    }
+    return status;
   }
   
   // PRIORITY 2: Completion status
   if (progress >= 100) {
-    console.log(`✅ COMPLETE TASK - ${task.name}: Setting status to 'complete'`);
-    return 'complete';
+    const status = 'complete';
+    console.log(`✅ COMPLETE TASK - ${task.name}: Setting status to '${status}'`);
+    if (task.name === 'Demolition') {
+      console.log(`🔥 Demolition status → ${status}`);
+    }
+    return status;
   }
   
   // PRIORITY 3: EVM variance-based risk assessment
@@ -62,19 +70,31 @@ export function calculateTaskStatus(
   });
   
   if (isBehindSchedule || isOverBudget) {
-    console.log(`⚠️ VARIANCE RISK DETECTED - ${task.name}: Setting status to 'at-risk'`);
-    return 'at-risk';
+    const status = 'at-risk';
+    console.log(`⚠️ VARIANCE RISK DETECTED - ${task.name}: Setting status to '${status}'`);
+    if (task.name === 'Demolition') {
+      console.log(`🔥 Demolition status → ${status}`);
+    }
+    return status;
   }
   
   // PRIORITY 4: Schedule-based activity status
   if (currentDate >= startDate && progress > 0) {
-    console.log(`🔄 ACTIVE TASK - ${task.name}: Setting status to 'active'`);
-    return 'active';
+    const status = 'active';
+    console.log(`🔄 ACTIVE TASK - ${task.name}: Setting status to '${status}'`);
+    if (task.name === 'Demolition') {
+      console.log(`🔥 Demolition status → ${status}`);
+    }
+    return status;
   }
   
   // Default: future tasks or tasks not yet started
-  console.log(`⏰ SCHEDULED TASK - ${task.name}: Setting status to 'scheduled'`);
-  return 'scheduled';
+  const status = 'scheduled';
+  console.log(`⏰ SCHEDULED TASK - ${task.name}: Setting status to '${status}'`);
+  if (task.name === 'Demolition') {
+    console.log(`🔥 Demolition status → ${status}`);
+  }
+  return status;
 }
 
 // Add final status logging
