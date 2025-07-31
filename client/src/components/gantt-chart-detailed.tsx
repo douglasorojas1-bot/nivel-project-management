@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
+import { calculateTaskStatus } from '@/lib/task-status';
 import { TaskDetailDrawer } from "./task-detail-drawer";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -65,7 +66,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         progress: task.progressPercent || 0,
         estimatedCost: task.estimatedCost || '0',
         actualCost: task.actualCost || '0',
-        status: task.status || 'scheduled',
+        status: calculateTaskStatus(task, new Date()),
         dependencies: task.dependencies || ''
       }));
       
@@ -109,7 +110,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
         return deps.includes(task.id.toString()) && new Date(t.startDate) < taskEnd;
       });
       
-      if (dependentTasks.length > 0 || task.status === 'at-risk') {
+      const currentStatus = calculateTaskStatus(task, new Date());
+      if (dependentTasks.length > 0 || currentStatus === 'at-risk') {
         criticalTasks.push(task.id);
       }
     });
@@ -229,8 +231,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     }
     
     // Resource efficiency - realistic calculation based on actual work productivity
-    const activeTasks = tasks.filter(t => t.status === 'active');
-    const inProgressTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
+    const today = new Date();
+    const activeTasks = tasks.filter(t => calculateTaskStatus(t, today) === 'active');
+    const inProgressTasks = tasks.filter(t => {
+      const status = calculateTaskStatus(t, today);
+      return status === 'active' || status === 'at-risk';
+    });
     
     // Use actual SPI and CPI for realistic efficiency calculation
     const spi = earnedValueMetrics?.schedulePerformanceIndex || earnedValueMetrics?.spi || 1.0;
@@ -252,12 +258,15 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     // Schedule efficiency - dynamic calculation
     const scheduleEfficiency = projectDuration > 0 && criticalPathLength > 0 ? 
       Math.round((criticalPathLength / projectDuration) * 100) : 
-      Math.round((tasks.filter(t => t.status === 'complete').length / Math.max(tasks.length, 1)) * 100);
+      Math.round((tasks.filter(t => calculateTaskStatus(t, today) === 'complete').length / Math.max(tasks.length, 1)) * 100);
     
     // Advanced metrics - all dynamic
-    const onTrackTasks = tasks.filter(t => t.status === 'complete' || t.status === 'active');
-    const delayedTasks = tasks.filter(t => t.status === 'at-risk');
-    const scheduledTasks = tasks.filter(t => t.status === 'scheduled');
+    const onTrackTasks = tasks.filter(t => {
+      const status = calculateTaskStatus(t, today);
+      return status === 'complete' || status === 'active';
+    });
+    const delayedTasks = tasks.filter(t => calculateTaskStatus(t, today) === 'at-risk');
+    const scheduledTasks = tasks.filter(t => calculateTaskStatus(t, today) === 'scheduled');
     
     console.log('📊 Schedule Metrics Calculated:', {
       criticalPathLength: Math.round(criticalPathLength),
@@ -294,7 +303,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   }, [tasks, projectDuration, earnedValueMetrics, projectStart, projectEnd]);
 
   const metrics = calculateScheduleMetrics;
-  const tasksAtRisk = tasks.filter(t => t.status === 'at-risk');
+  const tasksAtRisk = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
 
   // Performance optimization: avoid console.log in production
   useEffect(() => {
@@ -884,11 +893,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Step 1: Identify Active Tasks</h4>
               <p className="text-sm text-green-800 dark:text-green-200">Count tasks currently in progress or at risk:</p>
               <div className="mt-2 space-y-1">
-                {tasks.filter(t => t.status === 'active' || t.status === 'at-risk').map((task, index) => (
+                {tasks.filter(t => {
+                  const status = calculateTaskStatus(t, new Date());
+                  return status === 'active' || status === 'at-risk';
+                }).map((task, index) => {
+                  const taskStatus = calculateTaskStatus(task, new Date());
+                  return (
                   <div key={task.id} className="text-xs bg-white dark:bg-slate-800 p-2 rounded border">
-                    {task.name} - Status: {task.status}
+                    {task.name} - Status: {taskStatus}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
             
