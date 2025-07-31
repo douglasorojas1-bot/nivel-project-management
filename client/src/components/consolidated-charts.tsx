@@ -143,31 +143,58 @@ export function ConsolidatedCharts({
     }
   };
 
-  // Custom tooltip formatter for enhanced context
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  // Historical Performance Tooltip
+  const HistoricalTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      const previousData = trendData[trendData.findIndex(d => d.name === label) - 1];
+      
+      return (
+        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+          <p className="font-semibold text-gray-900 mb-2">{label}</p>
+          {payload.map((entry: any, index: number) => {
+            const previousValue = previousData?.[entry.dataKey];
+            const change = previousValue ? entry.value - previousValue : 0;
+            const changeSymbol = change > 0 ? '↑' : change < 0 ? '↓' : '→';
+            
+            return (
+              <div key={index} className="mb-1">
+                <p className="text-sm" style={{ color: entry.color }}>
+                  <span className="font-medium">{entry.dataKey.toUpperCase()}: </span>
+                  <span className="font-bold">{entry.value.toFixed(2)}</span>
+                  {previousValue && (
+                    <span className="text-xs ml-2 text-gray-600">
+                      ({changeSymbol} {Math.abs(change).toFixed(2)} from previous)
+                    </span>
+                  )}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Forecast Tooltip
+  const ForecastTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="font-semibold text-gray-900 mb-2">{label}</p>
+          <p className="font-semibold text-gray-900 mb-2">Projected: {label}</p>
           {payload.map((entry: any, index: number) => (
             <div key={index} className="mb-1">
               <p className="text-sm" style={{ color: entry.color }}>
                 <span className="font-medium">{entry.dataKey.toUpperCase()}: </span>
-                <span className="font-bold">{entry.value.toFixed(3)}</span>
+                <span className="font-bold">{entry.value.toFixed(2)}</span>
               </p>
-              {entry.dataKey === 'spi' && (
-                <p className="text-xs text-gray-600 ml-2">
-                  Schedule: ${data.scheduleVarianceDollars?.toLocaleString()} {data.isScheduleAhead ? 'ahead' : 'behind'}
-                </p>
-              )}
-              {entry.dataKey === 'cpi' && (
-                <p className="text-xs text-gray-600 ml-2">
-                  Cost: ${data.costVarianceDollars?.toLocaleString()} {data.isCostUnder ? 'under' : 'over'}
-                </p>
-              )}
             </div>
           ))}
+          <p className="text-xs text-gray-600 mt-2 border-t pt-2">
+            If current performance continues
+          </p>
         </div>
       );
     }
@@ -185,6 +212,7 @@ export function ConsolidatedCharts({
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
+    // HISTORICAL DATA - Pure baseline snapshots (rear-view mirror)
     let trendData = sortedBaselines.map((baseline, index) => {
       const baselineDate = new Date(baseline.createdAt);
       const formattedDate = baselineDate.toLocaleDateString('en-US', { 
@@ -199,16 +227,12 @@ export function ConsolidatedCharts({
         cpi: baseline.cpi || 1.0,
         progress: baseline.progressPercent || 0,
         scheduleVariance: baseline.scheduleVariance || 0,
-        costVariance: (baseline.costVariance || 0) / 1000, // Convert to thousands
-        // Enhanced data for tooltips
-        scheduleVarianceDollars: Math.abs(baseline.scheduleVariance || 0),
-        costVarianceDollars: Math.abs(baseline.costVariance || 0),
-        isScheduleAhead: (baseline.scheduleVariance || 0) > 0,
-        isCostUnder: (baseline.costVariance || 0) > 0
+        costVariance: (baseline.costVariance || 0) / 1000,
+        isHistorical: true
       };
     });
 
-    // TEMPORARY DEBUG: Add mock data if not enough baselines for testing export
+    // TEMPORARY DEBUG: Add mock historical data if not enough baselines
     if (trendData.length < 2) {
       trendData = [
         { 
@@ -219,39 +243,71 @@ export function ConsolidatedCharts({
           progress: 25, 
           scheduleVariance: -15000, 
           costVariance: 8,
-          scheduleVarianceDollars: 15000,
-          costVarianceDollars: 8000,
-          isScheduleAhead: false,
-          isCostUnder: true
-        },
-        { 
-          name: 'Dec 01', 
-          rawDate: '2024-12-01T00:00:00.000Z',
-          spi: 0.89, 
-          cpi: 0.96, 
-          progress: 42, 
-          scheduleVariance: -28000, 
-          costVariance: -12,
-          scheduleVarianceDollars: 28000,
-          costVarianceDollars: 12000,
-          isScheduleAhead: false,
-          isCostUnder: false
+          isHistorical: true
         },
         { 
           name: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 
           rawDate: new Date().toISOString(),
-          spi: selected.spi || 0.92, 
-          cpi: selected.cpi || 0.94, 
+          spi: selected.spi || 0.38, 
+          cpi: selected.cpi || 0.64, 
           progress: selected.progressPercent || 55, 
           scheduleVariance: selected.scheduleVariance || -35000, 
           costVariance: (selected.costVariance || -18000) / 1000,
-          scheduleVarianceDollars: Math.abs(selected.scheduleVariance || 35000),
-          costVarianceDollars: Math.abs(selected.costVariance || 18000),
-          isScheduleAhead: (selected.scheduleVariance || 0) > 0,
-          isCostUnder: (selected.costVariance || 0) > 0
+          isHistorical: true
         }
       ];
     }
+
+    // FORECAST DATA - Predictive projections (windshield)
+    const generateForecastData = () => {
+      if (trendData.length === 0) return [];
+      
+      const lastBaseline = trendData[trendData.length - 1];
+      const currentSPI = lastBaseline.spi;
+      const currentCPI = lastBaseline.cpi;
+      
+      // Calculate project finish projections
+      const projectStart = new Date(currentProject.startDate);
+      const originalEnd = new Date(currentProject.endDate);
+      const originalDuration = (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+      
+      // Project finish with current SPI
+      const adjustedDuration = originalDuration / Math.max(currentSPI, 0.1); // Prevent division by zero
+      const projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
+      
+      // Timeline and budget impacts
+      const delayDays = Math.round((projectedEnd.getTime() - originalEnd.getTime()) / (1000 * 60 * 60 * 24));
+      const budgetImpact = Math.round((currentProject.totalBudget / Math.max(currentCPI, 0.1)) - currentProject.totalBudget);
+      
+      return {
+        forecastData: [
+          { ...lastBaseline, isForecast: false }, // Starting point
+          {
+            name: projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            rawDate: projectedEnd.toISOString(),
+            spi: currentSPI, // Assuming trend continues
+            cpi: currentCPI,
+            progress: 100,
+            isForecast: true
+          }
+        ],
+        impacts: {
+          timelineImpact: delayDays,
+          timelineImpactPercent: Math.round((delayDays / originalDuration) * 100),
+          budgetImpact: budgetImpact / 1000, // Convert to K
+          budgetImpactPercent: Math.round((budgetImpact / currentProject.totalBudget) * 100),
+          successProbability: Math.round((currentSPI + currentCPI) * 50), // Simple heuristic
+          riskLevel: currentSPI < 0.8 || currentCPI < 0.8 ? 'HIGH' : 
+                    currentSPI < 0.9 || currentCPI < 0.9 ? 'MEDIUM' : 'LOW'
+        }
+      };
+    };
+
+    const forecast = generateForecastData();
+
+    // Forecast data
+    const forecastData = forecast.forecastData || [];
+    const impactData = forecast.impacts || null;
 
     // Predictive analytics
     const latestSPI = selected.spi || 1.0;
@@ -475,102 +531,103 @@ export function ConsolidatedCharts({
             <CardHeader className="p-4">
               <CardTitle className="flex items-center gap-2 text-gray-900">
                 <LineChart className="h-5 w-5 text-blue-600" />
-                Performance Trends
+                Performance Trends (Historical)
               </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">How SPI & CPI have moved between saved baselines—purely historical data</p>
             </CardHeader>
             <CardContent className="p-4">
               <div className="h-80" id="performance-intelligence-trends-chart">
               {/* TEMPORARY DEBUG: Force show charts for testing export */}
               {trendData && (trendData.length >= 2 || true) ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <RechartsLineChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                      {/* Performance Zones - Subtle Background */}
-                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.1} />
-                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.1} />
-                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.1} />
+                    <RechartsLineChart data={trendData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
+                      {/* Performance Zones - Light Background */}
+                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.08} />
+                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.08} />
+                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.08} />
                       
                       {/* Reference Line at 1.0 - "On-Plan" */}
-                      <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
-                        <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
+                      <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
+                        <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
                           On-Plan
                         </text>
                       </ReferenceLine>
                       
-                      {/* Lighter Grid Lines */}
-                      <CartesianGrid strokeDasharray="2 2" stroke="#e5e7eb" strokeOpacity={0.5} />
+                      {/* Ultra-light Grid Lines */}
+                      <CartesianGrid strokeDasharray="1 1" stroke="#f3f4f6" strokeOpacity={0.8} />
                       
-                      {/* Enhanced X-Axis with dates */}
+                      {/* X-Axis with actual dates and light vertical ticks */}
                       <XAxis 
                         dataKey="name" 
-                        fontSize={11}
-                        tickLine={false}
+                        fontSize={10}
+                        tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
                       />
                       
                       {/* Y-Axis with Performance Index Label */}
                       <YAxis 
                         domain={[0, 1.0]}
-                        fontSize={11}
-                        tickLine={false}
+                        fontSize={10}
+                        tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
                         label={{ 
                           value: 'Performance Index (SPI/CPI)', 
                           angle: -90, 
                           position: 'insideLeft',
-                          style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
+                          style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
                         }}
                       />
                       
-                      {/* Custom Enhanced Tooltip */}
-                      <Tooltip content={<CustomTooltip />} />
+                      {/* Historical Tooltip */}
+                      <Tooltip content={<HistoricalTooltip />} />
                       
-                      {/* Legend positioned in plot area */}
+                      {/* Legend top-right inside plot area */}
                       <Legend 
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }}
+                        wrapperStyle={{ fontSize: '10px', paddingBottom: '5px' }}
                       />
                       
-                      {/* Schedule Performance Line */}
+                      {/* Solid Blue SPI Line */}
                       <Line 
                         type="monotone" 
                         dataKey="spi" 
                         stroke="#2563eb" 
-                        strokeWidth={3}
-                        name="Schedule Performance (SPI)"
-                        dot={{ fill: '#2563eb', r: 4 }}
-                        activeDot={{ r: 6, stroke: '#2563eb', strokeWidth: 2 }}
+                        strokeWidth={2}
+                        name="SPI"
+                        dot={{ fill: '#2563eb', r: 3 }}
+                        activeDot={{ r: 5, stroke: '#2563eb', strokeWidth: 2 }}
                       >
                         {/* End-Point Data Labels */}
                         <LabelList 
                           dataKey="spi" 
-                          position="top" 
+                          position="topRight" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={10}
+                          fontSize={9}
                           fill="#2563eb"
-                          offset={8}
+                          offset={5}
                         />
                       </Line>
                       
-                      {/* Cost Performance Line */}
+                      {/* Solid Green CPI Line */}
                       <Line 
                         type="monotone" 
                         dataKey="cpi" 
                         stroke="#16a34a" 
-                        strokeWidth={3}
-                        name="Cost Performance (CPI)"
-                        dot={{ fill: '#16a34a', r: 4 }}
-                        activeDot={{ r: 6, stroke: '#16a34a', strokeWidth: 2 }}
+                        strokeWidth={2}
+                        name="CPI"
+                        dot={{ fill: '#16a34a', r: 3 }}
+                        activeDot={{ r: 5, stroke: '#16a34a', strokeWidth: 2 }}
                       >
                         {/* End-Point Data Labels */}
                         <LabelList 
                           dataKey="cpi" 
-                          position="bottom" 
+                          position="bottomRight" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={10}
+                          fontSize={9}
                           fill="#16a34a"
-                          offset={8}
+                          offset={5}
                         />
                       </Line>
                     </RechartsLineChart>
@@ -592,10 +649,75 @@ export function ConsolidatedCharts({
             <CardHeader className="p-4">
               <CardTitle className="flex items-center gap-2 text-gray-900">
                 <Target className="h-5 w-5 text-blue-600" />
-                Predictive Analytics
+                Forecast / Predictive Analytics
               </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">Project schedule & budget if today's performance trend continues</p>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
+              {/* Impact Cards */}
+              {impactData && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                  {/* Timeline Impact Card */}
+                  <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+                    <CardContent className="p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-blue-600" />
+                        Timeline Impact
+                      </h4>
+                      <div className="space-y-1">
+                        <p className="text-2xl font-bold text-blue-600">
+                          +{Math.abs(impactData.timelineImpact)} days
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          (+{impactData.timelineImpactPercent}%)
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Budget Impact Card */}
+                  <Card className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm">
+                    <CardContent className="p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                        <DollarSign className="h-4 w-4 text-green-600" />
+                        Budget Impact
+                      </h4>
+                      <div className="space-y-1">
+                        <p className="text-2xl font-bold text-green-600">
+                          +${Math.abs(impactData.budgetImpact).toFixed(0)}k
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          (+{impactData.budgetImpactPercent}%)
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Risk Level Card */}
+                  <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
+                    <CardContent className="p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-red-600" />
+                        Risk Level
+                      </h4>
+                      <div className="space-y-1">
+                        <p className="text-2xl font-bold text-red-600">
+                          {impactData.successProbability}%
+                        </p>
+                        <Badge 
+                          className={`text-xs ${
+                            impactData.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
+                            impactData.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
+                            'bg-green-100 text-green-700 border-green-200'
+                          }`}
+                        >
+                          {impactData.riskLevel}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Timeline Forecasting */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
@@ -668,147 +790,114 @@ export function ConsolidatedCharts({
                 </Card>
               </div>
 
-              {/* Budget & Schedule Impact Trajectory */}
-              <Card className="mt-6 bg-white border border-gray-200 rounded-lg shadow-sm">
-                <CardHeader className="p-4">
-                  <CardTitle className="flex items-center gap-2 text-gray-900">
-                    <DollarSign className="h-5 w-5 text-green-600" />
-                    Budget & Schedule Impact Trajectory
-                  </CardTitle>
-                  <p className="text-sm text-gray-600 mt-1">Cumulative financial and timeline impact over time</p>
-                </CardHeader>
-                <CardContent className="p-4">
-                  <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
-                  {/* TEMPORARY DEBUG: Force show charts for testing export */}
-                  {trendData && (trendData.length >= 2 || true) ? (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                          {/* Impact Zones */}
-                          <ReferenceArea y1={0} y2={0} fill="#22c55e" fillOpacity={0.1} />
-                          <ReferenceArea y1={-20} y2={0} fill="#eab308" fillOpacity={0.1} />
-                          <ReferenceArea y1={-100} y2={-20} fill="#ef4444" fillOpacity={0.1} />
-                          
-                          {/* Reference Line at 0 - "On Budget/Schedule" */}
-                          <ReferenceLine y={0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
-                            <text x="95%" y={0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
-                              On Budget/Schedule
-                            </text>
-                          </ReferenceLine>
-                          
-                          {/* Lighter Grid Lines */}
-                          <CartesianGrid strokeDasharray="2 2" stroke="#e5e7eb" strokeOpacity={0.5} />
-                          
-                          {/* Enhanced X-Axis with dates */}
-                          <XAxis 
-                            dataKey="name" 
-                            fontSize={11}
-                            tickLine={false}
-                            axisLine={{ stroke: '#e5e7eb' }}
-                          />
-                          
-                          {/* Y-Axis with Variance Label */}
-                          <YAxis 
-                            fontSize={11}
-                            tickLine={false}
-                            axisLine={{ stroke: '#e5e7eb' }}
-                            label={{ 
-                              value: 'Variance Impact ($K)', 
-                              angle: -90, 
-                              position: 'insideLeft',
-                              style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
-                            }}
-                            tickFormatter={(value) => `$${value}K`}
-                          />
-                          
-                          {/* Custom Enhanced Tooltip for Impact */}
-                          <Tooltip 
-                            content={({ active, payload, label }: any) => {
-                              if (active && payload && payload.length) {
-                                const data = payload[0].payload;
-                                return (
-                                  <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-                                    <p className="font-semibold text-gray-900 mb-2">{label}</p>
-                                    {payload.map((entry: any, index: number) => (
-                                      <div key={index} className="mb-1">
-                                        <p className="text-sm" style={{ color: entry.color }}>
-                                          <span className="font-medium">{entry.name}: </span>
-                                          <span className="font-bold">${entry.value}K</span>
-                                        </p>
-                                      </div>
-                                    ))}
-                                    <p className="text-xs text-gray-600 mt-2 border-t pt-2">
-                                      Progress: {data.progress}% complete
-                                    </p>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }} 
-                          />
-                          
-                          {/* Legend positioned in plot area */}
-                          <Legend 
-                            verticalAlign="top" 
-                            align="right"
-                            iconType="rect"
-                            wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }}
-                          />
-                          
-                          {/* Schedule Variance Impact Area */}
-                          <Area
-                            type="monotone"
-                            dataKey="scheduleVariance"
-                            stackId="1"
-                            stroke="#2563eb"
-                            fill="#3b82f6"
-                            fillOpacity={0.25}
-                            name="Schedule Impact ($K)"
-                            strokeWidth={2}
-                          >
-                            {/* End-Point Data Labels */}
-                            <LabelList 
-                              dataKey="scheduleVariance" 
-                              position="top" 
-                              formatter={(value: number) => `$${value.toFixed(0)}K`}
-                              fontSize={10}
-                              fill="#2563eb"
-                              offset={8}
-                            />
-                          </Area>
-                          
-                          {/* Cost Variance Impact Area */}
-                          <Area
-                            type="monotone"
-                            dataKey="costVariance"
-                            stackId="2"
-                            stroke="#16a34a"
-                            fill="#22c55e"
-                            fillOpacity={0.25}
-                            name="Cost Impact ($K)"
-                            strokeWidth={2}
-                          >
-                            {/* End-Point Data Labels */}
-                            <LabelList 
-                              dataKey="costVariance" 
-                              position="bottom" 
-                              formatter={(value: number) => `$${value.toFixed(0)}K`}
-                              fontSize={10}
-                              fill="#16a34a"
-                              offset={8}
-                            />
-                          </Area>
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="text-center py-12">
-                        <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                        <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
-                        <p className="text-gray-400 text-sm mt-2">Create additional baselines to see trajectory analysis over time</p>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+              {/* Forecast Chart */}
+              {forecastData && forecastData.length > 0 && (
+                <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsLineChart data={forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
+                      {/* Performance Zones - Light Background */}
+                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.06} />
+                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.06} />
+                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.06} />
+                      
+                      {/* Forecast Uncertainty Area - Shaded region */}
+                      <ReferenceArea 
+                        x1={forecastData[0]?.name} 
+                        x2={forecastData[forecastData.length - 1]?.name}
+                        fill="#94a3b8" 
+                        fillOpacity={0.05}
+                      />
+                      
+                      {/* Reference Line at 1.0 - "On-Plan" */}
+                      <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
+                        <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
+                          On-Plan
+                        </text>
+                      </ReferenceLine>
+                      
+                      {/* Ultra-light Grid Lines */}
+                      <CartesianGrid strokeDasharray="1 1" stroke="#f3f4f6" strokeOpacity={0.8} />
+                      
+                      {/* X-Axis: baseline date → projected finish date */}
+                      <XAxis 
+                        dataKey="name" 
+                        fontSize={10}
+                        tickLine={{ stroke: '#f3f4f6' }}
+                        axisLine={{ stroke: '#e5e7eb' }}
+                      />
+                      
+                      {/* Y-Axis: Projected Performance Index */}
+                      <YAxis 
+                        domain={[0, 1.0]}
+                        fontSize={10}
+                        tickLine={{ stroke: '#f3f4f6' }}
+                        axisLine={{ stroke: '#e5e7eb' }}
+                        label={{ 
+                          value: 'Projected Performance Index', 
+                          angle: -90, 
+                          position: 'insideLeft',
+                          style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
+                        }}
+                      />
+                      
+                      {/* Forecast Tooltip */}
+                      <Tooltip content={<ForecastTooltip />} />
+                      
+                      {/* Legend top-right inside plot area */}
+                      <Legend 
+                        verticalAlign="top" 
+                        align="right"
+                        iconType="line"
+                        wrapperStyle={{ fontSize: '10px', paddingBottom: '5px' }}
+                      />
+                      
+                      {/* SPI Projection Line */}
+                      <Line 
+                        type="monotone" 
+                        dataKey="spi" 
+                        stroke="#2563eb" 
+                        strokeWidth={2}
+                        strokeDasharray="4 4"
+                        name="SPI Projection"
+                        dot={{ fill: '#2563eb', r: 3 }}
+                        activeDot={{ r: 5, stroke: '#2563eb', strokeWidth: 2 }}
+                      >
+                        {/* Data Labels at projected end */}
+                        <LabelList 
+                          dataKey="spi" 
+                          position="top" 
+                          formatter={(value: number) => value.toFixed(2)}
+                          fontSize={9}
+                          fill="#2563eb"
+                          offset={5}
+                        />
+                      </Line>
+                      
+                      {/* CPI Projection Line */}
+                      <Line 
+                        type="monotone" 
+                        dataKey="cpi" 
+                        stroke="#16a34a" 
+                        strokeWidth={2}
+                        strokeDasharray="4 4"
+                        name="CPI Projection"
+                        dot={{ fill: '#16a34a', r: 3 }}
+                        activeDot={{ r: 5, stroke: '#16a34a', strokeWidth: 2 }}
+                      >
+                        {/* Data Labels at projected end */}
+                        <LabelList 
+                          dataKey="cpi" 
+                          position="bottom" 
+                          formatter={(value: number) => value.toFixed(2)}
+                          fontSize={9}
+                          fill="#16a34a"
+                          offset={5}
+                        />
+                      </Line>
+                    </RechartsLineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

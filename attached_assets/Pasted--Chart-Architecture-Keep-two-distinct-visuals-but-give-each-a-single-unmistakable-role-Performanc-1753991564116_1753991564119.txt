@@ -1,0 +1,80 @@
+ Chart Architecture
+Keep two distinct visuals—but give each a single, unmistakable role:
+
+Performance Trend = rear-view mirror (historical only).
+
+Forecast / Predictive = windshield (projection from last baseline forward).
+
+📈 Performance Trend (Historical)
+Purpose statement: “Show how SPI & CPI have moved between saved baselines—nothing predictive.”
+
+X-axis:
+
+Replace “Baseline 1 / 2 …” with the actual snapshot dates (format: Jul 01 → Jul 31).
+
+Light vertical ticks or gridlines aligned to each date.
+
+Y-axis:
+
+Title: Performance Index (SPI / CPI).
+
+Domain 0 → 1.0 + (leave full range for context).
+
+Add a thin, dotted reference line at 1.0 labeled On-Plan.
+
+Optional: light background color-bands (green ≥ 0.90, yellow 0.80–0.89, red < 0.80).
+
+Series:
+
+Solid blue for SPI, solid green for CPI, consistent with rest of dashboard.
+
+Show end-point data labels (0.38, 0.64, etc.).
+
+Legend: top-right, inside plot area.
+
+Tooltip copy: “Jul 31 SPI 0.38 (↓ 0.12 from Jul 01)”.
+
+🔮 Forecast / Predictive Analytics
+Purpose statement: “Project schedule & budget if today’s performance trend holds.”
+
+Chart body:
+
+Start at the last baseline point; continue with a dashed extension for both SPI & CPI through projected finish date.
+
+Shade the forecast area (semi-transparent) to emphasize uncertainty gap.
+
+X-axis: baseline date → projected finish date; use the same date formatting as Trend.
+
+Y-axis: title Projected Performance Index, same domain 0 → 1.0 +.
+
+Reference line at 1.0 (reuse dotted “On-Plan” line).
+
+Data labels: show projected SPI/CPI at project end.
+
+Accompanying cards (above the chart):
+
+Timeline Impact: +530 days (+48 %)
+
+Budget Impact: +$483 k (+55 %)
+
+Risk Level: success probability % with traffic-light flag.
+
+Tooltip copy: “Projected finish: Mar 14 2027 • SPI 0.38 → delay +530 d”.
+
+🌐 Shared Styling & UX
+Harmonize blue/green palette across both charts.
+
+Gridlines: ultra-light gray so the performance lines dominate.
+
+Maintain identical legend order/layout in each chart.
+
+Ensure axes, labels, and tooltips use the same typography and number precision.
+
+🧪 Inversion Double-Check
+Ask after implementation:
+
+“Does Trend include any forward projection? If yes, strip it.”
+
+“Does Forecast duplicate any purely historical data? If yes, hide it.”
+
+“Can a stakeholder misinterpret red/yellow/green bands? If yes, tweak thresholds or add legend.”
