@@ -140,28 +140,26 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     return dataPoints;
   }, [tasks, projectStartDate, projectEndDate]);
 
-  // Find today's position in the chart data - FIXED: Match exact data point format
+  // Find today's position in the chart data - FIXED: Use July 31st, 2025
   const todayMarker = useMemo(() => {
-    const today = new Date(); // Use actual current date
+    const today = new Date('2025-07-31T12:00:00'); // Fixed to July 31st, 2025 (noon to avoid timezone issues)
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
-    // Match the exact format used in data generation: month-end approach
-    // Find the data point that represents the current month
+    // The chart data uses "Month YY" format, so we match that
     const currentMonth = today.getMonth();
     const currentYear = today.getFullYear();
     
-    // The data points use this exact format, so we need to match it
+    // Match the exact format used in data points
     const marker = `${months[currentMonth]} ${currentYear.toString().slice(-2)}`;
     
-    console.log('🔍 TODAY MARKER DEBUG - COMPREHENSIVE FIX:', {
+    console.log('🔍 TODAY MARKER FIXED - JULY 31ST:', {
       todayDate: today.toDateString(),
-      todayISO: today.toISOString(),
       currentDay: today.getDate(),
       currentMonth: currentMonth,
       currentYear: currentYear,
       monthName: months[currentMonth],
-      yearShort: currentYear.toString().slice(-2),
-      calculatedMarker: marker
+      formattedMarker: marker,
+      note: 'The chart X-axis uses "Month YY" format, so July 31st falls within "Jul 25" data point'
     });
     return marker;
   }, []);
@@ -408,14 +406,14 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   }}
                 />
                 
-                {/* Enhanced "Today" Marker with Orange Accent */}
+                {/* Enhanced "Today" Marker with Orange Accent - July 31st */}
                 <ReferenceLine 
                   x={todayMarker} 
                   stroke="#F97316" 
                   strokeWidth={2}
                   strokeDasharray="4 2"
                   label={{ 
-                    value: "Today", 
+                    value: "Today (Jul 31)", 
                     position: "top",
                     offset: 8,
                     style: { 
