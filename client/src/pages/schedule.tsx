@@ -4272,48 +4272,36 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 
                 return (
                   <div className="mb-8">
-                    {/* Professional McKinsey-style Group Header */}
-                    <div className={`sticky top-20 z-20 mb-6 rounded-lg shadow-sm border ${bgColor}`}>
-                      <div className="flex items-center justify-between px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white/80 rounded-lg shadow-sm">
-                            {icon}
-                          </div>
-                          <div>
-                            <h4 className={`font-bold text-lg ${textColor}`}>{title}</h4>
-                            <p className="text-sm text-gray-600 font-medium">{milestones.length} milestone{milestones.length !== 1 ? 's' : ''}</p>
-                          </div>
-                        </div>
-                        
-                        {/* Mobile Accordion Toggle */}
-                        <button 
-                          onClick={() => setIsExpanded(!isExpanded)}
-                          className="md:hidden p-2 rounded-lg bg-white/60 hover:bg-white/80 transition-all duration-200"
-                        >
-                          <ChevronDown className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
-                          }`} />
-                        </button>
-                      </div>
+                    {/* Enhanced Sticky Group Header with better positioning */}
+                    <div className="sticky top-20 z-20 flex items-center gap-2 mb-4 px-4 py-3 rounded-lg bg-gray-50 border border-gray-200 shadow-sm">
+                      <span className="text-lg">{icon}</span>
+                      <h4 className="font-semibold text-gray-900">{title}</h4>
+                      <span className="text-sm text-gray-600">({milestones.length})</span>
+                      
+                      {/* Mobile Accordion Toggle */}
+                      <button 
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        className="ml-auto md:hidden text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
+                      >
+                        {isExpanded ? 'Collapse ▲' : 'Expand ▼'}
+                      </button>
                     </div>
                     
                     {/* Collapsible Content */}
                     <div className={`space-y-4 ${!isExpanded ? 'hidden md:block' : ''}`}>
                       {visibleMilestones.map((milestone: any) => (
-                        <Card key={milestone.id} className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] group">
-                          <CardContent className="p-6">
-                            <div className="flex items-start gap-6">
-                              <div className="mt-1 p-3 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors duration-200" role="img">
-                                {getStatusIcon(milestone.status)}
-                              </div>
+                        <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-4">
+                              <div className="mt-1" role="img">{getStatusIcon(milestone.status)}</div>
                               
                               <div className="flex-1">
-                                <div className="flex justify-between items-start mb-4">
-                                  <div className="flex-1">
-                                    <h5 className="font-bold text-gray-900 text-xl mb-2 leading-tight">
+                                <div className="flex justify-between items-start">
+                                  <div>
+                                    <h5 className="font-semibold text-gray-900 text-lg">
                                       {milestone.title}
                                     </h5>
-                                    <p className="text-gray-600 leading-relaxed">
+                                    <p className="text-sm text-gray-600 mt-1">
                                       {milestone.description}
                                     </p>
                                   </div>
@@ -4324,7 +4312,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                       milestone.status === 'completed-late' ? 'destructive' :
                                       milestone.status === 'in-progress' ? 'secondary' : 'outline'
                                     }
-                                    className="ml-4 px-3 py-1 text-sm font-semibold"
+                                    className="ml-4"
                                   >
                                     {milestone.status === 'completed-on-time' ? 'Completed On Time' :
                                      milestone.status === 'completed-late' ? 'Completed Late' :
@@ -4332,49 +4320,32 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                   </Badge>
                                 </div>
                                 
-                                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                  <div className="bg-gray-50 rounded-lg p-4">
-                                    <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                      <Calendar className="h-4 w-4 text-blue-600" />
-                                      Timeline
-                                    </h6>
+                                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
                                     {formatMilestoneDate(milestone.targetDate, milestone.actualDate, milestone.status)}
                                     {renderSparkline(milestone.targetDate, milestone.actualDate)}
                                   </div>
                                   
                                   {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
                                   {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
-                                    <div className="bg-gray-50 rounded-lg p-4">
-                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-green-600" />
-                                        Financial Impact
-                                      </h6>
-                                      <div className="space-y-2">
-                                        <div>
-                                          <span className="text-sm font-medium text-gray-600">Budget Spent:</span>
-                                          <div className="font-bold text-lg text-gray-900">
-                                            {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
-                                          </div>
-                                        </div>
-                                        {milestone.budgetSpent > 0 && (
-                                          <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md">
-                                            {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total project budget
-                                          </div>
-                                        )}
+                                    <div>
+                                      <span className="text-sm font-medium text-gray-600">Budget Spent:</span>
+                                      <div className="font-medium text-gray-900">
+                                        {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
                                       </div>
+                                      {milestone.budgetSpent > 0 && (
+                                        <div className="text-xs text-gray-500">
+                                          {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total budget
+                                        </div>
+                                      )}
                                     </div>
                                   )}
                                   
                                   {/* Show TBD for upcoming milestones - subtle styling */}
                                   {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
-                                    <div className="bg-gray-50 rounded-lg p-4">
-                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-gray-600" />
-                                        Financial Impact
-                                      </h6>
-                                      <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md italic">
-                                        Budget estimate to be determined
-                                      </div>
+                                    <div>
+                                      <span className="text-sm font-medium text-gray-500">Estimated Budget:</span>
+                                      <div className="text-sm text-gray-400 italic">TBD</div>
                                     </div>
                                   )}
                                 </div>
@@ -4384,14 +4355,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </Card>
                       ))}
                       
-                      {/* Professional Show More Button */}
+                      {/* Show More Button */}
                       {hiddenCount > 0 && (
                         <button
                           onClick={() => setShowAll(true)}
-                          className="w-full py-4 px-6 border-2 border-dashed border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 flex items-center justify-center gap-3 group"
+                          className="w-full py-2 px-4 border border-dashed border-gray-200 rounded-lg text-sm text-gray-600 hover:text-gray-900 hover:border-solid transition-all duration-200 flex items-center justify-center gap-2"
                         >
-                          <span>View {hiddenCount} Additional Milestone{hiddenCount !== 1 ? 's' : ''}</span>
-                          <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-200" />
+                          Show {hiddenCount} more <ArrowRight className="h-4 w-4" />
                         </button>
                       )}
                     </div>
@@ -4401,35 +4371,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
               return (
                 <div>
-                  {/* Professional Header Summary */}
-                  <Card className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl shadow-sm">
-                    <CardContent className="p-6">
+                  {/* Header Summary */}
+                  <Card className="mb-6 bg-gray-50 border border-dashed border-gray-200">
+                    <CardContent className="p-4">
                       <div className="text-center">
-                        <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                          Project Milestone Overview
-                        </h3>
-                        <div className="text-lg text-gray-700 mb-4">
+                        <div className="text-lg font-semibold text-gray-900">
                           {completed} of {total} milestones completed
-                        </div>
-                        <div className="flex items-center justify-center gap-6 text-sm">
-                          {late > 0 && (
-                            <div className="flex items-center gap-2 text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
-                              <AlertTriangle className="h-4 w-4" />
-                              <span className="font-semibold">{late} late</span>
-                            </div>
-                          )}
-                          {inProgress > 0 && (
-                            <div className="flex items-center gap-2 text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
-                              <Clock className="h-4 w-4" />
-                              <span className="font-semibold">{inProgress} in progress</span>
-                            </div>
-                          )}
-                          {upcoming > 0 && (
-                            <div className="flex items-center gap-2 text-gray-700 bg-gray-100 px-3 py-1 rounded-full">
-                              <Calendar className="h-4 w-4" />
-                              <span className="font-semibold">{upcoming} upcoming</span>
-                            </div>
-                          )}
+                          {late > 0 && <span className="text-red-600"> • {late} late</span>}
+                          {inProgress > 0 && <span className="text-blue-600"> • {inProgress} in progress</span>}
+                          {upcoming > 0 && <span className="text-gray-600"> • {upcoming} upcoming</span>}
                         </div>
                       </div>
                     </CardContent>
@@ -4439,33 +4389,33 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   <MilestoneGroup 
                     title="Completed On Time" 
                     milestones={pastMilestones}
-                    bgColor="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-l-green-500"
-                    textColor="text-green-800"
+                    bgColor="bg-green-50 dark:bg-green-900/20"
+                    textColor="text-green-700 dark:text-green-300"
                     icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}
                   />
                   
                   <MilestoneGroup 
                     title="Completed Late" 
                     milestones={lateMilestones}
-                    bgColor="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-l-amber-500"
-                    textColor="text-amber-800"
-                    icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
+                    bgColor="bg-yellow-50 dark:bg-yellow-900/20"
+                    textColor="text-yellow-700 dark:text-yellow-300"
+                    icon={<AlertTriangle className="h-5 w-5 text-yellow-600" />}
                   />
                   
                   <MilestoneGroup 
                     title="In Progress" 
                     milestones={currentMilestones}
-                    bgColor="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-l-blue-500"
-                    textColor="text-blue-800"
+                    bgColor="bg-blue-50 dark:bg-blue-900/20"
+                    textColor="text-blue-700 dark:text-blue-300"
                     icon={<Clock className="h-5 w-5 text-blue-600" />}
                   />
                   
                   <MilestoneGroup 
                     title="Upcoming" 
                     milestones={futureMilestones}
-                    bgColor="bg-gradient-to-r from-slate-50 to-gray-50 border-l-4 border-l-slate-500"
-                    textColor="text-slate-800"
-                    icon={<Calendar className="h-5 w-5 text-slate-600" />}
+                    bgColor="bg-gray-50 dark:bg-gray-900/20"
+                    textColor="text-gray-700 dark:text-gray-300"
+                    icon={<Calendar className="h-5 w-5 text-gray-600" />}
                   />
                 </div>
               );
