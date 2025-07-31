@@ -26,8 +26,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
-import { TaskGridChartFixed } from "@/components/task-grid-chart-fixed";
-import { TaskGridDiagnosticTest } from "@/components/task-grid-diagnostic-test";
+
 
 // Define the types for our views and props
 type ScheduleView = 'timeline2' | 'split3';
@@ -4990,23 +4989,6 @@ export default function Schedule() {
           </div>
 
 
-
-          {/* DIAGNOSTIC TEST - Run 4-Step React Re-render Analysis */}
-          <Card className="bg-card mb-6">
-            <CardContent className="p-6">
-              <TaskGridDiagnosticTest projectId={parseInt(projectId!, 10)} />
-            </CardContent>
-          </Card>
-
-          {/* FIXED TASK GRID CHART - Test Component with React Re-render Fix */}
-          <Card className="bg-card mb-6">
-            <CardHeader>
-              <CardTitle>🔧 Fixed Task Grid Chart (React Re-render Fix Applied)</CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <TaskGridChartFixed projectId={parseInt(projectId!, 10)} />
-            </CardContent>
-          </Card>
 
           {/* View Switcher and Content */}
           <Card className="bg-card">

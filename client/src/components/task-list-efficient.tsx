@@ -175,7 +175,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
               
               return (
-                <div key={task.id} className="group relative overflow-hidden bg-card rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
+                <div key={`${task.id}-${currentStatus}`} className="group relative overflow-hidden bg-card rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
                   <div className="p-4">
                     {/* Task header */}
                     <div className="flex items-start justify-between mb-3">

@@ -577,7 +577,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             <div className="col-span-1">Trend</div>
                             <div className="col-span-1">SPI</div>
                           </div>
-                          {tasks.filter(task => {
+                          {(projectTasks || tasks).filter(task => {
                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
                             return cpmTask?.isCritical;
                           }).map(task => {
@@ -651,7 +651,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             }
                             
                             return (
-                              <div key={task.id} 
+                              <div key={`${task.id}-${currentStatus}`} 
                                    data-task-id={task.id}
                                    className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => handleTaskClick(task)}>
@@ -745,7 +745,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             <div className="col-span-1">Trend</div>
                             <div className="col-span-1">SPI</div>
                           </div>
-                          {tasks.filter(task => {
+                          {(projectTasks || tasks).filter(task => {
                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
                             return !cpmTask?.isCritical;
                           }).map(task => {
@@ -794,7 +794,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             };
                             
                             return (
-                              <div key={task.id} 
+                              <div key={`${task.id}-${currentStatus}`} 
                                    data-task-id={task.id}
                                    className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => { setSelectedTask(task); setTaskDetailOpen(true); }}>
