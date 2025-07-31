@@ -2906,12 +2906,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               variant="outline"
               size="sm"
               onClick={() => setIsAnalyticsExpanded(!isAnalyticsExpanded)}
-              className="flex items-center space-x-2 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+              className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+              style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
             >
-              <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+              <span className="text-sm font-medium">
                 Analytics
               </span>
-              <ChevronDown className={`w-4 h-4 text-blue-700 dark:text-blue-300 transition-transform duration-200 ${
+              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
                 isAnalyticsExpanded ? 'rotate-180' : ''
               }`} />
             </Button>
@@ -3616,12 +3617,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 variant="outline" 
                 size="sm" 
                 onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
-                className="flex items-center space-x-2 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
               >
-                <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                <span className="text-sm font-medium">
                   {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-blue-700 dark:text-blue-300 transition-transform duration-200 ${
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
                   showAdvancedMetrics ? 'rotate-180' : ''
                 }`} />
               </Button>
