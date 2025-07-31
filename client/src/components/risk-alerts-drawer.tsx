@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
+import { calculateTaskStatus } from '@/lib/task-status';
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -101,7 +102,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
     const progress = task.progressPercent || 0;
     const timeElapsed = (now.getTime() - new Date(task.startDate).getTime()) / 
                        (taskEnd.getTime() - new Date(task.startDate).getTime());
-    return timeElapsed > 0 && progress < (timeElapsed * 100) && task.status !== 'complete';
+    const currentStatus = calculateTaskStatus(task, now);
+    return timeElapsed > 0 && progress < (timeElapsed * 100) && currentStatus !== 'complete';
   }).map(task => {
     const taskEnd = new Date(task.endDate);
     const taskStart = new Date(task.startDate);
@@ -124,7 +126,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
   const upcomingTasks = tasks.filter(task => {
     const taskStart = new Date(task.startDate);
     const daysDiff = Math.ceil((taskStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    return daysDiff >= 0 && daysDiff <= 7 && task.status === 'scheduled';
+    const currentStatus = calculateTaskStatus(task, now);
+    return daysDiff >= 0 && daysDiff <= 7 && currentStatus === 'scheduled';
   }).map(task => {
     const taskStart = new Date(task.startDate);
     const daysDiff = Math.ceil((taskStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
@@ -141,7 +144,8 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
   const budgetOverruns = tasks.filter(task => {
     const actual = parseFloat(task.actualCost || '0');
     const estimated = parseFloat(task.estimatedCost || '0');
-    return actual > estimated && task.status !== 'complete';
+    const currentStatus = calculateTaskStatus(task, now);
+    return actual > estimated && currentStatus !== 'complete';
   }).map(task => {
     const actual = parseFloat(task.actualCost || '0');
     const estimated = parseFloat(task.estimatedCost || '0');

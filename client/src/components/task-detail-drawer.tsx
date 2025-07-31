@@ -57,6 +57,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
+import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { formatDate } from "@/lib/date-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -272,7 +273,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
     
     // Schedule risk analysis
-    const isScheduleDelayed = timeElapsed > 0 && progressGap > 0 && task.status !== 'complete';
+    const currentStatus = calculateTaskStatus(task, new Date());
+    const isScheduleDelayed = timeElapsed > 0 && progressGap > 0 && currentStatus !== 'complete';
     
     // Determine overall severity (probability × impact)
     let riskLevel = 'low';
@@ -387,8 +389,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           <DrawerTitle className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <div className={`p-2 rounded-lg ${getStatusColor(task.status)}`}>
-                  {getStatusIcon(task.status)}
+                <div className={`p-2 rounded-lg ${getStatusColor(currentStatus)}`}>
+                  {getStatusIcon(currentStatus)}
                 </div>
                 <div className={`p-2 rounded-lg ${getSeverityColor(riskAnalysis.riskLevel)}`}>
                   {getSeverityIcon(riskAnalysis.riskLevel, riskAnalysis.riskType)}
@@ -417,8 +419,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           
           {!isEditingTask && (
             <div className="flex items-center gap-4 pt-2">
-              <Badge variant={task.status === 'complete' ? 'default' : 'secondary'} className="capitalize">
-                {task.status}
+              <Badge variant={currentStatus === 'complete' ? 'default' : 'secondary'} className="capitalize">
+                {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
               </Badge>
               <Badge 
                 variant={riskAnalysis.riskLevel === 'high' ? 'destructive' : riskAnalysis.riskLevel === 'medium' ? 'secondary' : 'outline'}

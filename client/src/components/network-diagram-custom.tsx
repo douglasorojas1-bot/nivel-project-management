@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { calculateTaskStatus } from '@/lib/task-status';
 import { AlertTriangle, AlertCircle, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -331,9 +332,12 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
               
               {/* Status */}
               <div className="text-[10px] text-center italic text-gray-500 dark:text-gray-400 mt-1">
-                {task.status === 'complete' ? 'Complete' :
-                 task.status === 'active' ? 'Active' :
-                 task.status === 'at-risk' ? 'At Risk' : 'Scheduled'}
+                {(() => {
+                  const currentStatus = calculateTaskStatus(task, new Date());
+                  return currentStatus === 'complete' ? 'Complete' :
+                         currentStatus === 'active' ? 'Active' :
+                         currentStatus === 'at-risk' ? 'At Risk' : 'Scheduled';
+                })()}
               </div>
               
               {/* Risk icon */}
