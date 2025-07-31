@@ -756,25 +756,82 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     // Enhanced display with conditional formatting
     const cellContent = (() => {
       if (field === 'startDate' || field === 'endDate') {
-        const isOverdue = field === 'endDate' && task.daysRemaining < 0;
         return (
-          <span className={isOverdue ? 'text-red-600 font-semibold' : ''}>
-            {formatDate(value)}
-          </span>
+          <input
+            type="date"
+            className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
+            value={formatDateForInput(value)}
+            onChange={async (e) => {
+              const newValue = new Date(e.target.value).toISOString();
+              setEditValues({ [`${task.id}-${field}`]: newValue });
+              
+              try {
+                const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ [field]: newValue })
+                });
+
+                if (!response.ok) throw new Error('Failed to update task');
+                
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                
+                toast({
+                  title: "Date Updated",
+                  description: `${field === 'startDate' ? 'Start' : 'End'} date updated successfully`,
+                });
+                
+              } catch (error) {
+                console.error('Error updating date:', error);
+                toast({
+                  title: "Update Failed",
+                  description: "Failed to update date. Please try again.",
+                  variant: "destructive",
+                });
+              }
+            }}
+          />
         );
       } else if (field === 'progressPercent') {
-        const progressColor = task.scheduleVariance < -15 ? 'bg-error' : 
-                             task.scheduleVariance > 10 ? 'bg-success' : 'bg-primary';
         return (
-          <div className="flex items-center space-x-2">
-            <div className="w-20 h-3 bg-muted rounded">
-              <div 
-                className={`h-full rounded ${progressColor}`}
-                style={{ width: `${Math.min(100, value || 0)}%` }}
-              />
-            </div>
-            <span className="text-xs font-medium">{value || 0}%</span>
-          </div>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
+            value={value || 0}
+            onChange={async (e) => {
+              const newValue = Math.min(100, Math.max(0, parseInt(e.target.value) || 0));
+              setEditValues({ [`${task.id}-${field}`]: newValue });
+              
+              try {
+                const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ progressPercent: newValue })
+                });
+
+                if (!response.ok) throw new Error('Failed to update task');
+                
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                
+                toast({
+                  title: "Progress Updated",
+                  description: `Progress set to ${newValue}%`,
+                });
+                
+              } catch (error) {
+                console.error('Error updating progress:', error);
+                toast({
+                  title: "Update Failed",
+                  description: "Failed to update progress. Please try again.",
+                  variant: "destructive",
+                });
+              }
+            }}
+          />
         );
       } else if (field === 'status') {
         return (
@@ -821,11 +878,43 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           </select>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
-        const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
         return (
-          <span className={isOverBudget ? 'text-red-600 font-semibold' : ''}>
-            {formatCurrency(value || 0)}
-          </span>
+          <input
+            type="number"
+            step="0.01"
+            className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
+            value={value || 0}
+            onChange={async (e) => {
+              const newValue = parseFloat(e.target.value) || 0;
+              setEditValues({ [`${task.id}-${field}`]: newValue });
+              
+              try {
+                const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ [field]: newValue })
+                });
+
+                if (!response.ok) throw new Error('Failed to update task');
+                
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                
+                toast({
+                  title: "Cost Updated",
+                  description: `${field === 'estimatedCost' ? 'Estimated' : 'Actual'} cost set to ${formatCurrency(newValue)}`,
+                });
+                
+              } catch (error) {
+                console.error('Error updating cost:', error);
+                toast({
+                  title: "Update Failed",
+                  description: "Failed to update cost. Please try again.",
+                  variant: "destructive",
+                });
+              }
+            }}
+          />
         );
       } else if (field === 'daysRemaining') {
         const dayColor = value < 0 ? 'text-red-600 font-bold' :
@@ -850,6 +939,47 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           }`}>
             {value}
           </span>
+        );
+      } else if (field === 'name') {
+        return (
+          <input
+            type="text"
+            className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer font-medium"
+            value={value || ''}
+            onChange={async (e) => {
+              const newValue = e.target.value;
+              setEditValues({ [`${task.id}-${field}`]: newValue });
+              
+              // Debounce the API call
+              setTimeout(async () => {
+                try {
+                  const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: newValue })
+                  });
+
+                  if (!response.ok) throw new Error('Failed to update task');
+                  
+                  await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+                  await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                  
+                  toast({
+                    title: "Task Name Updated",
+                    description: `Task renamed to "${newValue}"`,
+                  });
+                  
+                } catch (error) {
+                  console.error('Error updating task name:', error);
+                  toast({
+                    title: "Update Failed",
+                    description: "Failed to update task name. Please try again.",
+                    variant: "destructive",
+                  });
+                }
+              }, 500);
+            }}
+          />
         );
       } else {
         return value || '';
