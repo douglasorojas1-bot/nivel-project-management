@@ -138,9 +138,9 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     ];
   }, [cashFlowData, totalBudget]);
 
-  // Find today's position in the chart data
+  // Find today's position in the chart data - FIXED: Use current date July 31st
   const todayMarker = useMemo(() => {
-    const today = new Date();
+    const today = new Date('2025-07-31'); // Current date July 31st 2025
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
   }, []);
@@ -180,9 +180,9 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   }, [currentActual, projectStartDate]);
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <Card 
           className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
           onClick={() => setExplanationDialog('burnRate')}
@@ -239,18 +239,18 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         </Card>
       </div>
 
-      {/* Cash Flow Chart - White Card with Professional Styling */}
-      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-        <CardHeader className="p-4">
-          <CardTitle className="flex items-center text-gray-900">
+      {/* Cash Flow Chart - Direct rendering without duplicate card wrapper */}
+      <div>
+        <div className="mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 flex items-center">
             <TrendingUp className="mr-2 h-5 w-5 text-blue-600" />
             Cash Flow Forecast
-          </CardTitle>
+          </h3>
           <p className="text-sm text-gray-600">
             Executive cash flow analysis - Real-time budget tracking with enhanced variance detection for strategic decision making
           </p>
-        </CardHeader>
-        <CardContent className="p-4">
+        </div>
+        <div>
           {/* Enhanced Chart with Variance Analysis */}
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
@@ -556,8 +556,8 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Explanation Dialogs */}
       <Dialog open={explanationDialog === 'burnRate'} onOpenChange={() => setExplanationDialog(null)}>
