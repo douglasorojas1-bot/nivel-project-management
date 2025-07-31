@@ -2145,7 +2145,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 onClick={() => scrollToTask(task.id)}
               >
                 <div 
-                  className={`absolute top-2 h-8 rounded ${getTaskColor(task.status)} shadow-sm cursor-pointer transition-all hover:shadow-md`}
+                  className={`absolute top-2 h-8 rounded ${getTaskColor(calculateTaskStatus(task, new Date()))} shadow-sm cursor-pointer transition-all hover:shadow-md`}
                   style={{ 
                     left: `${Math.max(0, startPosition)}%`, 
                     width: `${Math.min(100 - Math.max(0, startPosition), taskWidth)}%`,
@@ -2302,7 +2302,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
-      if (activeFilters.includes('completed') && task.status !== 'complete') return false;
+      if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
