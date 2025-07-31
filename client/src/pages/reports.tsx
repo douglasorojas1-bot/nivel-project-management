@@ -14,7 +14,7 @@ import { CashFlowForecast } from "@/components/cash-flow-forecast";
 import Navigation from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-import { BaselinePerformanceDashboard } from "@/components/baseline-performance-dashboard";
+import { ConsolidatedCharts } from "@/components/consolidated-charts";
 import { ReportsAIHub } from "@/components/reports-ai-hub";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 
@@ -506,7 +506,7 @@ export default function Reports() {
         </Card>
 
         {/* Consolidated Baseline Analysis - Merged Dashboard + Snapshots */}
-        <BaselinePerformanceDashboard
+        <ConsolidatedCharts
           baselines={baselines || []}
           currentProject={{
             ...project,
