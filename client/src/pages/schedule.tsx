@@ -2314,9 +2314,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('active')) {
         const status = calculateTaskStatus(task, new Date());
-        if (status === 'active') {
-          console.log(`🎯 TIMELINE 2 ACTIVE FILTER - Found active task: ${task.name || 'UNNAMED'} (status: ${status})`);
-        }
+        console.log(`🎯 TIMELINE 2 DEBUG - Task: ${task.name || 'UNNAMED'}, Calculated Status: ${status}, Raw Status: ${task.status}, Progress: ${task.progressPercent}%`);
         if (status !== 'active') return false;
       }
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
