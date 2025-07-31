@@ -868,22 +868,52 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         const endDate = new Date(task.endDate);
         const progress = task.progressPercent || 0;
         
-        let statusDisplay = { label: 'Scheduled', color: 'text-gray-600 bg-gray-50', icon: Clock };
+        let statusConfig = {
+          label: 'scheduled',
+          display: 'Scheduled',
+          bgColor: 'bg-gray-100',
+          textColor: 'text-gray-700',
+          borderColor: 'border-gray-300',
+          icon: Clock
+        };
         
         if (progress >= 100) {
-          statusDisplay = { label: 'Complete', color: 'text-green-600 bg-green-50', icon: CheckCircle2 };
-        } else if (today > endDate || progress < 50) { // Simplified at-risk logic
-          statusDisplay = { label: 'At Risk', color: 'text-red-600 bg-red-50', icon: AlertTriangle };
+          statusConfig = {
+            label: 'complete',
+            display: 'Complete',
+            bgColor: 'bg-green-100',
+            textColor: 'text-green-800',
+            borderColor: 'border-green-300',
+            icon: CheckCircle2
+          };
+        } else if (today > endDate && progress < 100) {
+          statusConfig = {
+            label: 'at-risk',
+            display: 'At Risk',
+            bgColor: 'bg-red-100',
+            textColor: 'text-red-800',
+            borderColor: 'border-red-300',
+            icon: AlertTriangle
+          };
         } else if (progress > 0) {
-          statusDisplay = { label: 'Active', color: 'text-blue-600 bg-blue-50', icon: Play };
+          statusConfig = {
+            label: 'active',
+            display: 'Active',
+            bgColor: 'bg-blue-100',
+            textColor: 'text-blue-800',
+            borderColor: 'border-blue-300',
+            icon: Play
+          };
         }
         
-        const StatusIcon = statusDisplay.icon;
+        const StatusIcon = statusConfig.icon;
         
         return (
-          <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusDisplay.color} border border-gray-200`}>
-            <StatusIcon className="w-3 h-3 mr-1" />
-            {statusDisplay.label}
+          <div className="flex justify-center">
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${statusConfig.bgColor} ${statusConfig.textColor} ${statusConfig.borderColor}`}>
+              <StatusIcon className="w-3 h-3 mr-1.5" />
+              {statusConfig.display}
+            </span>
           </div>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
