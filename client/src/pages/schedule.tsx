@@ -2300,7 +2300,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       
       // Quick filters
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
-      if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
+      if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
@@ -3057,7 +3057,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       
       // Quick filters
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
-      if (activeFilters.includes('overdue') && new Date(task.endDate) >= new Date()) return false;
+      if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
