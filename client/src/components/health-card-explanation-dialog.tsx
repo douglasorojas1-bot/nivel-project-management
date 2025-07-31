@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { calculateCompleteEarnedValueMetrics, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
+import { calculateTaskStatus } from "@/lib/task-status";
 import { PieChart, Clock, DollarSign, BarChart } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
@@ -236,7 +237,7 @@ export function HealthCardExplanationDialog({
                     <div key={task.id} className="border border-border rounded p-3">
                       <div className="flex justify-between items-center mb-2">
                         <span className="font-medium">{task.name}</span>
-                        <Badge variant={task.status === 'complete' ? 'default' : 'secondary'}>
+                        <Badge variant={calculateTaskStatus(task, new Date()) === 'complete' ? 'default' : 'secondary'}>
                           {task.progressPercent}%
                         </Badge>
                       </div>

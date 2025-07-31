@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateCompleteEarnedValueMetrics, formatCurrency, calculatePlannedValue } from "@/lib/earned-value";
+import { calculateTaskStatus } from "@/lib/task-status";
 import { Calculator, Clock, DollarSign, TrendingUp, TrendingDown, ChevronDown, ChevronRight, CheckCircle2, Play, AlertTriangle, Calendar } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
@@ -426,12 +427,12 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 <CardContent>
                   <div className="space-y-4">
                     {taskBreakdown.map((task, index) => (
-                      <div key={`${task.id}-${task.status}-${task.progressPercent}`} className="border border-gray-200 rounded-lg p-4">
+                      <div key={`${task.id}-${calculateTaskStatus(task, new Date())}-${task.progressPercent}`} className="border border-gray-200 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="font-medium">{task.name}</div>
-                          <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${getTaskStatusColor(task.status)}`}>
-                            {getTaskStatusIcon(task.status)}
-                            <span className="text-sm font-medium capitalize">{task.status}</span>
+                          <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${getTaskStatusColor(calculateTaskStatus(task, new Date()))}`}>
+                            {getTaskStatusIcon(calculateTaskStatus(task, new Date()))}
+                            <span className="text-sm font-medium capitalize">{calculateTaskStatus(task, new Date())}</span>
                           </div>
                         </div>
                         

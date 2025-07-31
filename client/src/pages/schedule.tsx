@@ -169,9 +169,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                     {/* Progress Fill */}
                     <div 
                       className={`h-full rounded transition-all duration-300 ${
-                        task.status === 'complete' ? 'bg-green-500' :
-                        task.status === 'active' ? 'bg-blue-500' :
-                        task.status === 'at-risk' ? 'bg-red-500' :
+                        calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-500' :
+                        calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-500' :
+                        calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-500' :
                         'bg-gray-400'
                       }`}
                       style={{ 
@@ -191,9 +191,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                     
                     {/* Status Indicator - Small dot for visual consistency */}
                     <div className={`absolute right-1 top-1 w-2 h-2 rounded-full ${
-                      task.status === 'complete' ? 'bg-green-200' :
-                      task.status === 'active' ? 'bg-blue-200' :
-                      task.status === 'at-risk' ? 'bg-red-200 animate-pulse' :
+                      calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-200' :
+                      calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-200' :
+                      calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-200 animate-pulse' :
                       'bg-gray-200'
                     }`}></div>
                   </div>
@@ -776,10 +776,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
     // Conditional formatting - row color based on task status
     const getRowClassName = () => {
-      if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
-      if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
-      if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
-      if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+      const currentStatus = calculateTaskStatus(task, new Date());
+      if (currentStatus === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+      if (currentStatus === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+      if (currentStatus === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+      if (currentStatus === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
       return 'hover:bg-muted/20'; // fallback
     };
 
@@ -1985,9 +1986,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                   </td>
                   <td className="py-3 px-4">
                     <Badge variant={
-                      task.status === 'complete' ? 'default' :
-                      task.status === 'active' ? 'secondary' :
-                      task.status === 'at-risk' ? 'destructive' :
+                      calculateTaskStatus(task, new Date()) === 'complete' ? 'default' :
+                      calculateTaskStatus(task, new Date()) === 'active' ? 'secondary' :
+                      calculateTaskStatus(task, new Date()) === 'at-risk' ? 'destructive' :
                       'outline'
                     } className="text-xs">
                       {task.status}
@@ -2851,9 +2852,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="w-16 h-3 bg-muted rounded overflow-hidden">
             <div 
               className={`h-full rounded transition-all duration-300 ${
-                task.status === 'complete' ? 'bg-green-500' :
-                task.status === 'active' ? 'bg-blue-500' :
-                task.status === 'at-risk' ? 'bg-red-500' :
+                calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-500' :
+                calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-500' :
+                calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-500' :
                 'bg-gray-400'
               }`}
               style={{ width: `${Math.min(100, value || 0)}%` }}
@@ -4364,13 +4365,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                               {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
                             </span>
                             <Badge 
-                              variant={task.status === 'complete' ? 'default' : 
-                                      task.status === 'at-risk' ? 'destructive' : 'secondary'}
+                              variant={calculateTaskStatus(task, new Date()) === 'complete' ? 'default' : 
+                                      calculateTaskStatus(task, new Date()) === 'at-risk' ? 'destructive' : 'secondary'}
                               className="text-xs"
                             >
-                              {task.status === 'complete' ? '✓ Complete' :
-                               task.status === 'active' ? '→ Active' :
-                               task.status === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
+                              {calculateTaskStatus(task, new Date()) === 'complete' ? '✓ Complete' :
+                               calculateTaskStatus(task, new Date()) === 'active' ? '→ Active' :
+                               calculateTaskStatus(task, new Date()) === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
                             </Badge>
                           </div>
                         </div>
@@ -4906,11 +4907,14 @@ export default function Schedule() {
     const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
 
     // Parallel Activities - count of concurrent tasks
-    const activeTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
+    const activeTasks = tasks.filter(t => {
+      const currentStatus = calculateTaskStatus(t, new Date());
+      return currentStatus === 'active' || currentStatus === 'at-risk';
+    });
     const parallelActivities = activeTasks.length;
 
     // Risk Score - based on schedule performance
-    const behindScheduleTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const riskScore = Math.min(10, (behindScheduleTasks / Math.max(tasks.length, 1)) * 10);
 
     return { criticalPathLength, totalFloat, parallelActivities, riskScore };
@@ -5156,7 +5160,7 @@ export default function Schedule() {
                                            <span>Float: <strong className="text-red-600">{task.float} days</strong> (Critical)</span>
                                            <span>Progress: <strong>{originalTask?.progressPercent || 0}%</strong></span>
                                          </div>
-                                         {originalTask?.status === 'at-risk' && (
+                                         {calculateTaskStatus(originalTask, new Date()) === 'at-risk' && (
                                            <div className="text-xs text-red-600 font-semibold mt-1">
                                              ⚠️ AT RISK - Immediate attention required!
                                            </div>
@@ -5190,7 +5194,7 @@ export default function Schedule() {
                                      <div className="text-red-600 font-bold">
                                        {criticalTasks.filter(ct => {
                                          const orig = tasks.find(t => t.id === ct.id);
-                                         return orig?.status === 'at-risk';
+                                         return calculateTaskStatus(orig, new Date()) === 'at-risk';
                                        }).length}
                                      </div>
                                      <div className="text-muted-foreground">tasks need attention</div>
@@ -5206,7 +5210,7 @@ export default function Schedule() {
                                    <div>🔥 Any critical task delay = entire project delay</div>
                                    {criticalTasks.some(ct => {
                                      const orig = tasks.find(t => t.id === ct.id);
-                                     return orig?.status === 'at-risk';
+                                     return calculateTaskStatus(orig, new Date()) === 'at-risk';
                                    }) && (
                                      <div className="text-red-600 font-semibold">🚨 URGENT: At-risk critical tasks require immediate intervention!</div>
                                    )}
@@ -5260,8 +5264,8 @@ export default function Schedule() {
                        {selectedMetric === 'parallelActivities' && (
                          <>
                            {(() => {
-                             const activeTasks = tasks.filter(t => t.status === 'active');
-                             const atRiskTasks = tasks.filter(t => t.status === 'at-risk');
+                             const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
+                             const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
                              const totalParallel = activeTasks.length + atRiskTasks.length;
                              
                              return (
@@ -5304,7 +5308,7 @@ export default function Schedule() {
                        {selectedMetric === 'riskScore' && (
                          <>
                            {(() => {
-                             const atRiskTasks = tasks.filter(t => t.status === 'at-risk');
+                             const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
                              const riskPercentage = (atRiskTasks.length / Math.max(tasks.length, 1)) * 100;
                              
                              return (

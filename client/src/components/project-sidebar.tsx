@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { TriangleAlert, Info, Plus, Receipt, Calendar, FileText, Zap, TrendingUp, Settings, CheckCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
+import { calculateTaskStatus } from "@/lib/task-status";
 import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
 import { PortfolioTeaser } from "./portfolio-teaser";
@@ -155,7 +156,10 @@ export function ProjectSidebar({
             <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
               <span className="text-sm font-medium text-hierarchy-secondary">Active Tasks</span>
               <span className="font-semibold text-hierarchy-primary">
-                {tasks.filter(task => task.status === 'active' || task.status === 'at-risk').length} of {tasks.length}
+                {tasks.filter(task => {
+                  const currentStatus = calculateTaskStatus(task, new Date());
+                  return currentStatus === 'active' || currentStatus === 'at-risk';
+                }).length} of {tasks.length}
               </span>
             </div>
           </div>
