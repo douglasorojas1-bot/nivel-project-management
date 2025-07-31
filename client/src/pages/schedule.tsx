@@ -1991,7 +1991,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                       calculateTaskStatus(task, new Date()) === 'at-risk' ? 'destructive' :
                       'outline'
                     } className="text-xs">
-                      {task.status}
+                      {calculateTaskStatus(task, new Date())}
                     </Badge>
                   </td>
                   <td 
@@ -2868,14 +2868,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         <button
           onClick={() => handleCellClick(task.id, field, value)}
           className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
-            value === 'complete' ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' :
-            value === 'active' ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20' :
-            value === 'at-risk' ? 'bg-error/10 text-error border-error/20 hover:bg-error/20' :
+            calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' :
+            calculateTaskStatus(task, new Date()) === 'active' ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20' :
+            calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-error/10 text-error border-error/20 hover:bg-error/20' :
             'bg-muted text-muted-foreground border-border hover:bg-muted/80'
           }`}
           title="Click to change status"
         >
-          {value}
+          {calculateTaskStatus(task, new Date())}
         </button>
       );
     } else if (field === 'estimatedCost' || field === 'actualCost') {
