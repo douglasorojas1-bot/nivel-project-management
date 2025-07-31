@@ -276,14 +276,28 @@ export function ConsolidatedCharts({
       const delayDays = Math.round((projectedEnd.getTime() - originalEnd.getTime()) / (1000 * 60 * 60 * 24));
       const budgetImpact = Math.round((currentProject.totalBudget / Math.max(currentCPI, 0.1)) - currentProject.totalBudget);
       
+      // Calculate trend slope if we have multiple baselines
+      let spiTrend = currentSPI;
+      let cpiTrend = currentCPI;
+      
+      if (trendData.length >= 2) {
+        const firstBaseline = trendData[0];
+        const spiSlope = (currentSPI - firstBaseline.spi) / (trendData.length - 1);
+        const cpiSlope = (currentCPI - firstBaseline.cpi) / (trendData.length - 1);
+        
+        // Project trend continuing (but don't go below 0.1 or above 1.2)
+        spiTrend = Math.max(0.1, Math.min(1.2, currentSPI + spiSlope * 2));
+        cpiTrend = Math.max(0.1, Math.min(1.2, currentCPI + cpiSlope * 2));
+      }
+
       return {
         forecastData: [
           { ...lastBaseline, isForecast: false }, // Starting point
           {
             name: projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
             rawDate: projectedEnd.toISOString(),
-            spi: currentSPI, // Assuming trend continues
-            cpi: currentCPI,
+            spi: spiTrend, // Continue the trend slope
+            cpi: cpiTrend, // Continue the trend slope
             progress: 100,
             isForecast: true
           }
@@ -651,6 +665,7 @@ export function ConsolidatedCharts({
                 Forecast / Predictive Analytics
               </CardTitle>
               <p className="text-sm text-gray-600 mt-1">Project schedule & budget if today's performance trend continues</p>
+              <p className="text-xs text-gray-500 mt-1">Note: Projection assumes trend slope continues from historical baselines</p>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
               {/* Impact Cards */}
