@@ -143,32 +143,31 @@ export function ConsolidatedCharts({
     }
   };
 
-  // Historical Performance Tooltip
+  // Historical Performance Tooltip - Exact format: "Jul 31 SPI 0.38 (↓ 0.12 from Jul 01)"
   const HistoricalTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      const previousData = trendData[trendData.findIndex(d => d.name === label) - 1];
+      const currentIndex = trendData.findIndex(d => d.name === label);
+      const previousData = currentIndex > 0 ? trendData[currentIndex - 1] : null;
+      const previousLabel = previousData?.name || '';
       
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="font-semibold text-gray-900 mb-2">{label}</p>
           {payload.map((entry: any, index: number) => {
             const previousValue = previousData?.[entry.dataKey];
             const change = previousValue ? entry.value - previousValue : 0;
             const changeSymbol = change > 0 ? '↑' : change < 0 ? '↓' : '→';
             
             return (
-              <div key={index} className="mb-1">
-                <p className="text-sm" style={{ color: entry.color }}>
-                  <span className="font-medium">{entry.dataKey.toUpperCase()}: </span>
-                  <span className="font-bold">{entry.value.toFixed(2)}</span>
-                  {previousValue && (
-                    <span className="text-xs ml-2 text-gray-600">
-                      ({changeSymbol} {Math.abs(change).toFixed(2)} from previous)
-                    </span>
-                  )}
-                </p>
-              </div>
+              <p key={index} className="text-sm mb-1" style={{ color: entry.color }}>
+                <span className="font-semibold">
+                  {label} {entry.dataKey.toUpperCase()} {entry.value.toFixed(2)}
+                </span>
+                {previousValue && (
+                  <span className="text-gray-600">
+                    {' '}({changeSymbol} {Math.abs(change).toFixed(2)} from {previousLabel})
+                  </span>
+                )}
+              </p>
             );
           })}
         </div>
@@ -177,24 +176,22 @@ export function ConsolidatedCharts({
     return null;
   };
 
-  // Forecast Tooltip
+  // Forecast Tooltip - Exact format: "Projected finish: Mar 14 2027 • SPI 0.38 → delay +530 d"
   const ForecastTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
+    if (active && payload && payload.length && impactData) {
+      const spiEntry = payload.find((p: any) => p.dataKey === 'spi');
+      const cpiEntry = payload.find((p: any) => p.dataKey === 'cpi');
+      
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="font-semibold text-gray-900 mb-2">Projected: {label}</p>
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="mb-1">
-              <p className="text-sm" style={{ color: entry.color }}>
-                <span className="font-medium">{entry.dataKey.toUpperCase()}: </span>
-                <span className="font-bold">{entry.value.toFixed(2)}</span>
-              </p>
-            </div>
-          ))}
-          <p className="text-xs text-gray-600 mt-2 border-t pt-2">
-            If current performance continues
+          <p className="text-sm font-semibold text-gray-900 mb-2">
+            Projected finish: {label} • SPI {spiEntry?.value.toFixed(2)} → delay +{Math.abs(impactData.timelineImpact)} d
           </p>
+          {cpiEntry && (
+            <p className="text-sm text-gray-600">
+              CPI {cpiEntry.value.toFixed(2)} → budget +${Math.abs(impactData.budgetImpact).toFixed(0)}k
+            </p>
+          )}
         </div>
       );
     }
@@ -800,7 +797,7 @@ export function ConsolidatedCharts({
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.06} />
                       <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.06} />
                       
-                      {/* Forecast Uncertainty Area - Shaded region */}
+                      {/* Forecast Uncertainty Area - Shaded region for projection only */}
                       <ReferenceArea 
                         x1={forecastData[0]?.name} 
                         x2={forecastData[forecastData.length - 1]?.name}
@@ -851,7 +848,7 @@ export function ConsolidatedCharts({
                         wrapperStyle={{ fontSize: '10px', paddingBottom: '5px' }}
                       />
                       
-                      {/* SPI Projection Line */}
+                      {/* SPI Projection Line - Dashed throughout (represents projections) */}
                       <Line 
                         type="monotone" 
                         dataKey="spi" 
@@ -866,14 +863,16 @@ export function ConsolidatedCharts({
                         <LabelList 
                           dataKey="spi" 
                           position="top" 
-                          formatter={(value: number) => value.toFixed(2)}
+                          formatter={(value: number, entry: any) => 
+                            entry.isForecast && entry.progress === 100 ? value.toFixed(2) : ''
+                          }
                           fontSize={9}
                           fill="#2563eb"
                           offset={5}
                         />
                       </Line>
                       
-                      {/* CPI Projection Line */}
+                      {/* CPI Projection Line - Dashed throughout (represents projections) */}
                       <Line 
                         type="monotone" 
                         dataKey="cpi" 
@@ -888,7 +887,9 @@ export function ConsolidatedCharts({
                         <LabelList 
                           dataKey="cpi" 
                           position="bottom" 
-                          formatter={(value: number) => value.toFixed(2)}
+                          formatter={(value: number, entry: any) => 
+                            entry.isForecast && entry.progress === 100 ? value.toFixed(2) : ''
+                          }
                           fontSize={9}
                           fill="#16a34a"
                           offset={5}
