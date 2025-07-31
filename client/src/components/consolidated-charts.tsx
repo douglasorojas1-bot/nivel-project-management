@@ -257,7 +257,7 @@ export function ConsolidatedCharts({
 
     // FORECAST DATA - Predictive projections (windshield)
     const generateForecastData = () => {
-      if (trendData.length === 0) return [];
+      if (trendData.length === 0 || !currentProject) return { forecastData: [], impacts: null };
       
       const lastBaseline = trendData[trendData.length - 1];
       const currentSPI = lastBaseline.spi;
@@ -301,10 +301,8 @@ export function ConsolidatedCharts({
     };
 
     const forecast = generateForecastData();
-
-    // Forecast data
-    const forecastData = forecast.forecastData || [];
-    const impactData = forecast.impacts || null;
+    const forecastData = forecast.forecastData;
+    const impactData = forecast.impacts;
 
     // Predictive analytics
     const latestSPI = selected.spi || 1.0;
