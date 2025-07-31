@@ -438,7 +438,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   // Analytics calculations
   const analytics = useMemo(() => {
     const totalTasks = filteredTasks.length;
-    const completedTasks = filteredTasks.filter(t => t.status === 'complete').length;
+    const completedTasks = filteredTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const atRiskTasks = filteredTasks.filter(t => t.riskLevel === 'high').length;
     const overdueTasks = filteredTasks.filter(t => t.daysRemaining < 0).length;
     const totalEstimated = filteredTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost?.toString() || '0') || 0), 0);
@@ -1603,9 +1603,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   // Analytics for split view header
   const analytics = useMemo(() => {
     const totalTasks = enhancedTasks.length;
-    const completedTasks = enhancedTasks.filter(t => t.status === 'complete').length;
-    const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && t.status !== 'complete').length;
-    const upcomingTasks = enhancedTasks.filter(t => t.status === 'scheduled').length;
+    const completedTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && calculateTaskStatus(t, new Date()) !== 'complete').length;
+    const upcomingTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length;
     
     const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
     const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
@@ -3001,11 +3001,11 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     }
     
     // Parallel activities calculation
-    const activeTasks = tasks.filter(t => t.status === 'active');
+    const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
     const parallelActivities = activeTasks.length;
     
     // Risk score calculation
-    const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const riskScore = (atRiskTasks / Math.max(tasks.length, 1)) * 10;
     
     return {
@@ -3783,7 +3783,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   // Executive summary metrics
   const executiveSummary = useMemo(() => {
     const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(t => t.status === 'complete').length;
+    const completedTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
     
     const totalMilestones = tasks.filter(t => 
@@ -3792,15 +3792,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     ).length;
     const completedMilestones = tasks.filter(t => 
       (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
-      t.status === 'complete'
+      calculateTaskStatus(t, new Date()) === 'complete'
     ).length;
     const milestonesRemaining = totalMilestones - completedMilestones;
     
     // Enhanced critical issues analysis
-    const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const overdueMilestones = tasks.filter(t => 
       (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
-      t.status === 'at-risk'
+      calculateTaskStatus(t, new Date()) === 'at-risk'
     ).length;
     const criticalPathDelays = atRiskTasks; // Tasks marked as at-risk are likely on critical path
     
@@ -3946,7 +3946,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
               const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
               const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
-              const atRiskTasks = tasks.filter(t => t.status === 'at-risk').length;
+              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
               
               return (
                 <>
