@@ -240,41 +240,41 @@ export default function Projects() {
             {projects?.map((project: Project) => {
               const statusInfo = getProjectStatus(project);
               return (
-                <Card key={project.id} className="card-depth shadow-medium border-border transition-all duration-300">
-                  <CardHeader>
+                <Card key={project.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6">
+                  <CardHeader className="p-4">
                     <div className="flex items-start justify-between">
-                      <CardTitle className="text-lg text-hierarchy-primary">{project.name}</CardTitle>
+                      <CardTitle className="text-lg font-semibold text-gray-900">{project.name}</CardTitle>
                       <Badge className={statusInfo.color}>
                         {statusInfo.status}
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-4 pt-0">
                     <div className="space-y-3">
                       {project.description && (
-                        <p className="text-sm text-hierarchy-secondary line-clamp-2">
+                        <p className="text-sm text-gray-600 line-clamp-2">
                           {project.description}
                         </p>
                       )}
                       
-                      <div className="flex items-center text-sm text-hierarchy-secondary">
+                      <div className="flex items-center text-sm text-gray-600">
                         <MapPin className="mr-2 h-4 w-4" />
                         {project.location || 'Location not specified'}
                       </div>
                       
-                      <div className="flex items-center text-sm text-muted-foreground">
+                      <div className="flex items-center text-sm text-gray-600">
                         <Calendar className="mr-2 h-4 w-4" />
                         {formatDate(project.startDate)} - {formatDate(project.endDate)}
                       </div>
                       
-                      <div className="flex items-center text-sm text-muted-foreground">
+                      <div className="flex items-center text-sm text-gray-600">
                         <DollarSign className="mr-2 h-4 w-4" />
                         Budget: {formatCurrency(parseFloat(project.totalBudget))}
                       </div>
                       
                       <div className="pt-4 space-y-2">
                         <Link href={`/project/${project.id}`}>
-                          <Button variant="outline" className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30">
+                          <Button variant="outline" className="w-full rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
                             <Eye className="mr-2 h-4 w-4" />
                             View Dashboard
                           </Button>
