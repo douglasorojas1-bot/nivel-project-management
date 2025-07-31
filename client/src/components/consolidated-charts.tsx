@@ -229,31 +229,7 @@ export function ConsolidatedCharts({
       };
     });
 
-    // TEMPORARY DEBUG: Add mock historical data if not enough baselines
-    if (trendData.length < 2) {
-      trendData = [
-        { 
-          name: 'Nov 01', 
-          rawDate: '2024-11-01T00:00:00.000Z',
-          spi: 0.95, 
-          cpi: 1.02, 
-          progress: 25, 
-          scheduleVariance: -15000, 
-          costVariance: 8,
-          isHistorical: true
-        },
-        { 
-          name: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 
-          rawDate: new Date().toISOString(),
-          spi: selected.spi || 0.38, 
-          cpi: selected.cpi || 0.64, 
-          progress: selected.progressPercent || 55, 
-          scheduleVariance: selected.scheduleVariance || -35000, 
-          costVariance: (selected.costVariance || -18000) / 1000,
-          isHistorical: true
-        }
-      ];
-    }
+    // Real baseline data only - no mock fallbacks
 
     // FORECAST DATA - Predictive projections (windshield)
     const generateForecastData = () => {
@@ -551,8 +527,7 @@ export function ConsolidatedCharts({
             </CardHeader>
             <CardContent className="p-4">
               <div className="h-80" id="performance-intelligence-trends-chart">
-              {/* TEMPORARY DEBUG: Force show charts for testing export */}
-              {trendData && (trendData.length >= 2 || true) ? (
+              {trendData && trendData.length >= 2 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={trendData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
@@ -677,7 +652,7 @@ export function ConsolidatedCharts({
                 Forecast / Predictive Analytics
               </CardTitle>
               <p className="text-sm text-gray-600 mt-1">Project schedule & budget if today's performance trend continues</p>
-              <p className="text-xs text-gray-500 mt-1">Note: Projection assumes trend slope continues from historical baselines</p>
+              <p className="text-xs text-gray-500 mt-1">Note: Projection starts from selected baseline ({analytics?.selected?.name}) and assumes trend slope continues</p>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
 
