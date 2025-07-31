@@ -115,6 +115,13 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
 
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
+  
+  // DEBUG: Log cashflow data to understand the month values
+  console.log('🔍 CASH FLOW DATA DEBUG:', {
+    dataPoints: cashFlowData.map(d => d.month),
+    todayMarkerLookup: todayMarker,
+    matchFound: cashFlowData.some(d => d.month === todayMarker)
+  });
   // Use project's official budget ($875,000) consistently
   const totalBudget = useMemo(() => 
     projectBudget || 875000, // Always use actual project budget, not task sum
@@ -142,7 +149,15 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   const todayMarker = useMemo(() => {
     const today = new Date('2025-07-31'); // Current date July 31st 2025
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
+    const marker = `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
+    console.log('🔍 TODAY MARKER DEBUG:', {
+      todayMarker: marker,
+      month: today.getMonth(),
+      monthName: months[today.getMonth()],
+      year: today.getFullYear().toString().slice(-2),
+      fullDate: today.toDateString()
+    });
+    return marker;
   }, []);
   
   // Calculate current project progress for better Y-axis scaling
