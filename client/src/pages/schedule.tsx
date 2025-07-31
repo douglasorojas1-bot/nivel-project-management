@@ -259,60 +259,95 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Available columns configuration
+  // Available columns configuration - ALL DYNAMIC
   const allColumns = [
-    { key: 'name', label: 'Task Name', type: 'text' },
-    { key: 'startDate', label: 'Start Date', type: 'date' },
-    { key: 'endDate', label: 'End Date', type: 'date' },
-    { key: 'duration', label: 'Duration (Days)', type: 'calculated' },
-    { key: 'progressPercent', label: 'Progress %', type: 'number' },
-    { key: 'status', label: 'Status', type: 'select' },
-    { key: 'estimatedCost', label: 'Est. Cost', type: 'currency' },
-    { key: 'actualCost', label: 'Actual Cost', type: 'currency' },
-    { key: 'daysRemaining', label: 'Days Left', type: 'calculated' },
-    { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated' },
-    { key: 'scheduleVariance', label: 'Schedule Var', type: 'calculated' },
+    { key: 'name', label: 'Task Name', type: 'text', editable: true },
+    { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
+    { key: 'endDate', label: 'End Date', type: 'date', editable: true },
+    { key: 'duration', label: 'Duration (Days)', type: 'calculated', dynamic: true },
+    { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
+    { key: 'status', label: 'Status', type: 'calculated', dynamic: true },
+    { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
+    { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
+    { key: 'daysRemaining', label: 'Days Left', type: 'calculated', dynamic: true },
+    { key: 'budgetVariance', label: 'Budget Var %', type: 'calculated', dynamic: true },
+    { key: 'scheduleVariance', label: 'Schedule Var', type: 'calculated', dynamic: true },
+    { key: 'riskScore', label: 'Risk Score', type: 'calculated', dynamic: true },
+    { key: 'completionDate', label: 'Est. Completion', type: 'calculated', dynamic: true },
     { key: 'riskLevel', label: 'Risk Level', type: 'calculated' }
   ];
 
-  // Enhanced task calculations
+  // Enhanced task calculations - ALL DYNAMIC
   const enhancedTasks = useMemo(() => {
     const today = new Date();
     return tasks.map(task => {
+      const startDate = new Date(task.startDate);
       const endDate = new Date(task.endDate);
-      const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const progress = task.progressPercent || 0;
       const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
       const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+      
+      // Duration calculation
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      // Days remaining calculation
+      const daysRemaining = progress >= 100 ? 0 : Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      
+      // Budget variance calculation
       const budgetVariance = estimatedCost > 0 ? 
         ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
       
-      // Calculate task duration in days
-      const startDate = new Date(task.startDate);
-      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      // Schedule variance calculation
+      const daysTotal = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      const daysElapsed = Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      const expectedProgress = Math.min(100, Math.max(0, (daysElapsed / daysTotal) * 100));
+      const scheduleVariance = progress - expectedProgress;
       
-      // Schedule variance calculation (simplified)
-      const expectedProgress = Math.min(100, Math.max(0, 
-        ((today.getTime() - new Date(task.startDate).getTime()) / 
-         (endDate.getTime() - new Date(task.startDate).getTime())) * 100
-      ));
-      const scheduleVariance = (task.progressPercent || 0) - expectedProgress;
-
+      // Dynamic status calculation
+      let dynamicStatus = 'scheduled';
+      if (progress >= 100) {
+        dynamicStatus = 'complete';
+      } else if (today > endDate && progress < 100) {
+        dynamicStatus = 'at-risk';
+      } else if (progress < expectedProgress - 15) { // 15% tolerance
+        dynamicStatus = 'at-risk';
+      } else if (progress > 0 && today >= startDate) {
+        dynamicStatus = 'active';
+      }
+      
+      // Risk score calculation
+      let riskScore = 0;
+      if (today > endDate && progress < 100) riskScore += 40; // Overdue
+      if (scheduleVariance < -20) riskScore += 30;
+      else if (scheduleVariance < -10) riskScore += 20;
+      if (budgetVariance > 20) riskScore += 30;
+      else if (budgetVariance > 10) riskScore += 20;
+      riskScore = Math.min(100, riskScore);
+      
       // Risk level calculation
       let riskLevel = 'low';
-      if (budgetVariance > 50 || scheduleVariance < -30 || daysRemaining < 0) {
-        riskLevel = 'high';
-      } else if (budgetVariance > 20 || scheduleVariance < -15 || daysRemaining < 3) {
-        riskLevel = 'medium';
+      if (riskScore > 60) riskLevel = 'high';
+      else if (riskScore > 30) riskLevel = 'medium';
+      
+      // Completion date estimation
+      let completionDate = endDate;
+      if (progress < 100 && progress > 0 && daysElapsed > 0) {
+        const progressRate = progress / daysElapsed;
+        const daysToComplete = progressRate > 0 ? (100 - progress) / progressRate : 999;
+        completionDate = new Date(today.getTime() + daysToComplete * 24 * 60 * 60 * 1000);
       }
 
       return {
         ...task,
+        status: dynamicStatus, // Override with dynamic status
         duration,
         daysRemaining,
         budgetVariance,
         scheduleVariance,
         riskLevel,
-        expectedProgress
+        riskScore,
+        expectedProgress,
+        completionDate
       };
     });
   }, [tasks]);
@@ -936,29 +971,66 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             }}
           />
         );
-      } else if (field === 'daysRemaining') {
-        const dayColor = value < 0 ? 'text-red-600 font-bold' :
-                        value < 3 ? 'text-warning font-semibold' : 'text-foreground';
-        return <span className={dayColor}>{value}</span>;
-      } else if (field === 'budgetVariance') {
-        const varianceColor = value > 20 ? 'text-red-600 font-bold' :
-                             value > 0 ? 'text-yellow-600' :
-                             value < -10 ? 'text-success' : 'text-foreground';
-        return <span className={varianceColor}>{value.toFixed(1)}%</span>;
-      } else if (field === 'scheduleVariance') {
-        const scheduleColor = value < -15 ? 'text-red-600 font-bold' :
-                             value < -5 ? 'text-yellow-600' :
-                             value > 10 ? 'text-success' : 'text-foreground';
-        return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
-      } else if (field === 'riskLevel') {
+      } else if (field === 'duration') {
         return (
-          <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-            value === 'high' ? 'bg-error/10 text-error border-error/20' :
-            value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
-            'bg-success/10 text-success border-success/20'
-          }`}>
-            {value}
-          </span>
+          <div className="text-center text-xs">
+            {task.duration} days
+          </div>
+        );
+      } else if (field === 'daysRemaining') {
+        const dayColor = task.daysRemaining < 0 ? 'text-red-600 font-bold' :
+                        task.daysRemaining < 3 ? 'text-yellow-600 font-semibold' : 
+                        task.daysRemaining > 5 ? 'text-green-600' : 'text-gray-600';
+        return (
+          <div className={`text-center text-xs ${dayColor}`}>
+            {task.daysRemaining < 0 ? `${Math.abs(task.daysRemaining)} days overdue` : 
+             task.progressPercent >= 100 ? 'Complete' : `${task.daysRemaining} days`}
+          </div>
+        );
+      } else if (field === 'budgetVariance') {
+        const variance = task.budgetVariance || 0;
+        const varColor = variance > 0 ? 'text-red-600' : variance < 0 ? 'text-green-600' : 'text-gray-600';
+        return (
+          <div className={`text-center text-xs font-medium ${varColor}`}>
+            {variance > 0 ? '+' : ''}{variance.toFixed(1)}%
+          </div>
+        );
+      } else if (field === 'scheduleVariance') {
+        const schedVar = task.scheduleVariance || 0;
+        if (task.progressPercent >= 100) {
+          return <div className="text-center text-xs text-green-600">Complete</div>;
+        }
+        const varColor = schedVar < -15 ? 'text-red-600' : schedVar > 15 ? 'text-green-600' : 'text-gray-600';
+        return (
+          <div className={`text-center text-xs font-medium ${varColor}`}>
+            {schedVar > 0 ? `${Math.abs(schedVar).toFixed(0)}% ahead` : 
+             schedVar < 0 ? `${Math.abs(schedVar).toFixed(0)}% behind` : 'On track'}
+          </div>
+        );
+      } else if (field === 'riskScore') {
+        const risk = task.riskScore || 0;
+        const riskColor = risk > 60 ? 'text-red-600' : risk > 30 ? 'text-yellow-600' : 'text-green-600';
+        return (
+          <div className={`text-center text-xs font-medium ${riskColor}`}>
+            {risk}%
+          </div>
+        );
+      } else if (field === 'completionDate') {
+        const completion = task.completionDate ? new Date(task.completionDate) : new Date(task.endDate);
+        const isDelayed = completion > new Date(task.endDate);
+        return (
+          <div className={`text-center text-xs ${isDelayed ? 'text-red-600' : ''}`}>
+            {formatDate(completion)}
+          </div>
+        );
+      } else if (field === 'riskLevel') {
+        const riskColor = task.riskLevel === 'high' ? 'border-red-300 bg-red-50' :
+                         task.riskLevel === 'medium' ? 'border-yellow-300 bg-yellow-50' :
+                         'border-green-300 bg-green-50';
+        return (
+          <div className={`px-2 py-1 border rounded text-xs font-medium text-center ${riskColor}`}>
+            {task.riskLevel ? task.riskLevel.charAt(0).toUpperCase() + task.riskLevel.slice(1) : 'Low'}
+          </div>
         );
       } else if (field === 'name') {
         return (
