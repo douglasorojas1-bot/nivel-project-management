@@ -677,3 +677,41 @@
 .task-detail-drawer .bg-black\/80 {
   background: transparent !important;
 }
+
+/* NAVY THEME ACTIVE STATE CONSISTENCY */
+  .text-blue-600 {
+    color: #001F3F !important; /* Navy blue for active text */
+  }
+
+  .bg-blue-600 {
+    background-color: #001F3F !important; /* Navy blue for active backgrounds */
+  }
+
+  .border-blue-600 {
+    border-color: #001F3F !important; /* Navy blue for active borders */
+  }
+
+  .hover\:bg-blue-700:hover {
+    background-color: #001829 !important; /* Darker navy for hover states */
+  }
+
+  /* Navy theme overrides for all blue states */
+  .bg-blue-50 {
+    background-color: #f8f9fb !important; /* Very light navy tint */
+  }
+
+  .bg-blue-100 {
+    background-color: #e6f0ff !important; /* Light navy tint */
+  }
+
+  .text-blue-700 {
+    color: #001F3F !important; /* Navy blue for text */
+  }
+
+  .border-blue-200 {
+    border-color: #d1e7ff !important; /* Light navy border */
+  }
+
+  .border-blue-300 {
+    border-color: #a3d0ff !important; /* Medium navy border */
+  }
