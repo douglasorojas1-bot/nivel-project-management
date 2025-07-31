@@ -170,21 +170,19 @@ export default function Projects() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header Navigation */}
-      <header className="bg-card shadow-sm border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Header Navigation - Enhanced with professional dark mode */}
+      <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
+        <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-8">
+            <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-foreground cursor-pointer hover:text-primary transition-colors">
-                  ProjectRojas
-                </h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
               </Link>
               <Navigation />
             </div>
             <div className="flex items-center space-x-4">
               <ThemeToggle />
-              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
             </div>
@@ -192,43 +190,38 @@ export default function Projects() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         <div className="md:flex md:items-center md:justify-between mb-8">
           <div className="flex-1 min-w-0">
-            <h2 className="text-3xl font-bold text-foreground sm:text-4xl">
+            <h2 className="text-3xl font-bold leading-7 text-foreground sm:text-4xl">
               Projects
             </h2>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Manage your construction and real estate projects
             </p>
           </div>
-          
-          <div className="mt-6 flex flex-col sm:flex-row gap-4 md:mt-0 md:ml-6">
+          <div className="mt-4 flex gap-3 md:mt-0 md:ml-4">
             <div className="flex border rounded-full p-1 bg-muted">
               <Button
                 variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('portfolio')}
-                className="rounded-full px-4 py-2 text-sm"
+                className="text-xs rounded-full px-4 py-2"
               >
-                <Building2 className="mr-2 h-4 w-4" />
+                <Building2 className="mr-1 h-3 w-3" />
                 Portfolio
               </Button>
               <Button
                 variant={viewMode === 'cards' ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => handleViewModeChange('cards')}
-                className="rounded-full px-4 py-2 text-sm"
+                className="text-xs rounded-full px-4 py-2"
               >
-                <Eye className="mr-2 h-4 w-4" />
+                <Eye className="mr-1 h-3 w-3" />
                 Cards
               </Button>
             </div>
-            
-            <Button 
-              onClick={() => setDialogOpen('showAddTaskDialog', true)} 
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
-            >
+            <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border">
               <Plus className="mr-2 h-4 w-4" />
               New Project
             </Button>
@@ -247,10 +240,10 @@ export default function Projects() {
             {projects?.map((project: Project) => {
               const statusInfo = getProjectStatus(project);
               return (
-                <Card key={project.id} className="hover:shadow-md transition-shadow">
+                <Card key={project.id} className="card-depth shadow-medium border-border transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-start justify-between">
-                      <CardTitle className="text-lg">{project.name}</CardTitle>
+                      <CardTitle className="text-lg text-hierarchy-primary">{project.name}</CardTitle>
                       <Badge className={statusInfo.color}>
                         {statusInfo.status}
                       </Badge>
@@ -259,12 +252,12 @@ export default function Projects() {
                   <CardContent>
                     <div className="space-y-3">
                       {project.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2">
+                        <p className="text-sm text-hierarchy-secondary line-clamp-2">
                           {project.description}
                         </p>
                       )}
                       
-                      <div className="flex items-center text-sm text-muted-foreground">
+                      <div className="flex items-center text-sm text-hierarchy-secondary">
                         <MapPin className="mr-2 h-4 w-4" />
                         {project.location || 'Location not specified'}
                       </div>
