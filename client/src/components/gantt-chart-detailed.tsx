@@ -547,9 +547,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </h4>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
-                            <div className="col-span-3">Task Name</div>
-                            <div className="col-span-6">Timeline & Progress</div>
-                            <div className="col-span-2">Schedule Slip</div>
+                            <div className="col-span-2">Task Name</div>
+                            <div className="col-span-4">Timeline & Progress</div>
+                            <div className="col-span-2">EVM Metrics</div>
+                            <div className="col-span-2">Status Change</div>
+                            <div className="col-span-1">Trend</div>
                             <div className="col-span-1">SPI</div>
                           </div>
                           {tasks.filter(task => {
@@ -565,17 +567,36 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const progressPercent = task.progressPercent || 0;
                             const currentStatus = calculateTaskStatus(task, new Date());
                             
-                            // DEBUG: Log status calculation for each task
-                            console.log(`🔍 TASK GRID DEBUG - ${task.name}:`, {
-                              taskId: task.id,
-                              taskName: task.name,
-                              startDate: task.startDate,
-                              endDate: task.endDate,
-                              progressPercent: task.progressPercent,
-                              currentDate: new Date().toISOString(),
-                              calculatedStatus: currentStatus,
-                              isCritical: cmpTask?.isCritical || false
-                            });
+                            // Calculate EVM-based status progression
+                            const endDate = new Date(task.endDate);
+                            const startDate = new Date(task.startDate);
+                            const today = new Date();
+                            const totalDuration = endDate.getTime() - startDate.getTime();
+                            const elapsedTime = Math.max(0, today.getTime() - startDate.getTime());
+                            const timeProgress = totalDuration > 0 ? Math.min(100, (elapsedTime / totalDuration) * 100) : 0;
+                            const actualProgress = task.progressPercent || 0;
+                            const scheduleVariance = actualProgress - timeProgress;
+                            
+                            // Determine status change indicators
+                            const getStatusChange = () => {
+                              if (today > endDate && actualProgress < 100) return 'overdue';
+                              if (scheduleVariance < -15) return 'behind';
+                              if (scheduleVariance > 10) return 'ahead';
+                              return 'ontrack';
+                            };
+                            
+                            const statusChange = getStatusChange();
+                            
+                            // Get status trend icon
+                            const getStatusTrend = () => {
+                              switch (statusChange) {
+                                case 'overdue': return '🚨';
+                                case 'behind': return '⚠️';
+                                case 'ahead': return '⚡';
+                                case 'ontrack': return '✅';
+                                default: return '📊';
+                              }
+                            };
                             
                             // Get status-based colors
                             const getStatusColor = () => {
