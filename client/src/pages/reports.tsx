@@ -631,52 +631,7 @@ export default function Reports() {
             </DropdownMenu>
           </div>
           
-          {/* Project Summary Analytics Strip */}
-          {project && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Budget</p>
-                    <p className="text-lg font-bold text-foreground">{formatCurrency(parseFloat(project.totalBudget))}</p>
-                  </div>
-                  <DollarSign className="h-4 w-4 text-green-600" />
-                </div>
-              </div>
-              
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Duration</p>
-                    <p className="text-lg font-bold text-foreground">
-                      {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
-                    </p>
-                  </div>
-                  <Calendar className="h-4 w-4 text-blue-600" />
-                </div>
-              </div>
-              
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Tasks</p>
-                    <p className="text-lg font-bold text-foreground">{tasks?.length || 0}</p>
-                  </div>
-                  <Activity className="h-4 w-4 text-purple-600" />
-                </div>
-              </div>
-              
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Location</p>
-                    <p className="text-sm font-medium text-foreground truncate">{project.location || 'Not specified'}</p>
-                  </div>
-                  <FileText className="h-4 w-4 text-orange-600" />
-                </div>
-              </div>
-            </div>
-          )}
+          
         </div>
 
         {/* AI Analysis Hub - Prominent Placement */}
