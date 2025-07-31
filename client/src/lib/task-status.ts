@@ -20,36 +20,9 @@ export function calculateTaskStatus(
   const endDate = new Date(task.endDate);
   const startDate = new Date(task.startDate);
   
-  // DEBUG: Comprehensive logging for status calculation
-  console.log(`🔥 CENTRALIZED STATUS DEBUG - ${task.name}:`, {
-    taskId: task.id,
-    taskName: task.name,
-    currentDate: currentDate.toISOString(),
-    endDate: endDate.toISOString(),
-    startDate: startDate.toISOString(),
-    progress: progress,
-    isOverdue: currentDate > endDate,
-    isIncomplete: progress < 100,
-    overdueAndIncomplete: currentDate > endDate && progress < 100
-  });
-  
   // PRIORITY 1: Calendar-based overdue check (PMI standard)
   // Any task past deadline with incomplete work = at-risk (regardless of other factors)
-  const isOverdueCheck = currentDate > endDate;
-  const isIncompleteCheck = progress < 100;
-  const shouldBeAtRisk = isOverdueCheck && isIncompleteCheck;
-  
-  console.log(`🔍 OVERDUE CHECK - ${task.name}:`, {
-    currentTime: currentDate.getTime(),
-    endTime: endDate.getTime(),
-    isOverdueCheck,
-    progress,
-    isIncompleteCheck,
-    shouldBeAtRisk
-  });
-  
-  if (shouldBeAtRisk) {
-    console.log(`🚨 OVERDUE TASK DETECTED - ${task.name}: Setting status to 'at-risk'`);
+  if (currentDate > endDate && progress < 100) {
     return 'at-risk';
   }
   
