@@ -732,77 +732,7 @@ export function ConsolidatedCharts({
                   </Card>
                 </div>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Timeline Forecasting */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-blue-600" />
-                      Timeline Forecast
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Schedule Impact:</span>
-                        <span className="font-bold text-red-600">+{projectedCompletion.delayDays} days</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Original End:</span>
-                        <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Projected End:</span>
-                        <span className="font-medium text-orange-600">{projectedCompletion.projectedEnd.toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
 
-                {/* Budget Forecasting */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <DollarSign className="h-4 w-4 text-teal-600" />
-                      Budget Forecast
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Budget Impact:</span>
-                        <span className="font-bold text-red-600">+${Math.round((selected.totalBudget / selected.cpi) - selected.totalBudget).toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Original Budget:</span>
-                        <span className="font-medium">${selected.totalBudget.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Projected Final:</span>
-                        <span className="font-medium text-red-600">${Math.round(selected.totalBudget / selected.cpi).toLocaleString()}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Risk Forecasting */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-red-600" />
-                      Risk Forecast
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Success Probability:</span>
-                        <span className="font-bold text-orange-600">{Math.round(performanceScore)}%</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Risk Level:</span>
-                        <Badge className={`${riskLevel.bgColor} ${riskLevel.color}`}>
-                          {riskLevel.level}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
 
               {/* Forecast Chart */}
               {analytics.forecast.forecastData && analytics.forecast.forecastData.length > 0 && (
