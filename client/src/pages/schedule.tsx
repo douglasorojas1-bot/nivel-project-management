@@ -778,14 +778,47 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         );
       } else if (field === 'status') {
         return (
-          <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-            value === 'complete' ? 'bg-success/10 text-success border-success/20' :
-            value === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
-            value === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
-            'bg-muted text-muted-foreground border-border'
-          }`}>
-            {value}
-          </span>
+          <select
+            className="w-full px-2 py-1 border rounded text-xs font-medium bg-white cursor-pointer"
+            value={value}
+            onChange={async (e) => {
+              const newValue = e.target.value;
+              setEditValues({ [`${task.id}-${field}`]: newValue });
+              
+              // Update the task immediately
+              try {
+                const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ status: newValue })
+                });
+
+                if (!response.ok) throw new Error('Failed to update task');
+                
+                // Invalidate queries to refresh data
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                
+                toast({
+                  title: "Status Updated",
+                  description: `Task status changed to ${newValue}`,
+                });
+                
+              } catch (error) {
+                console.error('Error updating status:', error);
+                toast({
+                  title: "Update Failed",
+                  description: "Failed to update task status. Please try again.",
+                  variant: "destructive",
+                });
+              }
+            }}
+          >
+            <option value="scheduled">Scheduled</option>
+            <option value="active">Active</option>
+            <option value="at-risk">At Risk</option>
+            <option value="complete">Complete</option>
+          </select>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
         const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
@@ -2453,9 +2486,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (updateTask) {
         await updateTask(taskId, updateData);
         
-        // Invalidate queries to refresh data
+        // Invalidate all relevant queries to refresh data
         await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
         await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+        await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'tasks'] });
         
         toast({
           title: "Task Updated",
@@ -2565,14 +2599,18 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       );
     } else if (field === 'status') {
       return (
-        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
-          value === 'complete' ? 'bg-success/10 text-success border-success/20' :
-          value === 'active' ? 'bg-primary/10 text-primary border-primary/20' :
-          value === 'at-risk' ? 'bg-error/10 text-error border-error/20' :
-          'bg-muted text-muted-foreground border-border'
-        }`}>
+        <button
+          onClick={() => handleCellClick(task.id, field, value)}
+          className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
+            value === 'complete' ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' :
+            value === 'active' ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20' :
+            value === 'at-risk' ? 'bg-error/10 text-error border-error/20 hover:bg-error/20' :
+            'bg-muted text-muted-foreground border-border hover:bg-muted/80'
+          }`}
+          title="Click to change status"
+        >
           {value}
-        </span>
+        </button>
       );
     } else if (field === 'estimatedCost' || field === 'actualCost') {
       const isOverBudget = field === 'actualCost' && task.budgetVariance > 0;
