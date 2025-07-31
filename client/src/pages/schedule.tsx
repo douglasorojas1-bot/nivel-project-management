@@ -4082,11 +4082,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           })}
         </div>
 
-        {/* Key Project Milestones */}
+        {/* Key Project Milestones - McKinsey/BCG Professional Styling */}
         <Card className="mt-8 mb-24 bg-white border border-gray-200 rounded-lg shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-xl flex items-center gap-2 text-gray-900">
-              <Calendar className="h-6 w-6 text-blue-600" />
+          <CardHeader className="p-4">
+            <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
+              <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
               Key Project Milestones
               
               {/* Legend Hover Hint */}
@@ -4120,7 +4120,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 </PopoverContent>
               </Popover>
             </CardTitle>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 mt-1">
               Track major project phases and completion milestones
             </p>
           </CardHeader>
@@ -4355,7 +4355,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                       <div className="space-y-2">
                                         <div>
                                           <span className="text-sm font-medium text-gray-600">Budget Spent:</span>
-                                          <div className="font-bold text-lg text-gray-900">
+                                          <div className="font-bold text-2xl" style={{ color: '#001F3F' }}>
                                             {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
                                           </div>
                                         </div>
