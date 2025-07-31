@@ -26,6 +26,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
+import { TaskGridChartFixed } from "@/components/task-grid-chart-fixed";
 
 // Define the types for our views and props
 type ScheduleView = 'timeline2' | 'split3';
@@ -2581,7 +2582,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <>
               <Panel defaultSize={50} minSize={30}>
                 <div className="h-full border-r border-gray-200">
-                  <GridViewContent />
+                  <TaskGridChartFixed projectId={projectId} />
                 </div>
               </Panel>
               <PanelResizeHandle className="w-2 bg-gray-200 hover:bg-blue-500/20 transition-colors" />
@@ -3589,7 +3590,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                      </Button>
                    </div>
                    <div className="flex-1 overflow-hidden">
-                     <GridViewContent />
+                     <TaskGridChartFixed projectId={projectId} />
                    </div>
                  </div>
                </Panel>
