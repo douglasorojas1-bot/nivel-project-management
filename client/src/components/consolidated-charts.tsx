@@ -294,8 +294,11 @@ export function ConsolidatedCharts({
           budgetImpact: budgetImpact / 1000, // Convert to K
           budgetImpactPercent: Math.round((budgetImpact / currentProject.totalBudget) * 100),
           successProbability: Math.round((currentSPI + currentCPI) * 50), // Simple heuristic
-          riskLevel: currentSPI < 0.8 || currentCPI < 0.8 ? 'HIGH' : 
-                    currentSPI < 0.9 || currentCPI < 0.9 ? 'MEDIUM' : 'LOW'
+          riskLevel: (function() {
+            const successProbability = Math.round((currentSPI + currentCPI) * 50);
+            return successProbability <= 40 ? 'HIGH' : 
+                   successProbability <= 60 ? 'MEDIUM' : 'LOW';
+          })()
         }
       };
     };
@@ -538,9 +541,9 @@ export function ConsolidatedCharts({
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={trendData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
-                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.08} />
-                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.08} />
-                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.08} />
+                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
+                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
+                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.10} />
                       
                       {/* Reference Line at 1.0 - "On-Plan" */}
                       <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
@@ -582,7 +585,7 @@ export function ConsolidatedCharts({
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '10px', paddingBottom: '5px' }}
+                        wrapperStyle={{ fontSize: '11px', fontWeight: '500', paddingBottom: '5px' }}
                       />
                       
                       {/* Solid Blue SPI Line */}
@@ -792,9 +795,9 @@ export function ConsolidatedCharts({
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={analytics.forecast.forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
-                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.06} />
-                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.06} />
-                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.06} />
+                      <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
+                      <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
+                      <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.10} />
                       
                       {/* Forecast Uncertainty Area - Shaded region for projection only */}
                       <ReferenceArea 
@@ -829,7 +832,7 @@ export function ConsolidatedCharts({
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
                         label={{ 
-                          value: 'Projected Performance Index', 
+                          value: 'Performance Index (SPI/CPI)', 
                           angle: -90, 
                           position: 'insideLeft',
                           style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
@@ -844,7 +847,7 @@ export function ConsolidatedCharts({
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '10px', paddingBottom: '5px' }}
+                        wrapperStyle={{ fontSize: '11px', fontWeight: '500', paddingBottom: '5px' }}
                       />
                       
                       {/* SPI Projection Line - Dashed throughout (represents projections) */}
