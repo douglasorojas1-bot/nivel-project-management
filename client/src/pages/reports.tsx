@@ -7,7 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { CashFlowSkeleton } from "@/components/ui/component-skeletons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database } from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel
+} from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database, Activity, ChevronDown, Loader2 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
@@ -19,6 +30,7 @@ import { ReportsAIHub } from "@/components/reports-ai-hub";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 
 
+
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUIState } from "@/lib/ui-state";
@@ -28,6 +40,15 @@ import { useToast } from "@/hooks/use-toast";
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
   const [exporting, setExporting] = useState(false);
+  const [showPerformanceDashboard, setShowPerformanceDashboard] = useState(false);
+  const [showExportOptions, setShowExportOptions] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [selectedCharts, setSelectedCharts] = useState({
+    kpiMetrics: true,
+    cashFlowForecast: true,
+    performanceIntelligence: false,
+    ganttChart: false
+  });
   const { toast } = useToast();
   
   // NEW: Unified Data Management - Single Source of Truth
@@ -73,22 +94,236 @@ export default function Reports() {
   // Legacy generateReport function replaced by ReportExportToolbar component
 
   // Export handler function
-  const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'financial' | 'timeline') => {
+  const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline') => {
     setExporting(true);
     try {
       const exportOptions: ExportOptions = { format, reportType };
+      
+      // Build charts to include based on user selection
+      console.log('🔍 DEBUGGING: selectedCharts state:', selectedCharts);
+      const chartsToInclude = [];
+      if (selectedCharts.kpiMetrics) chartsToInclude.push('kpiMetrics');
+      if (selectedCharts.cashFlowForecast) chartsToInclude.push('cashFlowForecast');
+      if (selectedCharts.performanceIntelligence) chartsToInclude.push('performanceIntelligence');
+      if (selectedCharts.ganttChart) chartsToInclude.push('ganttChart');
+      console.log('🔍 DEBUGGING: chartsToInclude built:', chartsToInclude);
+      
+      // Capture chart images if format is PDF
+      let chartImages: any = {};
+      if (format === 'pdf') {
+        console.log('📸 Starting chart capture process for up to 4 charts...');
+        
+        // Remember current view state
+        const originalShowPerformanceDashboard = showPerformanceDashboard;
+        
+        // 1. Capture Cash Flow Forecast chart
+        if (selectedCharts.cashFlowForecast) {
+          console.log('📊 [1/4] Capturing Cash Flow Forecast chart...');
+          
+          // Switch to Cash Flow view if not already visible
+          if (showPerformanceDashboard) {
+            console.log('🔄 Switching to Cash Flow view...');
+            setShowPerformanceDashboard(false);
+            await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
+          }
+          
+          // Extra wait to ensure Suspense component has loaded
+          console.log('⏳ Waiting for Cash Flow chart to fully load...');
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Debug: Check if the element exists and what it contains
+          const chartContainer = document.getElementById('cash-flow-forecast-chart');
+          if (chartContainer) {
+            const svgs = chartContainer.querySelectorAll('svg');
+            console.log(`🔍 DEBUGGING: Found ${svgs.length} SVG elements in cash flow container`);
+            console.log(`🔍 DEBUGGING: Container dimensions: ${chartContainer.offsetWidth}x${chartContainer.offsetHeight}`);
+            console.log(`🔍 DEBUGGING: Container visibility: ${window.getComputedStyle(chartContainer).display}`);
+            if (svgs.length > 0) {
+              console.log(`🔍 DEBUGGING: First SVG dimensions: ${svgs[0].getBoundingClientRect().width}x${svgs[0].getBoundingClientRect().height}`);
+            }
+          } else {
+            console.log('🔍 DEBUGGING: cash-flow-forecast-chart container not found!');
+          }
+          
+          const cashFlowImage = await exportService.captureChartAsImage('cash-flow-forecast-chart');
+          if (cashFlowImage) {
+            chartImages.cashFlowForecast = cashFlowImage;
+            console.log('✅ Cash Flow Forecast chart captured successfully');
+          } else {
+            console.log('❌ Failed to capture Cash Flow Forecast chart');
+          }
+        }
+        
+        // 2. Capture Performance Trends chart (from Trends tab)
+        if (selectedCharts.performanceIntelligence) {
+          console.log('📈 [2/4] Capturing Performance Trends chart...');
+          
+          // Switch to Performance Intelligence view
+          if (!showPerformanceDashboard) {
+            console.log('🔄 Switching to Performance Intelligence view...');
+            setShowPerformanceDashboard(true);
+            await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
+          }
+          
+          // Extra wait for the component to fully load
+          console.log('⏳ Waiting for Performance Intelligence to load...');
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Click Trends tab
+          console.log('🎯 Clicking Trends tab...');
+          const trendsTab = document.querySelector('[value="trends"]') as HTMLElement;
+          if (trendsTab) {
+            console.log('✅ Found trends tab, clicking...');
+            trendsTab.click();
+            await new Promise(resolve => setTimeout(resolve, 800));
+          } else {
+            console.log('⚠️ Trends tab not found, trying alternative selectors...');
+            // Try alternative selectors
+            const trendsTabAlt = document.querySelector('[data-state="inactive"][value="trends"]') as HTMLElement;
+            if (trendsTabAlt) {
+              console.log('✅ Found trends tab with alternative selector, clicking...');
+              trendsTabAlt.click();
+              await new Promise(resolve => setTimeout(resolve, 800));
+            } else {
+              console.log('❌ Trends tab still not found, trying all tabs...');
+              // Try clicking any tab to see if we can find the pattern
+              const allTabs = document.querySelectorAll('[value]');
+              console.log(`🔍 Found ${allTabs.length} tabs with value attributes:`, Array.from(allTabs).map(tab => ({ value: tab.getAttribute('value'), text: tab.textContent })));
+            }
+          }
+          
+          // Debug: Check what's in the trends container
+          console.log('🔍 DEBUGGING: Checking trends elements...');
+          const trendsContainer = document.getElementById('performance-intelligence-trends-chart');
+          if (trendsContainer) {
+            const rechartsSvgs = trendsContainer.querySelectorAll('svg');
+            const hasChartData = trendsContainer.textContent?.includes('Trend data coming') ? false : true;
+            console.log(`🔍 Trends container found with ${rechartsSvgs.length} SVG elements`);
+            console.log(`🔍 Has actual chart data: ${hasChartData}`);
+            console.log(`🔍 Container content preview: "${trendsContainer.textContent?.substring(0, 100)}..."`);
+          } else {
+            console.log('❌ Trends container not found in DOM');
+          }
+          
+          const trendsImage = await exportService.captureChartAsImage('performance-intelligence-trends-chart');
+          if (trendsImage) {
+            chartImages.performanceTrends = trendsImage;
+            console.log('✅ Performance Trends chart captured successfully');
+          } else {
+            console.log('❌ Failed to capture Performance Trends chart');
+          }
+        }
+        
+        // 3. Capture Performance Forecasting (from Forecasting tab)  
+        if (selectedCharts.performanceIntelligence) {
+          console.log('🔮 [3/4] Capturing Performance Forecasting...');
+          
+          // Make sure we're in Performance Intelligence view
+          if (!showPerformanceDashboard) {
+            console.log('🔄 Ensuring Performance Intelligence view...');
+            setShowPerformanceDashboard(true);
+            await new Promise(resolve => setTimeout(resolve, 800));
+          }
+          
+          // Click Forecasting tab
+          console.log('🎯 Clicking Forecasting tab...');
+          const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement;
+          if (forecastingTab) {
+            forecastingTab.click();
+            await new Promise(resolve => setTimeout(resolve, 800));
+          } else {
+            console.log('⚠️ Forecasting tab not found, trying alternative selector...');
+            // Try alternative selectors
+            const forecastingTabAlt = document.querySelector('[data-state="inactive"][value="forecasting"]') as HTMLElement;
+            if (forecastingTabAlt) {
+              forecastingTabAlt.click();
+              await new Promise(resolve => setTimeout(resolve, 800));
+            } else {
+              console.log('❌ Forecasting tab still not found');
+            }
+          }
+          
+          // Debug: Check what elements exist in forecasting tab
+          console.log('🔍 DEBUGGING: Checking forecasting elements...');
+          const forecastingContainer = document.getElementById('performance-intelligence-forecasting-chart');
+          const trajectoryContainer = document.getElementById('performance-intelligence-forecasting-trajectory-chart');
+          console.log(`🔍 Forecasting container found: ${!!forecastingContainer}`);
+          console.log(`🔍 Trajectory container found: ${!!trajectoryContainer}`);
+          
+          // Try to capture the main forecasting section
+          const forecastingImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart');
+          if (forecastingImage) {
+            chartImages.performanceForecasting = forecastingImage;
+            console.log('✅ Performance Forecasting captured successfully');
+          } else {
+            console.log('❌ Failed to capture Performance Forecasting, trying trajectory chart...');
+            // Fallback: try to capture just the trajectory chart
+            const trajectoryImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-trajectory-chart');
+            if (trajectoryImage) {
+              chartImages.performanceForecasting = trajectoryImage;
+              console.log('✅ Performance Forecasting trajectory captured as fallback');
+            } else {
+              console.log('❌ Failed to capture both forecasting containers');
+            }
+          }
+        }
+        
+        // 4. Capture Gantt Chart from Schedule page by programmatically navigating there
+        if (selectedCharts.ganttChart) {
+          console.log('📅 [4/4] Capturing Gantt Chart from Schedule page...');
+          
+          try {
+            // Programmatically navigate to schedule page and open Gantt dialog
+            const ganttImage = await exportService.captureGanttFromSchedulePage(selectedProject.toString());
+            if (ganttImage) {
+              chartImages.ganttChart = ganttImage;
+              console.log('✅ Gantt Chart captured successfully');
+            } else {
+              console.log('❌ Failed to capture Gantt Chart');
+            }
+          } catch (error) {
+            console.error('Error capturing Gantt chart:', error);
+            console.log('❌ Failed to capture Gantt Chart due to error');
+          }
+        }
+        
+        // Restore original view state
+        if (originalShowPerformanceDashboard !== showPerformanceDashboard) {
+          setShowPerformanceDashboard(originalShowPerformanceDashboard);
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        
+        console.log(`📋 Chart capture complete. Captured ${Object.keys(chartImages).length} charts:`, Object.keys(chartImages));
+        console.log('📊 Chart images summary:', {
+          cashFlowForecast: !!chartImages.cashFlowForecast,
+          performanceTrends: !!chartImages.performanceTrends,
+          performanceForecasting: !!chartImages.performanceForecasting,
+          ganttChart: !!chartImages.ganttChart
+        });
+      }
+      
+      console.log('🚀 About to call exportReport with:', {
+        chartsToInclude: chartsToInclude,
+        chartImagesKeys: Object.keys(chartImages),
+        chartImagesSizes: Object.fromEntries(Object.entries(chartImages).map(([key, value]) => [key, value && typeof value === 'string' ? `${Math.round(value.length / 1024)}KB` : 'null']))
+      });
+
       await exportService.exportReport({
         project: project!,
         tasks: tasks || [],
         earnedValueMetrics: earnedValueMetrics,
         reportDate: new Date().toISOString(),
-        reportType: 'executive'
+        reportType: reportType,
+        chartsToInclude: chartsToInclude,
+        showPerformanceDashboard: showPerformanceDashboard,
+        chartImages: chartImages
       }, exportOptions);
       
       toast({
         title: "Export Successful",
-        description: `${reportType} report exported as ${format.toUpperCase()}`,
+        description: `Report exported as ${format.toUpperCase()}`,
       });
+      setShowExportDialog(false);
     } catch (error) {
       console.error('Export error:', error);
       toast({
@@ -356,35 +591,51 @@ export default function Reports() {
               </div>
             </div>
           </div>
-          {/* Centralized AI Hub and Export Tools */}
-          <div className="flex items-center gap-4">
-            <ReportsAIHub 
-              onAnalyze={handleAIHubAnalysis}
-              projectName={project?.name || 'Unknown Project'}
-            />
-            <div className="flex items-center space-x-2">
+          {/* Export Tools */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
-                onClick={() => handleExport('pdf', 'executive')} 
+                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
                 disabled={isLoading || exporting}
               >
-                <Printer className="w-3 h-3 mr-1" />
-                PDF
+                <Download className="w-3 h-3 mr-1" />
+                Export
+                <ChevronDown className="ml-2 h-3 w-3" />
               </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border" 
-                onClick={() => handleExport('csv', 'detailed')} 
-                disabled={isLoading || exporting}
-              >
-                <Database className="w-3 h-3 mr-1" />
-                Excel
-              </Button>
-            </div>
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel>Export Report Options</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              
+              <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
+                <Printer className="mr-2 h-4 w-4 text-blue-600" />
+                <div>
+                  <div className="font-medium">PDF Report</div>
+                  <div className="text-xs text-muted-foreground">Select charts to include</div>
+                </div>
+              </DropdownMenuItem>
+              
+              <DropdownMenuSeparator />
+              
+              <DropdownMenuItem onClick={() => handleExport('csv', 'detailed')}>
+                <Database className="mr-2 h-4 w-4 text-green-600" />
+                <div>
+                  <div className="font-medium">Excel - Data Export</div>
+                  <div className="text-xs text-muted-foreground">Raw data for analysis</div>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* AI Analysis Hub - Prominent Placement */}
+        <div className="mb-6">
+          <ReportsAIHub 
+            onAnalyze={handleAIHubAnalysis}
+            projectName={project?.name || 'Unknown Project'}
+          />
         </div>
 
         {/* KPI Strip at the Top - Single Horizontal Strip */}
@@ -484,38 +735,149 @@ export default function Reports() {
 
         {/* Main Report Sections */}
 
-        {/* Cash Flow Forecast - White Card with Light Gray Border */}
-        <Card className="mb-6 bg-white border border-gray-200 rounded-lg shadow-sm">
-          <CardHeader className="p-4">
-            <CardTitle className="flex items-center gap-2 text-gray-900">
-              <TrendingUp className="h-5 w-5 text-blue-600" />
-              Cash Flow Forecast
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4">
-            <Suspense fallback={<CashFlowSkeleton />}>
-              <CashFlowForecast 
-                tasks={tasks || []}
-                projectStartDate={project?.startDate || new Date()}
-                projectEndDate={project?.endDate || new Date()}
-                projectBudget={parseFloat(project?.totalBudget || '0')}
-              />
-            </Suspense>
-          </CardContent>
-        </Card>
+        {/* Chart View Toggle - Prominent Placement */}
+        <div className="flex justify-center mb-6">
+          <Button 
+            variant="ghost" 
+            size="default" 
+            className="rounded-full px-8 py-3 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm" 
+            onClick={() => setShowPerformanceDashboard(!showPerformanceDashboard)}
+          >
+            {showPerformanceDashboard ? <TrendingUp className="w-5 h-5 mr-2" /> : <Activity className="w-5 h-5 mr-2" />}
+            {showPerformanceDashboard ? 'Switch to Cash Flow Forecast' : 'Switch to Performance Intelligence Dashboard'}
+          </Button>
+        </div>
 
-        {/* Consolidated Baseline Analysis - Merged Dashboard + Snapshots */}
-        <ConsolidatedCharts
-          baselines={baselines || []}
-          currentProject={{
-            ...project,
-            totalBudget: parseFloat(project?.totalBudget || '0'),
-            startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
-            endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
-          } as any}
-          onRefresh={refetchBaselines}
-          onOpenWhatIf={() => console.log('Opening What-If Analysis')}
-        />
+        {/* Conditional Chart Display */}
+        {!showPerformanceDashboard ? (
+          /* Cash Flow Forecast - White Card with Light Gray Border */
+          <Card className="mb-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+            <CardHeader className="p-4">
+              <CardTitle className="flex items-center gap-2 text-gray-900">
+                <TrendingUp className="h-5 w-5 text-blue-600" />
+                Cash Flow Forecast
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              <Suspense fallback={<CashFlowSkeleton />}>
+                <div id="cash-flow-forecast-chart">
+                  <CashFlowForecast 
+                    tasks={tasks || []}
+                    projectStartDate={project?.startDate || new Date()}
+                    projectEndDate={project?.endDate || new Date()}
+                    projectBudget={parseFloat(project?.totalBudget || '0')}
+                  />
+                </div>
+              </Suspense>
+            </CardContent>
+          </Card>
+        ) : (
+          /* Consolidated Baseline Analysis - Merged Dashboard + Snapshots */
+          <div id="performance-intelligence-chart">
+            <ConsolidatedCharts
+              baselines={baselines || []}
+              currentProject={{
+                ...project,
+                totalBudget: parseFloat(project?.totalBudget || '0'),
+                startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
+                endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
+              } as any}
+              onRefresh={refetchBaselines}
+              onOpenWhatIf={() => console.log('Opening What-If Analysis')}
+            />
+          </div>
+        )}
+
+
+
+        {/* Export Dialog */}
+        <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Printer className="h-5 w-5 text-blue-600" />
+                Export Report
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Select Charts to Include:</Label>
+                
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="kpi-metrics" 
+                      checked={selectedCharts.kpiMetrics}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="kpi-metrics" className="text-sm">KPI Metrics (Always included)</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="cash-flow" 
+                      checked={selectedCharts.cashFlowForecast}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="cash-flow" className="text-sm">Cash Flow Forecast</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="performance" 
+                      checked={selectedCharts.performanceIntelligence}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="performance" className="text-sm">Performance Intelligence (Trends + Forecasting)</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="gantt" 
+                      checked={selectedCharts.ganttChart}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="gantt" className="text-sm">Gantt Chart (Project Timeline)</Label>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowExportDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={() => handleExport('pdf', 'executive')}
+                  disabled={exporting}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {exporting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <Printer className="mr-2 h-4 w-4" />
+                      Export PDF
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

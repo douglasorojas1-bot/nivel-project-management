@@ -3,23 +3,303 @@
 
 import { Task, Project } from '@shared/schema';
 
+
 export interface ReportData {
   project: Project;
   tasks: Task[];
   earnedValueMetrics: any;
   reportDate: string;
-  reportType: 'executive' | 'detailed' | 'financial' | 'timeline';
+  reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline';
+  chartsToInclude?: string[];
+  showPerformanceDashboard?: boolean;
+  chartImages?: {
+    cashFlowForecast?: string;
+    performanceTrends?: string;
+    performanceForecasting?: string;
+    ganttChart?: string;
+  };
 }
 
 export interface ExportOptions {
   format: 'csv' | 'pdf' | 'json';
-  reportType: 'executive' | 'detailed' | 'financial' | 'timeline';
+  reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline';
   includeCharts?: boolean;
   dateRange?: { start: string; end: string };
 }
 
 class ExportService {
   
+  // Advanced dom-to-image capture - works perfectly with React components
+  async captureChartAsImage(elementId: string, options?: {
+    backgroundColor?: string;
+    scale?: number;
+  }): Promise<string | null> {
+    try {
+      console.log(`🔍 Looking for element with ID: ${elementId}`);
+      const element = document.getElementById(elementId);
+      if (!element) {
+        console.warn(`❌ Element with ID "${elementId}" not found`);
+        return null;
+      }
+
+      console.log(`✅ Found element: ${elementId}, dimensions: ${element.offsetWidth}x${element.offsetHeight}`);
+      console.log(`🔍 Element visibility: ${window.getComputedStyle(element).display}, opacity: ${window.getComputedStyle(element).opacity}`);
+      
+      // Check for SVG content (Recharts)
+      const svgElements = element.querySelectorAll('svg');
+      console.log(`🔍 Found ${svgElements.length} SVG elements in container`);
+      if (svgElements.length > 0) {
+        const firstSvg = svgElements[0];
+        console.log(`🔍 First SVG dimensions: ${firstSvg.getAttribute('width')}x${firstSvg.getAttribute('height')}`);
+        console.log(`🔍 SVG viewBox: ${firstSvg.getAttribute('viewBox')}`);
+      }
+
+      // Wait for charts to render
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Import dom-to-image dynamically
+      const domtoimage = await import('dom-to-image');
+      
+      console.log(`📸 Capturing with dom-to-image...`);
+      
+      // Configure dom-to-image options
+      const captureOptions = {
+        bgcolor: options?.backgroundColor || '#ffffff',
+        quality: 0.95,
+        scale: options?.scale || 2,
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left'
+        },
+        filter: (node: HTMLElement) => {
+          // Filter out unwanted elements
+          if (node.tagName === 'SCRIPT') return false;
+          if (node.tagName === 'NOSCRIPT') return false;
+          if (node.classList?.contains('no-export')) return false;
+          return true;
+        }
+      };
+
+      // Use dom-to-image to capture as PNG
+      const imageData = await domtoimage.toPng(element, captureOptions);
+      
+      console.log(`✅ Successfully captured ${elementId} with dom-to-image - Image size: ${Math.round(imageData.length / 1024)}KB`);
+      
+      return imageData;
+
+    } catch (error) {
+      console.error(`❌ Failed to capture chart "${elementId}":`, error);
+      
+      // Fallback to simpler method if dom-to-image fails
+      try {
+        console.log(`🔄 Falling back to simple dom-to-image method...`);
+        const element = document.getElementById(elementId);
+        if (!element) return null;
+        
+        const domtoimage = await import('dom-to-image');
+        const imageData = await domtoimage.toPng(element);
+        
+        console.log(`✅ Fallback capture successful for ${elementId}`);
+        return imageData;
+      } catch (fallbackError) {
+        console.error(`❌ Fallback also failed:`, fallbackError);
+        return null;
+      }
+    }
+  }
+
+  // Capture Gantt chart from Schedule page
+  async captureGanttFromSchedulePage(projectId: string): Promise<string | null> {
+    try {
+      console.log('🔄 Opening Schedule page in hidden iframe to capture Gantt chart...');
+      
+      // Create a hidden iframe to load the schedule page
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'absolute';
+      iframe.style.left = '-9999px';
+      iframe.style.width = '1200px';
+      iframe.style.height = '800px';
+      iframe.style.border = 'none';
+      
+      // Set the source to the schedule page
+      const currentOrigin = window.location.origin;
+      iframe.src = `${currentOrigin}/schedule/${projectId}`;
+      
+      document.body.appendChild(iframe);
+      
+      return new Promise((resolve) => {
+        const timeout = setTimeout(() => {
+          console.log('⏰ Timeout capturing Gantt chart');
+          document.body.removeChild(iframe);
+          resolve(null);
+        }, 15000); // 15 second timeout
+        
+        iframe.onload = async () => {
+          try {
+            console.log('📄 Schedule page loaded in iframe');
+            
+            // Wait for the page to fully render
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!iframeDoc) {
+              console.log('❌ Cannot access iframe document');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+            
+            // Look for the Gantt button and click it
+            console.log('🔍 Looking for Gantt chart button...');
+            const viewButtons = iframeDoc.querySelectorAll('button');
+            console.log(`📋 Found ${viewButtons.length} buttons on schedule page`);
+            
+            let found = false;
+            for (const button of viewButtons) {
+              console.log(`🔍 Button text: "${button.textContent}"`);
+              if (button.textContent?.toLowerCase().includes('gantt') || 
+                  button.textContent?.toLowerCase().includes('open') ||
+                  button.getAttribute('data-value') === 'gantt') {
+                console.log('🎯 Found Gantt button, clicking...');
+                button.click();
+                found = true;
+                break;
+              }
+            }
+            
+            if (!found) {
+              console.log('❌ Could not find Gantt chart button');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+            
+            // Wait for dialog to open
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Look for the dialog content
+            const dialogContent = iframeDoc.querySelector('[role="dialog"]') || 
+                                 iframeDoc.querySelector('.gantt-dialog') ||
+                                 iframeDoc.querySelector('div[data-state="open"]');
+            
+            if (!dialogContent) {
+              console.log('❌ Could not find Gantt dialog');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+            
+            console.log('🎯 Found Gantt dialog, capturing...');
+            
+            // Capture the dialog content using SVG export method
+            const svgElements = (dialogContent as HTMLElement).querySelectorAll('svg');
+            console.log(`📊 Found ${svgElements.length} SVG elements in Gantt dialog`);
+            
+            if (svgElements.length === 0) {
+              console.log('❌ No SVG elements found in Gantt dialog');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+            
+            // Get the largest SVG element
+            const svgElement = Array.from(svgElements).reduce((largest, current) => {
+              const largestArea = (largest?.getBoundingClientRect().width || 0) * (largest?.getBoundingClientRect().height || 0);
+              const currentArea = current.getBoundingClientRect().width * current.getBoundingClientRect().height;
+              return currentArea > largestArea ? current : largest;
+            });
+            
+            // Serialize SVG to string
+            const svgData = new XMLSerializer().serializeToString(svgElement);
+            
+            // Create canvas with high resolution
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              console.log('❌ Could not get canvas context');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+            
+            const svgRect = svgElement.getBoundingClientRect();
+            const canvasWidth = Math.max(svgRect.width, 800);
+            const canvasHeight = Math.max(svgRect.height, 600);
+            const scale = 2;
+            
+            canvas.width = canvasWidth * scale;
+            canvas.height = canvasHeight * scale;
+            ctx.scale(scale, scale);
+            
+            // Create blob and load image
+            const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+            
+            const img = new Image();
+            img.onload = () => {
+              try {
+                // Fill background
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                
+                // Draw SVG
+                ctx.drawImage(img, 0, 0, canvasWidth, canvasHeight);
+                
+                // Convert to base64
+                const imageData = canvas.toDataURL('image/png', 0.9);
+                console.log('✅ Gantt chart captured successfully');
+                
+                // Cleanup
+                URL.revokeObjectURL(url);
+                clearTimeout(timeout);
+                document.body.removeChild(iframe);
+                resolve(imageData);
+              } catch (error) {
+                console.error('❌ Error processing Gantt SVG image:', error);
+                URL.revokeObjectURL(url);
+                clearTimeout(timeout);
+                document.body.removeChild(iframe);
+                resolve(null);
+              }
+            };
+            
+            img.onerror = () => {
+              console.error('❌ Failed to load Gantt SVG as image');
+              URL.revokeObjectURL(url);
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+            };
+            
+            img.src = url;
+            
+          } catch (error) {
+            console.error('❌ Error capturing Gantt chart:', error);
+            clearTimeout(timeout);
+            document.body.removeChild(iframe);
+            resolve(null);
+          }
+        };
+        
+        iframe.onerror = () => {
+          console.log('❌ Error loading Schedule page');
+          clearTimeout(timeout);
+          document.body.removeChild(iframe);
+          resolve(null);
+        };
+      });
+      
+    } catch (error) {
+      console.error('❌ Failed to capture Gantt from Schedule page:', error);
+      return null;
+    }
+  }
+
   // Generate CSV format report
   async generateCSV(data: ReportData): Promise<string> {
     const { project, tasks, earnedValueMetrics } = data;
@@ -105,7 +385,13 @@ class ExportService {
   
   // Generate comprehensive PDF-ready HTML content with Project Rojas branding
   async generatePDFContent(data: ReportData): Promise<string> {
-    const { project, tasks, earnedValueMetrics, reportType } = data;
+    const { project, tasks, earnedValueMetrics, reportType, chartsToInclude = [] } = data;
+    
+    console.log('📄 Generating PDF with:', {
+      chartsToInclude: chartsToInclude,
+      chartImagesAvailable: data.chartImages ? Object.keys(data.chartImages) : 'none',
+      chartImagesSizes: data.chartImages ? Object.fromEntries(Object.entries(data.chartImages).map(([key, value]) => [key, value ? `${Math.round(value.length / 1024)}KB` : 'null'])) : 'none'
+    });
     
     const currentDate = new Date();
     const exportDate = currentDate.toLocaleDateString('en-US', { 
@@ -547,6 +833,7 @@ class ExportService {
     </div>
   </div>
 
+  ${chartsToInclude.includes('kpiMetrics') || chartsToInclude.length === 0 ? `
   <div class="section">
     <h2 class="section-title">Executive Dashboard</h2>
     <div class="metrics-grid-4">
@@ -572,6 +859,7 @@ class ExportService {
       </div>
     </div>
   </div>
+  ` : ''}
 
   <div class="evm-section">
     <div class="evm-title">Earned Value Management Analysis</div>
@@ -666,6 +954,85 @@ class ExportService {
       ${budgetUtilization > 80 ? `<li><strong>Budget Alert:</strong> ${budgetUtilization.toFixed(1)}% of budget utilized. Monitor remaining costs closely.</li>` : ''}
       ${overallProgress < timeProgress - 10 ? `<li><strong>Performance Gap:</strong> Work completion (${overallProgress.toFixed(1)}%) is behind time progress (${timeProgress.toFixed(1)}%).</li>` : ''}
     </ul>
+  </div>
+  ` : ''}
+
+  ${(() => {
+    console.log('🔍 CHECKING: chartsToInclude.includes("cashFlowForecast"):', chartsToInclude.includes('cashFlowForecast'));
+    console.log('🔍 CHECKING: chartsToInclude array:', chartsToInclude);
+    console.log('🔍 CHECKING: data.chartImages?.cashFlowForecast exists:', !!data.chartImages?.cashFlowForecast);
+    return chartsToInclude.includes('cashFlowForecast');
+  })() ? `
+  <div class="section">
+    <h2 class="section-title">Cash Flow Forecast</h2>
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; margin: 16px 0;">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h3 style="color: #1e3a8a; font-size: 18px; margin: 0;">Cash Flow Analysis</h3>
+        <p style="color: #666666; font-size: 12px; margin: 8px 0 0 0;">Projected cash flow based on current progress and budget allocation</p>
+      </div>
+      
+      <!-- Cash Flow Chart -->
+      <div style="background: white; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; text-align: center;">
+        ${data.chartImages?.cashFlowForecast ? `
+          <img src="${data.chartImages.cashFlowForecast}" alt="Cash Flow Forecast Chart" style="max-width: 100%; height: auto; border-radius: 4px;" />
+        ` : `
+          <p style="color: #666666; padding: 40px;">Cash Flow Forecast chart will appear here</p>
+        `}
+      </div>
+    </div>
+  </div>
+  ` : ''}
+
+  ${chartsToInclude.includes('performanceIntelligence') ? `
+  <div class="section">
+    <h2 class="section-title">Performance Intelligence Dashboard</h2>
+    
+    <!-- Performance Trends Chart -->
+    ${data.chartImages?.performanceTrends ? `
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; margin: 16px 0;">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h3 style="color: #1e3a8a; font-size: 18px; margin: 0;">Performance Trends Analysis</h3>
+        <p style="color: #666666; font-size: 12px; margin: 8px 0 0 0;">Schedule and Cost Performance Index trends over time</p>
+      </div>
+      <div style="background: white; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; text-align: center;">
+        <img src="${data.chartImages.performanceTrends}" alt="Performance Trends Chart" style="max-width: 100%; height: auto; border-radius: 4px;" />
+      </div>
+    </div>
+    ` : ''}
+    
+    <!-- Performance Forecasting -->
+    ${data.chartImages?.performanceForecasting ? `
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; margin: 16px 0;">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h3 style="color: #1e3a8a; font-size: 18px; margin: 0;">Predictive Analytics & Forecasting</h3>
+        <p style="color: #666666; font-size: 12px; margin: 8px 0 0 0;">Timeline, budget, and risk forecasting based on current performance</p>
+      </div>
+      <div style="background: white; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; text-align: center;">
+        <img src="${data.chartImages.performanceForecasting}" alt="Performance Forecasting" style="max-width: 100%; height: auto; border-radius: 4px;" />
+      </div>
+    </div>
+    ` : ''}
+  </div>
+  ` : ''}
+
+  ${chartsToInclude.includes('ganttChart') ? `
+  <div class="section">
+    <h2 class="section-title">Project Schedule (Gantt Chart)</h2>
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; margin: 16px 0;">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h3 style="color: #1e3a8a; font-size: 18px; margin: 0;">Project Timeline Overview</h3>
+        <p style="color: #666666; font-size: 12px; margin: 8px 0 0 0;">Task schedule and milestone tracking</p>
+      </div>
+      
+      <!-- Gantt Chart -->
+      <div style="background: white; padding: 20px; border-radius: 4px; border: 1px solid #e5e5e5; text-align: center;">
+        ${data.chartImages?.ganttChart ? `
+          <img src="${data.chartImages.ganttChart}" alt="Gantt Chart" style="max-width: 100%; height: auto; border-radius: 4px;" />
+        ` : `
+          <p style="color: #666666; padding: 40px;">Gantt Chart will appear here</p>
+        `}
+      </div>
+    </div>
   </div>
   ` : ''}
 

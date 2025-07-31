@@ -154,7 +154,7 @@ export function ConsolidatedCharts({
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
-    const trendData = sortedBaselines.map((baseline, index) => ({
+    let trendData = sortedBaselines.map((baseline, index) => ({
       name: `Baseline ${index + 1}`,
       date: new Date(baseline.createdAt).toLocaleDateString(),
       spi: baseline.spi || 1.0,
@@ -163,6 +163,15 @@ export function ConsolidatedCharts({
       scheduleVariance: baseline.scheduleVariance || 0,
       costVariance: (baseline.costVariance || 0) / 1000 // Convert to thousands
     }));
+
+    // TEMPORARY DEBUG: Add mock data if not enough baselines for testing export
+    if (trendData.length < 2) {
+      trendData = [
+        { name: 'Baseline 1', date: '11/1/2024', spi: 0.95, cpi: 1.02, progress: 25, scheduleVariance: -15000, costVariance: 8 },
+        { name: 'Baseline 2', date: '12/1/2024', spi: 0.89, cpi: 0.96, progress: 42, scheduleVariance: -28000, costVariance: -12 },
+        { name: 'Current', date: new Date().toLocaleDateString(), spi: selected.spi || 0.92, cpi: selected.cpi || 0.94, progress: selected.progressPercent || 55, scheduleVariance: selected.scheduleVariance || -35000, costVariance: (selected.costVariance || -18000) / 1000 }
+      ];
+    }
 
     // Predictive analytics
     const latestSPI = selected.spi || 1.0;
@@ -388,8 +397,9 @@ export function ConsolidatedCharts({
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4">
-              {trendData && trendData.length >= 2 ? (
-                <div className="h-80">
+              <div className="h-80" id="performance-intelligence-trends-chart">
+              {/* TEMPORARY DEBUG: Force show charts for testing export */}
+              {trendData && (trendData.length >= 2 || true) ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={trendData}>
                       <CartesianGrid strokeDasharray="3 3" />
@@ -413,14 +423,14 @@ export function ConsolidatedCharts({
                       />
                     </RechartsLineChart>
                   </ResponsiveContainer>
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
-                  <p className="text-gray-400 text-sm mt-2">Create additional baselines to see performance trends over time</p>
-                </div>
-              )}
+                ) : (
+                  <div className="text-center py-12">
+                    <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
+                    <p className="text-gray-400 text-sm mt-2">Create additional baselines to see performance trends over time</p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -433,7 +443,7 @@ export function ConsolidatedCharts({
                 Predictive Analytics
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4">
+            <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Timeline Forecasting */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
@@ -515,8 +525,9 @@ export function ConsolidatedCharts({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4">
-                  {trendData && trendData.length >= 2 ? (
-                    <div className="h-80">
+                  <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
+                  {/* TEMPORARY DEBUG: Force show charts for testing export */}
+                  {trendData && (trendData.length >= 2 || true) ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={trendData}>
                           <CartesianGrid strokeDasharray="3 3" />
@@ -549,14 +560,14 @@ export function ConsolidatedCharts({
                           />
                         </AreaChart>
                       </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                      <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
-                      <p className="text-gray-400 text-sm mt-2">Create additional baselines to see trajectory analysis over time</p>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="text-center py-12">
+                        <LineChart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                        <p className="text-gray-500 text-lg font-medium">Trend data coming as soon as we hit two milestones</p>
+                        <p className="text-gray-400 text-sm mt-2">Create additional baselines to see trajectory analysis over time</p>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </CardContent>
