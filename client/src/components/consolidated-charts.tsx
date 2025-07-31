@@ -596,6 +596,11 @@ export function ConsolidatedCharts({
                         }}
                       />
                       
+                      {/* Zone Band Legend Key below Y-axis */}
+                      <text x="5%" y="95%" fontSize={10} fill="#6b7280">
+                        ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
+                      </text>
+                      
                       {/* Historical Tooltip */}
                       <Tooltip content={<HistoricalTooltip />} />
                       
