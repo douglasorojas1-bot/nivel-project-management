@@ -4405,10 +4405,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               return (
                 <div>
                   {/* Professional Header Summary */}
-                  <Card className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl shadow-sm">
-                    <CardContent className="p-6">
+                  <Card className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <CardContent className="p-4">
                       <div className="text-center">
-                        <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                        <h3 className="text-2xl font-bold mb-2" style={{ color: '#001F3F' }}>
                           Project Milestone Overview
                         </h3>
                         <div className="text-lg text-gray-700 mb-4">
@@ -4442,7 +4442,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   <MilestoneGroup 
                     title="Completed On Time" 
                     milestones={pastMilestones}
-                    bgColor="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-l-green-500"
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-green-500"
                     textColor="text-green-800"
                     icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}
                   />
@@ -4450,7 +4450,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   <MilestoneGroup 
                     title="Completed Late" 
                     milestones={lateMilestones}
-                    bgColor="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-l-amber-500"
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-amber-500"
                     textColor="text-amber-800"
                     icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
                   />
@@ -4458,7 +4458,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   <MilestoneGroup 
                     title="In Progress" 
                     milestones={currentMilestones}
-                    bgColor="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-l-blue-500"
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-blue-500"
                     textColor="text-blue-800"
                     icon={<Clock className="h-5 w-5 text-blue-600" />}
                   />
@@ -4466,7 +4466,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   <MilestoneGroup 
                     title="Upcoming" 
                     milestones={futureMilestones}
-                    bgColor="bg-gradient-to-r from-slate-50 to-gray-50 border-l-4 border-l-slate-500"
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-slate-500"
                     textColor="text-slate-800"
                     icon={<Calendar className="h-5 w-5 text-slate-600" />}
                   />
