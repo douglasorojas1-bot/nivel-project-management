@@ -1,0 +1,47 @@
+Could the “split view” be masking the update?
+Yes—when a grid is embedded twice (timeline + grid, or grid + Gantt) the second instance often sits inside a virtualised viewport or a tab panel that React keeps mounted but off-screen. That can break status refresh in two ways:
+
+Split-view quirk	What happens	How to test / fix
+1. Hidden panel freezes props	The secondary Grid instance is still rendered with the initial tasks prop. It never reruns useUnifiedProjectData, so its rows stay blue.	Switch to single-pane grid (or expand that pane to full width) and reload. If Demolition turns red only in single view, the hidden grid is stale. ➜ Pass projectTasks to both panes or wrap each pane in <ProjectDataProvider> so they subscribe independently.
+2. Virtual row cache shared across panes	The grid library de-duplicates rows between the two views; only the first pane’s rows get redrawn.	Add a unique gridId prop to each TaskGridChartFixed instance and include it in the row key:
+key={${gridId}-${task.id}-${currentStatus}}. That forces React to treat each pane’s rows separately.
+3. Resize observer delay	In split mode the right pane’s width is 0 until you drag the splitter; the grid calculates column widths once, before status class changes.	After split-pane open, call the grid’s api.sizeColumnsToFit() or api.redrawRows() once the pane is visible.
+4. CSS layering	The red bar and badge render, but another pane’s overlay (or the splitter) sits above it, so you still see blue from the sibling grid underneath.	Inspect with DevTools: if the red bar is present but hidden beneath a sibling div, raise its z-index or ensure panes don’t overlap.
+
+Quick experiment
+Collapse the split (toggle to single grid).
+
+Reload → check if “Demolition” flips red.
+
+Red in single view but blue in split → you’re seeing issue #1 or #2.
+
+Still blue → the row never re-renders at all (immu­tability/redraw), not a split-view problem.
+
+One-line fix if it is the split
+Add a unique pane key:
+
+tsx
+Copy
+Edit
+// schedule.tsx
+<TaskGridChartFixed
+   gridId="split-left"
+   projectId={projectId}
+/>
+
+<TaskGridChartFixed
+   gridId="split-right"
+   projectId={projectId}
+/>
+Then inside TaskGridChartFixed:
+
+tsx
+Copy
+Edit
+<div
+  key={`${gridId}-${task.id}-${currentStatus}`}
+  data-task-id={task.id}
+  className="grid grid-cols-12 gap-4 …"
+>
+This guarantees each pane’s rows rebuild when status changes—no matter how many times the component is mounted across the split.
+

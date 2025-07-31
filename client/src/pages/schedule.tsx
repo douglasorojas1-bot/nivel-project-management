@@ -37,6 +37,7 @@ interface ViewProps {
   earnedValueMetrics: any;
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
   headerless?: boolean;
+  gridId?: string;
 }
 
 // ============================================================================
@@ -46,7 +47,7 @@ interface ViewProps {
 // Network Diagram View removed per user request to avoid component linking errors
 
 // Advanced Gantt Chart View - Simplified Implementation
-const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
+const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default" }) => {
   
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
@@ -143,13 +144,15 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
         {/* Task Rows */}
         <div className="bg-white relative">
           {tasks.map((task, index) => {
+            // CRITICAL FIX: Calculate current status for React key uniqueness  
+            const currentStatus = calculateTaskStatus(task, new Date());
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
             const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
             
             return (
-              <div key={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+              <div key={`${gridId}-${task.id}-${currentStatus}`} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                   <div className="text-xs text-gray-600 truncate">
@@ -221,7 +224,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) 
 
 // Enhanced Editable Grid View (Spreadsheet-like)
 
-const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless = false }) => {
+const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless = false, gridId = "default" }) => {
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
@@ -1404,6 +1407,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                     </tr>
                   )}
                   {groupTasks.map((task: any, index: number) => {
+                    // CRITICAL FIX: Calculate current status for React key uniqueness
+                    const currentStatus = calculateTaskStatus(task, new Date());
+                    
                     const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-500' :
                                    task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-500' :
                                    task.status === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-500' :
@@ -1412,7 +1418,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                     
                     return (
                       <tr 
-                        key={task.id} 
+                        key={`${gridId}-${task.id}-${currentStatus}`} 
                         className={`border-b border-gray-200 transition-all duration-200 ${rowColor} group ${
                           selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
                         }`}
@@ -1922,9 +1928,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               </tr>
             </thead>
             <tbody>
-              {filteredSplitTasks.map((task) => (
-                <tr 
-                  key={task.id}
+              {filteredSplitTasks.map((task) => {
+                // CRITICAL FIX: Calculate current status for React key uniqueness
+                const currentStatus = calculateTaskStatus(task, new Date());
+                return (
+                  <tr 
+                    key={`split3-grid-${task.id}-${currentStatus}`}
                   data-task-id={task.id}
                   className={`task-grid-row border-b hover:bg-muted/50 cursor-pointer transition-colors ${
                     highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
@@ -2026,8 +2035,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                       formatCurrency(task.actualCost)
                     )}
                   </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -2119,9 +2129,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
             const startPosition = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
             const taskWidth = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
 
+            // CRITICAL FIX: Calculate current status for React key uniqueness
+            const currentStatus = calculateTaskStatus(task, new Date());
+            
             return (
               <div 
-                key={task.id}
+                key={`split3-gantt-${task.id}-${currentStatus}`}
                 data-task-id={task.id}
                 className={`relative h-12 border-b hover:bg-muted/50 transition-colors ${
                   highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
@@ -2306,7 +2319,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         project={project} 
         earnedValueMetrics={earnedValueMetrics} 
         updateTask={updateTask}
-        headerless={true} 
+        headerless={true}
+        gridId="split-grid-left"
       />
     </div>
   );
@@ -2320,6 +2334,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         earnedValueMetrics={earnedValueMetrics} 
         updateTask={updateTask}
         headerless={true}
+        gridId="split-gantt-right"
       />
     </div>
   );
