@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
+import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 
 
 interface TaskListEfficientProps {
@@ -42,12 +43,14 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     return 'General';
   };
 
-  // Filter tasks based on search, status, and trade
+  // Filter tasks based on search, status, and trade using centralized status
   const filteredTasks = useMemo(() => {
+    const today = new Date();
     return tasks.filter(task => {
       const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            task.description?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+      const currentStatus = calculateTaskStatus(task, today);
+      const matchesStatus = statusFilter === "all" || currentStatus === statusFilter;
       const matchesTrade = !tradeFilter || getTaskTrade(task.name) === tradeFilter;
       return matchesSearch && matchesStatus && matchesTrade;
     });
@@ -78,15 +81,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     }
   }, [initialFilter, statusFilter]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'complete': return 'bg-success/10 text-success border-success/20';
-      case 'active': return 'bg-primary/10 text-primary border-primary/20';
-      case 'at-risk': return 'bg-warning/10 text-warning border-warning/20';
-      case 'scheduled': return 'bg-secondary text-secondary-foreground border-border';
-      default: return 'bg-muted text-muted-foreground border-border';
-    }
-  };
+
 
   return (
     <Card className="card-depth scrollbar-dark">
@@ -172,9 +167,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
               const endDate = new Date(task.endDate);
               const taskDurationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
               
-              // Calculate days remaining 
+              // Calculate days remaining and centralized status
               const today = new Date();
               const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+              const currentStatus = calculateTaskStatus(task, today);
               
 
               
@@ -186,8 +182,8 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-2 mb-1">
                           <h3 className="text-base font-semibold text-card-foreground leading-tight">{task.name}</h3>
-                          <Badge className={`text-xs font-medium ${getStatusColor(task.status)} flex-shrink-0`}>
-                            {task.status}
+                          <Badge className={`text-xs font-medium ${getStatusBadgeVariant(currentStatus)} flex-shrink-0`}>
+                            {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                           </Badge>
                         </div>
                         {task.description && (
@@ -236,7 +232,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           <span className="font-medium">Days Left</span>
                         </div>
                         <div className="font-semibold text-purple-900 dark:text-purple-200">
-                          {daysRemaining > 0 ? `${daysRemaining}` : task.status === 'complete' ? 'Done' : 'Overdue'}
+                          {daysRemaining > 0 ? `${daysRemaining}` : currentStatus === 'complete' ? 'Done' : 'Overdue'}
                         </div>
                       </div>
                       <div className="bg-primary/10 rounded p-2">
@@ -279,9 +275,9 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                       <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full transition-all duration-300 ${
-                            task.status === 'complete' ? 'bg-green-500' :
-                            task.status === 'active' ? 'bg-primary' :
-                            task.status === 'at-risk' ? 'bg-yellow-500' :
+                            currentStatus === 'complete' ? 'bg-green-500' :
+                            currentStatus === 'active' ? 'bg-primary' :
+                            currentStatus === 'at-risk' ? 'bg-red-500' :
                             'bg-gray-400'
                           }`}
                           style={{ width: `${task.progressPercent}%` }}
@@ -292,9 +288,9 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                   
                   {/* Status indicator line */}
                   <div className={`absolute top-0 left-0 w-full h-0.5 ${
-                    task.status === 'complete' ? 'bg-green-500' :
-                                            task.status === 'active' ? 'bg-primary' :
-                    task.status === 'at-risk' ? 'bg-yellow-500' :
+                    currentStatus === 'complete' ? 'bg-green-500' :
+                    currentStatus === 'active' ? 'bg-primary' :
+                    currentStatus === 'at-risk' ? 'bg-red-500' :
                     'bg-gray-400'
                   }`}></div>
                 </div>

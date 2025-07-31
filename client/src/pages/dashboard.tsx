@@ -36,6 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
 import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
+import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 import type { Task } from "@shared/schema";
 
 // NEW: Unified Data Management Architecture
@@ -139,7 +140,7 @@ export default function Dashboard() {
   const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
 
-  // Calculate at-risk tasks
+  // Calculate at-risk tasks using centralized status system
   const atRiskTasks = useMemo(() => {
     if (!tasks || tasks.length === 0) return [];
     
@@ -147,7 +148,8 @@ export default function Dashboard() {
     
     return tasks
       .map((task: Task) => {
-        if (task.status === 'complete') return null;
+        const currentStatus = calculateTaskStatus(task, now);
+        if (currentStatus === 'complete') return null;
         
         const taskEnd = new Date(task.endDate);
         const taskStart = new Date(task.startDate);
@@ -175,10 +177,8 @@ export default function Dashboard() {
         const budgetUsed = parseFloat(task.actualCost || '0');
         const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
         
-        // Task is at risk if behind schedule or over budget
-        const isAtRisk = progressGap > 15 || budgetOverrunPercent > 20;
-        
-        if (!isAtRisk) return null;
+        // Use centralized status - only include tasks that are actually at-risk
+        if (currentStatus !== 'at-risk') return null;
         
         // Determine risk level
         let riskLevel = 'Medium';
@@ -250,7 +250,7 @@ export default function Dashboard() {
         endDate: task.endDate,
         name: task.name || "Untitled Task",
         description: task.description || "No description",
-        status: task.status || "scheduled",
+        status: calculateTaskStatus(task, new Date()),
         dependencies: task.dependencies || "",
         baselineStartDate: task.baselineStartDate,
         baselineEndDate: task.baselineEndDate,
