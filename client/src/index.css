@@ -678,30 +678,13 @@
   background: transparent !important;
 }
 
-/* NAVY THEME ACTIVE STATE CONSISTENCY */
+/* NAVY THEME ACTIVE STATE CONSISTENCY - OUTLINE ONLY */
   .text-blue-600 {
     color: #001F3F !important; /* Navy blue for active text */
   }
 
-  .bg-blue-600 {
-    background-color: #001F3F !important; /* Navy blue for active backgrounds */
-  }
-
   .border-blue-600 {
-    border-color: #001F3F !important; /* Navy blue for active borders */
-  }
-
-  .hover\:bg-blue-700:hover {
-    background-color: #001829 !important; /* Darker navy for hover states */
-  }
-
-  /* Navy theme overrides for all blue states */
-  .bg-blue-50 {
-    background-color: #f8f9fb !important; /* Very light navy tint */
-  }
-
-  .bg-blue-100 {
-    background-color: #e6f0ff !important; /* Light navy tint */
+    border-color: #001F3F !important; /* Navy blue outline for selected buttons */
   }
 
   .text-blue-700 {
@@ -709,9 +692,37 @@
   }
 
   .border-blue-200 {
-    border-color: #d1e7ff !important; /* Light navy border */
+    border-color: #001F3F !important; /* Navy blue outline for light variants */
   }
 
   .border-blue-300 {
-    border-color: #a3d0ff !important; /* Medium navy border */
+    border-color: #001F3F !important; /* Navy blue outline for medium variants */
+  }
+
+  /* Keep backgrounds neutral for gray buttons, only add navy outline when selected */
+  .bg-blue-50 {
+    background-color: transparent !important; /* No background change */
+  }
+
+  .bg-blue-100 {
+    background-color: transparent !important; /* No background change */
+  }
+
+  .bg-blue-600 {
+    background-color: transparent !important; /* No background change for gray buttons */
+  }
+
+  .hover\:bg-blue-700:hover {
+    background-color: rgba(0, 31, 63, 0.05) !important; /* Very subtle navy tint on hover */
+  }
+
+  /* Selected gray button styling - navy outline only */
+  .selected-gray-button {
+    border: 2px solid #001F3F !important;
+    color: #001F3F !important;
+    background-color: transparent !important;
+  }
+
+  .selected-gray-button:hover {
+    background-color: rgba(0, 31, 63, 0.05) !important;
   }
