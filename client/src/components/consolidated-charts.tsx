@@ -668,13 +668,14 @@ export function ConsolidatedCharts({
                 </Card>
               </div>
 
-              {/* Performance Trajectory Chart */}
+              {/* Budget & Schedule Impact Trajectory */}
               <Card className="mt-6 bg-white border border-gray-200 rounded-lg shadow-sm">
                 <CardHeader className="p-4">
                   <CardTitle className="flex items-center gap-2 text-gray-900">
-                    <LineChart className="h-5 w-5 text-blue-600" />
-                    Performance Trajectory
+                    <DollarSign className="h-5 w-5 text-green-600" />
+                    Budget & Schedule Impact Trajectory
                   </CardTitle>
+                  <p className="text-sm text-gray-600 mt-1">Cumulative financial and timeline impact over time</p>
                 </CardHeader>
                 <CardContent className="p-4">
                   <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
@@ -682,15 +683,15 @@ export function ConsolidatedCharts({
                   {trendData && (trendData.length >= 2 || true) ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                          {/* Performance Zones - Subtle Background */}
-                          <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.08} />
-                          <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.08} />
-                          <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.08} />
+                          {/* Impact Zones */}
+                          <ReferenceArea y1={0} y2={0} fill="#22c55e" fillOpacity={0.1} />
+                          <ReferenceArea y1={-20} y2={0} fill="#eab308" fillOpacity={0.1} />
+                          <ReferenceArea y1={-100} y2={-20} fill="#ef4444" fillOpacity={0.1} />
                           
-                          {/* Reference Line at 1.0 - "On-Plan" */}
-                          <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
-                            <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
-                              On-Plan
+                          {/* Reference Line at 0 - "On Budget/Schedule" */}
+                          <ReferenceLine y={0} stroke="#6b7280" strokeDasharray="4 4" strokeWidth={1}>
+                            <text x="95%" y={0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
+                              On Budget/Schedule
                             </text>
                           </ReferenceLine>
                           
@@ -705,22 +706,45 @@ export function ConsolidatedCharts({
                             axisLine={{ stroke: '#e5e7eb' }}
                           />
                           
-                          {/* Y-Axis with Performance Index Label */}
+                          {/* Y-Axis with Variance Label */}
                           <YAxis 
-                            domain={[0, 1.0]}
                             fontSize={11}
                             tickLine={false}
                             axisLine={{ stroke: '#e5e7eb' }}
                             label={{ 
-                              value: 'Performance Index (SPI/CPI)', 
+                              value: 'Variance Impact ($K)', 
                               angle: -90, 
                               position: 'insideLeft',
                               style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
                             }}
+                            tickFormatter={(value) => `$${value}K`}
                           />
                           
-                          {/* Custom Enhanced Tooltip */}
-                          <Tooltip content={<CustomTooltip />} />
+                          {/* Custom Enhanced Tooltip for Impact */}
+                          <Tooltip 
+                            content={({ active, payload, label }: any) => {
+                              if (active && payload && payload.length) {
+                                const data = payload[0].payload;
+                                return (
+                                  <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+                                    <p className="font-semibold text-gray-900 mb-2">{label}</p>
+                                    {payload.map((entry: any, index: number) => (
+                                      <div key={index} className="mb-1">
+                                        <p className="text-sm" style={{ color: entry.color }}>
+                                          <span className="font-medium">{entry.name}: </span>
+                                          <span className="font-bold">${entry.value}K</span>
+                                        </p>
+                                      </div>
+                                    ))}
+                                    <p className="text-xs text-gray-600 mt-2 border-t pt-2">
+                                      Progress: {data.progress}% complete
+                                    </p>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }} 
+                          />
                           
                           {/* Legend positioned in plot area */}
                           <Legend 
@@ -730,44 +754,44 @@ export function ConsolidatedCharts({
                             wrapperStyle={{ fontSize: '11px', paddingBottom: '10px' }}
                           />
                           
-                          {/* Schedule Performance Area */}
+                          {/* Schedule Variance Impact Area */}
                           <Area
                             type="monotone"
-                            dataKey="spi"
+                            dataKey="scheduleVariance"
                             stackId="1"
                             stroke="#2563eb"
                             fill="#3b82f6"
                             fillOpacity={0.25}
-                            name="Schedule Performance (SPI)"
+                            name="Schedule Impact ($K)"
                             strokeWidth={2}
                           >
                             {/* End-Point Data Labels */}
                             <LabelList 
-                              dataKey="spi" 
+                              dataKey="scheduleVariance" 
                               position="top" 
-                              formatter={(value: number) => value.toFixed(2)}
+                              formatter={(value: number) => `$${value.toFixed(0)}K`}
                               fontSize={10}
                               fill="#2563eb"
                               offset={8}
                             />
                           </Area>
                           
-                          {/* Cost Performance Area */}
+                          {/* Cost Variance Impact Area */}
                           <Area
                             type="monotone"
-                            dataKey="cpi"
+                            dataKey="costVariance"
                             stackId="2"
                             stroke="#16a34a"
                             fill="#22c55e"
                             fillOpacity={0.25}
-                            name="Cost Performance (CPI)"
+                            name="Cost Impact ($K)"
                             strokeWidth={2}
                           >
                             {/* End-Point Data Labels */}
                             <LabelList 
-                              dataKey="cpi" 
+                              dataKey="costVariance" 
                               position="bottom" 
-                              formatter={(value: number) => value.toFixed(2)}
+                              formatter={(value: number) => `$${value.toFixed(0)}K`}
                               fontSize={10}
                               fill="#16a34a"
                               offset={8}
