@@ -224,6 +224,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
   const [openStatusDropdown, setOpenStatusDropdown] = useState<number | null>(null);
   
+  // Close dropdown when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = () => {
+      setOpenStatusDropdown(null);
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+  
   // Advanced filtering state
   const [filters, setFilters] = useState<{[key: string]: string}>({});
   const [searchTerm, setSearchTerm] = useState('');
@@ -880,7 +889,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         return (
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
-              className={`w-full px-2 py-1 border rounded text-xs font-medium bg-white cursor-pointer text-left ${
+              className={`w-full px-2 py-1 border rounded text-xs font-medium cursor-pointer text-left flex items-center justify-between ${
                 value === 'complete' ? 'border-green-300 bg-green-50' :
                 value === 'active' ? 'border-blue-300 bg-blue-50' :
                 value === 'at-risk' ? 'border-red-300 bg-red-50' :
@@ -888,20 +897,25 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               }`}
               onClick={(e) => {
                 e.stopPropagation();
+                console.log(`Clicking status for task ${task.id}, current dropdown:`, openStatusDropdown);
                 setOpenStatusDropdown(isDropdownOpen ? null : task.id);
               }}
             >
-              {value || 'Select Status'}
+              <span>{value === 'at-risk' ? 'At Risk' : value || 'Select Status'}</span>
+              <ChevronDown className="w-3 h-3" />
             </button>
             
             {isDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 z-50 bg-white border border-gray-300 rounded shadow-lg mt-1">
+              <div className="absolute top-full left-0 right-0 z-[100] bg-white border border-gray-300 rounded shadow-lg mt-1 min-w-[120px]">
                 {statusOptions.map((option) => (
                   <button
                     key={option.value}
-                    className="w-full px-2 py-1 text-xs text-left hover:bg-gray-100 cursor-pointer"
+                    className={`w-full px-2 py-2 text-xs text-left hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${
+                      value === option.value ? 'bg-blue-100 font-medium' : ''
+                    }`}
                     onClick={(e) => {
                       e.stopPropagation();
+                      console.log(`Selecting status: ${option.value} for task ${task.id}`);
                       updateStatus(option.value);
                     }}
                   >
