@@ -563,17 +563,39 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
                             const taskSPI = (task.progressPercent || 0) / 100;
                             const progressPercent = task.progressPercent || 0;
+                            const currentStatus = calculateTaskStatus(task, new Date());
+                            
+                            // Get status-based colors
+                            const getStatusColor = () => {
+                              switch (currentStatus) {
+                                case 'complete': return 'bg-green-500 border-green-600';
+                                case 'active': return 'bg-blue-500 border-blue-600';
+                                case 'at-risk': return 'bg-red-500 border-red-600';
+                                case 'scheduled': return 'bg-gray-400 border-gray-500';
+                                default: return 'bg-gray-400 border-gray-500';
+                              }
+                            };
+                            
+                            const getStatusFillColor = () => {
+                              switch (currentStatus) {
+                                case 'complete': return 'bg-green-700';
+                                case 'active': return 'bg-blue-700';
+                                case 'at-risk': return 'bg-red-700';
+                                case 'scheduled': return 'bg-gray-600';
+                                default: return 'bg-gray-600';
+                              }
+                            };
                             
                             return (
                               <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => handleTaskClick(task)}>
-                                <div className="col-span-3">
+                                <div className="col-span-2">
                                   <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
                                   <div className="text-xs text-slate-500 mt-1">
                                     {formatDate(task.startDate)} → {formatDate(task.endDate)}
                                   </div>
                                 </div>
-                                <div className="col-span-6 relative">
+                                <div className="col-span-5 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
                                     {/* Baseline */}
@@ -589,7 +611,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     
                                     {/* Main Task Bar */}
                                     <div 
-                                      className="absolute top-1 h-6 bg-red-500 rounded border border-red-600"
+                                      className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
@@ -597,7 +619,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     >
                                       {/* Progress Fill */}
                                       <div 
-                                        className="h-full bg-red-700 rounded transition-all duration-300"
+                                        className={`h-full rounded transition-all duration-300 ${getStatusFillColor()}`}
                                         style={{ width: `${progressPercent}%` }}
                                       />
                                       
@@ -615,6 +637,16 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     'bg-slate-100 text-slate-800 border border-slate-200'
                                   }`}>
                                     {slip > 0 ? `+${slip} days` : slip < 0 ? `${slip} days` : 'On Schedule'}
+                                  </span>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
+                                    currentStatus === 'complete' ? 'bg-green-100 text-green-800 border border-green-200' :
+                                    currentStatus === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-200' :
+                                    currentStatus === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-200' :
+                                    'bg-gray-100 text-gray-800 border border-gray-200'
+                                  }`}>
+                                    {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                                   </span>
                                 </div>
                                 <div className="col-span-1 text-center">
@@ -640,9 +672,10 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </h4>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
-                            <div className="col-span-3">Task Name</div>
-                            <div className="col-span-6">Timeline & Progress</div>
+                            <div className="col-span-2">Task Name</div>
+                            <div className="col-span-5">Timeline & Progress</div>
                             <div className="col-span-2">Schedule Slip</div>
+                            <div className="col-span-2">Status</div>
                             <div className="col-span-1">SPI</div>
                           </div>
                           {tasks.filter(task => {
@@ -657,17 +690,39 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const taskSPI = (task.progressPercent || 0) / 100;
                             const taskFloat = getTaskFloat(task);
                             const progressPercent = task.progressPercent || 0;
+                            const currentStatus = calculateTaskStatus(task, new Date());
+                            
+                            // Get status-based colors
+                            const getStatusColor = () => {
+                              switch (currentStatus) {
+                                case 'complete': return 'bg-green-500 border-green-600';
+                                case 'active': return 'bg-blue-500 border-blue-600';
+                                case 'at-risk': return 'bg-red-500 border-red-600';
+                                case 'scheduled': return 'bg-gray-400 border-gray-500';
+                                default: return 'bg-gray-400 border-gray-500';
+                              }
+                            };
+                            
+                            const getStatusFillColor = () => {
+                              switch (currentStatus) {
+                                case 'complete': return 'bg-green-700';
+                                case 'active': return 'bg-blue-700';
+                                case 'at-risk': return 'bg-red-700';
+                                case 'scheduled': return 'bg-gray-600';
+                                default: return 'bg-gray-600';
+                              }
+                            };
                             
                             return (
                               <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => { setSelectedTask(task); setTaskDetailOpen(true); }}>
-                                <div className="col-span-3">
+                                <div className="col-span-2">
                                   <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
                                   <div className="text-xs text-slate-500 mt-1">
                                     {formatDate(task.startDate)} → {formatDate(task.endDate)}
                                   </div>
                                 </div>
-                                <div className="col-span-6 relative">
+                                <div className="col-span-5 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
                                     {/* Baseline */}
@@ -683,7 +738,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     
                                     {/* Main Task Bar */}
                                     <div 
-                                      className="absolute top-1 h-6 bg-green-500 rounded border border-green-600"
+                                      className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
@@ -691,7 +746,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     >
                                       {/* Progress Fill */}
                                       <div 
-                                        className="h-full bg-green-700 rounded transition-all duration-300"
+                                        className={`h-full rounded transition-all duration-300 ${getStatusFillColor()}`}
                                         style={{ width: `${progressPercent}%` }}
                                       />
                                       
@@ -724,6 +779,16 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     'text-slate-600'
                                   }`}>
                                     {slip > 0 ? `+${slip} days` : slip < 0 ? `${slip} days` : 'On Schedule'}
+                                  </span>
+                                </div>
+                                <div className="col-span-2 text-center">
+                                  <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
+                                    currentStatus === 'complete' ? 'bg-green-100 text-green-800 border border-green-200' :
+                                    currentStatus === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-200' :
+                                    currentStatus === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-200' :
+                                    'bg-gray-100 text-gray-800 border border-gray-200'
+                                  }`}>
+                                    {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                                   </span>
                                 </div>
                                 <div className="col-span-1 text-center">
