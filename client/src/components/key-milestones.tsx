@@ -128,13 +128,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusBadge = (milestone: Milestone) => {
     switch (milestone.status) {
       case 'completed-on-time':
-        return <Badge className="bg-success/10 text-success border border-success/20 font-medium">Completed On Time</Badge>;
+        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium text-xs px-2 py-1">Completed On Time</Badge>;
       case 'completed-late':
-        return <Badge className="bg-warning/10 text-warning border border-warning/20 font-medium">Completed {milestone.delayDays} Days Late</Badge>;
+        return <Badge className="bg-orange-50 text-orange-700 border border-orange-200 font-medium text-xs px-2 py-1">Completed {milestone.delayDays} Days Late</Badge>;
       case 'at-risk':
-        return <Badge className="bg-error/10 text-error border border-error/20 font-medium">At Risk - Overdue</Badge>;
+        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium text-xs px-2 py-1">At Risk - Overdue</Badge>;
       case 'upcoming':
-        return <Badge className="bg-muted text-muted-foreground border border-border font-medium">Upcoming</Badge>;
+        return <Badge className="bg-gray-50 text-gray-600 border border-gray-200 font-medium text-xs px-2 py-1">Upcoming</Badge>;
     }
   };
 
@@ -151,77 +151,88 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
     return Math.round((budgetSpent / totalBudget) * 100);
   };
 
+  // Helper function to get left border color accent based on status
+  const getLeftBorderColor = (status: Milestone['status']) => {
+    switch (status) {
+      case 'completed-on-time':
+        return 'border-l-green-500';
+      case 'completed-late':
+        return 'border-l-orange-500';
+      case 'at-risk':
+        return 'border-l-red-500';
+      case 'upcoming':
+        return 'border-l-blue-500';
+    }
+  };
+
   return (
     <div className={`relative ${className}`}>
-      {/* Enhanced Vertical Timeline Line */}
-      <div className="absolute left-7 top-0 bottom-0 w-0.5 bg-slate-300 shadow-sm"></div>
+      {/* Professional Timeline Line */}
+      <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-300"></div>
       
-      {/* Milestone Items */}
-      <div className="space-y-8">
+      {/* Milestone Items - McKinsey/BCG Professional Style */}
+      <div className="space-y-6">
         {milestones.map((milestone, index) => (
           <div key={milestone.id} className="relative">
-            {/* Enhanced Timeline Icon with Glow Effect */}
-                            <div className="absolute left-4 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-card border-2 border-border shadow-md">
-              {getStatusIcon(milestone.status)}
+            {/* Professional Timeline Icon */}
+            <div className="absolute left-3.5 top-4 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white border-2 border-gray-300">
+              <div className={`h-2 w-2 rounded-full ${
+                milestone.status === 'completed-on-time' ? 'bg-green-500' :
+                milestone.status === 'completed-late' ? 'bg-orange-500' :
+                milestone.status === 'at-risk' ? 'bg-red-500' : 'bg-blue-500'
+              }`}></div>
             </div>
             
-            {/* Enhanced Milestone Card */}
-                            <Card className="ml-16 bg-card border border-border shadow-sm hover:shadow-md transition-shadow duration-200">
-              <CardContent className="p-6">
-                {/* Enhanced Date and Status Header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center space-x-3">
-                    <Calendar className="h-4 w-4 text-slate-500" />
-                    <div className="text-sm">
-                      <div className="font-semibold text-slate-900">
-                        {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
-                      </div>
+            {/* Professional Executive-Level Card */}
+            <Card className={`ml-12 bg-white border border-gray-200 border-l-4 ${getLeftBorderColor(milestone.status)} rounded-lg shadow-sm hover:shadow-md transition-all duration-200`}>
+              <CardContent className="p-4">
+                {/* Executive Header with Date and Status */}
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <div className="text-sm font-medium text-gray-600 mb-1">
+                      {milestone.actualDate ? formatDate(milestone.actualDate) : formatDate(milestone.plannedDate)}
                       {milestone.status === 'completed-late' && milestone.delayDays && (
-                        <div className="text-red-600 text-xs mt-0.5">
-                          Original: {formatDate(milestone.plannedDate)}
-                        </div>
+                        <span className="ml-2 text-red-600 text-xs">
+                          (Target: {formatDate(milestone.plannedDate)})
+                        </span>
                       )}
                     </div>
+                    <h3 className="text-lg font-bold text-gray-900 mb-1">
+                      {milestone.title}
+                    </h3>
+                    <p className="text-sm text-gray-600 leading-relaxed">
+                      {milestone.description}
+                    </p>
                   </div>
                   {getStatusBadge(milestone)}
                 </div>
                 
-                {/* Enhanced Title */}
-                <h3 className="text-xl font-bold text-slate-900 mb-2">
-                  {milestone.title}
-                </h3>
-                
-                {/* Enhanced Description */}
-                <p className="text-slate-600 text-sm leading-relaxed mb-4">
-                  {milestone.description}
-                </p>
-                
-                {/* Enhanced KPI - Budget Information for Completed Milestones */}
-                {(milestone.status === 'completed-on-time' || milestone.status === 'completed-late') && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-3 text-sm bg-card px-4 py-3 rounded-lg border border-border">
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <div className="font-medium text-foreground">
-                        Budget Spent: {formatCurrency(milestone.budgetSpent)} 
-                      </div>
-                      <div className="text-muted-foreground text-xs">
-                        {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
-                      </div>
+                {/* Executive KPI Section - Budget Performance */}
+                {milestone.budgetSpent && milestone.totalBudget && (
+                  <div className="mt-4 bg-gray-50 px-4 py-3 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-600">
+                        {milestone.status === 'upcoming' ? 'Projected Budget' : 'Budget Spent'}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total
+                      </span>
                     </div>
-                  </div>
-                )}
-                
-                {/* Enhanced KPI - Projected Budget for Upcoming Milestones */}
-                {milestone.status === 'upcoming' && milestone.budgetSpent && milestone.totalBudget && (
-                  <div className="flex items-center space-x-3 text-sm bg-primary/10 px-4 py-3 rounded-lg border border-primary/20">
-                    <DollarSign className="h-4 w-4 text-primary" />
-                    <div>
-                      <div className="font-medium text-foreground">
-                        Projected Budget: {formatCurrency(milestone.budgetSpent)} 
-                      </div>
-                      <div className="text-muted-foreground text-xs">
-                        {getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget)}% of total project budget
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-2xl font-bold" style={{color: '#001F3F'}}>
+                        {formatCurrency(milestone.budgetSpent)}
+                      </span>
+                    </div>
+                    {/* Professional Progress Rail */}
+                    <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                      <div 
+                        className={`h-2 rounded-full transition-all duration-500 ${
+                          milestone.status === 'completed-on-time' ? 'bg-green-600' :
+                          milestone.status === 'completed-late' ? 'bg-orange-600' :
+                          milestone.status === 'at-risk' ? 'bg-red-600' : 'bg-blue-600'
+                        }`}
+                        style={{ width: `${Math.min(100, getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget))}%` }}
+                      ></div>
                     </div>
                   </div>
                 )}
