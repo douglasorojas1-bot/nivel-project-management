@@ -26,8 +26,16 @@ export function HealthCardExplanationDialog({
   const { tasks, project, earnedValueMetrics } = useUnifiedProjectData(projectId);
   const projectEndDate = project?.endDate || new Date();
   
-  // Use unified metrics - no need to recalculate
-  const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
+  // CRITICAL: Use unified metrics only - ensure synchronization
+  const metrics = earnedValueMetrics || { 
+    schedulePerformanceIndex: 1.0, 
+    costPerformanceIndex: 1.0, 
+    earnedValue: 0, 
+    actualCost: 0,
+    scheduleVariance: 0,
+    costVariance: 0,
+    plannedValue: 0
+  };
   
   // Performance optimization: avoid logging on every render
   // Only log in development when dialog opens

@@ -196,7 +196,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     
     // Performance-adjusted float calculation
     // When project is behind schedule, available float is reduced
-    const spi = (earnedValueMetrics as any)?.spi || 0.43;
+    const spi = earnedValueMetrics?.schedulePerformanceIndex || earnedValueMetrics?.spi || 1.0;
     const performanceAdjustment = Math.max(0.1, spi); // Don't go below 10% adjustment
     
     // If project is severely behind (SPI < 0.5), reduce float significantly
@@ -233,8 +233,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     const inProgressTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
     
     // Use actual SPI and CPI for realistic efficiency calculation
-    const spi = (earnedValueMetrics as any)?.spi || 0.43;
-    const cpi = (earnedValueMetrics as any)?.cpi || 0.64;
+    const spi = earnedValueMetrics?.schedulePerformanceIndex || earnedValueMetrics?.spi || 1.0;
+    const cpi = earnedValueMetrics?.costPerformanceIndex || earnedValueMetrics?.cpi || 1.0;
     
     // Direct productivity calculation: work completed vs time elapsed
     const workCompletionRate = spi * 100; // SPI represents work vs time efficiency
@@ -929,8 +929,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 1: Schedule Performance Risk</h4>
               <p className="text-sm text-indigo-800 dark:text-indigo-200">Based on Schedule Performance Index (SPI):</p>
               <div className="mt-2 text-xs">
-                <div>Current SPI: {((earnedValueMetrics as any)?.spi || 0.43).toFixed(3)}</div>
-                <div>Schedule Risk = (1 - SPI) × 5 = {((1 - ((earnedValueMetrics as any)?.spi || 0.43)) * 5).toFixed(1)}</div>
+                <div>Current SPI: {(earnedValueMetrics?.schedulePerformanceIndex || earnedValueMetrics?.spi || 1.0).toFixed(3)}</div>
+                <div>Schedule Risk = (1 - SPI) × 5 = {((1 - (earnedValueMetrics?.schedulePerformanceIndex || earnedValueMetrics?.spi || 1.0)) * 5).toFixed(1)}</div>
               </div>
             </div>
             
@@ -938,8 +938,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
               <h4 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Step 2: Cost Performance Risk</h4>
               <p className="text-sm text-indigo-800 dark:text-indigo-200">Based on Cost Performance Index (CPI):</p>
               <div className="mt-2 text-xs">
-                <div>Current CPI: {((earnedValueMetrics as any)?.cpi || 0.64).toFixed(3)}</div>
-                <div>Cost Risk = (1 - CPI) × 3 = {((1 - ((earnedValueMetrics as any)?.cpi || 0.64)) * 3).toFixed(1)}</div>
+                <div>Current CPI: {(earnedValueMetrics?.costPerformanceIndex || earnedValueMetrics?.cpi || 1.0).toFixed(3)}</div>
+                <div>Cost Risk = (1 - CPI) × 3 = {((1 - (earnedValueMetrics?.costPerformanceIndex || earnedValueMetrics?.cpi || 1.0)) * 3).toFixed(1)}</div>
               </div>
             </div>
             

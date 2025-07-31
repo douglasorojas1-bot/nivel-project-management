@@ -25,7 +25,16 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
   const [showDetails, setShowDetails] = useState(false);
   
   // Use unified metrics - no need to recalculate
-  const metrics = earnedValueMetrics || calculateCompleteEarnedValueMetrics(tasks);
+  // CRITICAL: Use unified metrics only - ensure synchronization
+  const metrics = earnedValueMetrics || { 
+    schedulePerformanceIndex: 1.0, 
+    costPerformanceIndex: 1.0, 
+    earnedValue: 0, 
+    actualCost: 0,
+    scheduleVariance: 0,
+    costVariance: 0,
+    plannedValue: 0
+  };
   
   // Dynamic status icon function
   const getTaskStatusIcon = (status: string) => {

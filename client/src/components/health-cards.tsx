@@ -66,8 +66,8 @@ export function HealthCards({ projectId }: HealthCardsProps) {
 
   // Performance-based dynamic styling functions
   const getPerformanceColors = (metric: 'schedule' | 'cost' | 'budget' | 'progress') => {
-    const spi = earnedValueMetrics?.schedulePerformanceIndex || 0;
-    const cpi = earnedValueMetrics?.costPerformanceIndex || 0;
+    const spi = earnedValueMetrics?.schedulePerformanceIndex || 1.0;
+    const cpi = earnedValueMetrics?.costPerformanceIndex || 1.0;
     
     switch (metric) {
       case 'schedule':

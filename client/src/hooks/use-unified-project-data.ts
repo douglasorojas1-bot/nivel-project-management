@@ -66,11 +66,34 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const tasks: Task[] = (data as any)?.tasks || [];
 
   // ==========================================
-  // CALCULATED METRICS - Memoized to prevent re-renders
+  // UNIFIED METRICS - Use server-calculated data for perfect synchronization
   // ==========================================
   const earnedValueMetrics = useMemo(() => {
+    // CRITICAL: Use server-provided EVM metrics to ensure synchronization
+    const serverMetrics = (data as any)?.earnedValueMetrics;
+    if (serverMetrics) {
+      return {
+        // Map server response to client interface
+        schedulePerformanceIndex: serverMetrics.spi,
+        costPerformanceIndex: serverMetrics.cpi,
+        scheduleVariance: serverMetrics.sv,
+        costVariance: serverMetrics.cv,
+        plannedValue: serverMetrics.pv,
+        earnedValue: serverMetrics.ev,
+        actualCost: serverMetrics.ac,
+        // Also provide server format for compatibility
+        spi: serverMetrics.spi,
+        cpi: serverMetrics.cpi,
+        sv: serverMetrics.sv,
+        cv: serverMetrics.cv,
+        pv: serverMetrics.pv,
+        ev: serverMetrics.ev,
+        ac: serverMetrics.ac
+      };
+    }
+    // Fallback to client calculation only if server doesn't provide metrics
     return tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
-  }, [tasks]);
+  }, [data, tasks]);
 
   const earnedValueMetricsWithTrends = useMemo(() => {
     return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
