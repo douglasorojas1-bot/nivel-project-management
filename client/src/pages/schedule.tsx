@@ -850,7 +850,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               variant="outline"
               size="sm"
               onClick={exportToCSV}
-              className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 flex items-center space-x-1"
+              className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
             >
               <Download className="w-4 h-4" />
               <span>Export</span>
@@ -860,7 +860,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 variant="outline"
                 size="sm"
                 onClick={() => setShowColumnSettings(!showColumnSettings)}
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 flex items-center space-x-1"
+                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
               >
                 <Settings className="w-4 h-4" />
                 <span>Columns</span>
@@ -887,7 +887,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                       size="sm"
                       variant="outline"
                       onClick={() => setShowColumnSettings(false)}
-                      className="w-full"
+                      className="w-full rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
                     >
                       Close
                     </Button>
@@ -942,7 +942,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('at-risk')}
-            className="flex items-center space-x-1"
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
           >
             <AlertCircle className="w-3 h-3" />
             <span>At Risk</span>
@@ -951,7 +951,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('overdue')}
-            className="flex items-center space-x-1"
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
           >
             <Clock className="w-3 h-3" />
             <span>Overdue</span>
@@ -960,7 +960,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('active')}
-            className="flex items-center space-x-1"
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
           >
             <Users className="w-3 h-3" />
             <span>Active</span>
@@ -969,7 +969,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('completed')}
-            className="flex items-center space-x-1"
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
           >
             <CheckSquare className="w-3 h-3" />
             <span>Completed</span>
@@ -978,7 +978,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('all')}
-            className="flex items-center space-x-1"
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
           >
             <TrendingUp className="w-3 h-3" />
             <span>All Tasks</span>
@@ -1034,6 +1034,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               setDateRangeFilter({start: '', end: ''});
               setGroupBy('none');
             }}
+            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
           >
             Clear All
           </Button>
@@ -1057,7 +1058,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   size="sm" 
                   onClick={() => bulkUpdateStatus('complete')}
                   disabled={bulkOperationLoading}
-                  className="flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckSquare className="w-3 h-3" />}
                   <span>Complete</span>
@@ -1067,7 +1068,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkUpdateStatus('active')}
                   disabled={bulkOperationLoading}
-                  className="flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Users className="w-3 h-3" />}
                   <span>Active</span>
@@ -1077,7 +1078,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkAdjustDates(7)}
                   disabled={bulkOperationLoading}
-                  className="flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Calendar className="w-3 h-3" />}
                   <span>+7 Days</span>
@@ -1087,7 +1088,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkAdjustDates(-7)}
                   disabled={bulkOperationLoading}
-                  className="flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
                   <span>-7 Days</span>
@@ -1208,7 +1209,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             <Button 
               variant="outline" 
               size="sm" 
-              className="mt-2"
+              className="mt-2 rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
               onClick={() => {
                 setSearchTerm('');
                 setFilters({});
