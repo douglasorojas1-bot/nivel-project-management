@@ -2214,10 +2214,29 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Hooks
   const { toast } = useToast();
 
+  // Enhance tasks with calculated metrics - CRITICAL FIX
+  const enhancedTasks = useMemo(() => {
+    return tasks.map(task => {
+      const metrics = calculateEnhancedTaskMetrics(task, new Date());
+      return {
+        ...task,
+        status: metrics.status,
+        rowColor: metrics.rowColor,
+        duration: metrics.duration,
+        daysRemaining: metrics.daysRemaining,
+        scheduleVariance: metrics.scheduleVariance,
+        budgetVariance: metrics.budgetVariance,
+        riskScore: metrics.riskScore,
+        riskLevel: metrics.riskLevel,
+        completionDate: metrics.completionDate
+      };
+    });
+  }, [tasks]);
+
   // Export functionality
   const exportToCSV = () => {
     const headers = ['Task Name', 'Start Date', 'End Date', 'Progress %', 'Status', 'Est. Cost', 'Actual Cost'];
-    const csvData = tasks.map(task => [
+    const csvData = enhancedTasks.map(task => [
       task.name,
       formatDate(task.startDate),
       formatDate(task.endDate),
@@ -2245,15 +2264,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     });
   };
 
-  // Enhanced task data (simplified from GridView)
-  const enhancedTasks = useMemo(() => {
-    return tasks.map(task => {
-      const estimatedCost = parseFloat(task.estimatedCost) || 0;
-      const actualCost = parseFloat(task.actualCost) || 0;
-      const budgetVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost) * 100 : 0;
-      return { ...task, budgetVariance };
-    });
-  }, [tasks]);
+
 
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
@@ -2292,7 +2303,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   // Apply search and filter to tasks for both panels
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
+    return enhancedTasks.filter(task => {
       // Search filter
       if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
@@ -2310,7 +2321,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       
       return true;
     });
-  }, [tasks, searchTerm, activeFilters, dateRangeFilter]);
+  }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
 
   // Grid without header component for Split view - call GridView directly without its header
   const GridViewContent: React.FC = () => (
