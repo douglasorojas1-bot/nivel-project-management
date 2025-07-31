@@ -837,11 +837,11 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     <div className="space-y-6">
       {/* Enhanced Header with Controls */}
       {!headerless && (
-      <div className="bg-card p-6 rounded-lg border border-border">
+      <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <h3 className="text-xl font-semibold mb-2">Advanced Task Grid</h3>
-            <p className="text-sm text-muted-foreground">
+            <h3 className="text-xl font-semibold mb-2 text-gray-900">Advanced Task Grid</h3>
+            <p className="text-sm text-gray-600">
               Full-featured project management with filtering, bulk operations, and real-time analytics
             </p>
           </div>
@@ -867,8 +867,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               </Button>
               
               {showColumnSettings && (
-                <div className="absolute right-0 top-10 z-50 bg-card border border-border rounded-lg shadow-lg p-4 w-64">
-                  <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                <div className="absolute right-0 top-10 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 w-64">
+                  <h4 className="font-semibold mb-3 text-sm text-gray-900">Visible Columns</h4>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {allColumns.map(column => (
                       <label key={column.key} className="flex items-center space-x-2 text-sm">
@@ -876,13 +876,13 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                           type="checkbox"
                           checked={visibleColumns.has(column.key)}
                           onChange={() => toggleColumnVisibility(column.key)}
-                          className="rounded border-border bg-background checked:bg-primary checked:border-primary"
+                          className="rounded border-gray-300 bg-white checked:bg-blue-600 checked:border-blue-600"
                         />
-                        <span>{column.label}</span>
+                        <span className="text-gray-700">{column.label}</span>
                       </label>
                     ))}
                   </div>
-                  <div className="mt-3 pt-3 border-t">
+                  <div className="mt-3 pt-3 border-t border-gray-200">
                     <Button
                       size="sm"
                       variant="outline"
@@ -900,36 +900,36 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
         {/* Analytics Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Total Tasks</div>
-            <div className="text-lg font-bold text-primary">{analytics.totalTasks}</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Total Tasks</div>
+            <div className="text-lg font-bold text-blue-600">{analytics.totalTasks}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Completed</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Completed</div>
             <div className="text-lg font-bold text-green-600">{analytics.completedTasks}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">At Risk</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">At Risk</div>
             <div className="text-lg font-bold text-red-600">{analytics.atRiskTasks}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Overdue</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Overdue</div>
             <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Est. Budget</div>
-            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalEstimated)}</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Est. Budget</div>
+            <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Actual Cost</div>
-            <div className="text-lg font-bold text-foreground">{formatCurrency(analytics.totalActual)}</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Actual Cost</div>
+            <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Avg Progress</div>
-            <div className="text-lg font-bold text-primary">{analytics.avgProgress.toFixed(0)}%</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Avg Progress</div>
+            <div className="text-lg font-bold text-blue-600">{analytics.avgProgress.toFixed(0)}%</div>
           </div>
-          <div className="bg-card p-3 rounded border border-border shadow-sm">
-            <div className="text-xs font-medium text-muted-foreground">Budget Var</div>
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <div className="text-xs font-medium text-gray-600">Budget Var</div>
             <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
               {analytics.budgetVariance.toFixed(1)}%
             </div>
@@ -1043,12 +1043,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
       {/* Enhanced Bulk Actions Panel */}
       {selectedTasks.size > 0 && (
-        <div className="bg-muted border border-border rounded-lg p-4 shadow-sm">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                              <CheckSquare className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-primary">
+                              <CheckSquare className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-600">
                   {selectedTasks.size} task{selectedTasks.size !== 1 ? 's' : ''} selected
                 </span>
               </div>
@@ -1112,34 +1112,34 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       )}
 
       {/* Enhanced Data Table with Mobile Responsiveness */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[1000px]">
-            <thead className="bg-muted border-b-2 border-border">
+            <thead className="bg-gray-50 border-b-2 border-gray-200">
               <tr style={{ height: '48px' }}>
-                <th className="w-12 py-3 px-4 sticky left-0 bg-muted z-10" style={{ height: '48px', verticalAlign: 'middle' }}>
+                <th className="w-12 py-3 px-4 sticky left-0 bg-gray-50 z-10" style={{ height: '48px', verticalAlign: 'middle' }}>
                   <button 
                     onClick={handleSelectAll}
-                    className="p-1 rounded hover:bg-accent transition-colors"
+                    className="p-1 rounded hover:bg-gray-100 transition-colors"
                   >
-                    {selectAll ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                    {selectAll ? <CheckSquare className="w-4 h-4 text-blue-600" /> : <Square className="w-4 h-4 text-gray-400" />}
                   </button>
                 </th>
                 {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                   <th
                     key={column.key}
-                    className={`text-left py-3 px-4 font-semibold border-r border-border cursor-pointer hover:bg-accent transition-colors ${
-                      index === 0 ? 'sticky left-12 bg-muted z-10' : ''
+                    className={`text-left py-3 px-4 font-semibold border-r border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors ${
+                      index === 0 ? 'sticky left-12 bg-gray-50 z-10' : ''
                     }`}
                     style={{ height: '48px', verticalAlign: 'middle' }}
                     onClick={() => handleSort(column.key)}
                   >
                     <div className="flex items-center space-x-1">
-                      <span className="text-foreground">{column.label}</span>
+                      <span className="text-gray-900">{column.label}</span>
                       {sortConfig?.key === column.key && (
                         sortConfig.direction === 'asc' ? 
-                        <ChevronUp className="w-4 h-4 text-primary" /> : 
-                        <ChevronDown className="w-4 h-4 text-primary" />
+                        <ChevronUp className="w-4 h-4 text-blue-600" /> : 
+                        <ChevronDown className="w-4 h-4 text-blue-600" />
                       )}
                     </div>
                   </th>
@@ -1150,44 +1150,44 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               {Object.entries(groupedTasks).map(([groupName, groupTasks]) => (
                 <React.Fragment key={groupName}>
                   {groupBy !== 'none' && (
-                    <tr className="bg-muted border-b">
-                      <td colSpan={allColumns.filter(col => visibleColumns.has(col.key)).length + 1} className="p-3 font-semibold text-foreground">
+                    <tr className="bg-gray-50 border-b border-gray-200">
+                      <td colSpan={allColumns.filter(col => visibleColumns.has(col.key)).length + 1} className="p-3 font-semibold text-gray-900">
                         {groupName} ({groupTasks.length} tasks)
                       </td>
                     </tr>
                   )}
                   {groupTasks.map((task: any, index: number) => {
-                    const rowColor = task.riskLevel === 'high' ? 'bg-error/10 hover:bg-error/20 border-l-4 border-error' :
-                                   task.riskLevel === 'medium' ? 'bg-warning/10 hover:bg-warning/20 border-l-4 border-warning' :
-                                   task.status === 'complete' ? 'bg-success/10 hover:bg-success/20 border-l-4 border-success' :
-                                   task.daysRemaining < 0 ? 'bg-error/20 hover:bg-error/30 border-l-4 border-error' :
-                                   'hover:bg-muted border-l-4 border-transparent';
+                    const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-500' :
+                                   task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-500' :
+                                   task.status === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-500' :
+                                   task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-200 border-l-4 border-red-500' :
+                                   'hover:bg-gray-50 border-l-4 border-transparent';
                     
                     return (
                       <tr 
                         key={task.id} 
-                        className={`border-b border-border transition-all duration-200 ${rowColor} group ${
-                          selectedTasks.has(task.id) ? 'ring-2 ring-primary/20 bg-primary/5' : ''
+                        className={`border-b border-gray-200 transition-all duration-200 ${rowColor} group ${
+                          selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
                         }`}
                         style={{ height: '60px' }}
                       >
-                        <td className="py-3 px-4 sticky left-0 bg-card z-10" style={{ height: '60px', verticalAlign: 'middle' }}>
+                        <td className="py-3 px-4 sticky left-0 bg-white z-10" style={{ height: '60px', verticalAlign: 'middle' }}>
                           <button 
                             onClick={() => handleTaskSelection(task.id)}
-                            className="p-1 rounded hover:bg-muted transition-colors"
+                            className="p-1 rounded hover:bg-gray-100 transition-colors"
                           >
                             {selectedTasks.has(task.id) ? 
-                                              <CheckSquare className="w-4 h-4 text-primary" /> :
-                <Square className="w-4 h-4 group-hover:text-primary" />
+                                              <CheckSquare className="w-4 h-4 text-blue-600" /> :
+                <Square className="w-4 h-4 group-hover:text-blue-600 text-gray-400" />
                             }
                           </button>
                         </td>
                         {allColumns.filter(col => visibleColumns.has(col.key)).map((column, index) => (
                           <td 
                             key={column.key} 
-                            className={`border-r py-3 px-4 ${
-                              index === 0 ? 'sticky left-12 bg-card z-10' : ''
-                            } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-primary/30' : ''}`}
+                            className={`border-r border-gray-200 py-3 px-4 ${
+                              index === 0 ? 'sticky left-12 bg-white z-10' : ''
+                            } ${editingCell?.taskId === task.id && editingCell?.field === column.key ? 'ring-2 ring-blue-300' : ''}`}
                             style={{ height: '60px', verticalAlign: 'middle' }}
                           >
                             {renderEditableCell(task, column.key, task[column.key as keyof typeof task])}
