@@ -115,13 +115,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusIcon = (status: Milestone['status']) => {
     switch (status) {
       case 'completed-on-time':
-        return <CheckCircle className="h-5 w-5 text-green-600 fill-current" />;
+        return <CheckCircle className="h-4 w-4 text-green-600 fill-current" />;
       case 'completed-late':
-        return <AlertTriangle className="h-5 w-5 text-amber-600 fill-current" />;
+        return <AlertTriangle className="h-4 w-4 text-amber-600 fill-current" />;
       case 'at-risk':
-        return <AlertTriangle className="h-5 w-5 text-red-600 fill-current" />;
+        return <AlertTriangle className="h-4 w-4 text-red-600 fill-current" />;
       case 'upcoming':
-        return <Circle className="h-5 w-5 text-slate-400" />;
+        return <Circle className="h-4 w-4 text-slate-400" />;
     }
   };
 
