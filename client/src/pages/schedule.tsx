@@ -26,7 +26,6 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
-import { TaskGridChartFixed } from "@/components/task-grid-chart-fixed";
 
 // Define the types for our views and props
 type ScheduleView = 'timeline2' | 'split3';
@@ -1600,9 +1599,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && t.status !== 'complete').length;
     const upcomingTasks = enhancedTasks.filter(t => t.status === 'scheduled').length;
     
-    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (t.estimatedCost || 0), 0);
-    const totalActual = enhancedTasks.reduce((sum, t) => sum + (t.actualCost || 0), 0);
-    const avgProgress = totalTasks > 0 ? enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks : 0;
+    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
+    const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
+    const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
     const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
 
     return {
@@ -1890,9 +1889,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         setEditingCell(null);
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        // Move to next editable cell (simplified)
-        setEditingCell(null);
-
+        // Move to next editable cell
+        const currentTask = tasks.find(t => t.id === taskId);
+        const currentColumnIndex = allColumns.filter(col => col.editable).findIndex(c => c.key === field);
+        const nextColumn = allColumns.filter(col => col.editable)[currentColumnIndex + 1];
+        if (nextColumn && nextColumn.editable) {
+          setEditingCell({ taskId, field: nextColumn.key });
+          setEditValue('');
+        }
       }
     };
 
@@ -2577,7 +2581,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <>
               <Panel defaultSize={50} minSize={30}>
                 <div className="h-full border-r border-gray-200">
-                  <TaskGridChartFixed projectId={project?.id || 1} />
+                  <GridViewContent />
                 </div>
               </Panel>
               <PanelResizeHandle className="w-2 bg-gray-200 hover:bg-blue-500/20 transition-colors" />
@@ -3585,7 +3589,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                      </Button>
                    </div>
                    <div className="flex-1 overflow-hidden">
-                     <TaskGridChartFixed projectId={project?.id || 1} />
+                     <GridViewContent />
                    </div>
                  </div>
                </Panel>

@@ -22,7 +22,6 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
 import { useProjectStore } from "@/stores/projectStore";
 import { RiskCalculator } from "@/lib/risk-config";
-import { TaskGridChartFixed } from "./task-grid-chart-fixed";
 
 interface GanttChartDetailedProps {
   tasks: Task[];
