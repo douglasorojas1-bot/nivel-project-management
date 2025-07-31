@@ -161,8 +161,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       currentYear: currentYear,
       monthName: months[currentMonth],
       yearShort: currentYear.toString().slice(-2),
-      calculatedMarker: marker,
-      dataPointsPreview: cashFlowData?.slice(0, 3)?.map(d => d.month) || []
+      calculatedMarker: marker
     });
     return marker;
   }, []);
