@@ -863,7 +863,7 @@ export function ConsolidatedCharts({
                           dataKey="spi" 
                           position="top" 
                           formatter={(value: number, entry: any) => 
-                            entry.isForecast && entry.progress === 100 ? value.toFixed(2) : ''
+                            entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
                           fontSize={9}
                           fill="#2563eb"
@@ -887,7 +887,7 @@ export function ConsolidatedCharts({
                           dataKey="cpi" 
                           position="bottom" 
                           formatter={(value: number, entry: any) => 
-                            entry.isForecast && entry.progress === 100 ? value.toFixed(2) : ''
+                            entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
                           fontSize={9}
                           fill="#16a34a"
