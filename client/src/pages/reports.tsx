@@ -632,7 +632,7 @@ export default function Reports() {
         </div>
 
         {/* AI Analysis Hub - Prominent Placement */}
-        <div className="mb-6"></div>
+        <div className="mb-6">
           <ReportsAIHub 
             onAnalyze={handleAIHubAnalysis}
             projectName={project?.name || 'Unknown Project'}
