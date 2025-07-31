@@ -668,70 +668,7 @@ export function ConsolidatedCharts({
               <p className="text-xs text-gray-500 mt-1">Note: Projection assumes trend slope continues from historical baselines</p>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
-              {/* Impact Cards */}
-              {analytics.forecast.impacts && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                  {/* Timeline Impact Card */}
-                  <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
-                    <CardContent className="p-4">
-                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-blue-600" />
-                        Timeline Impact
-                      </h4>
-                      <div className="space-y-1">
-                        <p className="text-2xl font-bold text-blue-600">
-                          +{Math.abs(analytics.forecast.impacts.timelineImpact)} days
-                        </p>
-                        <p className="text-sm text-gray-600">
-                          (+{analytics.forecast.impacts.timelineImpactPercent}%)
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
 
-                  {/* Budget Impact Card */}
-                  <Card className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm">
-                    <CardContent className="p-4">
-                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-green-600" />
-                        Budget Impact
-                      </h4>
-                      <div className="space-y-1">
-                        <p className="text-2xl font-bold text-green-600">
-                          +${Math.abs(analytics.forecast.impacts.budgetImpact).toFixed(0)}k
-                        </p>
-                        <p className="text-sm text-gray-600">
-                          (+{analytics.forecast.impacts.budgetImpactPercent}%)
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Risk Level Card */}
-                  <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
-                    <CardContent className="p-4">
-                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
-                        Risk Level
-                      </h4>
-                      <div className="space-y-1">
-                        <p className="text-2xl font-bold text-red-600">
-                          {analytics.forecast.impacts.successProbability}%
-                        </p>
-                        <Badge 
-                          className={`text-xs ${
-                            analytics.forecast.impacts.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
-                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
-                            'bg-green-100 text-green-700 border-green-200'
-                          }`}
-                        >
-                          {analytics.forecast.impacts.riskLevel}
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              )}
 
               {/* Detailed Timeline, Budget & Risk Cards - Comprehensive Information */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
