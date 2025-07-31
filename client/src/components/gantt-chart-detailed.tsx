@@ -41,6 +41,28 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
   const { earnedValueMetrics, project, tasks: projectTasks } = useUnifiedProjectData(projectId);
 
+  // SYSTEM-WIDE DIAGNOSTIC: Compare calculated status vs DOM reality
+  useEffect(() => {
+    if (projectTasks && projectTasks.length > 0) {
+      console.log('🔍 SYSTEM-WIDE STATUS DIAGNOSTIC:');
+      console.log('Store-side truth vs DOM reality');
+      console.log('=====================================');
+      
+      projectTasks.forEach(t => {
+        const calcStatus = calculateTaskStatus(t, new Date());
+        
+        // Find the row element by task ID
+        const rowEl = document.querySelector(`[data-task-id="${t.id}"]`);
+        const rowClass = rowEl ? rowEl.className : '⛔ not rendered';
+        
+        console.log(
+          `${t.name.padEnd(20)} | status=${calcStatus.padEnd(8)} | row-class=${rowClass}`
+        );
+      });
+      console.log('=====================================');
+    }
+  }, [projectTasks]);
+
   // Data preparation function - ensures complete data for AI analysis
   const prepareDataForAnalysis = async () => {
     try {
@@ -628,7 +650,9 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             }
                             
                             return (
-                              <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
+                              <div key={task.id} 
+                                   data-task-id={task.id}
+                                   className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => handleTaskClick(task)}>
                                 <div className="col-span-2">
                                   <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
@@ -769,7 +793,9 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             };
                             
                             return (
-                              <div key={task.id} className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
+                              <div key={task.id} 
+                                   data-task-id={task.id}
+                                   className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                                    onClick={() => { setSelectedTask(task); setTaskDetailOpen(true); }}>
                                 <div className="col-span-2">
                                   <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
