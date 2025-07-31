@@ -113,6 +113,21 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     return dataPoints;
   }, [tasks, projectStartDate, projectEndDate]);
 
+  // Find today's position in the chart data - FIXED: Use current date July 31st
+  const todayMarker = useMemo(() => {
+    const today = new Date('2025-07-31'); // Current date July 31st 2025
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const marker = `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
+    console.log('🔍 TODAY MARKER DEBUG:', {
+      todayMarker: marker,
+      month: today.getMonth(),
+      monthName: months[today.getMonth()],
+      year: today.getFullYear().toString().slice(-2),
+      fullDate: today.toDateString()
+    });
+    return marker;
+  }, []);
+
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
   
@@ -122,6 +137,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     todayMarkerLookup: todayMarker,
     matchFound: cashFlowData.some(d => d.month === todayMarker)
   });
+  
   // Use project's official budget ($875,000) consistently
   const totalBudget = useMemo(() => 
     projectBudget || 875000, // Always use actual project budget, not task sum
@@ -144,21 +160,6 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
       Math.ceil((chartMax + padding) / 25000) * 25000 // Round to 25k increments
     ];
   }, [cashFlowData, totalBudget]);
-
-  // Find today's position in the chart data - FIXED: Use current date July 31st
-  const todayMarker = useMemo(() => {
-    const today = new Date('2025-07-31'); // Current date July 31st 2025
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const marker = `${months[today.getMonth()]} ${today.getFullYear().toString().slice(-2)}`;
-    console.log('🔍 TODAY MARKER DEBUG:', {
-      todayMarker: marker,
-      month: today.getMonth(),
-      monthName: months[today.getMonth()],
-      year: today.getFullYear().toString().slice(-2),
-      fullDate: today.toDateString()
-    });
-    return marker;
-  }, []);
   
   // Calculate current project progress for better Y-axis scaling
   const projectMetrics = useMemo(() => {
