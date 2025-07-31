@@ -761,7 +761,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             type="date"
             className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
             value={formatDateForInput(value)}
+            onClick={(e) => e.stopPropagation()}
             onChange={async (e) => {
+              e.stopPropagation();
               const newValue = new Date(e.target.value).toISOString();
               setEditValues({ [`${task.id}-${field}`]: newValue });
               
@@ -801,7 +803,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             max="100"
             className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
             value={value || 0}
+            onClick={(e) => e.stopPropagation()}
             onChange={async (e) => {
+              e.stopPropagation();
               const newValue = Math.min(100, Math.max(0, parseInt(e.target.value) || 0));
               setEditValues({ [`${task.id}-${field}`]: newValue });
               
@@ -838,9 +842,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           <select
             className="w-full px-2 py-1 border rounded text-xs font-medium bg-white cursor-pointer"
             value={value}
+            onClick={(e) => e.stopPropagation()}
             onChange={async (e) => {
+              e.stopPropagation();
               const newValue = e.target.value;
-              setEditValues({ [`${task.id}-${field}`]: newValue });
               
               // Update the task immediately
               try {
@@ -884,7 +889,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             step="0.01"
             className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer"
             value={value || 0}
+            onClick={(e) => e.stopPropagation()}
             onChange={async (e) => {
+              e.stopPropagation();
               const newValue = parseFloat(e.target.value) || 0;
               setEditValues({ [`${task.id}-${field}`]: newValue });
               
@@ -946,7 +953,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             type="text"
             className="w-full px-2 py-1 border rounded text-xs bg-white cursor-pointer font-medium"
             value={value || ''}
+            onClick={(e) => e.stopPropagation()}
             onChange={async (e) => {
+              e.stopPropagation();
               const newValue = e.target.value;
               setEditValues({ [`${task.id}-${field}`]: newValue });
               
