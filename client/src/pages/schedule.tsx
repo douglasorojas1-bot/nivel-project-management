@@ -858,51 +858,28 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           />
         );
       } else if (field === 'status') {
-        // Dynamic status calculation based on task data
-        const calculateDynamicStatus = () => {
-          const today = new Date();
-          const startDate = new Date(task.startDate);
-          const endDate = new Date(task.endDate);
-          const progress = task.progressPercent || 0;
-          
-          // Complete: 100% progress
-          if (progress >= 100) {
-            return { value: 'complete', label: 'Complete', color: 'border-green-300 bg-green-50' };
-          }
-          
-          // At Risk: Overdue or behind schedule
-          const daysTotal = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-          const daysElapsed = Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-          const expectedProgress = Math.min(100, Math.max(0, (daysElapsed / daysTotal) * 100));
-          
-          if (today > endDate && progress < 100) {
-            return { value: 'at-risk', label: 'At Risk', color: 'border-red-300 bg-red-50' };
-          }
-          
-          if (progress < expectedProgress - 15) { // 15% tolerance
-            return { value: 'at-risk', label: 'At Risk', color: 'border-red-300 bg-red-50' };
-          }
-          
-          // Active: In progress
-          if (progress > 0 && today >= startDate) {
-            return { value: 'active', label: 'Active', color: 'border-blue-300 bg-blue-50' };
-          }
-          
-          // Scheduled: Not started yet
-          return { value: 'scheduled', label: 'Scheduled', color: 'border-gray-300 bg-gray-50' };
-        };
+        // CALCULATED STATUS - NO EDITING ALLOWED
+        const today = new Date();
+        const startDate = new Date(task.startDate);
+        const endDate = new Date(task.endDate);
+        const progress = task.progressPercent || 0;
         
-        const dynamicStatus = calculateDynamicStatus();
+        let statusDisplay = { label: 'Scheduled', color: 'text-gray-600 bg-gray-50', icon: Clock };
+        
+        if (progress >= 100) {
+          statusDisplay = { label: 'Complete', color: 'text-green-600 bg-green-50', icon: CheckCircle2 };
+        } else if (today > endDate || progress < 50) { // Simplified at-risk logic
+          statusDisplay = { label: 'At Risk', color: 'text-red-600 bg-red-50', icon: AlertTriangle };
+        } else if (progress > 0) {
+          statusDisplay = { label: 'Active', color: 'text-blue-600 bg-blue-50', icon: Play };
+        }
+        
+        const StatusIcon = statusDisplay.icon;
         
         return (
-          <div className={`w-full px-2 py-1 border rounded text-xs font-medium text-center ${dynamicStatus.color}`}>
-            <span className="flex items-center justify-center space-x-1">
-              {dynamicStatus.value === 'complete' && <CheckCircle2 className="w-3 h-3" />}
-              {dynamicStatus.value === 'at-risk' && <AlertTriangle className="w-3 h-3" />}
-              {dynamicStatus.value === 'active' && <Play className="w-3 h-3" />}
-              {dynamicStatus.value === 'scheduled' && <Clock className="w-3 h-3" />}
-              <span>{dynamicStatus.label}</span>
-            </span>
+          <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusDisplay.color} border border-gray-200`}>
+            <StatusIcon className="w-3 h-3 mr-1" />
+            {statusDisplay.label}
           </div>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
@@ -1058,7 +1035,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     return (
       <div
         className="px-3 py-2 rounded min-h-[36px] flex items-center transition-colors duration-150"
-        onClick={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' || field === 'status' ? undefined : () => handleCellClick(task.id, field, value)}
+        onClick={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' || field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'completionDate' || field === 'riskLevel' ? undefined : () => handleCellClick(task.id, field, value)}
       >
         {cellContent}
       </div>
