@@ -34,6 +34,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { ScenarioBuilder } from "@/components/scenario-builder";
+import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
+import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
 import type { Task } from "@shared/schema";
 
 // NEW: Unified Data Management Architecture
@@ -56,11 +58,15 @@ export default function Dashboard() {
     saveProjectId(projectId);
   }, [projectId]);
 
-  // NEW: Unified Data Management - Single Source of Truth
+  // NEW: Unified Data Management - Single Source of Truth with Dynamic Behavior
   const {
     project: currentProject,
     tasks,
     earnedValueMetrics,
+    adaptiveThresholds,
+    projectContext,
+    refreshStrategy,
+    lastUpdated,
     isLoading,
     error,
     updateTask,
@@ -562,6 +568,10 @@ export default function Dashboard() {
               onUpdateProgress={handleUpdateProgress}
               onGenerateReport={handleGenerateReport}
               onFilterByTrade={handleTradeFilterClick}
+              adaptiveThresholds={adaptiveThresholds}
+              projectContext={projectContext}
+              refreshStrategy={refreshStrategy}
+              lastUpdated={lastUpdated}
             />
           </div>
         </div>

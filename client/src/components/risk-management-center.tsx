@@ -18,11 +18,14 @@ import {
 } from 'lucide-react';
 import { Task } from '@shared/schema';
 import { RiskCalculator, getRiskStyle } from '@/lib/risk-config';
+import { calculateDynamicTaskStatus } from '@/lib/dynamic-behavior-engine';
 
 interface RiskManagementCenterProps {
   tasks: Task[];
   riskCounts: { Critical: number; High: number; Medium: number };
   onOpenDrawer: () => void;
+  adaptiveThresholds?: any;
+  projectContext?: any;
 }
 
 interface RiskMetrics {
@@ -41,7 +44,13 @@ interface RiskMetrics {
   };
 }
 
-export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskManagementCenterProps) {
+export function RiskManagementCenter({ 
+  tasks, 
+  riskCounts, 
+  onOpenDrawer,
+  adaptiveThresholds,
+  projectContext
+}: RiskManagementCenterProps) {
   const [expandedView, setExpandedView] = useState(false);
 
   const calculateExpectedProgress = (task: Task): number => {
@@ -59,9 +68,21 @@ export function RiskManagementCenter({ tasks, riskCounts, onOpenDrawer }: RiskMa
 
   // Calculate comprehensive risk metrics - unified with dashboard calculation
   const riskMetrics = useMemo((): RiskMetrics => {
-    // Use same calculation as dashboard for consistency
+    // Use adaptive thresholds if available, otherwise fallback to default calculation
     const atRiskTasks = tasks
       .map(task => {
+        // Use dynamic status calculation if adaptive thresholds available
+        if (adaptiveThresholds && projectContext) {
+          const dynamicStatus = calculateDynamicTaskStatus(task, adaptiveThresholds);
+          return { 
+            task, 
+            riskLevel: dynamicStatus === 'critical' ? 'critical' : 
+                      dynamicStatus === 'at-risk' ? 'high' : 'low',
+            dynamicStatus 
+          };
+        }
+        
+        // Fallback to original calculation
         const startDate = new Date(task.startDate);
         const endDate = new Date(task.endDate);
         const now = new Date();

@@ -1,9 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { Task, Project } from "@shared/schema";
 import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
+import { 
+  analyzeProjectContext, 
+  calculateAdaptiveThresholds, 
+  getOptimalRefreshStrategy 
+} from "@/lib/dynamic-behavior-engine";
 
 /**
  * UNIFIED PROJECT DATA MANAGEMENT SYSTEM
@@ -36,6 +41,12 @@ interface UnifiedProjectData {
   totalBudget: number;
   actualProjectBudget: number;
   totalActualCost: number;
+  
+  // Dynamic behavior features
+  adaptiveThresholds: any;
+  projectContext: any;
+  refreshStrategy: any;
+  lastUpdated: Date;
   
   // Mutation functions (auto-sync all data)
   updateTask: (taskId: number, updates: Partial<Task>) => Promise<void>;
@@ -255,6 +266,23 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     }
   });
 
+  // Dynamic behavior calculations
+  const projectContext = useMemo(() => {
+    const spi = (earnedValueMetrics as any)?.spi || (earnedValueMetrics as any)?.schedulePerformanceIndex || 1.0;
+    const cpi = (earnedValueMetrics as any)?.cpi || (earnedValueMetrics as any)?.costPerformanceIndex || 1.0;
+    return analyzeProjectContext(tasks, spi, cpi);
+  }, [tasks, earnedValueMetrics]);
+
+  const adaptiveThresholds = useMemo(() => {
+    return calculateAdaptiveThresholds(projectContext);
+  }, [projectContext]);
+
+  const refreshStrategy = useMemo(() => {
+    const lastUpdated = new Date();
+    const userActivity = false; // Could be enhanced with actual user activity tracking
+    return getOptimalRefreshStrategy(projectContext, lastUpdated, userActivity);
+  }, [projectContext]);
+
   // ==========================================
   // RETURN UNIFIED DATA INTERFACE
   // ==========================================
@@ -275,6 +303,12 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     totalBudget,
     actualProjectBudget,
     totalActualCost,
+    
+    // Dynamic behavior features
+    adaptiveThresholds,
+    projectContext,
+    refreshStrategy,
+    lastUpdated: new Date(),
     
     // Mutation functions
     updateTask: (taskId: number, updates: Partial<Task>) => 

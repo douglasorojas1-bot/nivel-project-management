@@ -8,6 +8,7 @@ interface DataFreshnessIndicatorProps {
   onRefresh?: () => void;
   isLoading?: boolean;
   staleThreshold?: number; // minutes
+  adaptiveThresholds?: any; // Dynamic thresholds for intelligent refresh
 }
 
 export function DataFreshnessIndicator({ 

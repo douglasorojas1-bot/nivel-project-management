@@ -10,6 +10,7 @@ import { RiskAlertsDrawer } from "./risk-alerts-drawer";
 import { PortfolioTeaser } from "./portfolio-teaser";
 import { AIAnalysisDialog } from "./ai-analysis-dialog";
 import { RiskManagementCenter } from "./risk-management-center";
+import { RealTimeSyncIndicator, NetworkStatusIndicator } from "./real-time-sync-indicator";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
 import { Project, Task } from "@shared/schema";
 
@@ -22,9 +23,26 @@ interface ProjectSidebarProps {
   onUpdateProgress: () => void;
   onGenerateReport: () => void;
   onFilterByTrade?: (trade: string) => void;
+  adaptiveThresholds?: any;
+  projectContext?: any;
+  refreshStrategy?: any;
+  lastUpdated?: Date;
 }
 
-export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExpense, onUpdateProgress, onGenerateReport, onFilterByTrade }: ProjectSidebarProps) {
+export function ProjectSidebar({ 
+  project, 
+  tasks, 
+  riskCounts, 
+  onAddTask, 
+  onLogExpense, 
+  onUpdateProgress, 
+  onGenerateReport, 
+  onFilterByTrade,
+  adaptiveThresholds,
+  projectContext,
+  refreshStrategy,
+  lastUpdated
+}: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
   const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
   
@@ -60,11 +78,26 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
   return (
     <div className="space-y-6">
+      {/* Real-time sync indicator at top */}
+      {lastUpdated && refreshStrategy && (
+        <div className="flex items-center justify-between">
+          <RealTimeSyncIndicator
+            lastUpdated={lastUpdated}
+            refreshStrategy={refreshStrategy}
+            onRefresh={() => window.location.reload()}
+            projectContext={projectContext}
+          />
+          <NetworkStatusIndicator />
+        </div>
+      )}
+      
       {/* 1. Risk Management Center - HIGHEST PRIORITY: Critical alerts need immediate attention */}
       <RiskManagementCenter 
         tasks={tasks} 
         riskCounts={riskCounts}
         onOpenDrawer={handleRiskDrawerOpen}
+        adaptiveThresholds={adaptiveThresholds}
+        projectContext={projectContext}
       />
 
       {/* 2. Portfolio Health Summary - CONTEXT: Overall portfolio performance after seeing risks */}
