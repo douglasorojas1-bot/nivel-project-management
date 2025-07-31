@@ -848,82 +848,51 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           />
         );
       } else if (field === 'status') {
-        const statusOptions = [
-          { value: 'scheduled', label: 'Scheduled' },
-          { value: 'active', label: 'Active' },
-          { value: 'at-risk', label: 'At Risk' },
-          { value: 'complete', label: 'Complete' }
-        ];
-        
-        const updateStatus = async (newValue: string) => {
-          try {
-            const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: newValue })
-            });
-
-            if (!response.ok) throw new Error('Failed to update task');
-            
-            await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-            await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
-            
-            toast({
-              title: "Status Updated",
-              description: `Task status changed to ${newValue}`,
-            });
-            
-          } catch (error) {
-            console.error('Error updating status:', error);
-            toast({
-              title: "Update Failed",
-              description: "Failed to update task status. Please try again.",
-              variant: "destructive",
-            });
+        // Dynamic status calculation based on task data
+        const calculateDynamicStatus = () => {
+          const today = new Date();
+          const startDate = new Date(task.startDate);
+          const endDate = new Date(task.endDate);
+          const progress = task.progressPercent || 0;
+          
+          // Complete: 100% progress
+          if (progress >= 100) {
+            return { value: 'complete', label: 'Complete', color: 'border-green-300 bg-green-50' };
           }
-          setOpenStatusDropdown(null);
+          
+          // At Risk: Overdue or behind schedule
+          const daysTotal = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+          const daysElapsed = Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+          const expectedProgress = Math.min(100, Math.max(0, (daysElapsed / daysTotal) * 100));
+          
+          if (today > endDate && progress < 100) {
+            return { value: 'at-risk', label: 'At Risk', color: 'border-red-300 bg-red-50' };
+          }
+          
+          if (progress < expectedProgress - 15) { // 15% tolerance
+            return { value: 'at-risk', label: 'At Risk', color: 'border-red-300 bg-red-50' };
+          }
+          
+          // Active: In progress
+          if (progress > 0 && today >= startDate) {
+            return { value: 'active', label: 'Active', color: 'border-blue-300 bg-blue-50' };
+          }
+          
+          // Scheduled: Not started yet
+          return { value: 'scheduled', label: 'Scheduled', color: 'border-gray-300 bg-gray-50' };
         };
         
-        const isDropdownOpen = openStatusDropdown === task.id;
+        const dynamicStatus = calculateDynamicStatus();
         
         return (
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <button
-              className={`w-full px-2 py-1 border rounded text-xs font-medium cursor-pointer text-left flex items-center justify-between ${
-                value === 'complete' ? 'border-green-300 bg-green-50' :
-                value === 'active' ? 'border-blue-300 bg-blue-50' :
-                value === 'at-risk' ? 'border-red-300 bg-red-50' :
-                'border-gray-300 bg-gray-50'
-              }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                console.log(`Clicking status for task ${task.id}, current dropdown:`, openStatusDropdown);
-                setOpenStatusDropdown(isDropdownOpen ? null : task.id);
-              }}
-            >
-              <span>{value === 'at-risk' ? 'At Risk' : value || 'Select Status'}</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-            
-            {isDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 z-[100] bg-white border border-gray-300 rounded shadow-lg mt-1 min-w-[120px]">
-                {statusOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    className={`w-full px-2 py-2 text-xs text-left hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${
-                      value === option.value ? 'bg-blue-100 font-medium' : ''
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log(`Selecting status: ${option.value} for task ${task.id}`);
-                      updateStatus(option.value);
-                    }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className={`w-full px-2 py-1 border rounded text-xs font-medium text-center ${dynamicStatus.color}`}>
+            <span className="flex items-center justify-center space-x-1">
+              {dynamicStatus.value === 'complete' && <CheckCircle2 className="w-3 h-3" />}
+              {dynamicStatus.value === 'at-risk' && <AlertTriangle className="w-3 h-3" />}
+              {dynamicStatus.value === 'active' && <Play className="w-3 h-3" />}
+              {dynamicStatus.value === 'scheduled' && <Clock className="w-3 h-3" />}
+              <span>{dynamicStatus.label}</span>
+            </span>
           </div>
         );
       } else if (field === 'estimatedCost' || field === 'actualCost') {
