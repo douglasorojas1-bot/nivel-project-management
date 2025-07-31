@@ -177,19 +177,19 @@ export function ConsolidatedCharts({
   };
 
   // Forecast Tooltip - Exact format: "Projected finish: Mar 14 2027 • SPI 0.38 → delay +530 d"
-  const ForecastTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length && impactData) {
+  const ForecastTooltip = ({ active, payload, label, impacts }: any) => {
+    if (active && payload && payload.length && impacts) {
       const spiEntry = payload.find((p: any) => p.dataKey === 'spi');
       const cpiEntry = payload.find((p: any) => p.dataKey === 'cpi');
       
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           <p className="text-sm font-semibold text-gray-900 mb-2">
-            Projected finish: {label} • SPI {spiEntry?.value.toFixed(2)} → delay +{Math.abs(impactData.timelineImpact)} d
+            Projected finish: {label} • SPI {spiEntry?.value.toFixed(2)} → delay +{Math.abs(impacts.timelineImpact)} d
           </p>
           {cpiEntry && (
             <p className="text-sm text-gray-600">
-              CPI {cpiEntry.value.toFixed(2)} → budget +${Math.abs(impactData.budgetImpact).toFixed(0)}k
+              CPI {cpiEntry.value.toFixed(2)} → budget +${Math.abs(impacts.budgetImpact).toFixed(0)}k
             </p>
           )}
         </div>
@@ -313,6 +313,7 @@ export function ConsolidatedCharts({
     return {
       selected,
       trendData,
+      forecast,
       projectedCompletion,
       riskLevel,
       performanceScore: (latestSPI + latestCPI) / 2 * 100
@@ -597,7 +598,7 @@ export function ConsolidatedCharts({
                         {/* End-Point Data Labels */}
                         <LabelList 
                           dataKey="spi" 
-                          position="topRight" 
+                          position="top" 
                           formatter={(value: number) => value.toFixed(2)}
                           fontSize={9}
                           fill="#2563eb"
@@ -618,7 +619,7 @@ export function ConsolidatedCharts({
                         {/* End-Point Data Labels */}
                         <LabelList 
                           dataKey="cpi" 
-                          position="bottomRight" 
+                          position="bottom" 
                           formatter={(value: number) => value.toFixed(2)}
                           fontSize={9}
                           fill="#16a34a"
@@ -650,7 +651,7 @@ export function ConsolidatedCharts({
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
               {/* Impact Cards */}
-              {impactData && (
+              {forecast.impacts && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   {/* Timeline Impact Card */}
                   <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
@@ -661,10 +662,10 @@ export function ConsolidatedCharts({
                       </h4>
                       <div className="space-y-1">
                         <p className="text-2xl font-bold text-blue-600">
-                          +{Math.abs(impactData.timelineImpact)} days
+                          +{Math.abs(forecast.impacts.timelineImpact)} days
                         </p>
                         <p className="text-sm text-gray-600">
-                          (+{impactData.timelineImpactPercent}%)
+                          (+{forecast.impacts.timelineImpactPercent}%)
                         </p>
                       </div>
                     </CardContent>
@@ -679,10 +680,10 @@ export function ConsolidatedCharts({
                       </h4>
                       <div className="space-y-1">
                         <p className="text-2xl font-bold text-green-600">
-                          +${Math.abs(impactData.budgetImpact).toFixed(0)}k
+                          +${Math.abs(forecast.impacts.budgetImpact).toFixed(0)}k
                         </p>
                         <p className="text-sm text-gray-600">
-                          (+{impactData.budgetImpactPercent}%)
+                          (+{forecast.impacts.budgetImpactPercent}%)
                         </p>
                       </div>
                     </CardContent>
@@ -697,16 +698,16 @@ export function ConsolidatedCharts({
                       </h4>
                       <div className="space-y-1">
                         <p className="text-2xl font-bold text-red-600">
-                          {impactData.successProbability}%
+                          {forecast.impacts.successProbability}%
                         </p>
                         <Badge 
                           className={`text-xs ${
-                            impactData.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
-                            impactData.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
+                            forecast.impacts.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
+                            forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700 border-yellow-200' :
                             'bg-green-100 text-green-700 border-green-200'
                           }`}
                         >
-                          {impactData.riskLevel}
+                          {forecast.impacts.riskLevel}
                         </Badge>
                       </div>
                     </CardContent>
@@ -786,10 +787,10 @@ export function ConsolidatedCharts({
               </div>
 
               {/* Forecast Chart */}
-              {forecastData && forecastData.length > 0 && (
+              {forecast.forecastData && forecast.forecastData.length > 0 && (
                 <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <RechartsLineChart data={forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
+                    <RechartsLineChart data={forecast.forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.06} />
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.06} />
@@ -797,8 +798,8 @@ export function ConsolidatedCharts({
                       
                       {/* Forecast Uncertainty Area - Shaded region for projection only */}
                       <ReferenceArea 
-                        x1={forecastData[0]?.name} 
-                        x2={forecastData[forecastData.length - 1]?.name}
+                        x1={forecast.forecastData[0]?.name} 
+                        x2={forecast.forecastData[forecast.forecastData.length - 1]?.name}
                         fill="#94a3b8" 
                         fillOpacity={0.05}
                       />
@@ -836,7 +837,7 @@ export function ConsolidatedCharts({
                       />
                       
                       {/* Forecast Tooltip */}
-                      <Tooltip content={<ForecastTooltip />} />
+                      <Tooltip content={(props) => <ForecastTooltip {...props} impacts={forecast.impacts} />} />
                       
                       {/* Legend top-right inside plot area */}
                       <Legend 
