@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback } from "react";
+import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useParams, Link } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useProjectStore } from "@/stores/projectStore";
@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
+import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
 
 // Define the types for our views and props
 type ScheduleView = 'timeline2' | 'split3';
@@ -1579,28 +1580,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     }
   }, []);
 
-  // Enhanced task calculations for split view
+  // Enhanced task calculations using centralized status system
   const enhancedTasks = useMemo(() => {
     const today = new Date();
     return tasks.map(task => {
-      const endDate = new Date(task.endDate);
-      const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-      const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-      const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
-      const budgetVariance = estimatedCost > 0 ? 
-        ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
-      
-      // Calculate task duration in days
-      const startDate = new Date(task.startDate);
-      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-      
+      const enhancedMetrics = calculateEnhancedTaskMetrics(task, today);
       return {
         ...task,
-        duration,
-        daysRemaining,
-        budgetVariance,
-        estimatedCost,
-        actualCost
+        ...enhancedMetrics
       };
     });
   }, [tasks]);
@@ -4789,6 +4776,31 @@ export default function Schedule() {
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
   const [showAIDialog, setShowAIDialog] = useState(false);
+
+  // Inject current date into store and set up midnight refresh
+  const { 
+    setCurrentDate,
+    enhancedTasks,
+    recalculateTaskStatus 
+  } = useProjectStore();
+  
+  useEffect(() => {
+    const now = new Date();
+    setCurrentDate(now);
+    
+    // Set up midnight refresh timer for real-time status updates
+    const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+    const midnightTimer = setTimeout(() => {
+      setCurrentDate(new Date());
+      // Set up daily refresh
+      const dailyTimer = setInterval(() => {
+        setCurrentDate(new Date());
+      }, 24 * 60 * 60 * 1000);
+      return () => clearInterval(dailyTimer);
+    }, msUntilMidnight);
+    
+    return () => clearTimeout(midnightTimer);
+  }, [setCurrentDate]);
 
   // Fetch all projects for the dropdown
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({

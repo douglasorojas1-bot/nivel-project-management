@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { Task, Project, ProgressUpdate } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
 import { calculateCompleteEarnedValueMetrics, EarnedValueMetrics } from '@/lib/earned-value';
+import { calculateTaskStatus, calculateEnhancedTaskMetrics } from '@/lib/task-status';
 
 // Interface removed - now imported from centralized earned-value.ts
 
@@ -29,15 +30,17 @@ interface ProjectState {
   tasks: Task[];
   progressUpdates: ProgressUpdate[];
   auditLogs: AuditLog[];
+  currentDate: Date; // Injected date for consistent status calculations
   
   // Calculated data with enhanced type safety
   cpmTasks: Task[]; // Enhanced from any[] to Task[]
   earnedValueMetrics: EarnedValueMetrics;
+  enhancedTasks: (Task & ReturnType<typeof calculateEnhancedTaskMetrics>)[];
   
   // Actions
   setProject: (project: Project) => void;
   setTasks: (tasks: Task[]) => void;
-  // Removed unused setProgressUpdates method
+  setCurrentDate: (date: Date) => void;
   updateTask: (taskId: number, updates: Partial<Task>) => void;
   updateTaskProgress: (taskId: number, progress: number) => void;
   updateTaskCost: (taskId: number, actualCost: number) => void;
@@ -50,6 +53,7 @@ interface ProjectState {
   
   // Recalculation triggers
   recalculateMetrics: () => void;
+  recalculateAllTaskStatuses: () => void;
 }
 
 // REMOVED: Duplicate EVM calculation function
@@ -61,8 +65,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   tasks: [],
   progressUpdates: [],
   auditLogs: [],
+  currentDate: new Date(),
   cpmTasks: [],
   earnedValueMetrics: calculateCompleteEarnedValueMetrics([]),
+  enhancedTasks: [],
 
   // Actions
   setProject: (project) => {
@@ -72,7 +78,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   setTasks: (tasks) => {
     const cpmTasks = calculateCPM(tasks);
-    set({ tasks, cpmTasks });
+    const { currentDate } = get();
+    const enhancedTasks = tasks.map(task => ({
+      ...task,
+      ...calculateEnhancedTaskMetrics(task, currentDate)
+    }));
+    set({ tasks, cpmTasks, enhancedTasks });
     get().recalculateMetrics();
     
     // Initialize some demo audit logs if empty
@@ -227,66 +238,31 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   
   recalculateTaskStatus: (taskId) => {
-    const { tasks, project } = get();
-    const task = tasks.find(t => t.id === taskId);
-    if (!task || !project) return;
-    
-    // Calculate task-level metrics
-    const progressPercent = task.progressPercent || 0;
-    const estimatedCost = parseFloat(task.estimatedCost || '0');
-    const actualCost = parseFloat(task.actualCost || '0');
-    const startDate = new Date(task.startDate);
-    const endDate = new Date(task.endDate);
-    const currentDate = new Date();
-    
-    // Schedule variance calculation
-    const totalDuration = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
-    const expectedProgress = currentDate > endDate ? 100 : 
-                           currentDate < startDate ? 0 :
-                           ((currentDate.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
-    const scheduleVariance = progressPercent - expectedProgress;
-    
-    // Cost variance calculation  
-    const expectedCost = (progressPercent / 100) * estimatedCost;
-    const costVariance = expectedCost - actualCost;
-    const costVariancePercent = estimatedCost > 0 ? (costVariance / estimatedCost) * 100 : 0;
-    
-    // Task-level CPI and SPI
-    const taskSPI = expectedProgress > 0 ? progressPercent / expectedProgress : 1.0;
-    const taskCPI = actualCost > 0 ? expectedCost / actualCost : 1.0;
-    
-    // Status classification with adaptive thresholds
-    let status: 'complete' | 'at-risk' | 'active' | 'scheduled';
-    let rowColor: 'row-green' | 'row-red' | 'row-blue' | 'row-gray';
-    
-    if (progressPercent >= 100) {
-      status = 'complete';
-      rowColor = 'row-green';
-    } else if (progressPercent === 0 && currentDate < startDate) {
-      status = 'scheduled';  
-      rowColor = 'row-gray';
-    } else if (scheduleVariance < -10 || costVariancePercent < -15 || taskSPI < 0.8 || taskCPI < 0.8) {
-      status = 'at-risk';
-      rowColor = 'row-red'; 
-    } else {
-      status = 'active';
-      rowColor = 'row-blue';
+    const state = get();
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task) {
+      const { currentDate } = get();
+      const updatedTask = {
+        ...task,
+        ...calculateEnhancedTaskMetrics(task, currentDate)
+      };
+      
+      // Update enhanced tasks array
+      const enhancedTasks = state.enhancedTasks.map(t => 
+        t.id === taskId ? updatedTask : t
+      );
+      set({ enhancedTasks });
+      
+      // Also update the main tasks array with status
+      set((state) => ({
+        tasks: state.tasks.map(t => 
+          t.id === taskId ? { ...t, status: updatedTask.status, rowColor: updatedTask.rowColor } : t
+        )
+      }));
+      
+      // Recalculate overall metrics
+      get().recalculateMetrics();
     }
-    
-    // Update task with new calculated values
-    set((state) => ({
-      tasks: state.tasks.map((t) =>
-        t.id === taskId ? { 
-          ...t, 
-          status,
-          rowColor,
-          scheduleVariance,
-          costVariance: costVariance,
-          taskSPI,
-          taskCPI
-        } : t
-      ),
-    }));
   },
   
   batchUpdateTasks: (updates) => {
@@ -307,10 +283,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   recalculateMetrics: () => {
-    const { tasks } = get();
-    // Use centralized calculation function - single source of truth
+    const { tasks, currentDate } = get();
     const earnedValueMetrics = calculateCompleteEarnedValueMetrics(tasks);
-    set({ earnedValueMetrics });
+    const enhancedTasks = tasks.map(task => ({
+      ...task,
+      ...calculateEnhancedTaskMetrics(task, currentDate)
+    }));
+    set({ earnedValueMetrics, enhancedTasks });
   },
   
   // Audit trail methods
@@ -345,5 +324,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
       return false;
     });
+  },
+
+  setCurrentDate: (currentDate) => {
+    set({ currentDate });
+    get().recalculateAllTaskStatuses();
+  },
+
+  recalculateAllTaskStatuses: () => {
+    const { tasks, currentDate } = get();
+    const enhancedTasks = tasks.map(task => ({
+      ...task,
+      ...calculateEnhancedTaskMetrics(task, currentDate)
+    }));
+    set({ enhancedTasks });
   },
 }));

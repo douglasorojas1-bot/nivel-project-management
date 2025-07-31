@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation } from "@/lib/date-utils";
+import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 import { TaskDetailDrawer } from "./task-detail-drawer";
 import { GanttChartDetailed } from "./gantt-chart-detailed";
 import { Edit, XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Layers } from "lucide-react";
@@ -253,25 +254,21 @@ export function GanttChart({ tasks }: GanttChartProps) {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'complete':
-        return <Badge className="bg-success/10 text-success border-success/20">Complete</Badge>;
-      case 'active':
-        return <Badge className="bg-primary/10 text-primary border-primary/20">Active</Badge>;
-      case 'at-risk':
-        return <Badge className="bg-warning/10 text-warning border-warning/20">At Risk</Badge>;
-      case 'scheduled':
-        return <Badge className="bg-secondary text-secondary-foreground border-border">Scheduled</Badge>;
-      default:
-        return <Badge className="bg-muted text-muted-foreground border-border">{status}</Badge>;
-    }
+  const getStatusBadge = (task: Task) => {
+    const today = new Date();
+    const currentStatus = calculateTaskStatus(task, today);
+    const variant = getStatusBadgeVariant(currentStatus);
+    
+    return <Badge className={variant}>{currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}</Badge>;
   };
 
-  const getProgressColor = (status: string, progressPercent: number) => {
+  const getProgressColor = (task: Task, progressPercent: number) => {
+    const today = new Date();
+    const currentStatus = calculateTaskStatus(task, today);
+    
     if (progressPercent === 100) return 'bg-success';
-    if (status === 'at-risk') return 'bg-warning';
-    if (status === 'active') return 'bg-primary';
+    if (currentStatus === 'at-risk') return 'bg-warning';
+    if (currentStatus === 'active') return 'bg-primary';
     return 'bg-muted';
   };
 
@@ -334,6 +331,8 @@ export function GanttChart({ tasks }: GanttChartProps) {
         {/* Enhanced Timeline Rows */}
         <div className="max-h-[600px] overflow-y-auto">
           {tasks.map((task) => {
+            const today = new Date();
+            const currentStatus = calculateTaskStatus(task, today);
             const riskAnalysis = getRiskAnalysis(task);
             const taskPos = getTaskPosition(task);
             const baselinePos = getBaselinePosition(task);
@@ -342,12 +341,12 @@ export function GanttChart({ tasks }: GanttChartProps) {
             const budgetVariance = getBudgetVariance(task);
             const dependencies = getTaskDependencies(task);
             
-            // Dynamic row background colors based on task status
+            // Dynamic row background colors based on calculated status
             const getRowBackgroundColor = () => {
-              if (task.status === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
-              if (task.status === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
-              if (task.status === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
-              if (task.status === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+              if (currentStatus === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+              if (currentStatus === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+              if (currentStatus === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+              if (currentStatus === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
               return 'hover:bg-muted/20'; // fallback
             };
             
@@ -397,8 +396,8 @@ export function GanttChart({ tasks }: GanttChartProps) {
                       className={`absolute top-3 bottom-3 rounded-md shadow-lg ${
                         riskAnalysis.riskLevel === 'high' ? 'bg-gradient-to-r from-red-500 to-red-600' :
                         riskAnalysis.riskLevel === 'medium' ? 'bg-gradient-to-r from-yellow-500 to-orange-500' :
-                        task.status === 'complete' ? 'bg-gradient-to-r from-green-500 to-green-600' :
-                        task.status === 'active' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
+                        currentStatus === 'complete' ? 'bg-gradient-to-r from-green-500 to-green-600' :
+                        currentStatus === 'active' ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
                         'bg-gradient-to-r from-gray-400 to-gray-500'
                       } ${isCriticalPath ? 'ring-2 ring-red-500 ring-offset-1' : ''}`}
                       style={{
