@@ -222,16 +222,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
-  const [openStatusDropdown, setOpenStatusDropdown] = useState<number | null>(null);
-  
-  // Close dropdown when clicking outside
-  React.useEffect(() => {
-    const handleClickOutside = () => {
-      setOpenStatusDropdown(null);
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
+  // Status dropdowns removed - status is now calculated automatically
   
   // Advanced filtering state
   const [filters, setFilters] = useState<{[key: string]: string}>({});
@@ -719,23 +710,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     const key = `${task.id}-${field}`;
 
     if (isEditing) {
-      if (field === 'status') {
-        return (
-          <select
-            className="w-full px-2 py-1 border rounded text-sm"
-            value={editValues[key] || value}
-            onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
-            onBlur={() => handleCellSave(task.id, field)}
-            onKeyDown={(e) => handleKeyPress(e, task.id, field)}
-            autoFocus
-          >
-            <option value="scheduled">Scheduled</option>
-            <option value="active">Active</option>
-            <option value="at-risk">At Risk</option>
-            <option value="complete">Complete</option>
-          </select>
-        );
-      } else if (field === 'startDate' || field === 'endDate') {
+      if (field === 'startDate' || field === 'endDate') {
         return (
           <input
             type="date"
@@ -1083,7 +1058,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     return (
       <div
         className="px-3 py-2 rounded min-h-[36px] flex items-center transition-colors duration-150"
-        onClick={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' ? undefined : () => handleCellClick(task.id, field, value)}
+        onClick={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' || field === 'status' ? undefined : () => handleCellClick(task.id, field, value)}
       >
         {cellContent}
       </div>
