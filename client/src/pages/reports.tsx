@@ -555,44 +555,45 @@ export default function Reports() {
       </header>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        {/* Page Title and AI Hub Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Project Reports</h1>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href="/dashboard/1" className="hover:text-foreground transition-colors">
-                  Dashboard
-                </Link>
-                <span>/</span>
-                <span className="text-foreground font-medium">Reports</span>
-              </div>
-              <div className="h-4 w-px bg-border"></div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Project:</span>
-                <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
-                  <SelectTrigger className="w-[280px] h-9">
-                    <SelectValue placeholder="Select a project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
-                      Active Projects
-                    </div>
-                    {((projects as any) || [])?.map((proj: any) => (
-                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-primary" />
-                          <span>{proj.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        {/* Enhanced Project Analytics Header */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl p-6 mb-8 border border-blue-200 dark:border-blue-800">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground mb-2">Project Analytics & Reports</h1>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Link href="/dashboard/1" className="hover:text-foreground transition-colors">
+                    Dashboard
+                  </Link>
+                  <span>/</span>
+                  <span className="text-foreground font-medium">Reports</span>
+                </div>
+                <div className="h-4 w-px bg-border"></div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Project:</span>
+                  <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
+                    <SelectTrigger className="w-[280px] h-9">
+                      <SelectValue placeholder="Select a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
+                        Active Projects
+                      </div>
+                      {((projects as any) || [])?.map((proj: any) => (
+                        <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-primary" />
+                            <span>{proj.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-          </div>
           {/* Export Tools */}
-          <DropdownMenu>
+            <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button 
                 variant="ghost" 
@@ -627,7 +628,55 @@ export default function Reports() {
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
+          
+          {/* Project Summary Analytics Strip */}
+          {project && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
+              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Budget</p>
+                    <p className="text-lg font-bold text-foreground">{formatCurrency(parseFloat(project.totalBudget))}</p>
+                  </div>
+                  <DollarSign className="h-4 w-4 text-green-600" />
+                </div>
+              </div>
+              
+              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Duration</p>
+                    <p className="text-lg font-bold text-foreground">
+                      {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                    </p>
+                  </div>
+                  <Calendar className="h-4 w-4 text-blue-600" />
+                </div>
+              </div>
+              
+              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Tasks</p>
+                    <p className="text-lg font-bold text-foreground">{tasks?.length || 0}</p>
+                  </div>
+                  <Activity className="h-4 w-4 text-purple-600" />
+                </div>
+              </div>
+              
+              <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 border border-white/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Location</p>
+                    <p className="text-sm font-medium text-foreground truncate">{project.location || 'Not specified'}</p>
+                  </div>
+                  <FileText className="h-4 w-4 text-orange-600" />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* AI Analysis Hub - Prominent Placement */}
