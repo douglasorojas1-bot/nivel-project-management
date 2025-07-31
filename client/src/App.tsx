@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ApiProvider } from "@/lib/api-context";
-import { OfflineBanner } from "@/components/offline-banner";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
@@ -24,7 +23,7 @@ function Router() {
       <Route path="/projects" component={Projects} />
       <Route path="/schedule/:id?" component={Schedule} />
       <Route path="/reports/:id?" component={Reports} />
-      <Route path="/permissions" component={Permissions} />
+      <Route path="/settings" component={Permissions} />
       <Route path="/project/:id" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
@@ -81,7 +80,6 @@ function App() {
         <ThemeProvider>
           <TooltipProvider>
             <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
-              <OfflineBanner />
               <Toaster />
               <AppEventHandlers />
               <Router />
