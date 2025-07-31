@@ -184,34 +184,34 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
 
       {/* Portfolio Metrics Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <Card className="bg-blue-50 border-blue-200">
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
           <CardContent className="p-4">
-            <div className="text-sm text-blue-700 font-medium">Total Portfolio</div>
-            <div className="text-2xl font-bold text-blue-900">
+            <div className="text-sm text-blue-600 font-medium">Total Portfolio</div>
+            <div className="text-2xl font-bold text-gray-900">
               ${portfolioMetrics.totalBudget.toLocaleString()}
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-green-50 border-green-200">
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
           <CardContent className="p-4">
-            <div className="text-sm text-green-700 font-medium">Avg Progress</div>
-            <div className="text-2xl font-bold text-green-900">
+            <div className="text-sm text-teal-600 font-medium">Avg Progress</div>
+            <div className="text-2xl font-bold text-gray-900">
               {portfolioMetrics.averageProgress.toFixed(1)}%
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-yellow-50 border-yellow-200">
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
           <CardContent className="p-4">
-            <div className="text-sm text-yellow-700 font-medium">Avg SPI</div>
-            <div className="text-2xl font-bold text-yellow-900">
+            <div className="text-sm text-violet-600 font-medium">Avg SPI</div>
+            <div className="text-2xl font-bold text-gray-900">
               {portfolioMetrics.averageSPI.toFixed(2)}
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-red-50 border-red-200">
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
           <CardContent className="p-4">
-            <div className="text-sm text-red-700 font-medium">High Risk</div>
-            <div className="text-2xl font-bold text-red-900">
+            <div className="text-sm text-orange-600 font-medium">High Risk</div>
+            <div className="text-2xl font-bold text-gray-900">
               {portfolioMetrics.highRiskCount} projects
             </div>
           </CardContent>
@@ -221,17 +221,17 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
       {/* Project Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {projects.map((project) => (
-          <Card key={project.id} className="hover:shadow-lg transition-shadow cursor-pointer border-2 hover:border-blue-300">
-            <CardHeader className="flex flex-row justify-between items-start pb-3">
+          <Card key={project.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer mb-6">
+            <CardHeader className="flex flex-row justify-between items-start pb-3 p-4">
               <div className="flex-1">
-                <CardTitle className="text-lg text-blue-950 mb-1">{project.name}</CardTitle>
+                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">{project.name}</CardTitle>
                 <div className="flex items-center gap-2">
                   <Badge variant={getStatusVariant(project.status)}>{project.status}</Badge>
                   {getRiskIcon(project.riskLevel)}
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 p-4 pt-0">
               <p className="text-sm text-gray-600 line-clamp-2">{project.description}</p>
               
               <div className="space-y-2 text-sm">
