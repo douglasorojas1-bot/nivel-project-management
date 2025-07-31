@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
 import { calculateTaskStatus } from '@/lib/task-status';
 import { TaskDetailDrawer } from "./task-detail-drawer";
+import { TaskGridChartFixed } from "./task-grid-chart-fixed";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
