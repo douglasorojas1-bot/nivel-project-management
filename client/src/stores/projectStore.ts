@@ -41,6 +41,8 @@ interface ProjectState {
   updateTask: (taskId: number, updates: Partial<Task>) => void;
   updateTaskProgress: (taskId: number, progress: number) => void;
   updateTaskCost: (taskId: number, actualCost: number) => void;
+  recalculateTaskStatus: (taskId: number) => void;
+  batchUpdateTasks: (updates: Array<{ id: number; data: Partial<Task> }>) => void;
   
   // Audit trail actions
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
