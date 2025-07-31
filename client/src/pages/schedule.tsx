@@ -627,6 +627,10 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   };
 
   const handleCellClick = (taskId: number, field: string, currentValue: any) => {
+    // BLOCK EDITING FOR STATUS AND ALL CALCULATED FIELDS
+    if (field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'completionDate' || field === 'riskLevel') {
+      return; // Completely prevent editing of calculated fields
+    }
     setEditingCell({ taskId, field });
     setEditValues({ [`${taskId}-${field}`]: currentValue });
   };
@@ -749,7 +753,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             autoFocus
           />
         );
-      } else {
+      } else if (field !== 'status') {
         return (
           <input
             type="text"
