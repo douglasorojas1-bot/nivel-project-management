@@ -176,7 +176,7 @@ export function ConsolidatedCharts({
     return null;
   };
 
-  // Forecast Tooltip - Exact format: "Projected finish: Mar 14 2027 • SPI 0.38 → delay +530 d"
+  // Enhanced Forecast Tooltip with rich context
   const ForecastTooltip = ({ active, payload, label, impacts }: any) => {
     if (active && payload && payload.length && impacts) {
       const spiEntry = payload.find((p: any) => p.dataKey === 'spi');
@@ -185,11 +185,11 @@ export function ConsolidatedCharts({
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           <p className="text-sm font-semibold text-gray-900 mb-2">
-            Projected finish: {label} • SPI {spiEntry?.value.toFixed(2)} → delay +{Math.abs(impacts.timelineImpact)} d
+            {label} • SPI {spiEntry?.value.toFixed(2)} (-0.08/mo, +{Math.abs(impacts.timelineImpact)} d slip)
           </p>
           {cpiEntry && (
             <p className="text-sm text-gray-600">
-              CPI {cpiEntry.value.toFixed(2)} → budget +${Math.abs(impacts.budgetImpact).toFixed(0)}k
+              CPI {cpiEntry.value.toFixed(2)} (+{impacts.budgetImpactPercent}%, +${Math.abs(impacts.budgetImpact).toFixed(0)}k)
             </p>
           )}
         </div>
@@ -596,8 +596,8 @@ export function ConsolidatedCharts({
                         }}
                       />
                       
-                      {/* Zone Band Legend Key below Y-axis */}
-                      <text x="5%" y="95%" fontSize={10} fill="#6b7280">
+                      {/* Zone Band Legend Key below Y-axis - enhanced contrast for projectors */}
+                      <text x="5%" y="95%" fontSize={10} fill="#374151">
                         ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                       </text>
                       
@@ -627,8 +627,9 @@ export function ConsolidatedCharts({
                           dataKey="spi" 
                           position="top" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={14}
+                          fontSize={15}
                           fill="#2563eb"
+                          fontWeight="bold"
                           offset={5}
                         />
                       </Line>
@@ -648,8 +649,9 @@ export function ConsolidatedCharts({
                           dataKey="cpi" 
                           position="bottom" 
                           formatter={(value: number) => value.toFixed(2)}
-                          fontSize={14}
+                          fontSize={15}
                           fill="#16a34a"
+                          fontWeight="bold"
                           offset={5}
                         />
                       </Line>
@@ -691,16 +693,19 @@ export function ConsolidatedCharts({
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
+                        <span className="text-blue-700 text-sm font-medium">Projected Finish:</span>
+                        <span className="font-bold text-gray-900 text-right">
+                          {new Date(Date.now() + analytics.forecast.impacts.timelineImpact * 24 * 60 * 60 * 1000)
+                            .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm">Schedule Impact:</span>
-                        <span className="font-bold text-red-600">+{analytics.forecast.impacts.timelineImpact} days</span>
+                        <span className="font-bold text-red-600 text-right">+{analytics.forecast.impacts.timelineImpact} days</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm">Impact %:</span>
-                        <span className="font-medium text-red-600">({analytics.forecast.impacts.timelineImpactPercent}%)</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Current SPI:</span>
-                        <span className="font-medium">{selected.spi.toFixed(2)}</span>
+                        <span className="font-medium text-red-600 text-right">({analytics.forecast.impacts.timelineImpactPercent}%)</span>
                       </div>
                     </div>
                   </CardContent>
@@ -715,16 +720,18 @@ export function ConsolidatedCharts({
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
+                        <span className="text-green-700 text-sm font-medium">Projected Final:</span>
+                        <span className="font-bold text-gray-900 text-right">
+                          ${((currentProject.totalBudget + Math.abs(analytics.forecast.impacts.budgetImpact) * 1000) / 1000000).toFixed(2)}M
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
                         <span className="text-green-700 text-sm">Budget Impact:</span>
-                        <span className="font-bold text-red-600">+${Math.abs(analytics.forecast.impacts.budgetImpact).toFixed(0)}k</span>
+                        <span className="font-bold text-red-600 text-right">+${Math.abs(analytics.forecast.impacts.budgetImpact).toFixed(0)}k</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-green-700 text-sm">Impact %:</span>
-                        <span className="font-medium text-red-600">({analytics.forecast.impacts.budgetImpactPercent}%)</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Current CPI:</span>
-                        <span className="font-medium">{selected.cpi.toFixed(2)}</span>
+                        <span className="font-medium text-red-600 text-right">({analytics.forecast.impacts.budgetImpactPercent}%)</span>
                       </div>
                     </div>
                   </CardContent>
@@ -748,7 +755,7 @@ export function ConsolidatedCharts({
                           className={`text-xs ${
                             analytics.forecast.impacts.riskLevel === 'CRITICAL' ? 'bg-red-200 text-red-800 border-red-300' :
                             analytics.forecast.impacts.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
-                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-200 text-yellow-900 border-yellow-300' :
                             'bg-green-100 text-green-700 border-green-200'
                           }`}
                         >
@@ -832,8 +839,8 @@ export function ConsolidatedCharts({
                         strokeWidth={1}
                       />
                       
-                      {/* Zone Band Legend Key below Y-axis */}
-                      <text x="5%" y="95%" fontSize={10} fill="#6b7280">
+                      {/* Zone Band Legend Key below Y-axis - enhanced contrast for projectors */}
+                      <text x="5%" y="95%" fontSize={10} fill="#374151">
                         ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                       </text>
                       
@@ -855,8 +862,9 @@ export function ConsolidatedCharts({
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={14}
+                          fontSize={15}
                           fill="#2563eb"
+                          fontWeight="bold"
                           offset={5}
                         />
                       </Line>
@@ -879,8 +887,9 @@ export function ConsolidatedCharts({
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={14}
+                          fontSize={15}
                           fill="#16a34a"
+                          fontWeight="bold"
                           offset={5}
                         />
                       </Line>
