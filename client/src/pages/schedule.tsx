@@ -252,7 +252,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const [isLoading, setIsLoading] = useState(false);
   const [bulkOperationLoading, setBulkOperationLoading] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
-    'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
+    'name', 'startDate', 'endDate', 'status', 'duration', 'progressPercent', 'estimatedCost', 'actualCost'
   ]));
 
   // Hooks
@@ -264,9 +264,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     { key: 'name', label: 'Task Name', type: 'text', editable: true },
     { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
     { key: 'endDate', label: 'End Date', type: 'date', editable: true },
+    { key: 'status', label: 'Status', type: 'calculated', dynamic: true },
     { key: 'duration', label: 'Duration (Days)', type: 'calculated', dynamic: true },
     { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
-    { key: 'status', label: 'Status', type: 'calculated', dynamic: true },
     { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
     { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
     { key: 'daysRemaining', label: 'Days Left', type: 'calculated', dynamic: true },
@@ -1083,7 +1083,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     return (
       <div
         className="px-3 py-2 rounded min-h-[36px] flex items-center transition-colors duration-150"
-        onClick={field === 'status' || field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' ? undefined : () => handleCellClick(task.id, field, value)}
+        onClick={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' || field === 'startDate' || field === 'endDate' || field === 'name' ? undefined : () => handleCellClick(task.id, field, value)}
       >
         {cellContent}
       </div>
