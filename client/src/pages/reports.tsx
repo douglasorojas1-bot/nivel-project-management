@@ -829,6 +829,7 @@ export default function Reports() {
               } as any}
               onRefresh={refetchBaselines}
               onOpenWhatIf={() => console.log('Opening What-If Analysis')}
+              onCardClick={handleKPICardClick}
             />
           </div>
         )}

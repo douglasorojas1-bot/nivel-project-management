@@ -38,18 +38,14 @@ interface CurrentProject {
 }
 
 interface ConsolidatedChartsProps {
-  baselines: Baseline[];
-  currentProject: CurrentProject;
+  baselines: any[];
+  currentProject: any;
   onRefresh: () => void;
-  onOpenWhatIf: (scheduleVariance: number, costVariance: number) => void;
+  onOpenWhatIf: () => void;
+  onCardClick?: (cardType: 'status' | 'progress' | 'budget' | 'schedule') => void;
 }
 
-export function ConsolidatedCharts({ 
-  baselines, 
-  currentProject, 
-  onRefresh, 
-  onOpenWhatIf 
-}: ConsolidatedChartsProps) {
+export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpenWhatIf, onCardClick }: ConsolidatedChartsProps) {
   const [selectedBaseline, setSelectedBaseline] = useState<string>('');
   const [activeTab, setActiveTab] = useState('overview');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
@@ -74,7 +70,7 @@ export function ConsolidatedCharts({
     const originalDuration = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
     const adjustedDuration = originalDuration / currentSPI;
     const newEndDate = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
-    
+
     return {
       originalEnd: projectEnd,
       projectedEnd: newEndDate,
@@ -86,7 +82,7 @@ export function ConsolidatedCharts({
     const spi = baseline.spi || 1.0;
     const cpi = baseline.cpi || 1.0;
     const riskScore = (2 - spi - cpi) * 100;
-    
+
     if (riskScore > 80) return { level: 'CRITICAL', color: 'text-red-600', bgColor: 'bg-red-100' };
     if (riskScore > 50) return { level: 'HIGH', color: 'text-orange-600', bgColor: 'bg-orange-100' };
     if (riskScore > 20) return { level: 'MEDIUM', color: 'text-yellow-600', bgColor: 'bg-yellow-100' };
@@ -107,7 +103,7 @@ export function ConsolidatedCharts({
     setIsCreatingBaseline(true);
     try {
       const baselineName = `Baseline ${new Date().toLocaleDateString()}`;
-      
+
       const response = await fetch('/api/baselines/create', {
         method: 'POST',
         headers: {
@@ -121,7 +117,7 @@ export function ConsolidatedCharts({
       });
 
       const result = await response.json();
-      
+
       if (response.ok && result.success) {
         toast({
           title: "Baseline Created",
@@ -149,14 +145,14 @@ export function ConsolidatedCharts({
       const currentIndex = trendData.findIndex(d => d.name === label);
       const previousData = currentIndex > 0 ? trendData[currentIndex - 1] : null;
       const previousLabel = previousData?.name || '';
-      
+
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           {payload.map((entry: any, index: number) => {
             const previousValue = previousData?.[entry.dataKey];
             const change = previousValue ? entry.value - previousValue : 0;
             const changeSymbol = change > 0 ? '↑' : change < 0 ? '↓' : '→';
-            
+
             return (
               <p key={index} className="text-sm mb-1" style={{ color: entry.color }}>
                 <span className="font-semibold">
@@ -181,7 +177,7 @@ export function ConsolidatedCharts({
     if (active && payload && payload.length && impacts) {
       const spiEntry = payload.find((p: any) => p.dataKey === 'spi');
       const cpiEntry = payload.find((p: any) => p.dataKey === 'cpi');
-      
+
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           <p className="text-sm font-semibold text-gray-900 mb-2">
@@ -203,7 +199,7 @@ export function ConsolidatedCharts({
     if (!baselines.length) return null;
 
     const selected = baselines.find(b => b.id === selectedBaseline) || baselines[0];
-    
+
     // Performance trend analysis
     const sortedBaselines = [...baselines].sort((a, b) => 
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
@@ -216,7 +212,7 @@ export function ConsolidatedCharts({
         month: 'short', 
         day: 'numeric' 
       });
-      
+
       return {
         name: formattedDate, // Use formatted date as display name
         rawDate: baseline.createdAt,
@@ -234,33 +230,33 @@ export function ConsolidatedCharts({
     // FORECAST DATA - Predictive projections (windshield)
     const generateForecastData = () => {
       if (trendData.length === 0 || !currentProject) return { forecastData: [], impacts: null };
-      
+
       const lastBaseline = trendData[trendData.length - 1];
       const currentSPI = lastBaseline.spi;
       const currentCPI = lastBaseline.cpi;
-      
+
       // Calculate project finish projections
       const projectStart = new Date(currentProject.startDate);
       const originalEnd = new Date(currentProject.endDate);
       const originalDuration = (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
-      
+
       // Project finish with current SPI
       const adjustedDuration = originalDuration / Math.max(currentSPI, 0.1); // Prevent division by zero
       const projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
-      
+
       // Timeline and budget impacts
       const delayDays = Math.round((projectedEnd.getTime() - originalEnd.getTime()) / (1000 * 60 * 60 * 24));
       const budgetImpact = Math.round((currentProject.totalBudget / Math.max(currentCPI, 0.1)) - currentProject.totalBudget);
-      
+
       // Calculate trend slope if we have multiple baselines
       let spiTrend = currentSPI;
       let cpiTrend = currentCPI;
-      
+
       if (trendData.length >= 2) {
         const firstBaseline = trendData[0];
         const spiSlope = (currentSPI - firstBaseline.spi) / (trendData.length - 1);
         const cpiSlope = (currentCPI - firstBaseline.cpi) / (trendData.length - 1);
-        
+
         // Project trend continuing (but don't go below 0.1 or above 1.2)
         spiTrend = Math.max(0.1, Math.min(1.2, currentSPI + spiSlope * 2));
         cpiTrend = Math.max(0.1, Math.min(1.2, currentCPI + cpiSlope * 2));
@@ -423,7 +419,10 @@ export function ConsolidatedCharts({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Schedule Performance */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('schedule')}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Schedule Performance</h4>
@@ -458,7 +457,10 @@ export function ConsolidatedCharts({
                 </Card>
 
                 {/* Cost Performance */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('budget')}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Cost Performance</h4>
@@ -493,7 +495,10 @@ export function ConsolidatedCharts({
                 </Card>
 
                 {/* Progress Performance */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('progress')}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">Progress Status</h4>
@@ -534,17 +539,17 @@ export function ConsolidatedCharts({
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
                       <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.10} />
-                      
+
                       {/* Reference Line at 1.0 - "On-Plan" */}
                       <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
                         <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
                           On-Plan
                         </text>
                       </ReferenceLine>
-                      
+
                       {/* Ultra-light Grid Lines */}
                       <CartesianGrid strokeDasharray="1 1" stroke="#f3f4f6" strokeOpacity={0.8} />
-                      
+
                       {/* X-Axis with auto-rotating labels to prevent crowding */}
                       <XAxis 
                         dataKey="name" 
@@ -556,7 +561,7 @@ export function ConsolidatedCharts({
                         height={60}
                         interval="preserveStartEnd"
                       />
-                      
+
                       {/* Y-Axis with Performance Index Label */}
                       <YAxis 
                         domain={[0, 1.0]}
@@ -570,15 +575,15 @@ export function ConsolidatedCharts({
                           style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
                         }}
                       />
-                      
+
                       {/* Zone Band Legend Key below Y-axis - enhanced contrast for projectors */}
                       <text x="5%" y="95%" fontSize={10} fill="#374151">
                         ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                       </text>
-                      
+
                       {/* Historical Tooltip */}
                       <Tooltip content={<HistoricalTooltip />} />
-                      
+
                       {/* Legend top-right inside plot area - larger for presentations */}
                       <Legend 
                         verticalAlign="top" 
@@ -586,7 +591,7 @@ export function ConsolidatedCharts({
                         iconType="line"
                         wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
                       />
-                      
+
                       {/* Solid Blue SPI Line */}
                       <Line 
                         type="monotone" 
@@ -608,7 +613,7 @@ export function ConsolidatedCharts({
                           offset={5}
                         />
                       </Line>
-                      
+
                       {/* Solid Green CPI Line */}
                       <Line 
                         type="monotone" 
@@ -751,7 +756,7 @@ export function ConsolidatedCharts({
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
                       <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.10} />
-                      
+
                       {/* Forecast Uncertainty Area - Shaded region for projection only */}
                       <ReferenceArea 
                         x1={analytics.forecast.forecastData[0]?.name} 
@@ -759,17 +764,17 @@ export function ConsolidatedCharts({
                         fill="#94a3b8" 
                         fillOpacity={0.05}
                       />
-                      
+
                       {/* Reference Line at 1.0 - "On-Plan" */}
                       <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
                         <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
                           On-Plan
                         </text>
                       </ReferenceLine>
-                      
+
                       {/* Ultra-light Grid Lines */}
                       <CartesianGrid strokeDasharray="1 1" stroke="#f3f4f6" strokeOpacity={0.8} />
-                      
+
                       {/* X-Axis: baseline date → projected finish date */}
                       <XAxis 
                         dataKey="name" 
@@ -780,7 +785,7 @@ export function ConsolidatedCharts({
                         textAnchor="end"
                         height={60}
                       />
-                      
+
                       {/* Y-Axis: Projected Performance Index */}
                       <YAxis 
                         domain={[0, 1.0]}
@@ -794,10 +799,10 @@ export function ConsolidatedCharts({
                           style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
                         }}
                       />
-                      
+
                       {/* Forecast Tooltip */}
                       <Tooltip content={(props) => <ForecastTooltip {...props} impacts={analytics.forecast.impacts} />} />
-                      
+
                       {/* Legend top-right inside plot area - larger for presentations */}
                       <Legend 
                         verticalAlign="top" 
@@ -805,7 +810,7 @@ export function ConsolidatedCharts({
                         iconType="line"
                         wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
                       />
-                      
+
                       {/* Visual divider line marking "history ends, projection begins" */}
                       <ReferenceLine 
                         x={analytics.forecast.forecastData[0]?.name} 
@@ -813,12 +818,12 @@ export function ConsolidatedCharts({
                         strokeDasharray="3 3" 
                         strokeWidth={1}
                       />
-                      
+
                       {/* Zone Band Legend Key below Y-axis - enhanced contrast for projectors */}
                       <text x="5%" y="95%" fontSize={10} fill="#374151">
                         ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                       </text>
-                      
+
                       {/* SPI Projection Line - Dashed throughout (represents projections) */}
                       <Line 
                         type="monotone" 
@@ -843,7 +848,7 @@ export function ConsolidatedCharts({
                           offset={5}
                         />
                       </Line>
-                      
+
                       {/* CPI Projection Line - Dashed throughout (represents projections) */}
                       <Line 
                         type="monotone" 
