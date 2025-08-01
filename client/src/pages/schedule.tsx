@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
@@ -40,6 +40,7 @@ interface ViewProps {
   headerless?: boolean;
   gridId?: string;
   openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
+  openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
 }
 
 // ============================================================================
@@ -2650,7 +2651,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Split 3 View - Enhanced Split View with Advanced Collapse/Expand Features
 // ============================================================================
 
-const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask }) => {
+const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog }) => {
   
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -3298,19 +3299,31 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           
           {/* Row 1: Task Metrics */}
           <div className="grid grid-cols-4 gap-4 mb-4">
-            <div className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('totalTasks')}
+            >
               <p className="text-xs font-medium text-gray-600">Total Tasks</p>
               <p className="text-lg font-bold text-gray-900">{analytics.totalTasks}</p>
             </div>
-            <div className="bg-white border border-gray-200 border-l-4 border-l-green-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-green-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('completedTasks')}
+            >
               <p className="text-xs font-medium text-gray-600">Completed</p>
               <p className="text-lg font-bold text-gray-900">{analytics.completedTasks}</p>
             </div>
-            <div className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('atRiskTasks')}
+            >
               <p className="text-xs font-medium text-gray-600">At Risk</p>
               <p className="text-lg font-bold text-gray-900">{analytics.atRiskTasks}</p>
             </div>
-            <div className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('overdueTasks')}
+            >
               <p className="text-xs font-medium text-gray-600">Overdue</p>
               <p className="text-lg font-bold text-gray-900">{analytics.overdueTasks}</p>
             </div>
@@ -3334,11 +3347,17 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               
               {isBudgetExpanded && (
                 <div className="grid grid-cols-2 gap-4 mt-4 animate-in slide-in-from-top-2 duration-200">
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openDetailCardDialog?.('estBudget')}
+                  >
                     <p className="text-xs font-medium text-gray-600">Est. Budget</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
                   </div>
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openDetailCardDialog?.('actualCost')}
+                  >
                     <p className="text-xs font-medium text-gray-600">Actual Cost</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
                   </div>
@@ -3347,24 +3366,36 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </div>
             
             {/* Desktop Finance Metrics */}
-            <div className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('estBudget')}
+            >
               <p className="text-xs font-medium text-gray-600">Est. Budget</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
             </div>
-            <div className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('actualCost')}
+            >
               <p className="text-xs font-medium text-gray-600">Actual Cost</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
             </div>
             
-            <div className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center">
+            <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              onClick={() => openDetailCardDialog?.('avgProgress')}
+            >
               <p className="text-xs font-medium text-gray-600">Avg Progress</p>
               <p className="text-lg font-bold text-gray-900">{analytics.avgProgress.toFixed(1)}%</p>
             </div>
-            <div className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm ${
-              analytics.budgetVariance > 0 
-                ? 'bg-white border-gray-200 border-l-4 border-l-red-500' 
-                : 'bg-white border-gray-200 border-l-4 border-l-green-500'
-            }`}>
+            <div 
+              className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
+                analytics.budgetVariance > 0 
+                  ? 'bg-white border-gray-200 border-l-4 border-l-red-500' 
+                  : 'bg-white border-gray-200 border-l-4 border-l-green-500'
+              }`}
+              onClick={() => openDetailCardDialog?.('budgetVariance')}
+            >
               <p className="text-xs font-medium text-gray-600">Budget Var</p>
               <p className={`text-lg font-bold ${
                 analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'
@@ -4991,6 +5022,9 @@ export default function Schedule() {
   // Schedule Card Dialog State
   const [selectedScheduleCard, setSelectedScheduleCard] = useState<'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining' | null>(null);
   
+  // Detail View Card Dialog State
+  const [selectedDetailCard, setSelectedDetailCard] = useState<'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance' | null>(null);
+  
   // Open metric dialog function
   const openMetricDialog = (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => {
     setSelectedMetric(metric);
@@ -5004,6 +5038,15 @@ export default function Schedule() {
 
   const handleScheduleCardDialogClose = () => {
     setSelectedScheduleCard(null);
+  };
+
+  // Detail card dialog functions
+  const openDetailCardDialog = (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => {
+    setSelectedDetailCard(card);
+  };
+
+  const handleDetailCardDialogClose = () => {
+    setSelectedDetailCard(null);
   };
 
   // AI Analysis functions
@@ -5199,7 +5242,7 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
+              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} />}
             </CardContent>
           </Card>
         </div>
@@ -5550,6 +5593,248 @@ export default function Schedule() {
                   </Card>
                 </div>
               </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Card Explanation Dialog */}
+      <Dialog open={selectedDetailCard !== null} onOpenChange={handleDetailCardDialogClose}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedDetailCard === 'totalTasks' && (
+                <>
+                  <Calculator className="h-6 w-6 text-blue-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Total Tasks:</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {tasks.length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'completedTasks' && (
+                <>
+                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Completed Tasks:</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'atRiskTasks' && (
+                <>
+                  <AlertTriangle className="h-6 w-6 text-red-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>At Risk Tasks:</span>
+                      <span className="text-2xl font-bold text-red-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'overdueTasks' && (
+                <>
+                  <Clock className="h-6 w-6 text-orange-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Overdue Tasks:</span>
+                      <span className="text-2xl font-bold text-orange-600">
+                        {tasks.filter(t => {
+                          const status = calculateTaskStatus(t, new Date());
+                          return status === 'at-risk' && new Date(t.endDate) < new Date();
+                        }).length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'estBudget' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Estimated Budget:</span>
+                      <span className="text-2xl font-bold text-purple-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'actualCost' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-indigo-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Actual Cost:</span>
+                      <span className="text-2xl font-bold text-indigo-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'avgProgress' && (
+                <>
+                  <TrendingUp className="h-6 w-6 text-teal-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Average Progress:</span>
+                      <span className="text-2xl font-bold text-teal-600">
+                        {(tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(tasks.length, 1)).toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'budgetVariance' && (
+                <>
+                  {(() => {
+                    const totalEstimated = tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0);
+                    const totalActual = tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0);
+                    const variance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+                    return (
+                      <>
+                        {variance > 0 ? <AlertTriangle className="h-6 w-6 text-red-600" /> : <TrendingUp className="h-6 w-6 text-green-600" />}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span>Budget Variance:</span>
+                            <span className={`text-2xl font-bold ${variance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {variance > 0 ? '+' : ''}{variance.toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Content for each card type */}
+            {selectedDetailCard === 'totalTasks' && (
+              <>
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    Total tasks represents the complete count of all project activities, including planning, execution, and completion phases.
+                    This metric helps track project scope and workload distribution.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Task Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>In Progress:</span>
+                          <span className="font-medium text-blue-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Completion Rate:</span>
+                          <span className="font-bold text-blue-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Project Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Tracks overall project scope</p>
+                        <p className="mb-2">• Monitors workload distribution</p>
+                        <p className="mb-2">• Helps with resource planning</p>
+                        <p>• Indicates project complexity</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Add similar content blocks for other card types */}
+            {selectedDetailCard === 'completedTasks' && (
+              <>
+                <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
+                  <p className="text-green-800 dark:text-green-200 text-sm">
+                    Completed tasks represent work that has been finished and delivered. This metric shows project progress
+                    and helps track team productivity and milestone achievement.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Completion Status</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Progress:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Success Metrics</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Shows project momentum</p>
+                        <p className="mb-2">• Tracks team productivity</p>
+                        <p className="mb-2">• Measures milestone achievement</p>
+                        <p>• Indicates delivery capability</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Continue with compact content for remaining cards... */}
+            {(selectedDetailCard === 'atRiskTasks' || selectedDetailCard === 'overdueTasks' || selectedDetailCard === 'estBudget' || selectedDetailCard === 'actualCost' || selectedDetailCard === 'avgProgress' || selectedDetailCard === 'budgetVariance') && (
+              <div className="text-center py-8">
+                <div className="text-4xl mb-4">🚀</div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Detailed Insights Coming Soon</h3>
+                <p className="text-gray-600">
+                  Comprehensive analytics and breakdowns for this metric are being developed.
+                  Check back soon for detailed insights and actionable recommendations.
+                </p>
+              </div>
             )}
           </div>
         </DialogContent>
