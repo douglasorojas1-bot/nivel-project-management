@@ -50,20 +50,20 @@ export default function Reports() {
     performanceIntelligence: false,
     ganttChart: false
   });
-  
+
   // Dialog state for KPI card explanations
   const [selectedKPICard, setSelectedKPICard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
   const [showKPIDialog, setShowKPIDialog] = useState(false);
-  
+
   const { toast } = useToast();
-  
+
   // NEW: Unified Data Management - Single Source of Truth
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
-  
+
   // Baseline snapshots data
   const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines, error: baselinesError } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
@@ -89,7 +89,7 @@ export default function Reports() {
       timestamp: new Date()
     });
   }, [projects, selectedProject, project, baselines, isLoading, hasError]);
-  
+
   // Log reports page data synchronization
   console.log('📊 Reports Page - Data Sync Check:', {
     projectBudget: parseFloat(project?.totalBudget || '0'),
@@ -104,7 +104,7 @@ export default function Reports() {
     setExporting(true);
     try {
       const exportOptions: ExportOptions = { format, reportType };
-      
+
       // Build charts to include based on user selection
       console.log('🔍 DEBUGGING: selectedCharts state:', selectedCharts);
       const chartsToInclude = [];
@@ -113,30 +113,30 @@ export default function Reports() {
       if (selectedCharts.performanceIntelligence) chartsToInclude.push('performanceIntelligence');
       if (selectedCharts.ganttChart) chartsToInclude.push('ganttChart');
       console.log('🔍 DEBUGGING: chartsToInclude built:', chartsToInclude);
-      
+
       // Capture chart images if format is PDF
       let chartImages: any = {};
       if (format === 'pdf') {
         console.log('📸 Starting chart capture process for up to 4 charts...');
-        
+
         // Remember current view state
         const originalShowPerformanceDashboard = showPerformanceDashboard;
-        
+
         // 1. Capture Cash Flow Forecast chart
         if (selectedCharts.cashFlowForecast) {
           console.log('📊 [1/4] Capturing Cash Flow Forecast chart...');
-          
+
           // Switch to Cash Flow view if not already visible
           if (showPerformanceDashboard) {
             console.log('🔄 Switching to Cash Flow view...');
             setShowPerformanceDashboard(false);
             await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
           }
-          
+
           // Extra wait to ensure Suspense component has loaded
           console.log('⏳ Waiting for Cash Flow chart to fully load...');
           await new Promise(resolve => setTimeout(resolve, 500));
-          
+
           // Debug: Check if the element exists and what it contains
           const chartContainer = document.getElementById('cash-flow-forecast-chart');
           if (chartContainer) {
@@ -150,7 +150,7 @@ export default function Reports() {
           } else {
             console.log('🔍 DEBUGGING: cash-flow-forecast-chart container not found!');
           }
-          
+
           const cashFlowImage = await exportService.captureChartAsImage('cash-flow-forecast-chart');
           if (cashFlowImage) {
             chartImages.cashFlowForecast = cashFlowImage;
@@ -159,22 +159,22 @@ export default function Reports() {
             console.log('❌ Failed to capture Cash Flow Forecast chart');
           }
         }
-        
+
         // 2. Capture Performance Trends chart (from Trends tab)
         if (selectedCharts.performanceIntelligence) {
           console.log('📈 [2/4] Capturing Performance Trends chart...');
-          
+
           // Switch to Performance Intelligence view
           if (!showPerformanceDashboard) {
             console.log('🔄 Switching to Performance Intelligence view...');
             setShowPerformanceDashboard(true);
             await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
           }
-          
+
           // Extra wait for the component to fully load
           console.log('⏳ Waiting for Performance Intelligence to load...');
           await new Promise(resolve => setTimeout(resolve, 500));
-          
+
           // Click Trends tab
           console.log('🎯 Clicking Trends tab...');
           const trendsTab = document.querySelector('[value="trends"]') as HTMLElement;
@@ -197,7 +197,7 @@ export default function Reports() {
               console.log(`🔍 Found ${allTabs.length} tabs with value attributes:`, Array.from(allTabs).map(tab => ({ value: tab.getAttribute('value'), text: tab.textContent })));
             }
           }
-          
+
           // Debug: Check what's in the trends container
           console.log('🔍 DEBUGGING: Checking trends elements...');
           const trendsContainer = document.getElementById('performance-intelligence-trends-chart');
@@ -210,7 +210,7 @@ export default function Reports() {
           } else {
             console.log('❌ Trends container not found in DOM');
           }
-          
+
           const trendsImage = await exportService.captureChartAsImage('performance-intelligence-trends-chart');
           if (trendsImage) {
             chartImages.performanceTrends = trendsImage;
@@ -219,18 +219,18 @@ export default function Reports() {
             console.log('❌ Failed to capture Performance Trends chart');
           }
         }
-        
+
         // 3. Capture Performance Forecasting (from Forecasting tab)  
         if (selectedCharts.performanceIntelligence) {
           console.log('🔮 [3/4] Capturing Performance Forecasting...');
-          
+
           // Make sure we're in Performance Intelligence view
           if (!showPerformanceDashboard) {
             console.log('🔄 Ensuring Performance Intelligence view...');
             setShowPerformanceDashboard(true);
             await new Promise(resolve => setTimeout(resolve, 800));
           }
-          
+
           // Click Forecasting tab
           console.log('🎯 Clicking Forecasting tab...');
           const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement;
@@ -248,14 +248,14 @@ export default function Reports() {
               console.log('❌ Forecasting tab still not found');
             }
           }
-          
+
           // Debug: Check what elements exist in forecasting tab
           console.log('🔍 DEBUGGING: Checking forecasting elements...');
           const forecastingContainer = document.getElementById('performance-intelligence-forecasting-chart');
           const trajectoryContainer = document.getElementById('performance-intelligence-forecasting-trajectory-chart');
           console.log(`🔍 Forecasting container found: ${!!forecastingContainer}`);
           console.log(`🔍 Trajectory container found: ${!!trajectoryContainer}`);
-          
+
           // Try to capture the main forecasting section
           const forecastingImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart');
           if (forecastingImage) {
@@ -273,11 +273,11 @@ export default function Reports() {
             }
           }
         }
-        
+
         // 4. Capture Gantt Chart from Schedule page by programmatically navigating there
         if (selectedCharts.ganttChart) {
           console.log('📅 [4/4] Capturing Gantt Chart from Schedule page...');
-          
+
           try {
             // Programmatically navigate to schedule page and open Gantt dialog
             const ganttImage = await exportService.captureGanttFromSchedulePage(selectedProject.toString());
@@ -292,13 +292,13 @@ export default function Reports() {
             console.log('❌ Failed to capture Gantt Chart due to error');
           }
         }
-        
+
         // Restore original view state
         if (originalShowPerformanceDashboard !== showPerformanceDashboard) {
           setShowPerformanceDashboard(originalShowPerformanceDashboard);
           await new Promise(resolve => setTimeout(resolve, 100));
         }
-        
+
         console.log(`📋 Chart capture complete. Captured ${Object.keys(chartImages).length} charts:`, Object.keys(chartImages));
         console.log('📊 Chart images summary:', {
           cashFlowForecast: !!chartImages.cashFlowForecast,
@@ -307,7 +307,7 @@ export default function Reports() {
           ganttChart: !!chartImages.ganttChart
         });
       }
-      
+
       console.log('🚀 About to call exportReport with:', {
         chartsToInclude: chartsToInclude,
         chartImagesKeys: Object.keys(chartImages),
@@ -324,7 +324,7 @@ export default function Reports() {
         showPerformanceDashboard: showPerformanceDashboard,
         chartImages: chartImages
       }, exportOptions);
-      
+
       toast({
         title: "Export Successful",
         description: `Report exported as ${format.toUpperCase()}`,
@@ -359,7 +359,7 @@ export default function Reports() {
       location: project.location || 'Unknown Location',
       description: project.description || 'No description available'
     };
-    
+
     // Clean and prepare tasks data
     const cleanTasks = tasks.map(task => ({
       ...task,
@@ -370,7 +370,7 @@ export default function Reports() {
       status: task.status || 'scheduled',
       dependencies: task.dependencies || ''
     }));
-    
+
     const response = await fetch('/api/ai/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -406,7 +406,7 @@ export default function Reports() {
       location: project.location || 'Unknown Location',
       description: project.description || 'No description available'
     };
-    
+
     // Clean and prepare tasks data
     const cleanTasks = tasks.map(task => ({
       ...task,
@@ -417,7 +417,7 @@ export default function Reports() {
       status: task.status || 'scheduled',
       dependencies: task.dependencies || ''
     }));
-    
+
     const response = await fetch('/api/ai/validate-complete-application', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -454,7 +454,7 @@ export default function Reports() {
       }
 
       const baseline = baselines.find((b: any) => b.isActive) || baselines[0];
-      
+
       switch(type) {
         case 'variance':
           const varianceResponse = await fetch('/api/ai/analyze-variance', {
@@ -474,21 +474,21 @@ export default function Reports() {
             description: "Check the AI insights section for detailed analysis."
           });
           break;
-          
+
         case 'recovery':
           toast({
             title: "Recovery Plan Generation",
             description: "Generating strategic recovery recommendations..."
           });
           break;
-          
+
         case 'forecast':
           toast({
             title: "Predictive Forecast",
             description: "Analyzing trends and generating projections..."
           });
           break;
-          
+
         case 'executive':
           await runReportsAnalysis();
           break;
@@ -603,7 +603,7 @@ export default function Reports() {
               </div>
             </div>
           </div>
-          
+
           {/* Export Tools */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -621,7 +621,7 @@ export default function Reports() {
             <DropdownMenuContent align="end" className="w-72">
               <DropdownMenuLabel>Export Report Options</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              
+
               <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
                 <div>
@@ -629,9 +629,9 @@ export default function Reports() {
                   <div className="text-xs text-muted-foreground">Select charts to include</div>
                 </div>
               </DropdownMenuItem>
-              
+
               <DropdownMenuSeparator />
-              
+
               <DropdownMenuItem onClick={() => handleExport('csv', 'detailed')}>
                 <Database className="mr-2 h-4 w-4 text-green-600" />
                 <div>
@@ -847,7 +847,7 @@ export default function Reports() {
             <div className="space-y-4">
               <div className="space-y-3">
                 <Label className="text-sm font-medium">Select Charts to Include:</Label>
-                
+
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <Checkbox 
@@ -859,7 +859,7 @@ export default function Reports() {
                     />
                     <Label htmlFor="kpi-metrics" className="text-sm">KPI Metrics (Always included)</Label>
                   </div>
-                  
+
                   <div className="flex items-center space-x-2">
                     <Checkbox 
                       id="cash-flow" 
@@ -870,7 +870,7 @@ export default function Reports() {
                     />
                     <Label htmlFor="cash-flow" className="text-sm">Cash Flow Forecast</Label>
                   </div>
-                  
+
                   <div className="flex items-center space-x-2">
                     <Checkbox 
                       id="performance" 
@@ -881,7 +881,7 @@ export default function Reports() {
                     />
                     <Label htmlFor="performance" className="text-sm">Performance Intelligence (Trends + Forecasting)</Label>
                   </div>
-                  
+
                   <div className="flex items-center space-x-2">
                     <Checkbox 
                       id="gantt" 
@@ -894,7 +894,7 @@ export default function Reports() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex justify-end space-x-2 pt-4">
                 <Button 
                   variant="outline" 
