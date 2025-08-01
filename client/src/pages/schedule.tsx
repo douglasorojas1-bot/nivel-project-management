@@ -3261,38 +3261,38 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <div className="grid grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
               {/* Critical Path Length */}
               <div 
-                className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                 onClick={() => openMetricDialog?.('criticalPath')}
               >
-                <p className="text-xs font-medium text-red-600 dark:text-red-400">Critical Path Length</p>
-                <p className="text-lg font-bold text-red-700 dark:text-red-300">{scheduleMetrics.criticalPathLength} days</p>
+                <p className="text-xs font-medium text-gray-600">Critical Path Length</p>
+                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.criticalPathLength} days</p>
               </div>
               
               {/* Total Float */}
               <div 
-                className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                 onClick={() => openMetricDialog?.('totalFloat')}
               >
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Float</p>
-                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{scheduleMetrics.totalFloat} days</p>
+                <p className="text-xs font-medium text-gray-600">Total Float</p>
+                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.totalFloat} days</p>
               </div>
               
               {/* Parallel Activities */}
               <div 
-                className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                 onClick={() => openMetricDialog?.('parallelActivities')}
               >
-                <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Parallel Activities</p>
-                <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{scheduleMetrics.parallelActivities}</p>
+                <p className="text-xs font-medium text-gray-600">Parallel Activities</p>
+                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.parallelActivities}</p>
               </div>
               
               {/* Risk Score */}
               <div 
-                className="bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-3 rounded-lg border border-orange-200 dark:border-orange-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                 onClick={() => openMetricDialog?.('riskScore')}
               >
-                <p className="text-xs font-medium text-orange-600 dark:text-orange-400">Risk Score</p>
-                <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+                <p className="text-xs font-medium text-gray-600">Risk Score</p>
+                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
               </div>
             </div>
           )}
@@ -5894,14 +5894,193 @@ export default function Schedule() {
 
                     <div className="space-y-4">
             {/* Executive Summary */}
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground">
-                {selectedMetric === 'criticalPath' && 'The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.'}
-                {selectedMetric === 'totalFloat' && 'The total schedule flexibility buffer available across all project tasks. Higher float provides more flexibility to absorb delays without impacting the project completion date.'}
-                {selectedMetric === 'parallelActivities' && 'The number of tasks currently executing concurrently, indicating resource utilization and project complexity. Optimal parallel execution improves project velocity.'}
-                {selectedMetric === 'riskScore' && 'A quantitative assessment of schedule delay probability based on the percentage of tasks currently at risk. Higher scores indicate greater likelihood of project delays.'}
-              </p>
-            </div>
+            {selectedMetric === 'criticalPath' && (
+              <>
+                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+                  <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+                  <p className="text-red-800 dark:text-red-200 text-sm">
+                    The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Critical Path Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Path Length:</span>
+                          <span className="font-medium text-red-600">{scheduleMetrics.criticalPathLength} days</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Project Duration:</span>
+                          <span className="font-medium">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Schedule Efficiency:</span>
+                          <span className="font-bold text-red-600">
+                            {Math.round((scheduleMetrics.criticalPathLength / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Impact & Recommendations</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Monitor critical tasks closely</p>
+                        <p className="mb-2">• Allocate best resources to critical path</p>
+                        <p className="mb-2">• Minimize dependencies where possible</p>
+                        <p>• Consider parallel execution options</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'totalFloat' && (
+              <>
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    Total schedule flexibility buffer available across all project tasks. Higher float provides more flexibility to absorb delays without impacting the project completion date.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Schedule Flexibility</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Float:</span>
+                          <span className="font-medium text-blue-600">{scheduleMetrics.totalFloat} days</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Average per Task:</span>
+                          <span className="font-medium">{(scheduleMetrics.totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Flexibility Rating:</span>
+                          <span className={`font-bold ${scheduleMetrics.totalFloat > 10 ? 'text-green-600' : scheduleMetrics.totalFloat > 5 ? 'text-yellow-600' : 'text-red-600'}`}>
+                            {scheduleMetrics.totalFloat > 10 ? 'High' : scheduleMetrics.totalFloat > 5 ? 'Medium' : 'Low'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Strategic Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Use float for risk mitigation</p>
+                        <p className="mb-2">• Schedule non-critical tasks flexibly</p>
+                        <p className="mb-2">• Buffer for unexpected delays</p>
+                        <p>• Optimize resource allocation</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'parallelActivities' && (
+              <>
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    The number of tasks currently executing concurrently, indicating resource utilization and project complexity. Optimal parallel execution improves project velocity.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Concurrency Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Parallel Activities:</span>
+                          <span className="font-medium text-purple-600">{scheduleMetrics.parallelActivities}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Utilization Rate:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.round((scheduleMetrics.parallelActivities / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Optimization Tips</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Balance resource capacity</p>
+                        <p className="mb-2">• Identify dependency bottlenecks</p>
+                        <p className="mb-2">• Optimize team coordination</p>
+                        <p>• Monitor concurrent workload</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'riskScore' && (
+              <>
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    A quantitative assessment of schedule delay probability based on the percentage of tasks currently at risk. Higher scores indicate greater likelihood of project delays.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Assessment</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Risk Score:</span>
+                          <span className="font-medium text-orange-600">{scheduleMetrics.riskScore.toFixed(1)}/10</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>At-Risk Tasks:</span>
+                          <span className="font-medium">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Level:</span>
+                          <span className={`font-bold ${scheduleMetrics.riskScore < 3 ? 'text-green-600' : scheduleMetrics.riskScore < 7 ? 'text-yellow-600' : 'text-red-600'}`}>
+                            {scheduleMetrics.riskScore < 3 ? 'Low' : scheduleMetrics.riskScore < 7 ? 'Medium' : 'High'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Mitigation</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Address overdue tasks immediately</p>
+                        <p className="mb-2">• Reassign resources to critical tasks</p>
+                        <p className="mb-2">• Implement contingency plans</p>
+                        <p>• Increase monitoring frequency</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
 
             {/* Collapsible Step-by-Step Calculations */}
             <Collapsible open={showDetails} onOpenChange={setShowDetails}>
