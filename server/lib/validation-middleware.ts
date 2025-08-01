@@ -146,14 +146,14 @@ async function validateTaskUpdate(req: Request, res: Response, next: NextFunctio
     
     // Validate status transitions
     if (taskData.status && taskData.status !== existingTask.status) {
-      const validTransitions = {
+      const validTransitions: Record<string, string[]> = {
         scheduled: ['active', 'at-risk'],
         active: ['complete', 'at-risk'],
         'at-risk': ['active', 'complete'],
         complete: [], // Complete tasks cannot be changed
       };
       
-      const allowedTransitions = validTransitions[existingTask.status as keyof typeof validTransitions];
+      const allowedTransitions = validTransitions[existingTask.status] || [];
       if (!allowedTransitions.includes(taskData.status)) {
         return res.status(400).json({
           error: "Invalid status transition",

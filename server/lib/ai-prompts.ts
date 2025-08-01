@@ -29,7 +29,7 @@ SCHEDULE METRICS:
 - Resource Efficiency: ${enrichedData.scheduleMetrics?.resourceEfficiency?.toFixed(1) || '0.0'}%
 
 TASK BREAKDOWN:
-${enrichedData.tasks?.map(task => 
+${enrichedData.tasks?.map((task: any) => 
   `- ${task.name}: ${task.progress}% complete, $${task.estimatedCost || 0} estimated, $${task.actualCost || 0} actual`
 ).join('\n') || 'No tasks available'}
 
@@ -62,7 +62,7 @@ CURRENT CONTEXT:
 - Validation Results: ${projectData.validationResults.length} tests run
 
 VALIDATION TEST OUTCOMES:
-${projectData.validationResults.map(result => 
+${projectData.validationResults.map((result: any) => 
   `${result.component}: ${result.test} - ${result.passed ? 'PASS' : 'FAIL'}`
 ).join('\n')}
 
@@ -171,7 +171,7 @@ You are a senior project management consultant and software quality assurance ex
 - Pattern Warning: ${comprehensiveData.scheduleData?.taskCompletionAnalysis?.completionPatternWarning || 'No warning'}
 
 ## Individual Task Analysis:
-${comprehensiveData.taskDetails?.map(task => 
+${comprehensiveData.taskDetails?.map((task: any) => 
   `- ${task.name}: ${task.progressPercent}% complete, Risk: ${task.riskLevel}, SV: ${task.scheduleVariance?.toFixed(1) || '0.0'}%, CV: $${task.costVariance?.toFixed(2) || '0.00'}`
 ).join('\n') || 'No individual task analysis available'}
 
