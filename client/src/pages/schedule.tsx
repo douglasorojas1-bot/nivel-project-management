@@ -41,6 +41,7 @@ interface ViewProps {
   gridId?: string;
   openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
   openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
+  openMetricDialog?: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
 }
 
 // ============================================================================
@@ -2651,7 +2652,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Split 3 View - Enhanced Split View with Advanced Collapse/Expand Features
 // ============================================================================
 
-const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog }) => {
+const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
   
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -3259,27 +3260,39 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           {isAnalyticsExpanded && (
             <div className="grid grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
               {/* Critical Path Length */}
-              <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
+              <div 
+                className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                onClick={() => openMetricDialog?.('criticalPath')}
+              >
                 <p className="text-xs font-medium text-red-600 dark:text-red-400">Critical Path Length</p>
                 <p className="text-lg font-bold text-red-700 dark:text-red-300">{scheduleMetrics.criticalPathLength} days</p>
               </div>
               
               {/* Total Float */}
-              <div className="bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
-                <p className="text-xs font-medium text-red-600 dark:text-red-400">Total Float</p>
-                <p className="text-lg font-bold text-red-700 dark:text-red-300">{scheduleMetrics.totalFloat} days</p>
+              <div 
+                className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                onClick={() => openMetricDialog?.('totalFloat')}
+              >
+                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Float</p>
+                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{scheduleMetrics.totalFloat} days</p>
               </div>
               
               {/* Parallel Activities */}
-              <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Parallel Activities</p>
-                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{scheduleMetrics.parallelActivities}</p>
+              <div 
+                className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-3 rounded-lg border border-purple-200 dark:border-purple-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                onClick={() => openMetricDialog?.('parallelActivities')}
+              >
+                <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Parallel Activities</p>
+                <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{scheduleMetrics.parallelActivities}</p>
               </div>
               
               {/* Risk Score */}
-              <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
-                <p className="text-xs font-medium text-green-600 dark:text-green-400">Risk Score</p>
-                <p className="text-lg font-bold text-green-700 dark:text-green-300">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
+              <div 
+                className="bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-3 rounded-lg border border-orange-200 dark:border-orange-800 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                onClick={() => openMetricDialog?.('riskScore')}
+              >
+                <p className="text-xs font-medium text-orange-600 dark:text-orange-400">Risk Score</p>
+                <p className="text-lg font-bold text-orange-700 dark:text-orange-300">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
               </div>
             </div>
           )}
@@ -5242,7 +5255,7 @@ export default function Schedule() {
             
             <CardContent className="p-6">
               {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} />}
+              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
             </CardContent>
           </Card>
         </div>
