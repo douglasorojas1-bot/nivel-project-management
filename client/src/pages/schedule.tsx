@@ -6132,10 +6132,10 @@ export default function Schedule() {
                    </CardContent>
                  </Card>
                </CollapsibleContent>
-                            </Collapsible>
-             </div>
-          </DialogContent>
-        </Dialog>
-    </div>
-  );
+             </Collapsible>
+           </div>
+         </DialogContent>
+       </Dialog>
+     </div>
+   );
 }
