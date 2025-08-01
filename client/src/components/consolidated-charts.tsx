@@ -695,13 +695,21 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Current SPI:</span>
+                        <span className="text-blue-700 text-sm">Performance Trend:</span>
                         <span className={`font-bold text-right ${
                           selected.spi >= 0.95 ? 'text-green-600' : 
                           selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.spi.toFixed(2)}
+                          {selected.spi >= 0.95 ? 'Ahead' : selected.spi >= 0.8 ? 'At Risk' : 'Behind'}
                         </span>
+                      </div>
+                      <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
+                        <strong>Analysis:</strong> {selected.spi < 0.8 ? 
+                          'Critical schedule delays detected. Immediate corrective action required.' : 
+                          selected.spi < 0.95 ? 
+                          'Schedule performance shows warning signs. Monitor closely.' :
+                          'Schedule performance is on track or ahead of plan.'
+                        }
                       </div>
                     </div>
                   </CardContent>
@@ -723,27 +731,35 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm font-medium">Projected EAC:</span>
+                        <span className="text-green-700 text-sm font-medium">Estimate at Completion:</span>
                         <span className="font-bold text-gray-900 text-right">
                           ${((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2)}M
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Cost Variance:</span>
+                        <span className="text-green-700 text-sm">Budget Overrun:</span>
                         <span className={`font-bold text-right ${
-                          selected.costVariance > 0 ? 'text-green-600' : 'text-red-600'
+                          ((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) - currentProject.totalBudget) > 0 ? 'text-red-600' : 'text-green-600'
                         }`}>
-                          {selected.costVariance > 0 ? '+' : ''}${(selected.costVariance / 1000).toFixed(0)}k
+                          ${(((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) - currentProject.totalBudget) / 1000).toFixed(0)}k
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Current CPI:</span>
+                        <span className="text-green-700 text-sm">Efficiency Status:</span>
                         <span className={`font-bold text-right ${
                           selected.cpi >= 0.95 ? 'text-green-600' : 
                           selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.cpi.toFixed(2)}
+                          {selected.cpi >= 0.95 ? 'Efficient' : selected.cpi >= 0.8 ? 'Concerning' : 'Critical'}
                         </span>
+                      </div>
+                      <div className="bg-green-50 p-2 rounded text-xs text-green-800">
+                        <strong>Forecast:</strong> {selected.cpi < 0.8 ? 
+                          'Significant budget overrun projected. Cost control measures needed immediately.' : 
+                          selected.cpi < 0.95 ? 
+                          'Budget efficiency declining. Review spending patterns and implement controls.' :
+                          'Budget performance is efficient and on track.'
+                        }
                       </div>
                     </div>
                   </CardContent>
@@ -779,24 +795,40 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Combined PI:</span>
-                        <span className={`font-bold text-right ${
-                          (selected.spi + selected.cpi) / 2 >= 0.95 ? 'text-green-600' : 
-                          (selected.spi + selected.cpi) / 2 >= 0.8 ? 'text-orange-600' : 'text-red-600'
-                        }`}>
-                          {((selected.spi + selected.cpi) / 2).toFixed(2)}
+                        <span className="text-red-700 text-sm">Risk Factors:</span>
+                        <span className="font-bold text-gray-900 text-right text-xs">
+                          {selected.spi < 0.8 && selected.cpi < 0.8 ? 'Schedule + Budget' : 
+                           selected.spi < 0.8 ? 'Schedule Delays' :
+                           selected.cpi < 0.8 ? 'Cost Overruns' : 'Low Risk'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Risk Score:</span>
-                        <span className={`font-bold text-right ${
+                        <span className="text-red-700 text-sm">Action Required:</span>
+                        <span className={`font-bold text-right text-xs ${
                           riskLevel.level === 'CRITICAL' ? 'text-red-600' :
                           riskLevel.level === 'HIGH' ? 'text-orange-600' :
                           riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
                           'text-green-600'
                         }`}>
-                          {Math.round((2 - selected.spi - selected.cpi) * 100)}
+                          {riskLevel.level === 'CRITICAL' ? 'Immediate' :
+                           riskLevel.level === 'HIGH' ? 'Urgent' :
+                           riskLevel.level === 'MEDIUM' ? 'Monitor' : 'None'}
                         </span>
+                      </div>
+                      <div className={`p-2 rounded text-xs ${
+                        riskLevel.level === 'CRITICAL' ? 'bg-red-50 text-red-800' :
+                        riskLevel.level === 'HIGH' ? 'bg-orange-50 text-orange-800' :
+                        riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 text-yellow-800' :
+                        'bg-green-50 text-green-800'
+                      }`}>
+                        <strong>Recommendation:</strong> {riskLevel.level === 'CRITICAL' ? 
+                          'Implement recovery plan immediately. Consider resource reallocation and scope adjustments.' : 
+                          riskLevel.level === 'HIGH' ? 
+                          'Develop mitigation strategies. Increase monitoring frequency and stakeholder communication.' :
+                          riskLevel.level === 'MEDIUM' ?
+                          'Continue monitoring performance indicators. Prepare contingency plans.' :
+                          'Project performance is healthy. Maintain current practices.'
+                        }
                       </div>
                     </div>
                   </CardContent>
