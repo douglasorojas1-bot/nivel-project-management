@@ -662,85 +662,130 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
 
 
-              {/* Detailed Timeline, Budget & Risk Cards - Comprehensive Information */}
+              {/* Detailed Timeline, Budget & Risk Cards - ULTRA-DYNAMIC based on selected baseline */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                {/* Timeline Forecasting */}
+                {/* Timeline Forecasting - Dynamic based on selected baseline */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-blue-600" />
                       Timeline Forecast
+                      <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 ml-auto">
+                        SPI: {selected.spi.toFixed(2)}
+                      </Badge>
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm font-medium">Projected Finish:</span>
                         <span className="font-bold text-gray-900 text-right">
-                          {new Date(Date.now() + analytics.forecast.impacts.timelineImpact * 24 * 60 * 60 * 1000)
-                            .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
+                          {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm">Schedule Impact:</span>
-                        <span className="font-bold text-red-600 text-right">+{analytics.forecast.impacts.timelineImpact} days</span>
+                        <span className={`font-bold text-right ${
+                          projectedCompletion.delayDays > 0 ? 'text-red-600' : 
+                          projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
+                        }`}>
+                          {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
+                        </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Impact %:</span>
-                        <span className="font-medium text-red-600 text-right">({analytics.forecast.impacts.timelineImpactPercent}%)</span>
+                        <span className="text-blue-700 text-sm">Performance:</span>
+                        <span className={`font-medium text-right ${
+                          selected.spi >= 0.95 ? 'text-green-600' : 
+                          selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                        }`}>
+                          {selected.spi >= 0.95 ? 'On Track' : 
+                           selected.spi >= 0.8 ? 'At Risk' : 'Critical'}
+                        </span>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Budget Forecasting */}
+                {/* Budget Forecasting - Dynamic based on selected baseline */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <DollarSign className="h-4 w-4 text-green-600" />
                       Budget Forecast
+                      <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 ml-auto">
+                        CPI: {selected.cpi.toFixed(2)}
+                      </Badge>
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-green-700 text-sm font-medium">Projected Final:</span>
                         <span className="font-bold text-gray-900 text-right">
-                          ${((currentProject.totalBudget + Math.abs(analytics.forecast.impacts.budgetImpact) * 1000) / 1000000).toFixed(2)}M
+                          ${((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2)}M
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-green-700 text-sm">Budget Impact:</span>
-                        <span className="font-bold text-red-600 text-right">+${Math.abs(analytics.forecast.impacts.budgetImpact).toFixed(0)}k</span>
+                        <span className={`font-bold text-right ${
+                          selected.costVariance > 0 ? 'text-green-600' : 'text-red-600'
+                        }`}>
+                          {selected.costVariance > 0 ? '-' : '+'}${Math.abs(selected.costVariance / 1000).toFixed(0)}k
+                        </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Impact %:</span>
-                        <span className="font-medium text-red-600 text-right">({analytics.forecast.impacts.budgetImpactPercent}%)</span>
+                        <span className="text-green-700 text-sm">Performance:</span>
+                        <span className={`font-medium text-right ${
+                          selected.cpi >= 0.95 ? 'text-green-600' : 
+                          selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                        }`}>
+                          {selected.cpi >= 0.95 ? 'On Budget' : 
+                           selected.cpi >= 0.8 ? 'Over Budget' : 'Critical'}
+                        </span>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Risk Forecasting */}
+                {/* Risk Forecasting - Dynamic based on selected baseline */}
                 <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4 text-red-600" />
                       Risk Forecast
+                      <Badge variant="outline" className={`text-xs ml-auto ${
+                        riskLevel.level === 'CRITICAL' ? 'bg-red-50 text-red-700 border-red-200' :
+                        riskLevel.level === 'HIGH' ? 'bg-orange-50 text-orange-700 border-orange-200' :
+                        riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                        'bg-green-50 text-green-700 border-green-200'
+                      }`}>
+                        {riskLevel.level}
+                      </Badge>
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-red-700 text-sm">Success Probability:</span>
-                        <span className="font-bold text-orange-600">{analytics.forecast.impacts.successProbability}%</span>
+                        <span className={`font-bold ${
+                          performanceScore > 80 ? 'text-green-600' : 
+                          performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
+                        }`}>
+                          {Math.round(performanceScore)}%
+                        </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-red-700 text-sm">Risk Level:</span>
                         <Badge 
                           className={`text-xs ${
-                            analytics.forecast.impacts.riskLevel === 'CRITICAL' ? 'bg-red-200 text-red-800 border-red-300' :
-                            analytics.forecast.impacts.riskLevel === 'HIGH' ? 'bg-red-100 text-red-700 border-red-200' :
-                            analytics.forecast.impacts.riskLevel === 'MEDIUM' ? 'bg-yellow-200 text-yellow-900 border-yellow-300' :
+                            riskLevel.level === 'CRITICAL' ? 'bg-red-200 text-red-800 border-red-300' :
+                            riskLevel.level === 'HIGH' ? 'bg-orange-200 text-orange-800 border-orange-300' :
+                            riskLevel.level === 'MEDIUM' ? 'bg-yellow-200 text-yellow-900 border-yellow-300' :
                             'bg-green-100 text-green-700 border-green-200'
                           }`}
                         >
-                          {analytics.forecast.impacts.riskLevel}
+                          {riskLevel.level}
                         </Badge>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-red-700 text-sm">Baseline:</span>
+                        <span className="font-medium text-gray-600 text-right text-xs">
+                          {selected.name}
+                        </span>
                       </div>
                     </div>
                   </CardContent>
