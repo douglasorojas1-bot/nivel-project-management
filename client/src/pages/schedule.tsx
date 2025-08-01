@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
@@ -38,6 +39,7 @@ interface ViewProps {
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
   headerless?: boolean;
   gridId?: string;
+  openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
 }
 
 // ============================================================================
@@ -1810,6 +1812,18 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const { recalculateTaskStatus, batchUpdateTasks } = useProjectStore();
     const { toast } = useToast();
 
+    // Available columns configuration with inline editing rules
+    const allColumns = [
+      { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true },
+      { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
+      { key: 'endDate', label: 'End Date', type: 'date', editable: true },
+      { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: true },
+      { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
+      { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
+      { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
+      { key: 'status', label: 'Status', type: 'calculated', editable: false, readOnly: true },
+    ];
+
     // Batch save timer - saves after 500ms of inactivity
     const batchSaveTimer = useRef<NodeJS.Timeout>();
 
@@ -1998,7 +2012,8 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                     className="py-3 px-4 text-muted-foreground cursor-text"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleCellClick(task.id, 'estimatedCost', task.estimatedCost);
+                      const column = allColumns.find(col => col.key === 'estimatedCost');
+                      handleCellClick(task.id, 'estimatedCost', task.estimatedCost, column);
                     }}
                   >
                     {editingCell?.taskId === task.id && editingCell?.field === 'estimatedCost' ? (
@@ -2019,7 +2034,8 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                     className="py-3 px-4 text-muted-foreground cursor-text"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleCellClick(task.id, 'actualCost', task.actualCost);
+                      const column = allColumns.find(col => col.key === 'actualCost');
+                      handleCellClick(task.id, 'actualCost', task.actualCost, column);
                     }}
                   >
                     {editingCell?.taskId === task.id && editingCell?.field === 'actualCost' ? (
@@ -3733,7 +3749,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Modern Timeline 2 View Component
 // ============================================================================
 
-const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics }) => {
+const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
@@ -3885,18 +3901,80 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     }
   };
 
-  const filteredPhases = useMemo(() => {
+  // Filter tasks based on selectedFilter to match Detail view behavior
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      const status = calculateTaskStatus(task, new Date());
+      
     switch (selectedFilter) {
       case 'critical':
-        return phases.filter(phase => phase.criticalTasks > 0);
+          return status === 'at-risk';
       case 'current':
-        return phases.filter(phase => phase.status === 'active' || phase.status === 'at-risk');
+          return status === 'active';
       case 'overdue':
-        return phases.filter(phase => phase.status === 'at-risk');
+          return status === 'at-risk' && new Date(task.endDate) < new Date();
       default:
-        return phases;
+          return true;
+      }
+    });
+  }, [tasks, selectedFilter]);
+  
+  // Group filtered tasks into phases
+  const filteredPhases = useMemo(() => {
+    const phaseGroups: Record<string, Task[]> = {
+      'Planning': filteredTasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
+      'Demolition': filteredTasks.filter(t => t.name.toLowerCase().includes('demolition')),
+      'Structural': filteredTasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
+      'MEP': filteredTasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
+      'Finishes': filteredTasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+    };
+    
+    // Add remaining tasks to appropriate phases or create "Other" phase
+    const assignedTasks = Object.values(phaseGroups).flat();
+    const unassignedTasks = filteredTasks.filter(t => !assignedTasks.includes(t));
+    if (unassignedTasks.length > 0) {
+      phaseGroups['Other'] = unassignedTasks;
     }
-  }, [phases, selectedFilter]);
+    
+    return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
+      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+      const totalTasks = phaseTasks.length;
+      const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+      
+      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+      const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
+                                                    t.name.toLowerCase().includes('complete') ||
+                                                    parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
+      
+      // Calculate phase date range
+      const phaseDates = phaseTasks.length > 0 ? {
+        start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
+        end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
+      } : null;
+      
+      // Calculate phase health
+      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
+      const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
+      const phaseHealth = healthScore >= 75 ? 'on-track' : 
+                         healthScore >= 50 ? 'at-risk' : 'behind';
+      
+      return {
+        name,
+        tasks: phaseTasks,
+        completedTasks,
+        totalTasks,
+        progressPercent,
+        criticalTasks,
+        milestoneTasks,
+        phaseDates,
+        phaseHealth,
+        healthScore,
+        status: progressPercent === 100 ? 'complete' : 
+                criticalTasks > 0 ? 'at-risk' : 
+                completedTasks > 0 ? 'active' : 'scheduled'
+      };
+    }).filter(phase => phase.totalTasks > 0);
+  }, [filteredTasks]);
 
   return (
     <>
@@ -3966,40 +4044,101 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               return (
                 <>
                   {/* Planned Duration Card - Blue */}
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm p-4">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('plannedDuration')}
+                  >
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900">{totalProjectDays}</div>
-                      <div className="text-sm font-medium text-gray-600">Planned Duration</div>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Planned Duration</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Total calendar days from project start to end date. Calculated from {formatDate(project.startDate)} to {formatDate(project.endDate)}. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-blue-600 mt-2">{totalProjectDays}</div>
+                      <div className="text-xs text-gray-500 mt-1">Calendar days planned</div>
                     </div>
                   </div>
 
                   {/* Days In Progress Card - Purple */}
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-purple-500 rounded-lg shadow-sm p-4">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysInProgress')}
+                  >
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900">{daysElapsed}</div>
-                      <div className="text-sm font-medium text-gray-600">Days In Progress</div>
-                      <div className="text-xs text-gray-500">{Math.round((daysElapsed / totalProjectDays) * 100)}% complete</div>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Days In Progress</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Calendar days elapsed since project start. Calculated from project start date to today's date. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-purple-600 mt-2">{daysElapsed}</div>
+                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysElapsed / totalProjectDays) * 100)}% of total timeline</div>
                     </div>
                   </div>
 
                   {/* At Risk Tasks Card - Orange with warning icon */}
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                  >
                     <div className="text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <div className="text-2xl font-bold text-gray-900">{atRiskTasks}</div>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="flex items-center justify-center gap-1 mt-2">
+                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
                         <AlertTriangle className="w-5 h-5 text-orange-600" />
                       </div>
-                      <div className="text-sm font-medium text-gray-600">At Risk Tasks</div>
-                      <div className="text-xs text-gray-500">1 of 5 at risk</div>
+                      <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
                     </div>
                   </div>
 
                   {/* Days Remaining Card - Green */}
-                  <div className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4">
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysRemaining')}
+                  >
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900">{daysRemaining}</div>
-                      <div className="text-sm font-medium text-gray-600">Days Remaining</div>
-                      <div className="text-xs text-gray-500">{Math.round((daysRemaining / totalProjectDays) * 100)}% remaining</div>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Days Remaining</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Calendar days left until project end date. Calculated from today to the planned project completion date. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-green-600 mt-2">{daysRemaining}</div>
+                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysRemaining / totalProjectDays) * 100)}% of timeline remaining</div>
                     </div>
                   </div>
                 </>
@@ -4062,19 +4201,19 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 tooltip: 'Show all project phases regardless of status'
               },
               { 
-                key: 'overdue', 
+                key: 'current', 
                 label: 'Active',
                 tooltip: 'Show phases currently in progress'
               },
               { 
-                key: 'current', 
+                key: 'critical', 
                 label: 'At Risk',
                 tooltip: 'Show phases with overdue tasks or at-risk milestones'
               },
               { 
-                key: 'critical', 
-                label: 'Critical Path',
-                tooltip: 'Show only phases with tasks on the critical path'
+                key: 'overdue', 
+                label: 'Overdue',
+                tooltip: 'Show only overdue phases with tasks on the critical path'
               }
             ].map((filter) => (
               <Button
@@ -4849,10 +4988,22 @@ export default function Schedule() {
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   
+  // Schedule Card Dialog State
+  const [selectedScheduleCard, setSelectedScheduleCard] = useState<'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining' | null>(null);
+  
   // Open metric dialog function
   const openMetricDialog = (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => {
     setSelectedMetric(metric);
     setShowDetails(false); // Reset collapsible state when opening new dialog
+  };
+
+  // Schedule card dialog functions
+  const openScheduleCardDialog = (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => {
+    setSelectedScheduleCard(card);
+  };
+
+  const handleScheduleCardDialogClose = () => {
+    setSelectedScheduleCard(null);
   };
 
   // AI Analysis functions
@@ -5047,7 +5198,7 @@ export default function Schedule() {
             </div>
             
             <CardContent className="p-6">
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
+              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} />}
             </CardContent>
           </Card>
@@ -5067,6 +5218,342 @@ export default function Schedule() {
 
       {/* AI Analysis Widget */}
       <AIBAR onClick={() => setShowAIDialog(true)} />
+
+      {/* Schedule Card Explanation Dialog */}
+      <Dialog open={selectedScheduleCard !== null} onOpenChange={handleScheduleCardDialogClose}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedScheduleCard === 'plannedDuration' && (
+                <>
+                  <Calendar className="h-6 w-6 text-blue-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Planned Duration:</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectStart = new Date(project.startDate);
+                          const projectEnd = new Date(project.endDate);
+                          return Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'daysInProgress' && (
+                <>
+                  <Clock className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Days In Progress:</span>
+                      <span className="text-2xl font-bold text-purple-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectStart = new Date(project.startDate);
+                          return Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'atRiskTasks' && (
+                <>
+                  <AlertTriangle className="h-6 w-6 text-orange-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>At Risk Tasks:</span>
+                      <span className="text-2xl font-bold text-orange-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'daysRemaining' && (
+                <>
+                  <TrendingUp className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Days Remaining:</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectEnd = new Date(project.endDate);
+                          return Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Executive Summary */}
+            {selectedScheduleCard === 'plannedDuration' && (
+              <>
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    The planned duration represents the total calendar days scheduled for this project from start to completion. 
+                    This includes weekends, holidays, and all calendar days within the project timeline.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Project Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Start Date:</span>
+                          <span className="font-medium">{formatDate(project.startDate)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>End Date:</span>
+                          <span className="font-medium">{formatDate(project.endDate)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Total Duration:</span>
+                          <span className="font-bold text-blue-600">
+                            {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} calendar days
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">Formula: End Date - Start Date</p>
+                        <p className="mb-2">Includes all calendar days (weekends & holidays)</p>
+                        <p>Used for timeline planning and milestone tracking</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+            
+            {selectedScheduleCard === 'daysInProgress' && (
+              <>
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    Days in progress shows how many calendar days have elapsed since the project started. 
+                    This helps track how much time has been consumed relative to the total planned duration.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Progress Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Project Started:</span>
+                          <span className="font-medium">{formatDate(project.startDate)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Today's Date:</span>
+                          <span className="font-medium">{formatDate(new Date())}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Days Elapsed:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.max(0, Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)))} days
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>% of Timeline:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.round((Math.max(0, Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Usage & Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Track project time consumption</p>
+                        <p className="mb-2">• Monitor timeline adherence</p>
+                        <p className="mb-2">• Calculate remaining duration</p>
+                        <p>• Assess project pace</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedScheduleCard === 'atRiskTasks' && (
+              <>
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    At-risk tasks are those that have passed their planned end date but are not yet complete. 
+                    These tasks require immediate attention to prevent further project delays.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Summary</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>At-Risk Tasks:</span>
+                          <span className="font-medium text-orange-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Percentage:</span>
+                          <span className="font-bold text-orange-600">
+                            {tasks.length > 0 ? Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / tasks.length) * 100) : 0}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Status:</span>
+                          <span className={`font-medium ${
+                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 ? 'text-green-600' :
+                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length <= 2 ? 'text-yellow-600' :
+                            'text-red-600'
+                          }`}>
+                            {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 ? 'On Track' :
+                             tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length <= 2 ? 'Monitor' :
+                             'Critical'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Impact Assessment</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Delays may cascade to dependent tasks</p>
+                        <p className="mb-2">• Budget overruns likely if not addressed</p>
+                        <p className="mb-2">• Client satisfaction may be affected</p>
+                        <p>• Resource reallocation may be needed</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length > 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-3">At-Risk Task Details</h4>
+                      <div className="space-y-2">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').map((task, index) => (
+                          <div key={task.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full font-medium">
+                                  #{index + 1}
+                                </span>
+                                <span className="font-medium text-gray-900">{task.name}</span>
+                              </div>
+                              <div className="text-sm text-gray-600 mt-1 ml-8">
+                                Due: {formatDate(task.endDate)} • Progress: {task.progressPercent || 0}%
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm font-medium text-red-600">
+                                {Math.ceil((new Date().getTime() - new Date(task.endDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                              </div>
+                              <div className="text-xs text-gray-500">overdue</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center py-6">
+                        <div className="text-4xl mb-2">✅</div>
+                        <h4 className="font-medium text-gray-900 mb-1">All Tasks On Track</h4>
+                        <p className="text-sm text-gray-600">No tasks are currently at risk. Keep up the excellent work!</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </>
+            )}
+
+            {selectedScheduleCard === 'daysRemaining' && (
+              <>
+                <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
+                  <p className="text-green-800 dark:text-green-200 text-sm">
+                    Days remaining shows how many calendar days are left until the planned project completion date. 
+                    This helps track project urgency and plan resource allocation.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Remaining Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Today's Date:</span>
+                          <span className="font-medium">{formatDate(new Date())}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Project End Date:</span>
+                          <span className="font-medium">{formatDate(project.endDate)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Days Remaining:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.max(0, Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} days
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>% of Timeline:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.round((Math.max(0, Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Time Management</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Plan remaining work allocation</p>
+                        <p className="mb-2">• Assess deadline pressure</p>
+                        <p className="mb-2">• Schedule final tasks & reviews</p>
+                        <p>• Monitor project completion pace</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Schedule Metric Explanation Dialog */}
       <Dialog open={selectedMetric !== null} onOpenChange={() => setSelectedMetric(null)}>
@@ -5176,7 +5663,7 @@ export default function Schedule() {
                                            <span>Float: <strong className="text-red-600">{task.float} days</strong> (Critical)</span>
                                            <span>Progress: <strong>{originalTask?.progressPercent || 0}%</strong></span>
                                          </div>
-                                         {calculateTaskStatus(originalTask, new Date()) === 'at-risk' && (
+                                         {originalTask && calculateTaskStatus(originalTask, new Date()) === 'at-risk' && (
                                            <div className="text-xs text-red-600 font-semibold mt-1">
                                              ⚠️ AT RISK - Immediate attention required!
                                            </div>
