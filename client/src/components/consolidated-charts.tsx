@@ -665,7 +665,11 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
               {/* Detailed Timeline, Budget & Risk Cards - ULTRA-DYNAMIC based on selected baseline */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 {/* Timeline Forecasting - Dynamic based on selected baseline */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('schedule')}
+                  title="Click to see detailed timeline forecast explanation"
+                >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-blue-600" />
@@ -705,7 +709,11 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                 </Card>
 
                 {/* Budget Forecasting - Dynamic based on selected baseline */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('budget')}
+                  title="Click to see detailed budget forecast explanation"
+                >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <DollarSign className="h-4 w-4 text-green-600" />
@@ -744,7 +752,11 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                 </Card>
 
                 {/* Risk Forecasting - Dynamic based on selected baseline */}
-                <Card className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm">
+                <Card 
+                  className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => onCardClick?.('status')}
+                  title="Click to see detailed risk forecast explanation"
+                >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4 text-red-600" />
