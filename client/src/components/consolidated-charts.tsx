@@ -695,13 +695,12 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Performance:</span>
-                        <span className={`font-medium text-right ${
+                        <span className="text-blue-700 text-sm">Current SPI:</span>
+                        <span className={`font-bold text-right ${
                           selected.spi >= 0.95 ? 'text-green-600' : 
                           selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.spi >= 0.95 ? 'On Track' : 
-                           selected.spi >= 0.8 ? 'At Risk' : 'Critical'}
+                          {selected.spi.toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -724,27 +723,26 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm font-medium">Projected Final:</span>
+                        <span className="text-green-700 text-sm font-medium">Projected EAC:</span>
                         <span className="font-bold text-gray-900 text-right">
                           ${((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2)}M
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Budget Impact:</span>
+                        <span className="text-green-700 text-sm">Cost Variance:</span>
                         <span className={`font-bold text-right ${
                           selected.costVariance > 0 ? 'text-green-600' : 'text-red-600'
                         }`}>
-                          {selected.costVariance > 0 ? '-' : '+'}${Math.abs(selected.costVariance / 1000).toFixed(0)}k
+                          {selected.costVariance > 0 ? '+' : ''}${(selected.costVariance / 1000).toFixed(0)}k
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Performance:</span>
-                        <span className={`font-medium text-right ${
+                        <span className="text-green-700 text-sm">Current CPI:</span>
+                        <span className={`font-bold text-right ${
                           selected.cpi >= 0.95 ? 'text-green-600' : 
                           selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.cpi >= 0.95 ? 'On Budget' : 
-                           selected.cpi >= 0.8 ? 'Over Budget' : 'Critical'}
+                          {selected.cpi.toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -772,7 +770,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                     </h4>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Success Probability:</span>
+                        <span className="text-red-700 text-sm font-medium">Success Probability:</span>
                         <span className={`font-bold ${
                           performanceScore > 80 ? 'text-green-600' : 
                           performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
@@ -781,22 +779,23 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Risk Level:</span>
-                        <Badge 
-                          className={`text-xs ${
-                            riskLevel.level === 'CRITICAL' ? 'bg-red-200 text-red-800 border-red-300' :
-                            riskLevel.level === 'HIGH' ? 'bg-orange-200 text-orange-800 border-orange-300' :
-                            riskLevel.level === 'MEDIUM' ? 'bg-yellow-200 text-yellow-900 border-yellow-300' :
-                            'bg-green-100 text-green-700 border-green-200'
-                          }`}
-                        >
-                          {riskLevel.level}
-                        </Badge>
+                        <span className="text-red-700 text-sm">Combined PI:</span>
+                        <span className={`font-bold text-right ${
+                          (selected.spi + selected.cpi) / 2 >= 0.95 ? 'text-green-600' : 
+                          (selected.spi + selected.cpi) / 2 >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                        }`}>
+                          {((selected.spi + selected.cpi) / 2).toFixed(2)}
+                        </span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Baseline:</span>
-                        <span className="font-medium text-gray-600 text-right text-xs">
-                          {selected.name}
+                        <span className="text-red-700 text-sm">Risk Score:</span>
+                        <span className={`font-bold text-right ${
+                          riskLevel.level === 'CRITICAL' ? 'text-red-600' :
+                          riskLevel.level === 'HIGH' ? 'text-orange-600' :
+                          riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
+                          'text-green-600'
+                        }`}>
+                          {Math.round((2 - selected.spi - selected.cpi) * 100)}
                         </span>
                       </div>
                     </div>
