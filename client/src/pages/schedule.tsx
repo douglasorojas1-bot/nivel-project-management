@@ -1609,8 +1609,8 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && calculateTaskStatus(t, new Date()) !== 'complete').length;
     const upcomingTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length;
     
-    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + t.estimatedCost, 0);
-    const totalActual = enhancedTasks.reduce((sum, t) => sum + t.actualCost, 0);
+    const totalEstimated = enhancedTasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost || '0'), 0);
+    const totalActual = enhancedTasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0);
     const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
     const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
 
@@ -2027,7 +2027,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                         autoFocus
                       />
                     ) : (
-                      formatCurrency(task.estimatedCost)
+                      formatCurrency(parseFloat(task.estimatedCost || '0'))
                     )}
                   </td>
                   <td 
@@ -2049,7 +2049,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                         autoFocus
                       />
                     ) : (
-                      formatCurrency(task.actualCost)
+                      formatCurrency(parseFloat(task.actualCost || '0'))
                     )}
                   </td>
                   </tr>
@@ -5697,7 +5697,7 @@ export default function Schedule() {
                                      <div className="text-red-600 font-bold">
                                        {criticalTasks.filter(ct => {
                                          const orig = tasks.find(t => t.id === ct.id);
-                                         return calculateTaskStatus(orig, new Date()) === 'at-risk';
+                                         return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
                                        }).length}
                                      </div>
                                      <div className="text-muted-foreground">tasks need attention</div>
@@ -5713,7 +5713,7 @@ export default function Schedule() {
                                    <div>🔥 Any critical task delay = entire project delay</div>
                                    {criticalTasks.some(ct => {
                                      const orig = tasks.find(t => t.id === ct.id);
-                                     return calculateTaskStatus(orig, new Date()) === 'at-risk';
+                                     return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
                                    }) && (
                                      <div className="text-red-600 font-semibold">🚨 URGENT: At-risk critical tasks require immediate intervention!</div>
                                    )}
