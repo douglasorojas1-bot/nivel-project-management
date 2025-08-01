@@ -28,6 +28,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { ConsolidatedCharts } from "@/components/consolidated-charts";
 import { ReportsAIHub } from "@/components/reports-ai-hub";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
+import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 
 
 
@@ -49,6 +50,11 @@ export default function Reports() {
     performanceIntelligence: false,
     ganttChart: false
   });
+  
+  // Dialog state for KPI card explanations
+  const [selectedKPICard, setSelectedKPICard] = useState<'status' | 'progress' | 'budget' | 'schedule' | null>(null);
+  const [showKPIDialog, setShowKPIDialog] = useState(false);
+  
   const { toast } = useToast();
   
   // NEW: Unified Data Management - Single Source of Truth
@@ -430,6 +436,12 @@ export default function Reports() {
     return data.analysis || 'Complete analysis completed successfully';
   };
 
+  // Handler to open KPI card explanation dialogs
+  const handleKPICardClick = (cardType: 'status' | 'progress' | 'budget' | 'schedule') => {
+    setSelectedKPICard(cardType);
+    setShowKPIDialog(true);
+  };
+
   const handleAIHubAnalysis = async (type: 'variance' | 'recovery' | 'forecast' | 'executive') => {
     try {
       if (!baselines || baselines.length === 0) {
@@ -643,10 +655,16 @@ export default function Reports() {
         {project && earnedValueMetrics && (
           <div className="mb-8">
             <div className="grid grid-cols-4 gap-6">
-              {/* Schedule Performance - Blue Accent */}
-              <Card className="bg-white border border-blue-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+              {/* Schedule Performance - Blue Accent - Clickable */}
+              <Card 
+                className="bg-white border border-blue-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('schedule')}
+              >
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2">Schedule Performance</h3>
+                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
+                    Schedule Performance
+                    <span className="text-xs text-blue-500 opacity-70">Click for details</span>
+                  </h3>
                   <div className="flex items-center justify-between">
                     <span className="text-2xl font-bold text-black">
                       {earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
@@ -663,10 +681,16 @@ export default function Reports() {
                 </CardContent>
               </Card>
 
-              {/* Cost Performance - Teal Accent */}
-              <Card className="bg-white border border-teal-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
+              {/* Cost Performance - Teal Accent - Clickable */}
+              <Card 
+                className="bg-white border border-teal-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('budget')}
+              >
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2">Cost Performance</h3>
+                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
+                    Cost Performance
+                    <span className="text-xs text-teal-500 opacity-70">Click for details</span>
+                  </h3>
                   <div className="flex items-center justify-between">
                     <span className="text-2xl font-bold text-black">
                       {earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
@@ -683,10 +707,16 @@ export default function Reports() {
                 </CardContent>
               </Card>
 
-              {/* Project Progress - Violet Accent */}
-              <Card className="bg-white border border-violet-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
+              {/* Project Progress - Violet Accent - Clickable */}
+              <Card 
+                className="bg-white border border-violet-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('progress')}
+              >
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2">Project Progress</h3>
+                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
+                    Project Progress
+                    <span className="text-xs text-violet-500 opacity-70">Click for details</span>
+                  </h3>
                   <div className="flex items-center justify-between">
                     <span className="text-2xl font-bold text-black">
                       {Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%
@@ -702,14 +732,24 @@ export default function Reports() {
                 </CardContent>
               </Card>
 
-              {/* Risk Level - Orange/Red Warning */}
-              <Card className={`bg-white border ${
-                (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-red-200 border-l-red-500' : 
-                (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-orange-200 border-l-orange-500' : 
-                'border-green-200 border-l-green-500'
-              } border-l-4 rounded-lg shadow-sm`}>
+              {/* Risk Level - Orange/Red Warning - Clickable */}
+              <Card 
+                className={`bg-white border ${
+                  (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-red-200 border-l-red-500' : 
+                  (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-orange-200 border-l-orange-500' : 
+                  'border-green-200 border-l-green-500'
+                } border-l-4 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
+                onClick={() => handleKPICardClick('status')}
+              >
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2">Risk Level</h3>
+                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
+                    Risk Level
+                    <span className={`text-xs opacity-70 ${
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-500' : 
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-500' : 
+                      'text-green-500'
+                    }`}>Click for details</span>
+                  </h3>
                   <div className="flex items-center justify-between">
                     <span className={`text-2xl font-bold ${
                       (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-700' : 
@@ -884,6 +924,14 @@ export default function Reports() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* KPI Card Explanation Dialog */}
+        <HealthCardExplanationDialog
+          projectId={selectedProject}
+          cardType={selectedKPICard}
+          open={showKPIDialog}
+          onOpenChange={setShowKPIDialog}
+        />
       </main>
     </div>
   );
