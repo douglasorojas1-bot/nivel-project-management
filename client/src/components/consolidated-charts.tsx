@@ -151,7 +151,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           {payload.map((entry: any, index: number) => {
-            const previousValue = previousData?.[entry.dataKey];
+            const previousValue = previousData && entry.dataKey in previousData ? (previousData as any)[entry.dataKey] : null;
             const change = previousValue ? entry.value - previousValue : 0;
             const changeSymbol = change > 0 ? '↑' : change < 0 ? '↓' : '→';
 
@@ -1303,7 +1303,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
               <ul className="text-sm text-yellow-800 space-y-1">
                 <li>• <strong>Success Probability:</strong> (SPI + CPI) ÷ 2 × 100 = {Math.round(performanceScore)}%</li>
                 <li>• <strong>Risk Score:</strong> (2 - SPI - CPI) × 100</li>
-                <li>• <strong>Risk Thresholds:</strong> Critical (>80), High (50-80), Medium (20-50), Low (<20)</li>
+                <li>• <strong>Risk Thresholds:</strong> Critical (&gt;80), High (50-80), Medium (20-50), Low (&lt;20)</li>
                 <li>• <strong>Baseline:</strong> Assessment based on current baseline performance trends</li>
               </ul>
             </div>
