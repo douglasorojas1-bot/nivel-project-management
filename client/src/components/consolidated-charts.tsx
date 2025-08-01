@@ -10,8 +10,9 @@ import {
   AlertTriangle, Target, Calendar, DollarSign, 
   Activity, LineChart, CheckCircle2,
   ArrowUp, ArrowDown, Minus, Loader2,
-  ChevronDown, ChevronUp, Flag
+  ChevronDown, ChevronUp, Flag, X
 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList } from 'recharts';
 
 interface Baseline {
@@ -50,6 +51,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
   const [activeTab, setActiveTab] = useState('overview');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
   const [isAccordionExpanded, setIsAccordionExpanded] = useState(true);
+  const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
 
   // Set initial baseline
@@ -667,7 +669,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                 {/* Timeline Forecasting - Dynamic based on selected baseline */}
                 <Card 
                   className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                  onClick={() => onCardClick?.('schedule')}
+                  onClick={() => setForecastExplanationDialog('timeline')}
                   title="Click to see detailed timeline forecast explanation"
                 >
                   <CardContent className="p-4">
@@ -718,7 +720,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                 {/* Budget Forecasting - Dynamic based on selected baseline */}
                 <Card 
                   className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                  onClick={() => onCardClick?.('budget')}
+                  onClick={() => setForecastExplanationDialog('budget')}
                   title="Click to see detailed budget forecast explanation"
                 >
                   <CardContent className="p-4">
@@ -768,7 +770,7 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
                 {/* Risk Forecasting - Dynamic based on selected baseline */}
                 <Card 
                   className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                  onClick={() => onCardClick?.('status')}
+                  onClick={() => setForecastExplanationDialog('risk')}
                   title="Click to see detailed risk forecast explanation"
                 >
                   <CardContent className="p-4">
@@ -970,6 +972,400 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
         </TabsContent>
       </Tabs>
       )}
+
+      {/* Forecast Explanation Dialogs */}
+      <Dialog open={forecastExplanationDialog === 'timeline'} onOpenChange={() => setForecastExplanationDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-blue-600" />
+              Timeline Forecast - Detailed Analysis
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h3 className="font-semibold text-blue-900 mb-3">Current Schedule Performance</h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-blue-700">Schedule Performance Index (SPI):</span>
+                  <div className="font-bold text-lg">{selected.spi.toFixed(2)}</div>
+                </div>
+                <div>
+                  <span className="text-blue-700">Schedule Status:</span>
+                  <div className={`font-bold ${
+                    selected.spi >= 0.95 ? 'text-green-600' : 
+                    selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                  }`}>
+                    {selected.spi >= 0.95 ? 'Ahead of Schedule' : 
+                     selected.spi >= 0.8 ? 'At Risk' : 'Behind Schedule'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Projected Timeline Impact</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span>Original End Date:</span>
+                  <span className="font-medium">{projectedCompletion.originalEnd.toLocaleDateString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Projected End Date:</span>
+                  <span className={`font-medium ${
+                    projectedCompletion.delayDays > 0 ? 'text-red-600' : 
+                    projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
+                  }`}>
+                    {projectedCompletion.projectedEnd.toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Schedule Impact:</span>
+                  <span className={`font-bold ${
+                    projectedCompletion.delayDays > 0 ? 'text-red-600' : 
+                    projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
+                  }`}>
+                    {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <h3 className="font-semibold text-yellow-900 mb-2">Methodology & Assumptions</h3>
+              <ul className="text-sm text-yellow-800 space-y-1">
+                <li>• <strong>SPI Calculation:</strong> Earned Value ÷ Planned Value = {selected.spi.toFixed(2)}</li>
+                <li>• <strong>Projection Method:</strong> Remaining duration adjusted by current SPI performance</li>
+                <li>• <strong>Assumption:</strong> Current performance trend continues through project completion</li>
+                <li>• <strong>Baseline:</strong> Forecast based on selected baseline performance data</li>
+              </ul>
+            </div>
+
+            <div className={`border rounded-lg p-4 ${
+              selected.spi < 0.8 ? 'bg-red-50 border-red-200' :
+              selected.spi < 0.95 ? 'bg-orange-50 border-orange-200' :
+              'bg-green-50 border-green-200'
+            }`}>
+              <h3 className={`font-semibold mb-2 ${
+                selected.spi < 0.8 ? 'text-red-900' :
+                selected.spi < 0.95 ? 'text-orange-900' :
+                'text-green-900'
+              }`}>
+                Recommended Actions
+              </h3>
+              <div className={`text-sm space-y-1 ${
+                selected.spi < 0.8 ? 'text-red-800' :
+                selected.spi < 0.95 ? 'text-orange-800' :
+                'text-green-800'
+              }`}>
+                {selected.spi < 0.8 ? (
+                  <>
+                    <p>• <strong>Immediate Action Required:</strong> Schedule recovery plan needed</p>
+                    <p>• Consider resource reallocation or scope adjustments</p>
+                    <p>• Implement fast-tracking or crashing techniques</p>
+                    <p>• Increase monitoring frequency to daily/weekly</p>
+                  </>
+                ) : selected.spi < 0.95 ? (
+                  <>
+                    <p>• <strong>Monitor Closely:</strong> Warning signs detected</p>
+                    <p>• Review critical path activities for bottlenecks</p>
+                    <p>• Consider preventive measures to avoid further delays</p>
+                    <p>• Prepare contingency plans</p>
+                  </>
+                ) : (
+                  <>
+                    <p>• <strong>Maintain Current Pace:</strong> Schedule performance is healthy</p>
+                    <p>• Continue current project management practices</p>
+                    <p>• Monitor for any changes in performance trends</p>
+                    <p>• Document successful practices for future projects</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={forecastExplanationDialog === 'budget'} onOpenChange={() => setForecastExplanationDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-green-600" />
+              Budget Forecast - Detailed Analysis
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <h3 className="font-semibold text-green-900 mb-3">Current Cost Performance</h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-green-700">Cost Performance Index (CPI):</span>
+                  <div className="font-bold text-lg">{selected.cpi.toFixed(2)}</div>
+                </div>
+                <div>
+                  <span className="text-green-700">Cost Efficiency:</span>
+                  <div className={`font-bold ${
+                    selected.cpi >= 0.95 ? 'text-green-600' : 
+                    selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                  }`}>
+                    {selected.cpi >= 0.95 ? 'Efficient' : 
+                     selected.cpi >= 0.8 ? 'Concerning' : 'Critical'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Budget Forecast Analysis</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span>Original Budget:</span>
+                  <span className="font-medium">${(currentProject.totalBudget / 1000000).toFixed(2)}M</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Estimate at Completion (EAC):</span>
+                  <span className="font-medium">${((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2)}M</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Budget Variance at Completion:</span>
+                  <span className={`font-bold ${
+                    ((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) - currentProject.totalBudget) > 0 ? 'text-red-600' : 'text-green-600'
+                  }`}>
+                    {((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) - currentProject.totalBudget) > 0 ? '+' : ''}${(((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) - currentProject.totalBudget) / 1000).toFixed(0)}k
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Budget Efficiency:</span>
+                  <span className="font-medium">{(selected.cpi * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <h3 className="font-semibold text-yellow-900 mb-2">Methodology & Assumptions</h3>
+              <ul className="text-sm text-yellow-800 space-y-1">
+                <li>• <strong>CPI Calculation:</strong> Earned Value ÷ Actual Cost = {selected.cpi.toFixed(2)}</li>
+                <li>• <strong>EAC Formula:</strong> Budget at Completion ÷ CPI</li>
+                <li>• <strong>Assumption:</strong> Current cost efficiency continues through completion</li>
+                <li>• <strong>Risk Factor:</strong> Does not account for scope changes or market fluctuations</li>
+              </ul>
+            </div>
+
+            <div className={`border rounded-lg p-4 ${
+              selected.cpi < 0.8 ? 'bg-red-50 border-red-200' :
+              selected.cpi < 0.95 ? 'bg-orange-50 border-orange-200' :
+              'bg-green-50 border-green-200'
+            }`}>
+              <h3 className={`font-semibold mb-2 ${
+                selected.cpi < 0.8 ? 'text-red-900' :
+                selected.cpi < 0.95 ? 'text-orange-900' :
+                'text-green-900'
+              }`}>
+                Recommended Actions
+              </h3>
+              <div className={`text-sm space-y-1 ${
+                selected.cpi < 0.8 ? 'text-red-800' :
+                selected.cpi < 0.95 ? 'text-orange-800' :
+                'text-green-800'
+              }`}>
+                {selected.cpi < 0.8 ? (
+                  <>
+                    <p>• <strong>Critical Cost Control:</strong> Immediate intervention required</p>
+                    <p>• Review all expenditures and identify cost reduction opportunities</p>
+                    <p>• Consider value engineering or scope optimization</p>
+                    <p>• Implement strict change control processes</p>
+                    <p>• Daily cost monitoring and weekly budget reviews</p>
+                  </>
+                ) : selected.cpi < 0.95 ? (
+                  <>
+                    <p>• <strong>Enhanced Monitoring:</strong> Cost efficiency declining</p>
+                    <p>• Review spending patterns and identify trends</p>
+                    <p>• Implement preventive cost control measures</p>
+                    <p>• Negotiate better rates with vendors/contractors</p>
+                    <p>• Weekly budget variance analysis</p>
+                  </>
+                ) : (
+                  <>
+                    <p>• <strong>Maintain Efficiency:</strong> Cost performance is healthy</p>
+                    <p>• Continue current cost management practices</p>
+                    <p>• Monitor for any changes in cost trends</p>
+                    <p>• Document successful cost control methods</p>
+                    <p>• Regular budget performance reviews</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={forecastExplanationDialog === 'risk'} onOpenChange={() => setForecastExplanationDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+              Risk Forecast - Detailed Analysis
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            <div className={`border rounded-lg p-4 ${
+              riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
+              riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
+              riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200' :
+              'bg-green-50 border-green-200'
+            }`}>
+              <h3 className={`font-semibold mb-3 ${
+                riskLevel.level === 'CRITICAL' ? 'text-red-900' :
+                riskLevel.level === 'HIGH' ? 'text-orange-900' :
+                riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
+                'text-green-900'
+              }`}>
+                Overall Risk Assessment: {riskLevel.level}
+              </h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className={`${
+                    riskLevel.level === 'CRITICAL' ? 'text-red-700' :
+                    riskLevel.level === 'HIGH' ? 'text-orange-700' :
+                    riskLevel.level === 'MEDIUM' ? 'text-yellow-700' :
+                    'text-green-700'
+                  }`}>
+                    Success Probability:
+                  </span>
+                  <div className="font-bold text-lg">{Math.round(performanceScore)}%</div>
+                </div>
+                <div>
+                  <span className={`${
+                    riskLevel.level === 'CRITICAL' ? 'text-red-700' :
+                    riskLevel.level === 'HIGH' ? 'text-orange-700' :
+                    riskLevel.level === 'MEDIUM' ? 'text-yellow-700' :
+                    'text-green-700'
+                  }`}>
+                    Risk Level:
+                  </span>
+                  <div className={`font-bold ${
+                    riskLevel.level === 'CRITICAL' ? 'text-red-600' :
+                    riskLevel.level === 'HIGH' ? 'text-orange-600' :
+                    riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
+                    'text-green-600'
+                  }`}>
+                    {riskLevel.level}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Risk Factor Analysis</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span>Schedule Risk (SPI):</span>
+                  <span className={`font-medium ${
+                    selected.spi >= 0.8 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {selected.spi.toFixed(2)} - {selected.spi >= 0.8 ? 'Low Risk' : 'High Risk'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Cost Risk (CPI):</span>
+                  <span className={`font-medium ${
+                    selected.cpi >= 0.8 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {selected.cpi.toFixed(2)} - {selected.cpi >= 0.8 ? 'Low Risk' : 'High Risk'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Primary Risk Factors:</span>
+                  <span className="font-medium text-right">
+                    {selected.spi < 0.8 && selected.cpi < 0.8 ? 'Schedule + Budget' : 
+                     selected.spi < 0.8 ? 'Schedule Delays' :
+                     selected.cpi < 0.8 ? 'Cost Overruns' : 'None Major'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Urgency Level:</span>
+                  <span className={`font-bold ${
+                    riskLevel.level === 'CRITICAL' ? 'text-red-600' :
+                    riskLevel.level === 'HIGH' ? 'text-orange-600' :
+                    riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
+                    'text-green-600'
+                  }`}>
+                    {riskLevel.level === 'CRITICAL' ? 'Immediate Action' :
+                     riskLevel.level === 'HIGH' ? 'Urgent' :
+                     riskLevel.level === 'MEDIUM' ? 'Monitor Closely' : 'Routine Monitoring'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <h3 className="font-semibold text-yellow-900 mb-2">Risk Calculation Methodology</h3>
+              <ul className="text-sm text-yellow-800 space-y-1">
+                <li>• <strong>Success Probability:</strong> (SPI + CPI) ÷ 2 × 100 = {Math.round(performanceScore)}%</li>
+                <li>• <strong>Risk Score:</strong> (2 - SPI - CPI) × 100</li>
+                <li>• <strong>Risk Thresholds:</strong> Critical (>80), High (50-80), Medium (20-50), Low (<20)</li>
+                <li>• <strong>Baseline:</strong> Assessment based on current baseline performance trends</li>
+              </ul>
+            </div>
+
+            <div className={`border rounded-lg p-4 ${
+              riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
+              riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
+              riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200' :
+              'bg-green-50 border-green-200'
+            }`}>
+              <h3 className={`font-semibold mb-2 ${
+                riskLevel.level === 'CRITICAL' ? 'text-red-900' :
+                riskLevel.level === 'HIGH' ? 'text-orange-900' :
+                riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
+                'text-green-900'
+              }`}>
+                Strategic Recommendations
+              </h3>
+              <div className={`text-sm space-y-1 ${
+                riskLevel.level === 'CRITICAL' ? 'text-red-800' :
+                riskLevel.level === 'HIGH' ? 'text-orange-800' :
+                riskLevel.level === 'MEDIUM' ? 'text-yellow-800' :
+                'text-green-800'
+              }`}>
+                {riskLevel.level === 'CRITICAL' ? (
+                  <>
+                    <p>• <strong>Implement Recovery Plan:</strong> Immediate executive intervention required</p>
+                    <p>• Consider resource reallocation and scope adjustments</p>
+                    <p>• Escalate to senior stakeholders and project sponsors</p>
+                    <p>• Daily monitoring and weekly steering committee reviews</p>
+                    <p>• Prepare contingency plans and alternative approaches</p>
+                  </>
+                ) : riskLevel.level === 'HIGH' ? (
+                  <>
+                    <p>• <strong>Develop Mitigation Strategies:</strong> Proactive risk management needed</p>
+                    <p>• Increase monitoring frequency and stakeholder communication</p>
+                    <p>• Review critical path and identify acceleration opportunities</p>
+                    <p>• Implement cost control measures and budget reviews</p>
+                    <p>• Prepare corrective action plans</p>
+                  </>
+                ) : riskLevel.level === 'MEDIUM' ? (
+                  <>
+                    <p>• <strong>Continue Monitoring:</strong> Watch for performance deterioration</p>
+                    <p>• Maintain regular performance reviews and status updates</p>
+                    <p>• Prepare contingency plans for potential issues</p>
+                    <p>• Review processes for efficiency improvements</p>
+                    <p>• Document lessons learned for risk prevention</p>
+                  </>
+                ) : (
+                  <>
+                    <p>• <strong>Maintain Current Practices:</strong> Project performance is healthy</p>
+                    <p>• Continue current risk management and monitoring</p>
+                    <p>• Focus on maintaining performance levels</p>
+                    <p>• Document successful practices for future projects</p>
+                    <p>• Regular performance reviews and stakeholder updates</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
