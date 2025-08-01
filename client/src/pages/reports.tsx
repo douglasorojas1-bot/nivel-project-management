@@ -644,17 +644,17 @@ export default function Reports() {
           <div className="mb-8">
             <div className="grid grid-cols-4 gap-6">
               {/* Schedule Performance - Blue Accent */}
-              <Card className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
+              <Card className="bg-white border border-blue-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm">
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Schedule Performance</h3>
+                  <h3 className="text-sm font-medium text-black mb-2">Schedule Performance</h3>
                   <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-gray-900">
+                    <span className="text-2xl font-bold text-black">
                       {earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
                        earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay'}
                     </span>
-                    <span className="text-xs text-gray-400">(SPI {earnedValueMetrics.schedulePerformanceIndex?.toFixed(2) || '1.00'})</span>
+                    <span className="text-xs text-blue-600">(SPI {earnedValueMetrics.schedulePerformanceIndex?.toFixed(2) || '1.00'})</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                  <div className="w-full bg-blue-100 rounded-full h-2 mt-3">
                     <div 
                       className="bg-blue-600 h-2 rounded-full transition-all duration-500"
                       style={{ width: `${Math.min(100, (earnedValueMetrics.schedulePerformanceIndex || 1) * 100)}%` }}
@@ -664,17 +664,17 @@ export default function Reports() {
               </Card>
 
               {/* Cost Performance - Teal Accent */}
-              <Card className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
+              <Card className="bg-white border border-teal-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm">
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Cost Performance</h3>
+                  <h3 className="text-sm font-medium text-black mb-2">Cost Performance</h3>
                   <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-gray-900">
+                    <span className="text-2xl font-bold text-black">
                       {earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
                        earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
                     </span>
-                    <span className="text-xs text-gray-400">(CPI {earnedValueMetrics.costPerformanceIndex?.toFixed(2) || '1.00'})</span>
+                    <span className="text-xs text-teal-600">(CPI {earnedValueMetrics.costPerformanceIndex?.toFixed(2) || '1.00'})</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                  <div className="w-full bg-teal-100 rounded-full h-2 mt-3">
                     <div 
                       className="bg-teal-600 h-2 rounded-full transition-all duration-500"
                       style={{ width: `${Math.min(100, (earnedValueMetrics.costPerformanceIndex || 1) * 100)}%` }}
@@ -684,16 +684,16 @@ export default function Reports() {
               </Card>
 
               {/* Project Progress - Violet Accent */}
-              <Card className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
+              <Card className="bg-white border border-violet-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm">
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Project Progress</h3>
+                  <h3 className="text-sm font-medium text-black mb-2">Project Progress</h3>
                   <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-gray-900">
+                    <span className="text-2xl font-bold text-black">
                       {Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%
                     </span>
-                    <span className="text-xs text-gray-400">Complete</span>
+                    <span className="text-xs text-violet-600">Complete</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                  <div className="w-full bg-violet-100 rounded-full h-2 mt-3">
                     <div 
                       className="bg-violet-600 h-2 rounded-full transition-all duration-500"
                       style={{ width: `${Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%` }}
@@ -703,13 +703,13 @@ export default function Reports() {
               </Card>
 
               {/* Risk Level - Orange/Red Warning */}
-              <Card className={`bg-white border border-gray-200 border-l-4 ${
-                (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-l-red-500' : 
-                (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-l-orange-500' : 
-                'border-l-green-500'
-              } rounded-lg shadow-sm`}>
+              <Card className={`bg-white border ${
+                (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-red-200 border-l-red-500' : 
+                (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-orange-200 border-l-orange-500' : 
+                'border-green-200 border-l-green-500'
+              } border-l-4 rounded-lg shadow-sm`}>
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Risk Level</h3>
+                  <h3 className="text-sm font-medium text-black mb-2">Risk Level</h3>
                   <div className="flex items-center justify-between">
                     <span className={`text-2xl font-bold ${
                       (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-700' : 
@@ -719,9 +719,13 @@ export default function Reports() {
                       {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'Critical' :
                        (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'High' : 'Low'}
                     </span>
-                    <span className="text-xs text-gray-400">Risk</span>
+                    <span className={`text-xs ${
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-600' : 
+                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-600' : 
+                      'text-green-600'
+                    }`}>Risk</span>
                   </div>
-                  <div className="mt-3 text-xs text-gray-500">
+                  <div className="mt-3 text-xs text-black">
                     {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 
                      '▲ Immediate action required' :
                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 
@@ -752,9 +756,9 @@ export default function Reports() {
         {/* Conditional Chart Display */}
         {!showPerformanceDashboard ? (
           /* Cash Flow Forecast - White Card with Light Gray Border */
-          <Card className="mb-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+          <Card className="mb-6 bg-white border border-blue-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
+              <CardTitle className="flex items-center gap-2 text-black">
                 <TrendingUp className="h-5 w-5 text-blue-600" />
                 Cash Flow Forecast
               </CardTitle>

@@ -3403,9 +3403,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </div>
             <div 
               className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
-                analytics.budgetVariance > 0 
-                  ? 'bg-white border-gray-200 border-l-4 border-l-red-500' 
-                  : 'bg-white border-gray-200 border-l-4 border-l-green-500'
+              analytics.budgetVariance > 0 
+                ? 'bg-white border-gray-200 border-l-4 border-l-red-500' 
+                : 'bg-white border-gray-200 border-l-4 border-l-green-500'
               }`}
               onClick={() => openDetailCardDialog?.('budgetVariance')}
             >
@@ -4595,28 +4595,28 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               {/* Legend Hover Hint */}
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="ml-2 w-4 h-4 rounded-full bg-gray-100 text-gray-600 text-xs flex items-center justify-center hover:bg-gray-200 hover:text-gray-700 transition-colors">
+                  <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
                     ⓘ
                   </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-64 p-3 text-sm bg-white border border-gray-200">
+                <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
                   <div className="space-y-2">
-                    <div className="font-semibold text-gray-900">Icon Legend:</div>
+                    <div className="font-semibold text-black">Icon Legend:</div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-gray-700">Completed On Time</span>
+                        <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-gray-700">Completed Late</span>
+                        <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-600" /> <span className="text-gray-700">In Progress</span>
+                        <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-gray-600" /> <span className="text-gray-700">Upcoming</span>
+                        <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
                       </div>
                     </div>
-                    <div className="pt-2 text-xs text-gray-500">
+                    <div className="pt-2 text-xs text-black">
                       Sparklines show Target → Actual completion dates
                     </div>
                   </div>
@@ -5900,24 +5900,24 @@ export default function Schedule() {
                   <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
                   <p className="text-red-800 dark:text-red-200 text-sm">
                     The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.
-                  </p>
-                </div>
+              </p>
+            </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Critical Path Analysis</h4>
+                      <h4 className="font-medium text-black mb-2">Critical Path Analysis</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span>Path Length:</span>
+                          <span className="text-black">Path Length:</span>
                           <span className="font-medium text-red-600">{scheduleMetrics.criticalPathLength} days</span>
                         </div>
                         <div className="flex justify-between">
-                          <span>Project Duration:</span>
-                          <span className="font-medium">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
+                          <span className="text-black">Project Duration:</span>
+                          <span className="font-medium text-black">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
                         </div>
-                        <div className="flex justify-between border-t pt-2">
-                          <span>Schedule Efficiency:</span>
+                        <div className="flex justify-between border-t border-red-200 pt-2">
+                          <span className="text-black">Schedule Efficiency:</span>
                           <span className="font-bold text-red-600">
                             {Math.round((scheduleMetrics.criticalPathLength / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
                           </span>
@@ -5928,8 +5928,8 @@ export default function Schedule() {
                   
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Impact & Recommendations</h4>
-                      <div className="text-sm text-gray-600">
+                      <h4 className="font-medium text-black mb-2">Impact & Recommendations</h4>
+                      <div className="text-sm text-black">
                         <p className="mb-2">• Monitor critical tasks closely</p>
                         <p className="mb-2">• Allocate best resources to critical path</p>
                         <p className="mb-2">• Minimize dependencies where possible</p>
@@ -5953,18 +5953,18 @@ export default function Schedule() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Schedule Flexibility</h4>
+                      <h4 className="font-medium text-black mb-2">Schedule Flexibility</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span>Total Float:</span>
+                          <span className="text-black">Total Float:</span>
                           <span className="font-medium text-blue-600">{scheduleMetrics.totalFloat} days</span>
                         </div>
                         <div className="flex justify-between">
-                          <span>Average per Task:</span>
-                          <span className="font-medium">{(scheduleMetrics.totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</span>
+                          <span className="text-black">Average per Task:</span>
+                          <span className="font-medium text-black">{(scheduleMetrics.totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</span>
                         </div>
-                        <div className="flex justify-between border-t pt-2">
-                          <span>Flexibility Rating:</span>
+                        <div className="flex justify-between border-t border-blue-200 pt-2">
+                          <span className="text-black">Flexibility Rating:</span>
                           <span className={`font-bold ${scheduleMetrics.totalFloat > 10 ? 'text-green-600' : scheduleMetrics.totalFloat > 5 ? 'text-yellow-600' : 'text-red-600'}`}>
                             {scheduleMetrics.totalFloat > 10 ? 'High' : scheduleMetrics.totalFloat > 5 ? 'Medium' : 'Low'}
                           </span>
@@ -5975,8 +5975,8 @@ export default function Schedule() {
                   
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Strategic Insights</h4>
-                      <div className="text-sm text-gray-600">
+                      <h4 className="font-medium text-black mb-2">Strategic Insights</h4>
+                      <div className="text-sm text-black">
                         <p className="mb-2">• Use float for risk mitigation</p>
                         <p className="mb-2">• Schedule non-critical tasks flexibly</p>
                         <p className="mb-2">• Buffer for unexpected delays</p>
@@ -6000,18 +6000,18 @@ export default function Schedule() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Concurrency Analysis</h4>
+                      <h4 className="font-medium text-black mb-2">Concurrency Analysis</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span>Parallel Activities:</span>
+                          <span className="text-black">Parallel Activities:</span>
                           <span className="font-medium text-purple-600">{scheduleMetrics.parallelActivities}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span>Total Tasks:</span>
-                          <span className="font-medium">{tasks.length}</span>
+                          <span className="text-black">Total Tasks:</span>
+                          <span className="font-medium text-black">{tasks.length}</span>
                         </div>
-                        <div className="flex justify-between border-t pt-2">
-                          <span>Utilization Rate:</span>
+                        <div className="flex justify-between border-t border-purple-200 pt-2">
+                          <span className="text-black">Utilization Rate:</span>
                           <span className="font-bold text-purple-600">
                             {Math.round((scheduleMetrics.parallelActivities / Math.max(tasks.length, 1)) * 100)}%
                           </span>
@@ -6022,8 +6022,8 @@ export default function Schedule() {
                   
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Optimization Tips</h4>
-                      <div className="text-sm text-gray-600">
+                      <h4 className="font-medium text-black mb-2">Optimization Tips</h4>
+                      <div className="text-sm text-black">
                         <p className="mb-2">• Balance resource capacity</p>
                         <p className="mb-2">• Identify dependency bottlenecks</p>
                         <p className="mb-2">• Optimize team coordination</p>
@@ -6047,18 +6047,18 @@ export default function Schedule() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Risk Assessment</h4>
+                      <h4 className="font-medium text-black mb-2">Risk Assessment</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span>Risk Score:</span>
+                          <span className="text-black">Risk Score:</span>
                           <span className="font-medium text-orange-600">{scheduleMetrics.riskScore.toFixed(1)}/10</span>
                         </div>
                         <div className="flex justify-between">
-                          <span>At-Risk Tasks:</span>
-                          <span className="font-medium">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                          <span className="text-black">At-Risk Tasks:</span>
+                          <span className="font-medium text-black">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
                         </div>
-                        <div className="flex justify-between border-t pt-2">
-                          <span>Risk Level:</span>
+                        <div className="flex justify-between border-t border-orange-200 pt-2">
+                          <span className="text-black">Risk Level:</span>
                           <span className={`font-bold ${scheduleMetrics.riskScore < 3 ? 'text-green-600' : scheduleMetrics.riskScore < 7 ? 'text-yellow-600' : 'text-red-600'}`}>
                             {scheduleMetrics.riskScore < 3 ? 'Low' : scheduleMetrics.riskScore < 7 ? 'Medium' : 'High'}
                           </span>
@@ -6069,8 +6069,8 @@ export default function Schedule() {
                   
                   <Card>
                     <CardContent className="p-4">
-                      <h4 className="font-medium text-gray-900 mb-2">Risk Mitigation</h4>
-                      <div className="text-sm text-gray-600">
+                      <h4 className="font-medium text-black mb-2">Risk Mitigation</h4>
+                      <div className="text-sm text-black">
                         <p className="mb-2">• Address overdue tasks immediately</p>
                         <p className="mb-2">• Reassign resources to critical tasks</p>
                         <p className="mb-2">• Implement contingency plans</p>
@@ -6085,7 +6085,15 @@ export default function Schedule() {
             {/* Collapsible Step-by-Step Calculations */}
             <Collapsible open={showDetails} onOpenChange={setShowDetails}>
               <CollapsibleTrigger asChild>
-                <Button variant="outline" className="w-full justify-between">
+                <Button 
+                  variant="outline" 
+                  className={`w-full justify-between rounded-full border-2 ${
+                    selectedMetric === 'criticalPath' ? 'border-red-200 bg-white hover:bg-red-50 text-red-700' :
+                    selectedMetric === 'totalFloat' ? 'border-blue-200 bg-white hover:bg-blue-50 text-blue-700' :
+                    selectedMetric === 'parallelActivities' ? 'border-purple-200 bg-white hover:bg-purple-50 text-purple-700' :
+                    'border-orange-200 bg-white hover:bg-orange-50 text-orange-700'
+                  }`}
+                >
                   <span className="flex items-center gap-2">
                     <Calculator className="h-4 w-4" />
                     View Detailed Calculations
@@ -6095,14 +6103,19 @@ export default function Schedule() {
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <Card className="mt-4">
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
+                  <CardHeader className="bg-white rounded-t-lg">
+                    <CardTitle className={`text-lg flex items-center gap-2 ${
+                      selectedMetric === 'criticalPath' ? 'text-red-700' :
+                      selectedMetric === 'totalFloat' ? 'text-blue-700' :
+                      selectedMetric === 'parallelActivities' ? 'text-purple-700' :
+                      'text-orange-700'
+                    }`}>
                       <Calculator className="h-5 w-5" />
                       Step-by-Step Calculation
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="bg-muted p-4 rounded-lg font-mono text-sm">
+                    <div className="bg-white p-4 rounded-lg font-mono text-sm">
                                              {selectedMetric === 'criticalPath' && (
                          <>
                            {(() => {
@@ -6128,7 +6141,7 @@ export default function Schedule() {
                                              {taskDays} days
                                            </div>
                                          </div>
-                                         <div className="text-sm text-foreground mt-1">
+                                                                                  <div className="text-sm text-gray-900 mt-1">
                                            <div className="grid grid-cols-2 gap-2 text-xs">
                                              <div>Early Start: <strong>{task.es}</strong></div>
                                              <div>Early Finish: <strong>{task.ef}</strong></div>
@@ -6136,7 +6149,7 @@ export default function Schedule() {
                                              <div>Late Finish: <strong>{task.lf}</strong></div>
                                            </div>
                                          </div>
-                                         <div className="text-xs text-muted-foreground mt-1 flex justify-between">
+                                                                                 <div className="text-xs text-gray-600 mt-1 flex justify-between">
                                            <span>Float: <strong className="text-red-600">{task.float} days</strong> (Critical)</span>
                                            <span>Progress: <strong>{originalTask?.progressPercent || 0}%</strong></span>
                                          </div>
@@ -6164,25 +6177,25 @@ export default function Schedule() {
 
                                  {/* Critical Path Statistics */}
                                  <div className="grid grid-cols-2 gap-3 text-xs">
-                                   <div className="bg-gray-50 p-2 rounded">
-                                     <div className="font-semibold">Critical Tasks</div>
-                                     <div className="text-red-600 font-bold">{criticalTasks.length} out of {tasks.length}</div>
-                                     <div className="text-muted-foreground">({((criticalTasks.length / tasks.length) * 100).toFixed(1)}% of project)</div>
-                                   </div>
-                                   <div className="bg-gray-50 p-2 rounded">
-                                     <div className="font-semibold">At-Risk Critical</div>
-                                     <div className="text-red-600 font-bold">
-                                       {criticalTasks.filter(ct => {
-                                         const orig = tasks.find(t => t.id === ct.id);
-                                         return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
-                                       }).length}
-                                     </div>
-                                     <div className="text-muted-foreground">tasks need attention</div>
-                                   </div>
+                                                                     <div className="bg-white border border-red-200 p-2 rounded">
+                                    <div className="font-semibold">Critical Tasks</div>
+                                    <div className="text-red-600 font-bold">{criticalTasks.length} out of {tasks.length}</div>
+                                    <div className="text-black">({((criticalTasks.length / tasks.length) * 100).toFixed(1)}% of project)</div>
+                                  </div>
+                                  <div className="bg-white border border-red-200 p-2 rounded">
+                                    <div className="font-semibold">At-Risk Critical</div>
+                                    <div className="text-red-600 font-bold">
+                                      {criticalTasks.filter(ct => {
+                                        const orig = tasks.find(t => t.id === ct.id);
+                                        return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
+                                      }).length}
+                                    </div>
+                                    <div className="text-black">tasks need attention</div>
+                                  </div>
                                  </div>
 
                                  {/* Management Insights */}
-                                 <div className="text-xs text-muted-foreground mt-2 space-y-1 bg-amber-50 p-3 rounded">
+                                 <div className="text-xs text-black mt-2 space-y-1 bg-amber-50 p-3 rounded">
                                    <div className="font-semibold text-amber-800">💡 Management Insights:</div>
                                    <div>🎯 Critical tasks have zero float - any delay directly impacts project completion</div>
                                    <div>📅 {criticalTasks.length} tasks determine your minimum project duration</div>
@@ -6223,13 +6236,13 @@ export default function Schedule() {
                                    );
                                  })}
                                  {nonCriticalTasks.length > 3 && (
-                                   <div className="text-xs text-muted-foreground">... and {nonCriticalTasks.length - 3} more non-critical tasks</div>
+                                   <div className="text-xs text-black">... and {nonCriticalTasks.length - 3} more non-critical tasks</div>
                                  )}
                                  <div className="border-t pt-2 mt-2">
                                    <div className="font-bold text-blue-600">
                                      Total Float = {totalFloat.toFixed(1)} days across {tasks.length} tasks
                                    </div>
-                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                   <div className="text-xs text-black mt-1 space-y-1">
                                      <div>📊 Average float per task: {(totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</div>
                                      <div>🔒 Critical tasks contribute 0 days to total float</div>
                                      <div>🎯 Higher float provides better schedule flexibility</div>
@@ -6254,26 +6267,26 @@ export default function Schedule() {
                                  <div className="pl-4 border-l-2 border-purple-600/30">
                                    <div className="font-medium">Active Tasks:</div>
                                    {activeTasks.slice(0, 2).map((task) => (
-                                     <div key={task.id} className="text-foreground pl-2">• {task.name}</div>
+                                     <div key={task.id} className="text-black pl-2">• {task.name}</div>
                                    ))}
                                    {activeTasks.length > 2 && (
-                                     <div className="text-xs text-muted-foreground pl-2">... and {activeTasks.length - 2} more</div>
+                                     <div className="text-xs text-black pl-2">... and {activeTasks.length - 2} more</div>
                                    )}
                                  </div>
                                  <div className="pl-4 border-l-2 border-purple-600/30">
                                    <div className="font-medium">At-Risk Tasks:</div>
                                    {atRiskTasks.slice(0, 2).map((task) => (
-                                     <div key={task.id} className="text-foreground pl-2">• {task.name}</div>
+                                     <div key={task.id} className="text-black pl-2">• {task.name}</div>
                                    ))}
                                    {atRiskTasks.length > 2 && (
-                                     <div className="text-xs text-muted-foreground pl-2">... and {atRiskTasks.length - 2} more</div>
+                                     <div className="text-xs text-black pl-2">... and {atRiskTasks.length - 2} more</div>
                                    )}
                                  </div>
                                  <div className="border-t pt-2 mt-2">
                                    <div className="font-bold text-purple-600">
                                      Parallel Activities = {activeTasks.length} (Active) + {atRiskTasks.length} (At-Risk) = {totalParallel}
                                    </div>
-                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                   <div className="text-xs text-black mt-1 space-y-1">
                                      <div>📈 Resource utilization: {((totalParallel / Math.max(tasks.length, 1)) * 100).toFixed(1)}%</div>
                                      <div>⚡ Optimal range: 2-5 concurrent activities</div>
                                      <div>🎯 Balance parallel work with resource capacity</div>
@@ -6303,13 +6316,13 @@ export default function Schedule() {
                                    </div>
                                  ))}
                                  {atRiskTasks.length > 3 && (
-                                   <div className="text-xs text-muted-foreground">... and {atRiskTasks.length - 3} more at-risk tasks</div>
+                                   <div className="text-xs text-black">... and {atRiskTasks.length - 3} more at-risk tasks</div>
                                  )}
                                  <div className="border-t pt-2 mt-2">
                                    <div className="font-bold text-orange-600">
                                      Risk Score = ({atRiskTasks.length} ÷ {tasks.length}) × 10 = {scheduleMetrics.riskScore.toFixed(1)}/10
                                    </div>
-                                   <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                                   <div className="text-xs text-black mt-1 space-y-1">
                                      <div>📊 Risk percentage: {riskPercentage.toFixed(1)}%</div>
                                      <div>🎯 Target: Keep below 2.0 for healthy projects</div>
                                      <div>⚠️ Monitor at-risk tasks closely to prevent delays</div>
@@ -6324,10 +6337,10 @@ export default function Schedule() {
                    </CardContent>
                  </Card>
                </CollapsibleContent>
-             </Collapsible>
-           </div>
-         </DialogContent>
-       </Dialog>
-     </div>
-   );
+                            </Collapsible>
+             </div>
+          </DialogContent>
+        </Dialog>
+    </div>
+  );
 }
