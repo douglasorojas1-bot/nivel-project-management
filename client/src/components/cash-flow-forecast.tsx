@@ -110,29 +110,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
         variance
       });
       
-      // Debug logging for current month to verify labeling
-      if (currentPoint.getMonth() === new Date().getMonth() && currentPoint.getFullYear() === new Date().getFullYear()) {
-        console.log('📅 CURRENT MONTH DATA POINT - DETAILED:', {
-          currentPointMonth: currentPoint.getMonth(),
-          currentPointYear: currentPoint.getFullYear(),
-          pointDate: pointDate.toDateString(),
-          monthLabel: monthLabel,
-          todayMonth: new Date().getMonth(),
-          todayYear: new Date().getFullYear(),
-          todayDate: new Date().toDateString()
-        });
-      }
-      
-      // Debug: Log data point creation to verify month labeling
-      if (currentPoint.getMonth() === new Date().getMonth()) {
-        console.log('📅 CURRENT MONTH DATA POINT:', {
-          currentPointMonth: currentPoint.getMonth(),
-          currentPointYear: currentPoint.getFullYear(),
-          monthLabel: `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`,
-          todayMonth: new Date().getMonth(),
-          todayYear: new Date().getFullYear()
-        });
-      }
+      // Current month data point processing
       
       currentPoint = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 1);
     }
@@ -140,9 +118,13 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     return dataPoints;
   }, [tasks, projectStartDate, projectEndDate]);
 
-  // Find today's position in the chart data - FIXED: Use July 31st, 2025
+  // Get current date for today marker
+  const currentDate = new Date();
+  const currentDateString = `${currentDate.getFullYear()}-${currentDate.getMonth()}-${currentDate.getDate()}`;
+  
+  // Find today's position in the chart data - DYNAMIC: Use actual current date
   const todayMarker = useMemo(() => {
-    const today = new Date('2025-07-31T12:00:00'); // Fixed to July 31st, 2025 (noon to avoid timezone issues)
+    const today = new Date(); // FIXED: Use actual current date dynamically
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
     // The chart data uses "Month YY" format, so we match that
@@ -152,27 +134,14 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
     // Match the exact format used in data points
     const marker = `${months[currentMonth]} ${currentYear.toString().slice(-2)}`;
     
-    console.log('🔍 TODAY MARKER FIXED - JULY 31ST:', {
-      todayDate: today.toDateString(),
-      currentDay: today.getDate(),
-      currentMonth: currentMonth,
-      currentYear: currentYear,
-      monthName: months[currentMonth],
-      formattedMarker: marker,
-      note: 'The chart X-axis uses "Month YY" format, so July 31st falls within "Jul 25" data point'
-    });
+    // Today marker now dynamically reflects current date
     return marker;
-  }, []);
+  }, [currentDateString]); // Re-calculate when date changes
 
   const cashFlowData = generateCashFlowData;
   const currentData = cashFlowData[cashFlowData.length - 1];
   
-  // DEBUG: Log cashflow data to understand the month values
-  console.log('🔍 CASH FLOW DATA DEBUG:', {
-    dataPoints: cashFlowData.map(d => d.month),
-    todayMarkerLookup: todayMarker,
-    matchFound: cashFlowData.some(d => d.month === todayMarker)
-  });
+  // Cash flow data generated for current date calculations
   
   // Use project's official budget ($875,000) consistently
   const totalBudget = useMemo(() => 
@@ -217,11 +186,7 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
   // Calculate current actual cost for display (updates with task actual cost changes)
   const currentActual = useMemo(() => {
     const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-    console.log('💰 Cash Flow - Real-time Actual Cost Update:', {
-      actualCost: actualSum,
-      taskCount: tasks.length,
-      budgetUtilization: ((actualSum / totalBudget) * 100).toFixed(1) + '%'
-    });
+    // Real-time actual cost calculation
     return currentData?.actualCumulative || actualSum;
   }, [currentData, tasks, totalBudget]);
   
@@ -406,14 +371,14 @@ export function CashFlowForecast({ tasks: propTasks, projectStartDate, projectEn
                   }}
                 />
                 
-                {/* Enhanced "Today" Marker with Orange Accent - July 31st */}
+                {/* Enhanced "Today" Marker with Orange Accent - Dynamic Date */}
                 <ReferenceLine 
                   x={todayMarker} 
                   stroke="#F97316" 
                   strokeWidth={2}
                   strokeDasharray="4 2"
                   label={{ 
-                    value: "Today (Jul 31)", 
+                    value: `Today (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`, 
                     position: "top",
                     offset: 8,
                     style: { 

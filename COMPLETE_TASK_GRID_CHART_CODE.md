@@ -54,9 +54,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   // SYSTEM-WIDE DIAGNOSTIC: Compare calculated status vs DOM reality
   useEffect(() => {
     if (projectTasks && projectTasks.length > 0) {
-      console.log('🔍 SYSTEM-WIDE STATUS DIAGNOSTIC:');
-      console.log('Store-side truth vs DOM reality');
-      console.log('=====================================');
+      // Debug logging removed from documentation
       
       projectTasks.forEach(t => {
         const calcStatus = calculateTaskStatus(t, new Date());

@@ -18,7 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database, Activity, ChevronDown, Loader2, DollarSign } from "lucide-react";
+import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database, Activity, ChevronDown, Loader2, DollarSign, BarChart3 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { CashFlowForecast } from "@/components/cash-flow-forecast";
@@ -643,167 +643,170 @@ export default function Reports() {
           </DropdownMenu>
         </div>
 
-        {/* AI Analysis Hub - Prominent Placement */}
-        <div className="mb-6">
-          <ReportsAIHub 
-            onAnalyze={handleAIHubAnalysis}
-            projectName={project?.name || 'Unknown Project'}
-          />
+        {/* AI Analysis Hub - Enhanced Design */}
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+          <div className="p-4 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <Bot className="h-5 w-5 text-green-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">AI Analysis Hub</h3>
+                  <p className="text-sm text-gray-600">Intelligent insights and automated reporting</p>
+                </div>
+              </div>
+              <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">
+                AI Powered
+              </span>
+            </div>
+          </div>
+          <div className="p-4">
+            <ReportsAIHub 
+              onAnalyze={handleAIHubAnalysis}
+              projectName={project?.name || 'Unknown Project'}
+            />
+          </div>
         </div>
 
-        {/* KPI Strip at the Top - Single Horizontal Strip */}
-        {project && earnedValueMetrics && (
+        {/* Executive KPI Dashboard - Enhanced Visual Design */}
+        {project && earnedValueMetrics ? (
           <div className="mb-8">
-            <div className="grid grid-cols-4 gap-6">
-              {/* Schedule Performance - Blue Accent - Clickable */}
-              <Card 
-                className="bg-white border border-blue-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                onClick={() => handleKPICardClick('schedule')}
-              >
-                <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
-                    Schedule Performance
-                    <span className="text-xs text-blue-500 opacity-70">Click for details</span>
-                  </h3>
-                  <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-black">
-                      {earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
-                       earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay'}
-                    </span>
-                    <span className="text-xs text-blue-600">(SPI {earnedValueMetrics.schedulePerformanceIndex?.toFixed(2) || '1.00'})</span>
+            {/* Header Section */}
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Executive Performance Dashboard</h3>
+                  <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">
+                    Real-time Metrics
+                  </span>
+                </div>
+                <div className="w-full h-px bg-gray-200 mb-4"></div>
+                
+                {/* KPI Cards Grid */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* Schedule Performance - Blue Accent */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => handleKPICardClick('schedule')}
+                  >
+                    <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
+                    <p className="text-lg font-bold text-gray-900">
+                      {(earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.95 ? 'On Track' : 
+                       (earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.8 ? 'At Risk' : 'Critical Delay'}
+                    </p>
                   </div>
-                  <div className="w-full bg-blue-100 rounded-full h-2 mt-3">
-                    <div 
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, (earnedValueMetrics.schedulePerformanceIndex || 1) * 100)}%` }}
-                    ></div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Cost Performance - Teal Accent - Clickable */}
-              <Card 
-                className="bg-white border border-teal-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                onClick={() => handleKPICardClick('budget')}
-              >
-                <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
-                    Cost Performance
-                    <span className="text-xs text-teal-500 opacity-70">Click for details</span>
-                  </h3>
-                  <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-black">
-                      {earnedValueMetrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
-                       earnedValueMetrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
-                    </span>
-                    <span className="text-xs text-teal-600">(CPI {earnedValueMetrics.costPerformanceIndex?.toFixed(2) || '1.00'})</span>
+                  {/* Cost Performance - Teal Accent */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => handleKPICardClick('budget')}
+                  >
+                    <p className="text-xs font-medium text-gray-600">Cost Performance</p>
+                    <p className="text-lg font-bold text-gray-900">
+                      {(earnedValueMetrics?.costPerformanceIndex || 1) >= 0.95 ? 'On Budget' :
+                       (earnedValueMetrics?.costPerformanceIndex || 1) >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
+                    </p>
                   </div>
-                  <div className="w-full bg-teal-100 rounded-full h-2 mt-3">
-                    <div 
-                      className="bg-teal-600 h-2 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, (earnedValueMetrics.costPerformanceIndex || 1) * 100)}%` }}
-                    ></div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Project Progress - Violet Accent - Clickable */}
-              <Card 
-                className="bg-white border border-violet-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                onClick={() => handleKPICardClick('progress')}
-              >
-                <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
-                    Project Progress
-                    <span className="text-xs text-violet-500 opacity-70">Click for details</span>
-                  </h3>
-                  <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-black">
-                      {Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%
-                    </span>
-                    <span className="text-xs text-violet-600">Complete</span>
+                  {/* Project Progress - Purple Accent */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => handleKPICardClick('progress')}
+                  >
+                    <p className="text-xs font-medium text-gray-600">Project Progress</p>
+                    <p className="text-lg font-bold text-gray-900">
+                      {(() => {
+                        const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                        const totalBudget = parseFloat(project?.totalBudget || '1');
+                        return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+                      })()}%
+                    </p>
                   </div>
-                  <div className="w-full bg-violet-100 rounded-full h-2 mt-3">
-                    <div 
-                      className="bg-violet-600 h-2 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.round(((earnedValueMetrics.earnedValue || 0) / parseFloat(project?.totalBudget || '1')) * 100)}%` }}
-                    ></div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Risk Level - Orange/Red Warning - Clickable */}
-              <Card 
-                className={`bg-white border ${
-                  (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'border-red-200 border-l-red-500' : 
-                  (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'border-orange-200 border-l-orange-500' : 
-                  'border-green-200 border-l-green-500'
-                } border-l-4 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
-                onClick={() => handleKPICardClick('status')}
-              >
-                <CardContent className="p-4">
-                  <h3 className="text-sm font-medium text-black mb-2 flex items-center justify-between">
-                    Risk Level
-                    <span className={`text-xs opacity-70 ${
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-500' : 
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-500' : 
-                      'text-green-500'
-                    }`}>Click for details</span>
-                  </h3>
-                  <div className="flex items-center justify-between">
-                    <span className={`text-2xl font-bold ${
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-700' : 
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-700' : 
+                  {/* Risk Level - Dynamic Color */}
+                  <div 
+                    className={`bg-white border border-gray-200 border-l-4 ${
+                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'border-l-red-500' : 
+                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'border-l-orange-500' : 
+                      'border-l-green-500'
+                    } p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
+                    onClick={() => handleKPICardClick('status')}
+                  >
+                    <p className="text-xs font-medium text-gray-600">Risk Level</p>
+                    <p className={`text-lg font-bold ${
+                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'text-red-700' : 
+                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'text-orange-700' : 
                       'text-green-700'
                     }`}>
-                      {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'Critical' :
-                       (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'High' : 'Low'}
-                    </span>
-                    <span className={`text-xs ${
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 'text-red-600' : 
-                      (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 'text-orange-600' : 
-                      'text-green-600'
-                    }`}>Risk</span>
+                      {((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'Critical' :
+                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'High' : 'Low'}
+                    </p>
                   </div>
-                  <div className="mt-3 text-xs text-black">
-                    {(earnedValueMetrics.schedulePerformanceIndex < 0.8 || earnedValueMetrics.costPerformanceIndex < 0.8) ? 
-                     '▲ Immediate action required' :
-                     (earnedValueMetrics.schedulePerformanceIndex < 0.95 || earnedValueMetrics.costPerformanceIndex < 0.95) ? 
-                     '▲ Monitor closely' : 
-                     '▼ Performing well'}
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-8">
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+              <div className="p-8 text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading performance metrics...</p>
+              </div>
             </div>
           </div>
         )}
 
         {/* Main Report Sections */}
 
-        {/* Chart View Toggle - Prominent Placement */}
-        <div className="flex justify-center mb-6">
-          <Button 
-            variant="ghost" 
-            size="default" 
-            className="rounded-full px-8 py-3 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm" 
-            onClick={() => setShowPerformanceDashboard(!showPerformanceDashboard)}
-          >
-            {showPerformanceDashboard ? <TrendingUp className="w-5 h-5 mr-2" /> : <Activity className="w-5 h-5 mr-2" />}
-            {showPerformanceDashboard ? 'Switch to Cash Flow Forecast' : 'Switch to Performance Intelligence Dashboard'}
-          </Button>
+        {/* Chart View Toggle - Enhanced Design */}
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+          <div className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gray-100 rounded-lg">
+                  <BarChart3 className="h-5 w-5 text-gray-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Chart View</h3>
+                  <p className="text-sm text-gray-600">Switch between different analytical views</p>
+                </div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="default" 
+                className="rounded-full px-6 py-2 bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 border font-medium shadow-sm transition-all duration-200 hover:scale-105" 
+                onClick={() => setShowPerformanceDashboard(!showPerformanceDashboard)}
+              >
+                {showPerformanceDashboard ? <TrendingUp className="w-4 h-4 mr-2" /> : <Activity className="w-4 h-4 mr-2" />}
+                {showPerformanceDashboard ? 'Cash Flow View' : 'Performance View'}
+              </Button>
+            </div>
+          </div>
         </div>
 
-        {/* Conditional Chart Display */}
+        {/* Enhanced Chart Display Section */}
         {!showPerformanceDashboard ? (
-          /* Cash Flow Forecast - White Card with Light Gray Border */
-          <Card className="mb-6 bg-white border border-blue-200 rounded-lg shadow-sm">
-            <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-black">
-                <TrendingUp className="h-5 w-5 text-blue-600" />
-                Cash Flow Forecast
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
+          /* Cash Flow Forecast - Enhanced Design */
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+            <div className="p-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <TrendingUp className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Cash Flow Forecast</h3>
+                    <p className="text-sm text-gray-600">Executive cash flow analysis with real-time budget tracking</p>
+                  </div>
+                </div>
+                <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">
+                  Live Data
+                </span>
+              </div>
+            </div>
+            <div className="p-4">
               <Suspense fallback={<CashFlowSkeleton />}>
                 <div id="cash-flow-forecast-chart">
                   <CashFlowForecast 
@@ -814,23 +817,43 @@ export default function Reports() {
                   />
                 </div>
               </Suspense>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : (
-          /* Consolidated Baseline Analysis - Merged Dashboard + Snapshots */
-          <div id="performance-intelligence-chart">
-            <ConsolidatedCharts
-              baselines={baselines || []}
-              currentProject={{
-                ...project,
-                totalBudget: parseFloat(project?.totalBudget || '0'),
-                startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
-                endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
-              } as any}
-              onRefresh={refetchBaselines}
-              onOpenWhatIf={() => console.log('Opening What-If Analysis')}
-              onCardClick={handleKPICardClick}
-            />
+          /* Performance Intelligence Dashboard - Enhanced Design */
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+            <div className="p-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <Activity className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Performance Intelligence Dashboard</h3>
+                    <p className="text-sm text-gray-600">Advanced analytics with trends and forecasting insights</p>
+                  </div>
+                </div>
+                <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">
+                  AI Enhanced
+                </span>
+              </div>
+            </div>
+            <div className="p-4">
+              <div id="performance-intelligence-chart">
+                <ConsolidatedCharts
+                  baselines={baselines || []}
+                  currentProject={{
+                    ...project,
+                    totalBudget: parseFloat(project?.totalBudget || '0'),
+                    startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
+                    endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
+                  } as any}
+                  onRefresh={refetchBaselines}
+                  onOpenWhatIf={() => console.log('Opening What-If Analysis')}
+                  onCardClick={handleKPICardClick}
+                />
+              </div>
+            </div>
           </div>
         )}
 
