@@ -83,31 +83,6 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       throw new Error(`Invalid request: ${validationResult.errors.join(', ')}`);
     }
 
-    // Enhanced request with timeout handling
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-    try {
-      const requestPromise = fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: data ? JSON.stringify(data) : undefined,
-        signal: controller.signal,
-      });
-
-      const response = await requestPromise;
-      clearTimeout(timeoutId);
-      return response;
-    } catch (error: unknown) {
-      clearTimeout(timeoutId);
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error('Request timeout after 30 seconds');
-      }
-      throw error;
-    }
-
     // Clear expired cache entries
     clearExpiredCache();
 
@@ -162,9 +137,9 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
         try {
           const responseData = await response.clone().json();
           setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
-        } catch (error: unknown) {
+        } catch (cacheError: unknown) {
           // Don't fail the entire request if caching fails
-          console.warn('Failed to cache response:', error);
+          console.warn('Failed to cache response:', cacheError);
         }
       }
 
