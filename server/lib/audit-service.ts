@@ -25,7 +25,7 @@ export class AuditService {
 
       await storage.createAuditLog(auditLog);
       
-      console.log(`🔍 Audit: ${entry.action} on ${entry.entityType}:${entry.entityId} by user:${entry.userId}`);
+      // Audit logging - debug output removed for production
     } catch (error) {
       console.error('Failed to create audit log:', error);
       // Don't throw - audit logging shouldn't break the main operation

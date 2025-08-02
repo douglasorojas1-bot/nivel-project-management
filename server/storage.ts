@@ -64,8 +64,31 @@ export class MemStorage implements IStorage {
   private currentScenarioId: number;
   private currentAuditLogId: number;
   
+  // Add locks to prevent race conditions in concurrent operations
+  private operationLocks: Map<string, Promise<any>> = new Map();
+  
   // Add baselines property for in-memory storage
   public baselines: any[] = [];
+
+  // Helper method to prevent race conditions using locks
+  private async withLock<T>(lockKey: string, operation: () => Promise<T>): Promise<T> {
+    // If there's already an operation with this key, wait for it
+    while (this.operationLocks.has(lockKey)) {
+      await this.operationLocks.get(lockKey);
+    }
+    
+    // Create a new promise for this operation
+    const operationPromise = operation();
+    this.operationLocks.set(lockKey, operationPromise);
+    
+    try {
+      const result = await operationPromise;
+      return result;
+    } finally {
+      // Clean up the lock
+      this.operationLocks.delete(lockKey);
+    }
+  }
 
   constructor() {
     this.projects = new Map();
@@ -258,14 +281,16 @@ export class MemStorage implements IStorage {
   }
 
   async createProject(insertProject: InsertProject): Promise<Project> {
-    const id = this.currentProjectId++;
-    const project: Project = {
-      ...insertProject,
-      id,
-      createdAt: new Date(),
-    };
-    this.projects.set(id, project);
-    return project;
+    return this.withLock('project-creation', async () => {
+      const id = this.currentProjectId++;
+      const project: Project = {
+        ...insertProject,
+        id,
+        createdAt: new Date(),
+      };
+      this.projects.set(id, project);
+      return project;
+    });
   }
 
   async updateProject(id: number, updateData: Partial<InsertProject>): Promise<Project | undefined> {
@@ -287,17 +312,19 @@ export class MemStorage implements IStorage {
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
-    const id = this.currentTaskId++;
-    const task: Task = {
-      ...insertTask,
-      id,
-      createdAt: new Date(),
-      baselineStartDate: null,
-      baselineEndDate: null,
-      dependencies: insertTask.dependencies || null,
-    };
-    this.tasks.set(id, task);
-    return task;
+    return this.withLock('task-creation', async () => {
+      const id = this.currentTaskId++;
+      const task: Task = {
+        ...insertTask,
+        id,
+        createdAt: new Date(),
+        baselineStartDate: null,
+        baselineEndDate: null,
+        dependencies: insertTask.dependencies || null,
+      };
+      this.tasks.set(id, task);
+      return task;
+    });
   }
 
   async updateTask(id: number, updateData: Partial<InsertTask>): Promise<Task | undefined> {

@@ -57,12 +57,7 @@ export default function Projects() {
 
   // Debug log for projects data
   useEffect(() => {
-    console.log('📋 Projects data state:', {
-      projects: projects || [],
-      projectCount: projects?.length || 0,
-      isLoading,
-      timestamp: new Date()
-    });
+    // Debug: Projects data state logging removed for production
   }, [projects, isLoading]);
 
   // Derived state from SOT

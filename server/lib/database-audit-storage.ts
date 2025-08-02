@@ -26,7 +26,7 @@ export class DatabaseAuditService {
     newValue?: any;
   }) {
     try {
-      console.log(`🔍 Database Audit: ${entry.action} on ${entry.entityType}:${entry.entityId} by user:${entry.userId}`);
+      // Audit logging - removed console output for production
       
       // await this.db.insert(auditLogs).values({
       //   userId: entry.userId,
@@ -38,9 +38,7 @@ export class DatabaseAuditService {
       // });
       
       // For MVP: Log to console for database preparation
-      console.log('📊 Database Audit Ready:', entry);
-      
-      console.log(`✅ Database Audit: Successfully logged ${entry.action}`);
+          // Database audit logging - debug output removed for production
     } catch (error) {
       console.error('❌ Database Audit: Failed to log action:', error);
       // Fallback to in-memory storage if database fails

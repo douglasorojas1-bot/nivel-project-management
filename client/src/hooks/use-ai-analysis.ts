@@ -48,7 +48,7 @@ export function useAIAnalysis({ projectId, pageType }: UseAIAnalysisProps) {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Analysis failed';
       setError(errorMessage);
-      console.error('Page-specific analysis error:', err);
+      console.error('Page-specific analysis error:', err); // Keep errors for debugging
     } finally {
       setLoading(false);
     }

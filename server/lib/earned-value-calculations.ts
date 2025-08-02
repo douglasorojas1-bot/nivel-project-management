@@ -102,7 +102,11 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
     cpi: costPerformanceIndex,
     sv: scheduleVariance,
     cv: costVariance,
-    // Use industry-standard EVM calculation: EV / Total Project Budget
-    progress: tasks.length > 0 ? (earnedValue / 875000) * 100 : 0  // $875k total project budget
+    // Use industry-standard EVM calculation: EV / Total Project Budget (dynamic calculation)
+    progress: (() => {
+      if (tasks.length === 0) return 0;
+      const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+      return totalBudget > 0 ? (earnedValue / totalBudget) * 100 : 0;
+    })()
   };
 }

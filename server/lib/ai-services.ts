@@ -27,7 +27,7 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
   messages.push({ role: 'user', content: prompt });
 
   try {
-    console.log('🤖 Calling Grok API for question analysis with model:', DEFAULT_MODEL_STR);
+    // API call logging removed for production
     
     // Add timeout to Grok API call (longer for chat responses)
     const timeoutPromise = new Promise((_, reject) => {
@@ -43,7 +43,7 @@ export async function analyzeProjectWithQuestion(projectData: any, question: str
 
     const response = await Promise.race([apiCall, timeoutPromise]) as any;
 
-    console.log('✅ Grok API response received successfully');
+    // API response logging removed for production
     return response.choices[0].message.content || 'No response received';
   } catch (error: any) {
     console.error('Error calling Grok API:', error);
@@ -68,7 +68,7 @@ export async function validateDashboard(enrichedData: any): Promise<string> {
   Provide a brief 2-3 sentence analysis of the project status.`;
 
   try {
-    console.log('🤖 Calling Grok API with model:', DEFAULT_MODEL_STR);
+    // API call logging removed for production
     
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR,
@@ -77,7 +77,7 @@ export async function validateDashboard(enrichedData: any): Promise<string> {
       messages: [{ role: 'user', content: simplePrompt }]
     });
 
-    console.log('✅ Grok API response received successfully');
+    // API response logging removed for production
     return response.choices[0].message.content || 'Analysis complete. Project dashboard shows standard construction metrics.';
   } catch (error) {
     console.error('Grok AI Analysis Error:', error);

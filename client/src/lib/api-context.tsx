@@ -1,4 +1,5 @@
 import React, { createContext, useContext, ReactNode, useEffect, useState } from 'react';
+import { devLog } from './debug-cleaner';
 import { validateRequest, validateResponse } from './url-utils';
 import { clearExpiredCache, getCachedData, setCachedData } from './cache-utils';
 import { DEFAULT_VALUES, API_ENDPOINTS } from './constants';
@@ -35,7 +36,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      console.log('📶 Network restored - processing offline queue');
+      devLog.log('📶 Network restored - processing offline queue');
       
       // Dispatch restoration event
       window.dispatchEvent(new CustomEvent('online-restore', {
@@ -48,7 +49,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
     
     const handleOffline = () => {
       setIsOnline(false);
-      console.log('📵 Network lost - entering offline mode');
+      devLog.log('📵 Network lost - entering offline mode');
       
       // Dispatch offline notification
       window.dispatchEvent(new CustomEvent('offline-queue', {

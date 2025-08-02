@@ -2,6 +2,21 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
+// Global error handlers for process stability
+process.on('uncaughtException', (error) => {
+  log(`❌ Uncaught Exception: ${error.message}`);
+  console.error('Uncaught Exception:', error);
+  // Gracefully shut down the server
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  log(`❌ Unhandled Promise Rejection at: ${promise}, reason: ${reason}`);
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  // Close server gracefully
+  process.exit(1);
+});
+
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -53,7 +68,8 @@ app.use((req, res, next) => {
     const message = err.message || "Internal Server Error";
 
     res.status(status).json({ message });
-    throw err;
+    log(`Error ${status}: ${message}`);
+    // Don't throw after responding - this can cause uncaught exceptions
   });
 
   // importantly only setup vite in development and after

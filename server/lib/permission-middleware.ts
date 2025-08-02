@@ -10,11 +10,18 @@ interface UserContext {
 
 // For MVP, we'll simulate current user - in production this comes from authentication
 export const getCurrentUser = (req: Request): UserContext => {
-  // MVP: Default to Admin user - replace with real auth
+  // SECURITY WARNING: This is a development-only implementation
+  // In production, this MUST be replaced with proper JWT/session authentication
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Authentication not implemented for production use');
+  }
+  
+  // MVP: Default to Admin user for development only
+  console.warn('⚠️  SECURITY WARNING: Using default admin user in development mode');
   return {
     id: 1,
     role: 'Admin',
-    name: 'John Doe'
+    name: 'Development Admin'
   };
 };
 

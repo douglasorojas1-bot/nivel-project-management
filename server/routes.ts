@@ -8,6 +8,7 @@ import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
 import { requirePermission, requireRole, getCurrentUser } from "./lib/permission-middleware";
 import { AuditService } from "./lib/audit-service";
+import { safeParseInt, validateRequiredId } from "./lib/safe-parsing";
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -178,7 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/projects/:id", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = validateRequiredId(req.params.id, "Project ID");
       const project = await storage.getProject(id);
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
@@ -227,7 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const id = parseInt(req.params.id);
+        const id = validateRequiredId(req.params.id, "Project ID");
         
         // Get old project for audit log
         const oldProject = await storage.getProject(id);
@@ -270,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Tasks
   app.get("/api/projects/:projectId/tasks", async (req, res) => {
     try {
-      const projectId = parseInt(req.params.projectId);
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const tasks = await storage.getTasksByProject(projectId);
       res.json(tasks);
     } catch (error) {
@@ -283,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const projectId = parseInt(req.params.projectId);
+        const projectId = validateRequiredId(req.params.projectId, "Project ID");
         
         // Transform the request data to match schema expectations
         const taskData = {
@@ -312,7 +313,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const id = parseInt(req.params.id);
+        const id = validateRequiredId(req.params.id, "Project ID");
         
         // Get old task for audit log
         const oldTask = await storage.getTask(id);
@@ -438,7 +439,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Project Dashboard Data
   app.get("/api/projects/:id/dashboard", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = validateRequiredId(req.params.id, "Project ID");
       const project = await storage.getProject(id);
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
@@ -2005,7 +2006,7 @@ Format your response as a clear, professional summary suitable for executive rev
   // Get chat messages for a project
   app.get("/api/projects/:projectId/chat", async (req, res) => {
     try {
-      const projectId = parseInt(req.params.projectId);
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const messages = await storage.getChatMessages(projectId);
       res.json(messages);
     } catch (error) {
@@ -2017,7 +2018,7 @@ Format your response as a clear, professional summary suitable for executive rev
   // Save new chat message
   app.post("/api/projects/:projectId/chat", async (req, res) => {
     try {
-      const projectId = parseInt(req.params.projectId);
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const messageData = { ...req.body, projectId };
       const message = await storage.saveChatMessage(messageData);
       res.status(201).json(message);
@@ -2030,7 +2031,7 @@ Format your response as a clear, professional summary suitable for executive rev
   // Clear chat history for a project
   app.delete("/api/projects/:projectId/chat", async (req, res) => {
     try {
-      const projectId = parseInt(req.params.projectId);
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
       await storage.clearChatMessages(projectId);
       res.status(204).send();
     } catch (error) {

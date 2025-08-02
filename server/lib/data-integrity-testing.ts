@@ -18,7 +18,7 @@ export class DataIntegrityTester {
 
   // Run comprehensive data integrity tests
   async runAllTests(projectId: number = 1): Promise<DataIntegrityTestReport> {
-    console.log('🧪 Running Data Integrity Shield Tests...');
+    // Data integrity testing - debug output removed for production
     
     this.testResults = [];
     
@@ -38,7 +38,7 @@ export class DataIntegrityTester {
     await this.testPerformanceMetrics(tasks);
     
     const report = this.generateTestReport();
-    console.log(`🔍 Data Integrity Tests Complete: ${report.passedTests}/${report.totalTests} passed`);
+    // Test completion logging removed for production
     
     return report;
   }

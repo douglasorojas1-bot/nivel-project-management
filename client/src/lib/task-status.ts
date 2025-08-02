@@ -25,7 +25,7 @@ export function calculateTaskStatus(
   if (currentDate > endDate && progress < 100) {
     const status = 'at-risk';
     if (task.name === 'Demolition') {
-      console.log(`🔥 Demolition status → ${status}`);
+      // Debug removed for production
     }
     return status;
   }
@@ -33,9 +33,9 @@ export function calculateTaskStatus(
   // PRIORITY 2: Completion status
   if (progress >= 100) {
     const status = 'complete';
-    console.log(`✅ COMPLETE TASK - ${task.name}: Setting status to '${status}'`);
+    // Debug: Complete task status calculation
     if (task.name === 'Demolition') {
-      console.log(`🔥 Demolition status → ${status}`);
+      // Debug removed for production
     }
     return status;
   }
@@ -60,7 +60,7 @@ export function calculateTaskStatus(
   const isBehindSchedule = scheduleVariance < -15; // 15% tolerance
   const isOverBudget = budgetVariance > 20; // 20% tolerance
   
-  console.log(`📊 EVM ANALYSIS - ${task.name}:`, {
+  devLog.debug(`📊 EVM ANALYSIS - ${task.name}:`, {
     expectedProgress: expectedProgress.toFixed(1),
     actualProgress: progress,
     scheduleVariance: scheduleVariance.toFixed(1),
@@ -71,9 +71,9 @@ export function calculateTaskStatus(
   
   if (isBehindSchedule || isOverBudget) {
     const status = 'at-risk';
-    console.log(`⚠️ VARIANCE RISK DETECTED - ${task.name}: Setting status to '${status}'`);
+    devLog.warn(`⚠️ VARIANCE RISK DETECTED - ${task.name}: Setting status to '${status}'`);
     if (task.name === 'Demolition') {
-      console.log(`🔥 Demolition status → ${status}`);
+      // Debug removed for production
     }
     return status;
   }
@@ -81,18 +81,18 @@ export function calculateTaskStatus(
   // PRIORITY 4: Schedule-based activity status
   if (currentDate >= startDate && progress > 0) {
     const status = 'active';
-    console.log(`🔄 ACTIVE TASK - ${task.name}: Setting status to '${status}'`);
+    // Debug: Active task status calculation
     if (task.name === 'Demolition') {
-      console.log(`🔥 Demolition status → ${status}`);
+      // Debug removed for production
     }
     return status;
   }
   
   // Default: future tasks or tasks not yet started
   const status = 'scheduled';
-  console.log(`⏰ SCHEDULED TASK - ${task.name}: Setting status to '${status}'`);
+  // Debug: Scheduled task status calculation
   if (task.name === 'Demolition') {
-    console.log(`🔥 Demolition status → ${status}`);
+    // Debug removed for production
   }
   return status;
 }
@@ -100,7 +100,7 @@ export function calculateTaskStatus(
 // Add final status logging
 export function calculateTaskStatusWithLogging(task: Task, currentDate: Date = new Date()): TaskStatus {
   const status = calculateTaskStatus(task, currentDate);
-  console.log(`✨ FINAL STATUS RESULT - ${task.name}: ${status}`);
+  // Debug: Final status result
   return status;
 }
 

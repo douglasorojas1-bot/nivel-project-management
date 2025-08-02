@@ -88,8 +88,8 @@ console.log(`Total Actual Cost: $${totalAC.toLocaleString()}`);
 const overallCompletion = (totalEV / totalEstimated) * 100;
 console.log(`Overall Completion: ${overallCompletion.toFixed(1)}%`);
 
-// Budget Analysis
-const projectBudget = 875000;
+// Budget Analysis - Remove hardcoded value
+const projectBudget = tasks.reduce((sum, task) => sum + task.estimatedCost, 0);
 const budgetUtilization = (totalAC / projectBudget) * 100;
 console.log(`Budget Utilization: ${budgetUtilization.toFixed(1)}%`);
 

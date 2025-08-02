@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { validateTaskDependencies, validateProjectBudgetAllocation, validateTaskProgressConsistency } from "@shared/schema";
 import { storage } from "../storage";
+import { safeParseInt, safeParseFloat, validateRequiredId } from "./safe-parsing";
 
 // Enhanced validation middleware with data integrity checks
 export const createValidationMiddleware = (schema: z.ZodSchema) => {
@@ -117,7 +118,7 @@ async function validateTaskCreation(req: Request, res: Response, next: NextFunct
 async function validateTaskUpdate(req: Request, res: Response, next: NextFunction) {
   try {
     const taskData = req.body;
-    const taskId = parseInt(req.params.taskId);
+    const taskId = validateRequiredId(req.params.taskId, "Task ID");
     
     // Validate task exists
     const existingTask = await storage.getTask(taskId);
@@ -217,14 +218,14 @@ async function validateProjectUpdate(req: Request, res: Response, next: NextFunc
     // Validate budget changes don't break existing task allocations
     if (projectData.totalBudget) {
       const projectTasks = await storage.getTasksByProject(projectId);
-      const newBudget = parseFloat(projectData.totalBudget);
+      const newBudget = safeParseFloat(projectData.totalBudget);
       
       if (!validateProjectBudgetAllocation(projectTasks, newBudget)) {
         return res.status(400).json({
           error: "Budget reduction would exceed existing task allocations",
           details: {
             newBudget,
-            totalTaskCost: projectTasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost), 0),
+            totalTaskCost: projectTasks.reduce((sum, task) => sum + safeParseFloat(task.estimatedCost), 0),
           },
         });
       }
@@ -243,7 +244,7 @@ async function validateProjectUpdate(req: Request, res: Response, next: NextFunc
 async function validateProgressUpdateCreation(req: Request, res: Response, next: NextFunction) {
   try {
     const updateData = req.body;
-    const taskId = parseInt(req.params.taskId);
+    const taskId = validateRequiredId(req.params.taskId, "Task ID");
     
     // Validate task exists
     const task = await storage.getTask(taskId);

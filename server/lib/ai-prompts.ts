@@ -92,10 +92,7 @@ Provide specific recommendations for improving the visual consistency and data p
 }
 
 export function createGeneralQuestionPrompt(projectData: any, userQuestion: string): string {
-  console.log('🔍 Prompt Debug:', { 
-    hasEVM: !!projectData.earnedValueMetrics,
-    evmKeys: projectData.earnedValueMetrics ? Object.keys(projectData.earnedValueMetrics) : []
-  });
+  // Debug info removed for production
   const systemPrompt = `You are a construction project management AI assistant. Provide concise, actionable answers about project status, budget, schedule, and risks.
 
 IMPORTANT: Keep responses brief and focused on the specific question. Avoid lengthy analysis unless specifically requested.`;

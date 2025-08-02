@@ -122,11 +122,24 @@ export const validateTaskDependencies = (dependencies: string, existingTaskIds: 
 };
 
 export const validateProjectBudgetAllocation = (tasks: Task[], projectBudget: number): boolean => {
-  const totalEstimatedCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost), 0);
+  const totalEstimatedCost = tasks.reduce((sum, task) => {
+    const cost = parseFloat(task.estimatedCost);
+    return sum + (isNaN(cost) ? 0 : cost);
+  }, 0);
   return totalEstimatedCost <= projectBudget;
 };
 
 export const validateTaskProgressConsistency = (progressPercent: number, actualCost: number, estimatedCost: number): boolean => {
+  // Validate inputs to prevent division by zero and NaN
+  if (!Number.isFinite(progressPercent) || !Number.isFinite(actualCost) || !Number.isFinite(estimatedCost)) {
+    return false;
+  }
+  
+  // Prevent division by zero
+  if (estimatedCost <= 0) {
+    return progressPercent === 0 && actualCost === 0;
+  }
+  
   // Progress should be roughly proportional to cost incurred
   const expectedCostRatio = progressPercent / 100;
   const actualCostRatio = actualCost / estimatedCost;
