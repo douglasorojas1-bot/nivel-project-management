@@ -100,9 +100,9 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       const response = await requestPromise;
       clearTimeout(timeoutId);
       return response;
-    } catch (error) {
+    } catch (error: unknown) {
       clearTimeout(timeoutId);
-      if (error.name === 'AbortError') {
+      if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('Request timeout after 30 seconds');
       }
       throw error;
@@ -162,21 +162,23 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
         try {
           const responseData = await response.clone().json();
           setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
-        } catch (error) {
+        } catch (error: unknown) {
           // Don't fail the entire request if caching fails
           console.warn('Failed to cache response:', error);
         }
       }
 
       return response;
-    } catch (error) {
+    } catch (error: unknown) {
       // Enhanced error handling with specific error types
-      if (error.name === 'AbortError') {
-        throw new Error(`Request timeout after ${DEFAULT_VALUES.API_TIMEOUT}ms`);
-      }
-      
-      if (error.message.includes('fetch')) {
-        throw new Error('Network error: Unable to connect to server');
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error(`Request timeout after ${DEFAULT_VALUES.API_TIMEOUT}ms`);
+        }
+        
+        if (error.message.includes('fetch')) {
+          throw new Error('Network error: Unable to connect to server');
+        }
       }
       
       console.error('API request failed:', error);

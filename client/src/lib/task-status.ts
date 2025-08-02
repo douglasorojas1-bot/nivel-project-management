@@ -1,4 +1,5 @@
 import { Task } from "@shared/schema";
+import { devLog } from "./debug-cleaner";
 
 export type TaskStatus = 'complete' | 'at-risk' | 'active' | 'scheduled';
 
