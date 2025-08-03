@@ -254,7 +254,7 @@ export function HealthCardExplanationDialog({
                         </div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
-                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {getCardDetails().value.toUpperCase()} RISK
+                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {getCardDetails()?.value?.toUpperCase() || 'UNKNOWN'} RISK
                       </div>
                     </div>
                   </div>
@@ -282,8 +282,8 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2 text-yellow-800">
                       <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
                       <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
-                      <div>• <strong>Overall Risk Level:</strong> {getCardDetails().value} - {getStatusExplanation()}</div>
-                      <div>• <strong>Recommendation:</strong> {getCardDetails().value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails().value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'}
+                      <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
+                      <div>• <strong>Recommendation:</strong> {getCardDetails()?.value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails()?.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'}
                       </div>
                     </div>
                   </div>
