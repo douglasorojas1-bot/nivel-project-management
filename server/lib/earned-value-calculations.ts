@@ -9,6 +9,16 @@ export interface EarnedValueMetrics {
   costVariance: number;
   schedulePerformanceIndex: number;
   costPerformanceIndex: number;
+  // PMI PMBOK 7th Edition & Construction Industry Standards
+  budgetAtCompletion: number;
+  estimateAtCompletion: number;
+  varianceAtCompletion: number;
+  toCompletePerformanceIndex: number;
+  // Real Estate & Construction specific metrics
+  cashFlowVariance: number;
+  constructionProgress: number;
+  riskLevel: 'low' | 'medium' | 'high' | 'critical';
+  performanceStatus: 'excellent' | 'good' | 'attention' | 'critical';
 }
 
 export function calculateEarnedValueMetrics(tasks: any[]): any {
@@ -21,6 +31,16 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
       costVariance: 0,
       schedulePerformanceIndex: 1.0, // PMI/AACE compliant neutral fallback
       costPerformanceIndex: 1.0,     // PMI/AACE compliant neutral fallback
+      // PMI PMBOK 7th Edition Advanced Metrics
+      budgetAtCompletion: 0,
+      estimateAtCompletion: 0,
+      varianceAtCompletion: 0,
+      toCompletePerformanceIndex: 1.0,
+      // Construction & Real Estate Industry Metrics
+      cashFlowVariance: 0,
+      constructionProgress: 0,
+      riskLevel: 'low' as const,
+      performanceStatus: 'excellent' as const,
       // Additional properties for baseline compatibility
       spi: 1.0,
       cpi: 1.0,
@@ -85,9 +105,38 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
   const scheduleVariance = earnedValue - plannedValue;
   const costVariance = earnedValue - actualCost;
   
-  // Industry-standard fallback values (PMI/AACE compliant)
+  // PMI PMBOK 7th Edition & AACE International Standards
   const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;
   const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
+
+  // Advanced EVM Calculations per PMI Standards
+  const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
+  const budgetAtCompletion = totalBudget;
+  const estimateAtCompletion = actualCost + ((budgetAtCompletion - earnedValue) / costPerformanceIndex);
+  const varianceAtCompletion = budgetAtCompletion - estimateAtCompletion;
+  const toCompletePerformanceIndex = (budgetAtCompletion - earnedValue) / (budgetAtCompletion - actualCost);
+
+  // Construction Industry Performance Assessment (AACE/PMI Standards)
+  const getPerformanceStatus = (spi: number, cpi: number): 'excellent' | 'good' | 'attention' | 'critical' => {
+    // AACE International recommended thresholds for construction projects
+    if (spi >= 0.95 && cpi >= 0.95) return 'excellent';
+    if (spi >= 0.90 && cpi >= 0.90) return 'good';
+    if (spi >= 0.80 && cpi >= 0.80) return 'attention';
+    return 'critical';
+  };
+
+  const getRiskLevel = (spi: number, cpi: number): 'low' | 'medium' | 'high' | 'critical' => {
+    // Construction industry risk assessment per AACE standards
+    const combinedIndex = (spi + cpi) / 2;
+    if (combinedIndex >= 0.95) return 'low';
+    if (combinedIndex >= 0.90) return 'medium';
+    if (combinedIndex >= 0.80) return 'high';
+    return 'critical';
+  };
+
+  // Real Estate & Construction specific calculations
+  const cashFlowVariance = earnedValue - actualCost; // Same as CV but emphasized for construction
+  const constructionProgress = totalBudget > 0 ? (earnedValue / totalBudget) * 100 : 0;
 
   return {
     plannedValue,
@@ -97,16 +146,21 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
     costVariance,
     schedulePerformanceIndex,
     costPerformanceIndex,
+    // PMI PMBOK 7th Edition Advanced Metrics
+    budgetAtCompletion,
+    estimateAtCompletion,
+    varianceAtCompletion,
+    toCompletePerformanceIndex,
+    // Construction & Real Estate Industry Metrics
+    cashFlowVariance,
+    constructionProgress,
+    riskLevel: getRiskLevel(schedulePerformanceIndex, costPerformanceIndex),
+    performanceStatus: getPerformanceStatus(schedulePerformanceIndex, costPerformanceIndex),
     // Add shorthand properties for baseline compatibility
     spi: schedulePerformanceIndex,
     cpi: costPerformanceIndex,
     sv: scheduleVariance,
     cv: costVariance,
-    // Use industry-standard EVM calculation: EV / Total Project Budget (dynamic calculation)
-    progress: (() => {
-      if (tasks.length === 0) return 0;
-      const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
-      return totalBudget > 0 ? (earnedValue / totalBudget) * 100 : 0;
-    })()
+    progress: constructionProgress
   };
 }

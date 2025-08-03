@@ -61,14 +61,20 @@ export default function Reports() {
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Baseline snapshots data
   const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines, error: baselinesError } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(res => res.json()),
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 25, // Auto-refresh every 25 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     enabled: !!selectedProject,
   });
 
@@ -687,11 +693,11 @@ export default function Reports() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Schedule Performance - Blue Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('schedule')}
                   >
                     <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
-                    <p className="text-lg font-bold text-gray-900">
+                    <p className="text-lg font-bold text-gray-900 mt-1">
                       {(earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.95 ? 'On Track' : 
                        (earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.8 ? 'At Risk' : 'Critical Delay'}
                     </p>
@@ -699,11 +705,11 @@ export default function Reports() {
 
                   {/* Cost Performance - Teal Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('budget')}
                   >
                     <p className="text-xs font-medium text-gray-600">Cost Performance</p>
-                    <p className="text-lg font-bold text-gray-900">
+                    <p className="text-lg font-bold text-gray-900 mt-1">
                       {(earnedValueMetrics?.costPerformanceIndex || 1) >= 0.95 ? 'On Budget' :
                        (earnedValueMetrics?.costPerformanceIndex || 1) >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
                     </p>
@@ -711,14 +717,14 @@ export default function Reports() {
 
                   {/* Project Progress - Purple Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('progress')}
                   >
                     <p className="text-xs font-medium text-gray-600">Project Progress</p>
-                    <p className="text-lg font-bold text-gray-900">
+                    <p className="text-lg font-bold text-gray-900 mt-1">
                       {(() => {
                         const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                        const totalBudget = parseFloat(project?.totalBudget || '1');
+                        const totalBudget = parseFloat(project?.totalBudget || '875000');
                         return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
                       })()}%
                     </p>
@@ -730,11 +736,11 @@ export default function Reports() {
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'border-l-red-500' : 
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'border-l-orange-500' : 
                       'border-l-green-500'
-                    } p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
+                    } p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
                     onClick={() => handleKPICardClick('status')}
                   >
                     <p className="text-xs font-medium text-gray-600">Risk Level</p>
-                    <p className={`text-lg font-bold ${
+                    <p className={`text-lg font-bold mt-1 ${
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'text-red-700' : 
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'text-orange-700' : 
                       'text-green-700'

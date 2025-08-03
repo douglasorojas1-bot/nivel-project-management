@@ -68,9 +68,11 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   // ==========================================
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/projects/${projectId}/dashboard`],
-    staleTime: 1000 * 30, // 30 seconds
-    refetchOnWindowFocus: false, // Prevent excessive refetches that cause blinking
+    staleTime: 1000 * 10, // 10 seconds (more responsive)
+    refetchInterval: 1000 * 15, // Auto-refresh every 15 seconds
+    refetchOnWindowFocus: true, // Refresh on focus for latest data
     refetchOnReconnect: true,
+    refetchIntervalInBackground: false, // Only when tab is active
   });
 
   const project: Project | undefined = (data as any)?.project;
@@ -104,7 +106,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     }
     // Fallback to client calculation only if server doesn't provide metrics
     return tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
-  }, [data, tasks]);
+  }, [data]); // Only depend on data since tasks is derived from data
 
   const earnedValueMetricsWithTrends = useMemo(() => {
     return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;

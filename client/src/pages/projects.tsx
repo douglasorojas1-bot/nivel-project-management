@@ -42,10 +42,13 @@ export default function Projects() {
     }
   };
   
-  // NEW: Modern Server Cache Architecture
+  // NEW: Modern Server Cache Architecture with Real-time Sync
   const { data: projects, isLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   
   const { ui, setDialogOpen } = useUIState();

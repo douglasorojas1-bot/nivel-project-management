@@ -83,12 +83,35 @@ export function ConsolidatedCharts({ baselines, currentProject, onRefresh, onOpe
   const calculateRiskLevel = (baseline: Baseline) => {
     const spi = baseline.spi || 1.0;
     const cpi = baseline.cpi || 1.0;
-    const riskScore = (2 - spi - cpi) * 100;
-
-    if (riskScore > 80) return { level: 'CRITICAL', color: 'text-red-600', bgColor: 'bg-red-100' };
-    if (riskScore > 50) return { level: 'HIGH', color: 'text-orange-600', bgColor: 'bg-orange-100' };
-    if (riskScore > 20) return { level: 'MEDIUM', color: 'text-yellow-600', bgColor: 'bg-yellow-100' };
-    return { level: 'LOW', color: 'text-green-600', bgColor: 'bg-green-100' };
+    
+    // PMI/AACE International Risk Assessment Standards
+    const combinedIndex = (spi + cpi) / 2;
+    
+    // AACE recommended thresholds for construction projects
+    if (combinedIndex < 0.80) return { 
+      level: 'CRITICAL', 
+      color: 'text-red-600', 
+      bgColor: 'bg-red-100',
+      description: 'Immediate intervention required per AACE guidelines'
+    };
+    if (combinedIndex < 0.90) return { 
+      level: 'HIGH', 
+      color: 'text-orange-600', 
+      bgColor: 'bg-orange-100',
+      description: 'Attention required, implement corrective measures'
+    };
+    if (combinedIndex < 0.95) return { 
+      level: 'MEDIUM', 
+      color: 'text-yellow-600', 
+      bgColor: 'bg-yellow-100',
+      description: 'Monitor closely, minor adjustments needed'
+    };
+    return { 
+      level: 'LOW', 
+      color: 'text-green-600', 
+      bgColor: 'bg-green-100',
+      description: 'Excellent performance, maintain current practices'
+    };
   };
 
   // Create new baseline function

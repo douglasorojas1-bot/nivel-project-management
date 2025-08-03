@@ -24,15 +24,21 @@ export interface PortfolioProject {
 
 // CENTRALIZED PORTFOLIO DATA FETCHING - NO HARDCODED VALUES ANYWHERE
 export function usePortfolioData() {
-  // Fetch both projects' dashboard data simultaneously
-  const { data: project1Data } = useQuery({
+  // Fetch both projects' dashboard data simultaneously with real-time sync
+  const { data: project1Data, isLoading: isLoading1, refetch: refetch1 } = useQuery({
     queryKey: ['/api/projects/1/dashboard'],
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 15, // Auto-refresh every 15 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   
-  const { data: project2Data } = useQuery({
+  const { data: project2Data, isLoading: isLoading2, refetch: refetch2 } = useQuery({
     queryKey: ['/api/projects/2/dashboard'], 
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 15, // Auto-refresh every 15 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Calculate real portfolio metrics from API data only
@@ -41,9 +47,11 @@ export function usePortfolioData() {
 
   return {
     portfolioMetrics,
-    isLoading: !project1Data || !project2Data,
+    isLoading: isLoading1 || isLoading2,
     refetch: () => {
       // Trigger refetch of both projects
+      refetch1();
+      refetch2();
     }
   };
 }

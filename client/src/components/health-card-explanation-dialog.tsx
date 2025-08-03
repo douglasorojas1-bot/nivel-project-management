@@ -144,33 +144,52 @@ export function HealthCardExplanationDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div className="text-sm text-muted-foreground">Current Value</div>
-                  <div className={`text-3xl font-bold text-${details.color}-600`}>
-                    {details.value}
-                  </div>
+        <div className="space-y-4">
+          {/* Executive Summary - Colored Information Box */}
+          <div className={`p-4 ${
+            details.color === 'green' ? 'bg-green-50 dark:bg-green-950' :
+            details.color === 'yellow' ? 'bg-yellow-50 dark:bg-yellow-950' :
+            'bg-red-50 dark:bg-red-950'
+          } rounded-lg`}>
+            <h3 className={`font-semibold ${
+              details.color === 'green' ? 'text-green-900 dark:text-green-100' :
+              details.color === 'yellow' ? 'text-yellow-900 dark:text-yellow-100' :
+              'text-red-900 dark:text-red-100'
+            } mb-2`}>What This Means</h3>
+            <p className={`${
+              details.color === 'green' ? 'text-green-800 dark:text-green-200' :
+              details.color === 'yellow' ? 'text-yellow-800 dark:text-yellow-200' :
+              'text-red-800 dark:text-red-200'
+            } text-sm`}>
+              {details.description}
+            </p>
+          </div>
+          
+          {/* Two-column Card Layout */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card>
+              <CardContent className="p-4">
+                <h4 className="font-medium text-gray-900 mb-2">Current Value</h4>
+                <div className={`text-3xl font-bold text-${details.color}-600 mb-2`}>
+                  {details.value}
                 </div>
-                <div>
-                                  <div className="text-sm text-muted-foreground">Calculation</div>
-                <div className="text-lg font-mono bg-muted p-2 rounded">
-                    {details.formula}
-                  </div>
+                <div className="text-sm text-gray-600">
+                  {details.title} status for this project
                 </div>
-              </div>
-              <div className="mt-4">
-                <div className="text-sm text-muted-foreground">Explanation</div>
-                <div className="text-base">{details.description}</div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
+                <div className="text-sm text-gray-600">
+                  <p className="mb-2">Formula: {details.formula}</p>
+                  <p className="mb-2">Real-time calculation based on current project data</p>
+                  <p>Industry-standard project management metric for performance tracking</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Detailed Breakdown */}
           <Card>
@@ -197,7 +216,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
                   
-                  {/* Real-time Performance Summary */}
+                  {/* PMI/AACE Performance Standards Summary */}
                   <div className="grid grid-cols-2 gap-4 mt-4">
                     <div className="p-3 bg-primary/10 rounded">
                       <div className="text-sm font-medium text-primary">Work Progress</div>
@@ -454,6 +473,7 @@ export function HealthCardExplanationDialog({
               )}
             </CardContent>
           </Card>
+
         </div>
       </DialogContent>
     </Dialog>

@@ -641,8 +641,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     if (field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'completionDate' || field === 'riskLevel') {
       return; // Completely prevent editing of calculated fields
     }
-    setEditingCell({ taskId, field });
-    setEditValues({ [`${taskId}-${field}`]: currentValue });
+    try {
+      setEditingCell({ taskId, field });
+      setEditValues({ [`${taskId}-${field}`]: currentValue || '' });
+    } catch (error) {
+      console.error('Error handling cell click:', error);
+    }
   };
 
   const handleCellSave = async (taskId: number, field: string) => {
@@ -716,7 +720,13 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   };
 
   const formatDateForInput = (dateString: string) => {
-    return new Date(dateString).toISOString().split('T')[0];
+    try {
+      if (!dateString) return '';
+      return new Date(dateString).toISOString().split('T')[0];
+    } catch (error) {
+      console.error('Error formatting date for input:', error);
+      return '';
+    }
   };
 
   const renderEditableCell = (task: any, field: string, value: any) => {
@@ -812,7 +822,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 if (!response.ok) throw new Error('Failed to update task');
                 
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
                 
                 toast({
                   title: "Date Updated",
@@ -854,7 +864,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 if (!response.ok) throw new Error('Failed to update task');
                 
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
                 
                 toast({
                   title: "Progress Updated",
@@ -950,7 +960,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 if (!response.ok) throw new Error('Failed to update task');
                 
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-                await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
                 
                 toast({
                   title: "Cost Updated",
@@ -1053,7 +1063,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   if (!response.ok) throw new Error('Failed to update task');
                   
                   await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-                  await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+                  await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
                   
                   toast({
                     title: "Task Name Updated",
@@ -1165,28 +1175,34 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">At Risk</div>
             <div className="text-lg font-bold text-red-600">{analytics.atRiskTasks}</div>
+            <div className="text-xs text-gray-400">Risk level = high</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Overdue</div>
             <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
+            <div className="text-xs text-gray-400">Days remaining < 0</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Est. Budget</div>
             <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</div>
+            <div className="text-xs text-gray-400">Sum of all estimates</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Actual Cost</div>
             <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</div>
+            <div className="text-xs text-gray-400">Sum of all actuals</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Avg Progress</div>
             <div className="text-lg font-bold text-blue-600">{analytics.avgProgress.toFixed(0)}%</div>
+            <div className="text-xs text-gray-400">Sum ÷ {tasks.length} tasks</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Budget Var</div>
             <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
               {analytics.budgetVariance.toFixed(1)}%
             </div>
+            <div className="text-xs text-gray-400">(Actual - Est) ÷ Est</div>
           </div>
         </div>
 
@@ -1901,8 +1917,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const handleCellClick = (taskId: number, field: string, currentValue: any, column: any) => {
       // Only allow editing for explicitly editable columns
       if (column.editable && !column.locked && !column.readOnly) {
-        setEditingCell({ taskId, field });
-        setEditValue(currentValue?.toString() || '');
+        try {
+          setEditingCell({ taskId, field });
+          setEditValue(currentValue?.toString() || '');
+        } catch (error) {
+          console.error('Error handling cell click in SplitGridView:', error);
+        }
       }
     };
 
@@ -2494,20 +2514,24 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Est. Budget</div>
             <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</div>
+            <div className="text-xs text-gray-400">Sum of all estimates</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Actual Cost</div>
             <div className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</div>
+            <div className="text-xs text-gray-400">Sum of all actuals</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Avg Progress</div>
             <div className="text-lg font-bold text-blue-600">{analytics.avgProgress.toFixed(0)}%</div>
+            <div className="text-xs text-gray-400">Sum ÷ {tasks.length} tasks</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Budget Var</div>
             <div className={`text-lg font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
               {analytics.budgetVariance.toFixed(1)}%
             </div>
+            <div className="text-xs text-gray-400">(Actual - Est) ÷ Est</div>
           </div>
         </div>
 
@@ -2787,7 +2811,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         
         // Invalidate all relevant queries to refresh data
         await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-        await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
         await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'tasks'] });
         
         toast({
@@ -2813,7 +2837,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       
       // Format value for editing
       if (field === 'startDate' || field === 'endDate') {
-        setEditValue(formatDate(currentValue).split('T')[0]); // Get YYYY-MM-DD format
+        try {
+          const formattedDate = currentValue ? formatDate(currentValue) : '';
+          setEditValue(formattedDate.includes('T') ? formattedDate.split('T')[0] : formattedDate);
+        } catch (error) {
+          console.error('Error formatting date:', error);
+          setEditValue('');
+        }
       } else {
         setEditValue(currentValue?.toString() || '');
       }
@@ -3366,6 +3396,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   >
                     <p className="text-xs font-medium text-gray-600">Est. Budget</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
+                    <p className="text-xs text-gray-400">Sum of all estimates</p>
                   </div>
                   <div 
                     className="bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3373,6 +3404,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   >
                     <p className="text-xs font-medium text-gray-600">Actual Cost</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
+                    <p className="text-xs text-gray-400">Sum of all actuals</p>
                   </div>
                 </div>
               )}
@@ -3385,6 +3417,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Est. Budget</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
+              <p className="text-xs text-gray-400">Sum of all estimates</p>
             </div>
             <div 
               className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3392,6 +3425,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Actual Cost</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
+              <p className="text-xs text-gray-400">Sum of all actuals</p>
             </div>
             
             <div 
@@ -3400,6 +3434,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Avg Progress</p>
               <p className="text-lg font-bold text-gray-900">{analytics.avgProgress.toFixed(1)}%</p>
+              <p className="text-xs text-gray-400">Sum ÷ {tasks.length} tasks</p>
             </div>
             <div 
               className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
@@ -3413,6 +3448,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <p className={`text-lg font-bold ${
                 analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'
               }`}>{analytics.budgetVariance.toFixed(1)}%</p>
+              <p className="text-xs text-gray-400">(Actual - Est) ÷ Est</p>
             </div>
           </div>
         </div>
@@ -5143,6 +5179,46 @@ export default function Schedule() {
     return { criticalPathLength, totalFloat, parallelActivities, riskScore };
   }, [tasks]);
 
+  // Calculate analytics for dialog content
+  const analytics = useMemo(() => {
+    if (!tasks || tasks.length === 0) {
+      return {
+        totalTasks: 0,
+        completedTasks: 0,
+        atRiskTasks: 0,
+        overdueTasks: 0,
+        totalEstimated: 0,
+        totalActual: 0,
+        avgProgress: 0,
+        budgetVariance: 0
+      };
+    }
+
+    const currentDate = new Date();
+    const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
+    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
+    const overdueTasks = tasks.filter(t => {
+      const status = calculateTaskStatus(t, currentDate);
+      return status === 'overdue' || (status === 'at-risk' && new Date(t.endDate) < currentDate);
+    }).length;
+
+    const totalEstimated = tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost || '0'), 0);
+    const totalActual = tasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0);
+    const avgProgress = tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length;
+    const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+    return {
+      totalTasks: tasks.length,
+      completedTasks,
+      atRiskTasks,
+      overdueTasks,
+      totalEstimated,
+      totalActual,
+      avgProgress,
+      budgetVariance
+    };
+  }, [tasks]);
+
 
 
   if (isLoading || projectsLoading) {
@@ -5838,16 +5914,339 @@ export default function Schedule() {
               </>
             )}
 
-            {/* Continue with compact content for remaining cards... */}
-            {(selectedDetailCard === 'atRiskTasks' || selectedDetailCard === 'overdueTasks' || selectedDetailCard === 'estBudget' || selectedDetailCard === 'actualCost' || selectedDetailCard === 'avgProgress' || selectedDetailCard === 'budgetVariance') && (
-              <div className="text-center py-8">
-                <div className="text-4xl mb-4">🚀</div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">Detailed Insights Coming Soon</h3>
-                <p className="text-gray-600">
-                  Comprehensive analytics and breakdowns for this metric are being developed.
-                  Check back soon for detailed insights and actionable recommendations.
-                </p>
-              </div>
+            {/* At Risk Tasks */}
+            {selectedDetailCard === 'atRiskTasks' && (
+              <>
+                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+                  <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+                  <p className="text-red-800 dark:text-red-200 text-sm">
+                    At-risk tasks are activities that have passed their scheduled end date but are not yet complete. 
+                    These tasks require immediate attention to prevent project delays.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>At Risk:</span>
+                          <span className="font-medium text-red-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">At Risk ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Rate:</span>
+                          <span className="font-bold text-red-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Immediate Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Review task dependencies</p>
+                        <p className="mb-2">• Reallocate resources if needed</p>
+                        <p className="mb-2">• Update timeline estimates</p>
+                        <p>• Communicate with stakeholders</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Overdue Tasks */}
+            {selectedDetailCard === 'overdueTasks' && (
+              <>
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    Overdue tasks are activities that should have been completed but remain unfinished. 
+                    These represent the highest priority items requiring immediate intervention.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Overdue Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Overdue:</span>
+                          <span className="font-medium text-orange-600">{analytics.overdueTasks}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Overdue ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Overdue Rate:</span>
+                          <span className="font-bold text-orange-600">
+                            {Math.round((analytics.overdueTasks / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Recovery Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Prioritize overdue items</p>
+                        <p className="mb-2">• Fast-track critical tasks</p>
+                        <p className="mb-2">• Add additional resources</p>
+                        <p>• Revise project schedule</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Estimated Budget */}
+            {selectedDetailCard === 'estBudget' && (
+              <>
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    Estimated budget represents the total planned cost for all project tasks. 
+                    This is your baseline for budget planning and cost control.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Estimated:</span>
+                          <span className="font-medium text-purple-600">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Number of Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Total Budget ÷ Tasks</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Avg per Task:</span>
+                          <span className="font-bold text-purple-600">
+                            {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Management</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Track against actual costs</p>
+                        <p className="mb-2">• Monitor cost variance</p>
+                        <p className="mb-2">• Plan resource allocation</p>
+                        <p>• Forecast final project cost</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Actual Cost */}
+            {selectedDetailCard === 'actualCost' && (
+              <>
+                <div className="p-4 bg-indigo-50 dark:bg-indigo-950 rounded-lg">
+                  <h3 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">What This Means</h3>
+                  <p className="text-indigo-800 dark:text-indigo-200 text-sm">
+                    Actual cost shows the real money spent on project tasks so far. 
+                    Compare this with estimated budget to track financial performance.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Actual Spent:</span>
+                          <span className="font-medium text-indigo-600">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Budget Estimate:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance:</span>
+                          <span className={`font-bold ${analytics.totalActual > analytics.totalEstimated ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.totalActual > analytics.totalEstimated ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Control</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Monitor spending patterns</p>
+                        <p className="mb-2">• Identify cost overruns early</p>
+                        <p className="mb-2">• Optimize resource usage</p>
+                        <p>• Implement cost controls</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Average Progress */}
+            {selectedDetailCard === 'avgProgress' && (
+              <>
+                <div className="p-4 bg-teal-50 dark:bg-teal-950 rounded-lg">
+                  <h3 className="font-semibold text-teal-900 dark:text-teal-100 mb-2">What This Means</h3>
+                  <p className="text-teal-800 dark:text-teal-200 text-sm">
+                    Average progress shows the overall completion percentage across all project tasks. 
+                    This metric helps gauge project momentum and delivery pace.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Progress Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Average Progress:</span>
+                          <span className="font-medium text-teal-600">{analytics.avgProgress.toFixed(1)}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Sum of all progress ÷ {tasks.length} tasks</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed Tasks:</span>
+                          <span className="font-medium">{analytics.completedTasks}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Project Velocity:</span>
+                          <span className="font-bold text-teal-600">
+                            {analytics.avgProgress < 25 ? 'Starting' : 
+                             analytics.avgProgress < 50 ? 'Building' :
+                             analytics.avgProgress < 75 ? 'Progressing' : 'Completing'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Performance Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Measures team productivity</p>
+                        <p className="mb-2">• Indicates delivery pace</p>
+                        <p className="mb-2">• Helps predict completion</p>
+                        <p>• Guides resource allocation</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Budget Variance */}
+            {selectedDetailCard === 'budgetVariance' && (
+              <>
+                <div className={`p-4 rounded-lg ${
+                  analytics.budgetVariance > 0 ? 'bg-red-50 dark:bg-red-950' : 'bg-green-50 dark:bg-green-950'
+                }`}>
+                  <h3 className={`font-semibold mb-2 ${
+                    analytics.budgetVariance > 0 ? 'text-red-900 dark:text-red-100' : 'text-green-900 dark:text-green-100'
+                  }`}>What This Means</h3>
+                  <p className={`text-sm ${
+                    analytics.budgetVariance > 0 ? 'text-red-800 dark:text-red-200' : 'text-green-800 dark:text-green-200'
+                  }`}>
+                    Budget variance shows the percentage difference between actual costs and estimated budget. 
+                    {analytics.budgetVariance > 0 ? ' Positive values indicate over-budget spending.' : ' Negative values indicate under-budget performance.'}
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Variance Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Budget Variance:</span>
+                          <span className={`font-medium ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Formula:</span>
+                          <span className="font-medium text-xs">(Actual - Estimated) ÷ Estimated × 100</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Actual Cost:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance Amount:</span>
+                          <span className={`font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance > 0 ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Corrective Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        {analytics.budgetVariance > 0 ? (
+                          <>
+                            <p className="mb-2">• Review cost overruns</p>
+                            <p className="mb-2">• Implement cost controls</p>
+                            <p className="mb-2">• Optimize resource usage</p>
+                            <p>• Revise budget forecasts</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="mb-2">• Document cost savings</p>
+                            <p className="mb-2">• Reallocate saved budget</p>
+                            <p className="mb-2">• Invest in quality</p>
+                            <p>• Plan for contingencies</p>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
             )}
           </div>
         </DialogContent>
