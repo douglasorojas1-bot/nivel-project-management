@@ -693,40 +693,79 @@ export default function Reports() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Schedule Performance - Blue Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('schedule')}
                   >
-                    <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
-                    <p className="text-lg font-bold text-gray-900 mt-1">
-                      {(earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.95 ? 'On Track' : 
-                       (earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.8 ? 'At Risk' : 'Critical Delay'}
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
+                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded">
+                        SPI: {(earnedValueMetrics?.schedulePerformanceIndex || 1).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-bold text-gray-900">
+                        {(earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.95 ? 'On Track' : 
+                         (earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.8 ? 'At Risk' : 'Critical Delay'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(earnedValueMetrics?.scheduleVariance || 0) > 0 ? `$${Math.abs(earnedValueMetrics?.scheduleVariance || 0).toLocaleString()} ahead` : 
+                       (earnedValueMetrics?.scheduleVariance || 0) < 0 ? `$${Math.abs(earnedValueMetrics?.scheduleVariance || 0).toLocaleString()} behind` : 'on schedule'}
                     </p>
                   </div>
 
                   {/* Cost Performance - Teal Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('budget')}
                   >
-                    <p className="text-xs font-medium text-gray-600">Cost Performance</p>
-                    <p className="text-lg font-bold text-gray-900 mt-1">
-                      {(earnedValueMetrics?.costPerformanceIndex || 1) >= 0.95 ? 'On Budget' :
-                       (earnedValueMetrics?.costPerformanceIndex || 1) >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-gray-600">Cost Performance</p>
+                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-2 py-1 rounded">
+                        CPI: {(earnedValueMetrics?.costPerformanceIndex || 1).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-bold text-gray-900">
+                        {(earnedValueMetrics?.costPerformanceIndex || 1) >= 0.95 ? 'On Budget' :
+                         (earnedValueMetrics?.costPerformanceIndex || 1) >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(earnedValueMetrics?.costVariance || 0) > 0 ? `$${Math.abs(earnedValueMetrics?.costVariance || 0).toLocaleString()} under` : 
+                       (earnedValueMetrics?.costVariance || 0) < 0 ? `$${Math.abs(earnedValueMetrics?.costVariance || 0).toLocaleString()} over` : 'on budget'}
                     </p>
                   </div>
 
                   {/* Project Progress - Purple Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('progress')}
                   >
-                    <p className="text-xs font-medium text-gray-600">Project Progress</p>
-                    <p className="text-lg font-bold text-gray-900 mt-1">
-                      {(() => {
-                        const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                        const totalBudget = parseFloat(project?.totalBudget || '875000');
-                        return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                      })()}%
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-gray-600">Project Progress</p>
+                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-2 py-1 rounded">
+                        {(() => {
+                          const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                          const totalBudget = parseFloat(project?.totalBudget || '875000');
+                          return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+                        })()}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-bold text-gray-900">
+                        {(() => {
+                          const percentage = (() => {
+                            const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                            const totalBudget = parseFloat(project?.totalBudget || '875000');
+                            return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+                          })();
+                          return percentage >= 75 ? 'On Track' : percentage >= 50 ? 'Making Progress' : 'Early Stage';
+                        })()}
+                      </p>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Work completed to date
                     </p>
                   </div>
 
@@ -736,17 +775,31 @@ export default function Reports() {
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'border-l-red-500' : 
                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'border-l-orange-500' : 
                       'border-l-green-500'
-                    } p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
+                    } p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
                     onClick={() => handleKPICardClick('status')}
                   >
-                    <p className="text-xs font-medium text-gray-600">Risk Level</p>
-                    <p className={`text-lg font-bold mt-1 ${
-                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'text-red-700' : 
-                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'text-orange-700' : 
-                      'text-green-700'
-                    }`}>
-                      {((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'Critical' :
-                       ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'High' : 'Low'}
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-gray-600">Risk Level</p>
+                      <span className={`text-xs px-2 py-1 rounded border ${
+                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'bg-red-50 text-red-700 border-red-200' : 
+                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'bg-orange-50 text-orange-700 border-orange-200' : 
+                        'bg-green-50 text-green-700 border-green-200'
+                      }`}>
+                        SPI & CPI Analysis
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className={`text-lg font-bold ${
+                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'text-red-700' : 
+                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'text-orange-700' : 
+                        'text-green-700'
+                      }`}>
+                        {((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'Critical Risk' :
+                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'Medium Risk' : 'Low Risk'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Combined performance assessment
                     </p>
                   </div>
                 </div>
@@ -854,6 +907,7 @@ export default function Reports() {
                     startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : project?.startDate || '',
                     endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
                   } as any}
+                  earnedValueMetrics={earnedValueMetrics}
                   onRefresh={refetchBaselines}
                   onOpenWhatIf={() => console.log('Opening What-If Analysis')}
                   onCardClick={handleKPICardClick}
