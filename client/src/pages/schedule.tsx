@@ -1180,7 +1180,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Overdue</div>
             <div className="text-lg font-bold text-red-800">{analytics.overdueTasks}</div>
-            <div className="text-xs text-gray-400">Days remaining < 0</div>
+            <div className="text-xs text-gray-400">Days remaining &lt; 0</div>
           </div>
           <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
             <div className="text-xs font-medium text-gray-600">Est. Budget</div>
@@ -5199,7 +5199,7 @@ export default function Schedule() {
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
     const overdueTasks = tasks.filter(t => {
       const status = calculateTaskStatus(t, currentDate);
-      return status === 'overdue' || (status === 'at-risk' && new Date(t.endDate) < currentDate);
+      return status === 'at-risk' && new Date(t.endDate) < currentDate;
     }).length;
 
     const totalEstimated = tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost || '0'), 0);
