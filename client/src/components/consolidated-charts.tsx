@@ -10,7 +10,7 @@ import {
   AlertTriangle, Target, Calendar, DollarSign, 
   Activity, LineChart, CheckCircle2,
   ArrowUp, ArrowDown, Minus, Loader2,
-  ChevronDown, ChevronUp, Flag, X
+  ChevronDown, ChevronUp, Flag, X, BarChart3
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList } from 'recharts';
@@ -54,6 +54,11 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const [isAccordionExpanded, setIsAccordionExpanded] = useState(true);
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
+
+  // Helper function to format currency to whole dollars
+  const formatCurrencyWhole = (amount: number) => {
+    return Math.round(amount).toLocaleString();
+  };
 
   // Set initial baseline
   useEffect(() => {
@@ -1140,17 +1145,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <h3 className="font-semibold text-yellow-900 mb-2">📊 Detailed Calculation Breakdown</h3>
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-blue-600" />
+                Detailed Calculation Breakdown
+              </h3>
               {earnedValueMetrics ? (
-                <div className="space-y-3">
-                  <div className="text-sm text-yellow-800">
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <strong>PMI Standard Schedule Projection Formula:</strong> Original Duration ÷ SPI
                   </div>
                   
                   {/* Step 1: Input Values */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Schedule Values</h4>
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Schedule Values
+                    </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>Project Start:</strong> {new Date(currentProject.startDate).toLocaleDateString()}</div>
@@ -1166,40 +1177,49 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
 
                   {/* Step 2: Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 2: Projected Duration Calculation</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> Projected Duration = Original Duration ÷ SPI</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      Projected Duration Calculation
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: Projected Duration = Original Duration ÷ SPI</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
                       </div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
                         Projected End = {new Date(currentProject.startDate).toLocaleDateString()} + {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days = {projectedCompletion.projectedEnd.toLocaleDateString()}
                       </div>
                     </div>
                   </div>
 
                   {/* Step 3: Impact Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 3: Schedule Impact Analysis</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> Schedule Impact = Projected End - Original End</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Schedule Impact Analysis
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: Schedule Impact = Projected End - Original End</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Impact = {projectedCompletion.projectedEnd.toLocaleDateString()} - {projectedCompletion.originalEnd.toLocaleDateString()}
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
                         Impact = {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
                       </div>
                     </div>
                   </div>
 
                   {/* Interpretation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-yellow-800">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
                       <div>• <strong>Current Efficiency:</strong> Completing {(earnedValueMetrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work</div>
                       <div>• <strong>Projection:</strong> At current pace, project will finish {projectedCompletion.delayDays > 0 ? `${projectedCompletion.delayDays} days late` : projectedCompletion.delayDays < 0 ? `${Math.abs(projectedCompletion.delayDays)} days early` : 'on time'}</div>
                       <div>• <strong>Schedule Status:</strong> {earnedValueMetrics.schedulePerformanceIndex >= 0.95 ? 'Ahead of Schedule' : earnedValueMetrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Behind Schedule'}</div>
@@ -1364,70 +1384,85 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <h3 className="font-semibold text-yellow-900 mb-2">📊 Detailed Calculation Breakdown</h3>
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-green-600" />
+                Detailed Calculation Breakdown
+              </h3>
               {earnedValueMetrics ? (
-                <div className="space-y-3">
-                  <div className="text-sm text-yellow-800">
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-700 bg-green-50 border border-green-200 rounded-lg p-3">
                     <strong>PMI Standard EAC Formula:</strong> AC + ((BAC - EV) ÷ CPI)
                   </div>
                   
                   {/* Step 1: Input Values */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Project Values</h4>
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Project Values
+                    </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
-                        <div><strong>AC (Actual Cost):</strong> ${earnedValueMetrics.actualCost?.toLocaleString() || '0'}</div>
-                        <div><strong>EV (Earned Value):</strong> ${earnedValueMetrics.earnedValue?.toLocaleString() || '0'}</div>
-                        <div><strong>BAC (Budget):</strong> ${currentProject.totalBudget?.toLocaleString() || '0'}</div>
+                        <div><strong>AC (Actual Cost):</strong> ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)}</div>
+                        <div><strong>EV (Earned Value):</strong> ${formatCurrencyWhole(earnedValueMetrics.earnedValue || 0)}</div>
+                        <div><strong>BAC (Budget):</strong> ${formatCurrencyWhole(currentProject.totalBudget || 0)}</div>
                       </div>
                       <div className="space-y-1">
                         <div><strong>CPI:</strong> {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Remaining Work:</strong> ${(currentProject.totalBudget - earnedValueMetrics.earnedValue)?.toLocaleString() || '0'}</div>
+                        <div><strong>Remaining Work:</strong> ${formatCurrencyWhole((currentProject.totalBudget - earnedValueMetrics.earnedValue) || 0)}</div>
                         <div><strong>Cost Efficiency:</strong> {(earnedValueMetrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
                       </div>
                     </div>
                   </div>
 
                   {/* Step 2: Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 2: EAC Calculation</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> EAC = AC + ((BAC - EV) ÷ CPI)</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
-                        EAC = ${earnedValueMetrics.actualCost?.toLocaleString() || '0'} + (($
-                        {currentProject.totalBudget?.toLocaleString() || '0'} - ${earnedValueMetrics.earnedValue?.toLocaleString() || '0'}) ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      EAC Calculation
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: EAC = AC + ((BAC - EV) ÷ CPI)</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (($
+                        {formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole(earnedValueMetrics.earnedValue || 0)}) ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
                       </div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
-                        EAC = ${earnedValueMetrics.actualCost?.toLocaleString() || '0'} + (${(currentProject.totalBudget - earnedValueMetrics.earnedValue)?.toLocaleString() || '0'} ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (${formatCurrencyWhole((currentProject.totalBudget - earnedValueMetrics.earnedValue) || 0)} ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
                       </div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
-                        EAC = ${earnedValueMetrics.actualCost?.toLocaleString() || '0'} + ${((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)?.toLocaleString() || '0'}
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + ${formatCurrencyWhole(((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex) || 0)}
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
-                        EAC = ${(earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))?.toLocaleString() || '0'} = ${((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) / 1000000)?.toFixed(2) || '0'}M
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
+                        EAC = ${formatCurrencyWhole((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) || 0)} = ${((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) / 1000000)?.toFixed(2) || '0'}M
                       </div>
                     </div>
                   </div>
 
                   {/* Step 3: VAC Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 3: Budget Variance at Completion</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> VAC = BAC - EAC</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
-                        VAC = ${currentProject.totalBudget?.toLocaleString() || '0'} - ${(earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))?.toLocaleString() || '0'}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Budget Variance at Completion
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: VAC = BAC - EAC</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                        VAC = ${formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) || 0)}
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
-                        VAC = ${(currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)))?.toLocaleString() || '0'} = ${((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) / 1000)?.toFixed(0) || '0'}k
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
+                        VAC = ${formatCurrencyWhole((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) || 0)} = ${((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) / 1000)?.toFixed(0) || '0'}k
                       </div>
                     </div>
                   </div>
 
                   {/* Interpretation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-yellow-800">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
                       <div>• <strong>Current Efficiency:</strong> Spending ${(1/earnedValueMetrics.costPerformanceIndex)?.toFixed(2) || '1.00'} for every $1 of value earned</div>
                       <div>• <strong>Projection:</strong> At current efficiency, project will cost ${((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) / 1000000)?.toFixed(2) || '0'}M vs ${(currentProject.totalBudget / 1000000)?.toFixed(2) || '0'}M budget</div>
                       <div>• <strong>Variance:</strong> ${((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) / 1000)?.toFixed(0) || '0'}k over/under budget</div>
@@ -1435,16 +1470,19 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Using Baseline Data (Limited Accuracy)</h4>
-                    <div className="text-xs space-y-2">
+                <div className="space-y-4">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">!</span>
+                      Using Baseline Data (Limited Accuracy)
+                    </h4>
+                    <div className="text-sm space-y-3">
                       <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
-                      <div><strong>Simplified Formula:</strong> EAC = Total Budget ÷ CPI</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
-                        EAC = ${(currentProject.totalBudget / 1000000)?.toFixed(2) || '0'}M ÷ {selected.cpi?.toFixed(3) || '1.000'} = ${((currentProject.totalBudget / selected.cpi) / 1000000)?.toFixed(2) || '0'}M
+                      <div><strong>Simplified Formula:</strong> Projected Duration = Original Duration ÷ SPI</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                        Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {selected.spi?.toFixed(3) || '1.000'} = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (selected.spi || 1.0))} days
                       </div>
-                      <div className="text-yellow-700 italic">⚠️ This uses historical snapshot data, not real-time values</div>
+                      <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
                     </div>
                   </div>
                 </div>
@@ -1598,18 +1636,24 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <h3 className="font-semibold text-yellow-900 mb-2">📊 Detailed Risk Calculation Breakdown</h3>
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-orange-600" />
+                Detailed Risk Calculation Breakdown
+              </h3>
               {earnedValueMetrics ? (
-                <div className="space-y-3">
-                  <div className="text-sm text-yellow-800">
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-700 bg-orange-50 border border-orange-200 rounded-lg p-3">
                     <strong>PMI/AACE International Risk Assessment Formula:</strong> Combined Performance Index
                   </div>
                   
                   {/* Step 1: Input Values */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Performance Values</h4>
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Performance Values
+                    </h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
                       <div className="space-y-1">
                         <div><strong>SPI (Schedule):</strong> {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
                         <div><strong>CPI (Cost):</strong> {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
@@ -1624,55 +1668,64 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
 
                   {/* Step 2: Success Probability Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 2: Success Probability Calculation</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> Success Probability = (SPI + CPI) ÷ 2 × 100</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      Success Probability Calculation
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: Success Probability = (SPI + CPI) ÷ 2 × 100</div>
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Success Probability = ({earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'} + {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}) ÷ 2 × 100
                       </div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Success Probability = {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} × 100
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 font-mono text-sm font-bold text-orange-900">
                         Success Probability = {Math.round(((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2) * 100) || 100}%
                       </div>
                     </div>
                   </div>
 
                   {/* Step 3: Risk Level Assessment */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 3: Risk Level Assessment</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>AACE International Risk Thresholds:</strong></div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="bg-red-50 p-2 rounded">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Risk Level Assessment
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">AACE International Risk Thresholds:</div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="bg-red-50 border border-red-200 p-3 rounded-lg">
                           <strong>CRITICAL:</strong> Combined Index &lt; 0.80<br/>
                           <span className="text-red-600">Immediate intervention required</span>
                         </div>
-                        <div className="bg-orange-50 p-2 rounded">
+                        <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg">
                           <strong>HIGH:</strong> 0.80 - 0.90<br/>
                           <span className="text-orange-600">Attention required</span>
                         </div>
-                        <div className="bg-yellow-50 p-2 rounded">
+                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
                           <strong>MEDIUM:</strong> 0.90 - 0.95<br/>
                           <span className="text-yellow-600">Monitor closely</span>
                         </div>
-                        <div className="bg-green-50 p-2 rounded">
+                        <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
                           <strong>LOW:</strong> &gt; 0.95<br/>
                           <span className="text-green-600">Excellent performance</span>
                         </div>
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 font-mono text-sm font-bold text-orange-900">
                         Current Combined Index: {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {riskLevel.level} RISK
                       </div>
                     </div>
                   </div>
 
                   {/* Interpretation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-yellow-800">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
                       <div>• <strong>Schedule Performance:</strong> {(earnedValueMetrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
                       <div>• <strong>Cost Performance:</strong> {(earnedValueMetrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
                       <div>• <strong>Overall Success Probability:</strong> {Math.round(((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2) * 100) || 100}% chance of project success</div>
@@ -1681,16 +1734,19 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Using Baseline Data (Limited Accuracy)</h4>
-                    <div className="text-xs space-y-2">
+                <div className="space-y-4">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">!</span>
+                      Using Baseline Data (Limited Accuracy)
+                    </h4>
+                    <div className="text-sm space-y-3">
                       <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
                       <div><strong>Success Probability Formula:</strong> (SPI + CPI) ÷ 2 × 100</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
                         Success Probability = ({selected.spi?.toFixed(3) || '1.000'} + {selected.cpi?.toFixed(3) || '1.000'}) ÷ 2 × 100 = {Math.round(performanceScore)}%
                       </div>
-                      <div className="text-yellow-700 italic">⚠️ This uses historical snapshot data, not real-time values</div>
+                      <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
                     </div>
                   </div>
                 </div>

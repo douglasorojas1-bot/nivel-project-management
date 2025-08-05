@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { calculateCompleteEarnedValueMetrics, getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
-import { PieChart, Clock, DollarSign, BarChart } from "lucide-react";
+import { PieChart, Clock, DollarSign, BarChart, BarChart3 } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 
 interface HealthCardExplanationDialogProps {
@@ -85,11 +85,11 @@ export function HealthCardExplanationDialog({
           icon: <BarChart className="h-5 w-5" />,
           value: (() => {
             const percentage = percentComplete;
-            return percentage >= 75 ? 'On Track' : percentage >= 50 ? 'Making Progress' : 'Early Stage';
+            return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
           })(),
           description: `${percentComplete}% - Work completed to date`,
           formula: "Progress = (Earned Value ÷ Total Budget) × 100%",
-          color: percentComplete >= 75 ? 'green' : percentComplete >= 50 ? 'yellow' : 'red'
+          color: percentComplete >= 60 ? 'green' : percentComplete >= 25 ? 'yellow' : 'red'
         };
       case 'budget':
         return {
@@ -98,8 +98,8 @@ export function HealthCardExplanationDialog({
           value: (metrics.costPerformanceIndex >= 0.95 ? 'On Budget' :
                  metrics.costPerformanceIndex >= 0.8 ? 'Over Budget' : 'Critical Overrun'),
           description: `CPI: ${metrics.costPerformanceIndex.toFixed(2)} - ${
-            (metrics.costVariance || 0) > 0 ? `$${Math.abs(metrics.costVariance || 0).toLocaleString()} under` : 
-            (metrics.costVariance || 0) < 0 ? `$${Math.abs(metrics.costVariance || 0).toLocaleString()} over` : 'on budget'
+            (metrics.costVariance || 0) > 0 ? `$${Math.round(Math.abs(metrics.costVariance || 0)).toLocaleString()} under` : 
+            (metrics.costVariance || 0) < 0 ? `$${Math.round(Math.abs(metrics.costVariance || 0)).toLocaleString()} over` : 'on budget'
           }`,
           formula: "CPI = Earned Value ÷ Actual Cost",
           color: metrics.costPerformanceIndex >= 0.95 ? 'green' : metrics.costPerformanceIndex >= 0.8 ? 'yellow' : 'red'
@@ -111,8 +111,8 @@ export function HealthCardExplanationDialog({
           value: (metrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
                  metrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay'),
           description: `SPI: ${metrics.schedulePerformanceIndex.toFixed(2)} - ${
-            (metrics.scheduleVariance || 0) > 0 ? `$${Math.abs(metrics.scheduleVariance || 0).toLocaleString()} ahead` : 
-            (metrics.scheduleVariance || 0) < 0 ? `$${Math.abs(metrics.scheduleVariance || 0).toLocaleString()} behind` : 'on schedule'
+            (metrics.scheduleVariance || 0) > 0 ? `$${Math.round(Math.abs(metrics.scheduleVariance || 0)).toLocaleString()} ahead` : 
+            (metrics.scheduleVariance || 0) < 0 ? `$${Math.round(Math.abs(metrics.scheduleVariance || 0)).toLocaleString()} behind` : 'on schedule'
           }`,
           formula: "SPI = Earned Value ÷ Planned Value",
           color: metrics.schedulePerformanceIndex >= 0.95 ? 'green' : metrics.schedulePerformanceIndex >= 0.8 ? 'yellow' : 'red'
@@ -205,17 +205,23 @@ export function HealthCardExplanationDialog({
           </div>
 
           {/* Detailed Breakdown */}
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <h3 className="font-semibold text-yellow-900 mb-2">📊 Detailed Calculation Breakdown</h3>
-              {cardType === 'status' && (
-                <div className="space-y-3">
-                  <div className="text-sm text-yellow-800">
+                      <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-blue-600" />
+                Detailed Calculation Breakdown
+              </h3>
+                              {cardType === 'status' && (
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <strong>PMI/AACE International Risk Assessment Formula:</strong> Combined Performance Index
                   </div>
                   
                   {/* Step 1: Input Values */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Performance Values</h4>
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Performance Values
+                    </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>SPI (Schedule):</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
@@ -231,39 +237,45 @@ export function HealthCardExplanationDialog({
                   </div>
 
                   {/* Step 2: Risk Level Calculation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 2: Risk Level Assessment</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> Risk Level = Combined Performance Thresholds</div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="bg-red-50 p-2 rounded">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      Risk Level Assessment
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="font-medium text-gray-700">Formula: Risk Level = Combined Performance Thresholds</div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="bg-red-50 border border-red-200 p-3 rounded-lg">
                           <strong>CRITICAL:</strong> Combined Index &lt; 0.80<br/>
                           <span className="text-red-600">Immediate intervention required</span>
                         </div>
-                        <div className="bg-orange-50 p-2 rounded">
+                        <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg">
                           <strong>HIGH:</strong> 0.80 - 0.90<br/>
                           <span className="text-orange-600">Attention required</span>
                         </div>
-                        <div className="bg-yellow-50 p-2 rounded">
+                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
                           <strong>MEDIUM:</strong> 0.90 - 0.95<br/>
                           <span className="text-yellow-600">Monitor closely</span>
                         </div>
-                        <div className="bg-green-50 p-2 rounded">
+                        <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
                           <strong>LOW:</strong> &gt; 0.95<br/>
                           <span className="text-green-600">Excellent performance</span>
                         </div>
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
                         Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {getCardDetails()?.value?.toUpperCase() || 'UNKNOWN'} RISK
                       </div>
                     </div>
                   </div>
 
                   {/* Step 3: Performance Analysis */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 3: Performance Analysis</h4>
-                    <div className="text-xs space-y-2">
-                      <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Performance Analysis
+                    </h4>
+                    <div className="text-sm space-y-3">
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
                           <div><strong>Work Progress:</strong> {getDetailedMetrics().workCompleted}</div>
                           <div><strong>Budget Usage:</strong> {getDetailedMetrics().budgetUtilized}</div>
@@ -277,9 +289,12 @@ export function HealthCardExplanationDialog({
                   </div>
 
                   {/* Interpretation */}
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-yellow-800">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
                       <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
                       <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
                       <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
@@ -292,43 +307,172 @@ export function HealthCardExplanationDialog({
 
               {cardType === 'progress' && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-sm text-muted-foreground">Percent Complete</div>
-                      <div className="text-lg font-bold">{percentComplete}%</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-muted-foreground">Days Remaining</div>
-                      <div className="text-lg font-bold">{daysRemaining} days</div>
+                  <div className="text-sm text-purple-800 bg-purple-50 border border-purple-200 rounded-lg p-3">
+                    <strong>PMI Standard Progress Formula:</strong> Earned Value ÷ Total Budget
+                  </div>
+                  
+                  {/* Step 1: Current Progress Values */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Progress Values
+                    </h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="space-y-1">
+                        <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
+                        <div><strong>Total Budget:</strong> {formatCurrency(875000)}</div>
+                        <div><strong>Percent Complete:</strong> {percentComplete}%</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div><strong>Days Remaining:</strong> {daysRemaining} days</div>
+                        <div><strong>Tasks Completed:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}/{tasks.length}</div>
+                        <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
+                      </div>
                     </div>
                   </div>
-                  {tasks.map((task) => (
-                    <div key={task.id} className="border border-border rounded p-3">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-medium">{task.name}</span>
-                        <Badge variant={calculateTaskStatus(task, new Date()) === 'complete' ? 'default' : 'secondary'}>
-                          {task.progressPercent}%
-                        </Badge>
+
+                  {/* Step 2: Progress Calculation */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      Progress Calculation
+                    </h4>
+                    <div className="text-sm space-y-2">
+                      <div><strong>Formula:</strong> Progress = EV ÷ Total Budget × 100</div>
+                      <div className="bg-gray-50 p-2 rounded font-mono text-sm">
+                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(875000)} × 100
                       </div>
-                      <Progress value={task.progressPercent ?? 0} className="h-2" />
+                      <div className="bg-purple-50 p-2 rounded font-mono text-sm font-bold">
+                        Progress = {percentComplete}%
+                      </div>
                     </div>
-                  ))}
-                  <div className="mt-4 p-3 bg-muted rounded">
-                    <div className="text-sm">
-                      <strong>Percent Complete Calculation:</strong> Industry-standard EV/Budget = {percentComplete}%
-                      <br />
-                      <span className="text-muted-foreground">({formatCurrency(metrics.earnedValue)} earned value ÷ {formatCurrency(875000)} total budget)</span>
+                  </div>
+
+                  {/* Step 3: Task Status Analysis */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Task Status Analysis
+                    </h4>
+                    <div className="text-sm space-y-4">
+                      {/* Status Overview Cards */}
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+                          <div className="w-4 h-4 bg-green-500 rounded-full mx-auto mb-1"></div>
+                          <div className="text-xs text-green-700 font-medium">Completed</div>
+                          <div className="text-lg font-bold text-green-800">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</div>
+                        </div>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                          <div className="w-4 h-4 bg-blue-500 rounded-full mx-auto mb-1"></div>
+                          <div className="text-xs text-blue-700 font-medium">In Progress</div>
+                          <div className="text-lg font-bold text-blue-800">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length}</div>
+                        </div>
+                        <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+                          <div className="w-4 h-4 bg-orange-500 rounded-full mx-auto mb-1"></div>
+                          <div className="text-xs text-orange-700 font-medium">At Risk</div>
+                          <div className="text-lg font-bold text-orange-800">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</div>
+                        </div>
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-center">
+                          <div className="w-4 h-4 bg-gray-400 rounded-full mx-auto mb-1"></div>
+                          <div className="text-xs text-gray-700 font-medium">Scheduled</div>
+                          <div className="text-lg font-bold text-gray-800">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length}</div>
+                        </div>
+                      </div>
+
+                      {/* Progress Overview */}
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium text-gray-700">Overall Task Progress</span>
+                          <span className="text-sm font-bold text-gray-900">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / tasks.length) * 100)}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                          <div 
+                            className="bg-green-500 h-2 rounded-full transition-all duration-300" 
+                            style={{
+                              width: `${Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / tasks.length) * 100)}%`
+                            }}
+                          ></div>
+                        </div>
+                        <div className="text-xs text-gray-600">
+                          {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} of {tasks.length} tasks completed
+                        </div>
+                      </div>
+
+                      {/* Task Details Preview */}
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium text-gray-700">Task Details</span>
+                          <span className="text-xs text-gray-500">
+                            {tasks.length <= 10 ? `All ${tasks.length} tasks` : `Top 10 of ${tasks.length} tasks`}
+                          </span>
+                        </div>
+                        <div className={`space-y-2 ${tasks.length > 10 ? 'max-h-64 overflow-y-auto' : ''}`}>
+                          {tasks.slice(0, Math.min(10, tasks.length)).map((task) => {
+                            const status = calculateTaskStatus(task, new Date());
+                            const statusConfig = {
+                              'complete': { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700', dot: 'bg-green-500' },
+                              'active': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', dot: 'bg-blue-500' },
+                              'at-risk': { bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-700', dot: 'bg-orange-500' },
+                              'scheduled': { bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-700', dot: 'bg-gray-400' }
+                            };
+                            const config = statusConfig[status] || statusConfig['scheduled'];
+                            
+                            return (
+                              <div key={task.id} className={`${config.bg} ${config.border} border rounded-lg p-3`}>
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="flex items-center gap-2">
+                                    <div className={`w-2 h-2 ${config.dot} rounded-full`}></div>
+                                    <span className="font-medium text-xs text-gray-900 truncate max-w-[140px]">{task.name}</span>
+                                  </div>
+                                  <Badge variant={status === 'complete' ? 'default' : 'secondary'} className="text-xs">
+                                    {task.progressPercent || 0}%
+                                  </Badge>
+                                </div>
+                                <div className="w-full bg-white/70 rounded-full h-1.5">
+                                  <div 
+                                    className={`${config.dot.replace('bg-', 'bg-')} h-1.5 rounded-full transition-all duration-300`}
+                                    style={{ width: `${Math.max(2, task.progressPercent || 0)}%` }}
+                                  ></div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {tasks.length > 10 && (
+                            <div className="text-center">
+                              <button 
+                                className="text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 hover:border-blue-300 rounded-lg p-3 transition-colors duration-200 w-full font-medium cursor-pointer"
+                                onClick={() => {
+                                  // Future implementation: expand to show all tasks
+                                  console.log('Show all tasks clicked - feature coming soon');
+                                }}
+                              >
+                                +{tasks.length - 10} more tasks in project
+                                <div className="text-xs text-blue-500 mt-1">Click to view all tasks</div>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-sm mt-2">
-                      <strong>Schedule Performance Status:</strong> {
+                  </div>
+
+                  {/* Interpretation */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
+                      <div>• <strong>Project Progress:</strong> {percentComplete}% of total project value has been earned</div>
+                      <div>• <strong>Progress Status:</strong> {percentComplete >= 60 ? 'On Track' : percentComplete >= 25 ? 'Making Progress' : 'Early Stage'} - {percentComplete >= 60 ? 'Strong progress toward completion' : percentComplete >= 25 ? 'Steady progress being made' : 'Project in initial phases'}</div>
+                      <div>• <strong>Schedule Performance:</strong> {
                         metrics.schedulePerformanceIndex >= 1.0 ? `On schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
                         metrics.schedulePerformanceIndex >= 0.8 ? `Slightly behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
-                        metrics.schedulePerformanceIndex >= 0.5 ? `Significantly behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
-                        `CRITICAL - Severely behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})`
-                      }
-                    </div>
-                    <div className="text-sm mt-1 text-destructive">
-                      <strong>⚠️ Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)} - Project is {Math.abs(metrics.scheduleVariance / 1000).toFixed(0)}k behind planned work
+                        `Behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})`
+                      }</div>
+                      <div>• <strong>Completion Timeline:</strong> {daysRemaining > 0 ? `${daysRemaining} days remaining` : 'Project timeline exceeded'}</div>
                     </div>
                   </div>
                 </div>
@@ -402,80 +546,79 @@ export function HealthCardExplanationDialog({
               )}
 
               {cardType === 'schedule' && (
-                <div className="space-y-6">
-                  {/* Schedule Performance Summary */}
-                  <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                    <div className="text-lg font-bold text-blue-800 dark:text-blue-200 mb-2">
-                      SPI: {metrics.schedulePerformanceIndex.toFixed(2)} - {
-                        (metrics.scheduleVariance || 0) > 0 ? `$${Math.abs(metrics.scheduleVariance || 0).toLocaleString()} ahead` : 
-                        (metrics.scheduleVariance || 0) < 0 ? `$${Math.abs(metrics.scheduleVariance || 0).toLocaleString()} behind` : 'on schedule'
-                      }
-                    </div>
-                    <div className="text-sm text-blue-700 dark:text-blue-300">
-                      Schedule Performance Index measures efficiency of work completion against planned timeline.
-                    </div>
+                <div className="space-y-4">
+                  <div className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <strong>PMI Standard SPI Formula:</strong> Earned Value ÷ Planned Value
                   </div>
-
-                  {/* Step-by-Step Calculation */}
-                  <div className="space-y-3">
-                    <div className="text-base font-semibold">Step-by-Step Calculation:</div>
-                    
-                    <div className="bg-muted/50 p-3 rounded border-l-4 border-blue-500">
-                      <div className="text-sm font-medium mb-1">Step 1: Planned Value (PV)</div>
-                      <div className="text-lg font-mono">{formatCurrency(metrics.plannedValue)}</div>
-                      <div className="text-xs text-muted-foreground">Value of work scheduled to be completed by now</div>
-                    </div>
-
-                    <div className="bg-muted/50 p-3 rounded border-l-4 border-purple-500">
-                      <div className="text-sm font-medium mb-1">Step 2: Earned Value (EV)</div>
-                      <div className="text-lg font-mono">{formatCurrency(metrics.earnedValue)}</div>
-                      <div className="text-xs text-muted-foreground">Value of work actually completed to date</div>
-                    </div>
-
-                    <div className="bg-muted/50 p-3 rounded border-l-4 border-green-500">
-                      <div className="text-sm font-medium mb-1">Step 3: Calculate SPI</div>
-                      <div className="text-lg font-mono">
-                        {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)} = {metrics.schedulePerformanceIndex.toFixed(2)}
+                  
+                  {/* Step 1: Input Values */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                      Current Schedule Values
+                    </h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="space-y-1">
+                        <div><strong>PV (Planned Value):</strong> {formatCurrency(metrics.plannedValue)}</div>
+                        <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
+                        <div><strong>Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)}</div>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Schedule Performance Index - efficiency ratio of work completion
+                      <div className="space-y-1">
+                        <div><strong>SPI:</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
+                        <div><strong>Schedule Efficiency:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
+                        <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Timeline Breakdown */}
-                  <div className="space-y-3">
-                    <div className="text-base font-semibold">Timeline Breakdown:</div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded">
-                        <div className="text-sm text-green-700 dark:text-green-300">Project Duration</div>
-                        <div className="text-xl font-bold text-green-800 dark:text-green-200">
-                          {Math.ceil((new Date(projectEndDate).getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days
+                  {/* Step 2: SPI Calculation */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                      SPI Calculation
+                    </h4>
+                    <div className="text-sm space-y-2">
+                      <div><strong>Formula:</strong> SPI = EV ÷ PV</div>
+                      <div className="bg-gray-50 p-2 rounded font-mono text-sm">
+                        SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
+                      </div>
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm font-bold">
+                        SPI = {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Step 3: Timeline Analysis */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                      Timeline Analysis
+                    </h4>
+                    <div className="text-sm space-y-2">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <div><strong>Project Duration:</strong> {Math.ceil((new Date(projectEndDate).getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days</div>
+                          <div><strong>Days Elapsed:</strong> {Math.ceil((new Date().getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days</div>
                         </div>
-                        <div className="text-sm text-green-600 dark:text-green-400">Total project length</div>
-                      </div>
-                      <div className="bg-orange-50 dark:bg-orange-950/20 p-3 rounded">
-                        <div className="text-sm text-orange-700 dark:text-orange-300">Days Elapsed</div>
-                        <div className="text-xl font-bold text-orange-800 dark:text-orange-200">
-                          {Math.ceil((new Date().getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days
+                        <div>
+                          <div><strong>Schedule Status:</strong> {metrics.schedulePerformanceIndex >= 1 ? 'Ahead' : 'Behind'}</div>
+                          <div><strong>Performance Level:</strong> {metrics.schedulePerformanceIndex >= 0.95 ? 'Excellent' : metrics.schedulePerformanceIndex >= 0.8 ? 'Concerning' : 'Critical'}</div>
                         </div>
-                        <div className="text-sm text-orange-600 dark:text-orange-400">Time already passed</div>
                       </div>
                     </div>
                   </div>
 
-
-
-                  {/* Explanation */}
-                  <div className="bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-                    <div className="text-sm">
-                      <div className="font-medium text-yellow-900 dark:text-yellow-100 mb-2">What This Means:</div>
-                      <ul className="space-y-1 text-yellow-800 dark:text-yellow-200 text-sm">
-                        <li>• SPI of {metrics.schedulePerformanceIndex.toFixed(2)} means you're completing ${(metrics.schedulePerformanceIndex * 100).toFixed(0)}¢ of planned work per timeline unit</li>
-                        <li>• {metrics.schedulePerformanceIndex >= 1.0 ? 'Ahead of schedule' : 'Behind schedule'} - {metrics.schedulePerformanceIndex >= 1.0 ? 'work progressing faster than planned' : 'work progressing slower than planned'}</li>
-                        <li>• Schedule variance: {formatCurrency(metrics.scheduleVariance)} {(metrics.scheduleVariance || 0) >= 0 ? '(ahead of plan)' : '(behind plan)'}</li>
-                        <li>• Values above 1.0 indicate efficient timeline performance, below 1.0 indicates schedule delays</li>
-                      </ul>
+                  {/* Interpretation */}
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      What This Means
+                    </h4>
+                    <div className="text-sm space-y-2 text-gray-700">
+                      <div>• <strong>Schedule Efficiency:</strong> Completing {(metrics.schedulePerformanceIndex * 100).toFixed(0)}¢ of planned work per timeline unit</div>
+                      <div>• <strong>Schedule Status:</strong> {metrics.schedulePerformanceIndex >= 1.0 ? 'Ahead of schedule - work progressing faster than planned' : 'Behind schedule - work progressing slower than planned'}</div>
+                      <div>• <strong>Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)} {(metrics.scheduleVariance || 0) >= 0 ? '(ahead of plan)' : '(behind plan)'}</div>
+                      <div>• <strong>Performance Level:</strong> {metrics.schedulePerformanceIndex >= 0.95 ? 'Excellent' : metrics.schedulePerformanceIndex >= 0.8 ? 'Concerning' : 'Critical'} schedule performance</div>
                     </div>
                   </div>
                 </div>

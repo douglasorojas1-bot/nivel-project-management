@@ -102,8 +102,8 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
     actualCost += taskActualCost;
   });
 
-  const scheduleVariance = earnedValue - plannedValue;
-  const costVariance = earnedValue - actualCost;
+  const scheduleVariance = Math.round(earnedValue - plannedValue);
+  const costVariance = Math.round(earnedValue - actualCost);
   
   // PMI PMBOK 7th Edition & AACE International Standards
   const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;

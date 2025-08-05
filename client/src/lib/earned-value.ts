@@ -204,8 +204,8 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
     plannedValue: Math.round(plannedValue * 100) / 100,
     earnedValue: Math.round(earnedValue * 100) / 100,
     actualCost: Math.round(actualCost * 100) / 100,
-    scheduleVariance: Math.round(scheduleVariance * 100) / 100,
-    costVariance: Math.round(costVariance * 100) / 100,
+    scheduleVariance: Math.round(scheduleVariance),
+    costVariance: Math.round(costVariance),
     schedulePerformanceIndex: Math.round(schedulePerformanceIndex * 1000) / 1000,
     costPerformanceIndex: Math.round(costPerformanceIndex * 1000) / 1000
   };

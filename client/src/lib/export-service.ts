@@ -467,22 +467,23 @@ class ExportService {
     }
     
     body { 
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; 
       margin: 0; 
-      padding: 12px;
-      color: #333333;
-      line-height: 1.3;
-      background: #ffffff;
+      padding: 16px;
+      color: #1f2937;
+      line-height: 1.5;
+      background: #f9fafb;
     }
     
     .page-header {
       background: white;
-      color: #333333;
-      padding: 16px;
-      margin: -12px -12px 16px -12px;
+      color: #1f2937;
+      padding: 24px;
+      margin: -16px -16px 24px -16px;
       text-align: center;
       position: relative;
-      border-bottom: 1px solid #e5e5e5;
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
     }
     
     .logo-section {
@@ -526,46 +527,164 @@ class ExportService {
       opacity: 0.9;
     }
     
+    .content-wrapper {
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+      margin-bottom: 16px;
+    }
+    
     .section {
-      margin-bottom: 20px;
+      margin-bottom: 32px;
       page-break-inside: avoid;
     }
     
     .section-title {
-      font-size: 16px;
-      font-weight: bold;
-      color: #1e3a8a;
-      margin-bottom: 12px;
-      padding-bottom: 6px;
-      border-bottom: 2px solid #1e3a8a;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
     }
     
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 20px;
+      gap: 16px;
+      margin-bottom: 24px;
     }
     
     .metrics-grid-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 16px;
+      margin-bottom: 24px;
     }
     
-    .metric-card-compact {
-      border: 1px solid #e5e5e5;
-      padding: 10px;
-      border-radius: 2px;
+    /* Modern KPI Card Design - Matching Reports Page */
+    .kpi-card {
       background: white;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      min-height: 96px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    
+    .kpi-card.schedule {
+      border-left: 4px solid #3b82f6;
+    }
+    
+    .kpi-card.cost {
+      border-left: 4px solid #14b8a6;
+    }
+    
+    .kpi-card.progress {
+      border-left: 4px solid #8b5cf6;
+    }
+    
+    .kpi-card.risk-low {
+      border-left: 4px solid #10b981;
+    }
+    
+    .kpi-card.risk-medium {
+      border-left: 4px solid #f59e0b;
+    }
+    
+    .kpi-card.risk-critical {
+      border-left: 4px solid #ef4444;
+    }
+    
+    .kpi-header {
+      display: flex;
+      justify-content: between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
+      flex: 1;
+    }
+    
+    .kpi-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid;
+      font-weight: 500;
+    }
+    
+    .kpi-badge.blue {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    
+    .kpi-badge.teal {
+      background-color: #f0fdfa;
+      color: #047857;
+      border-color: #99f6e4;
+    }
+    
+    .kpi-badge.purple {
+      background-color: #f5f3ff;
+      color: #7c3aed;
+      border-color: #c4b5fd;
+    }
+    
+    .kpi-badge.green {
+      background-color: #f0fdf4;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+    
+    .kpi-badge.orange {
+      background-color: #fffbeb;
+      color: #d97706;
+      border-color: #fed7aa;
+    }
+    
+    .kpi-badge.red {
+      background-color: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+    
+    .kpi-value {
+      font-size: 18px;
+      font-weight: bold;
+      color: #111827;
+      margin-bottom: 4px;
+      flex: 1;
+    }
+    
+    .kpi-detail {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 0;
+    }
+    
+    /* Legacy styles for compatibility */
+    .metric-card-compact {
+      border: 1px solid #e5e7eb;
+      padding: 12px;
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
     }
     
     .metric-label-compact {
-      font-size: 9px;
-      color: #666666;
-      font-weight: bold;
+      font-size: 10px;
+      color: #6b7280;
+      font-weight: 500;
       margin-bottom: 4px;
       letter-spacing: 0.5px;
     }
@@ -573,59 +692,62 @@ class ExportService {
     .metric-value-compact {
       font-size: 18px;
       font-weight: bold;
-      color: #1e3a8a;
+      color: #1f2937;
       margin-bottom: 3px;
     }
     
     .metric-subvalue {
-      font-size: 9px;
-      color: #888888;
+      font-size: 10px;
+      color: #9ca3af;
       margin: 0;
     }
     
     .metric-card {
-      border: 1px solid #e5e5e5;
-      padding: 12px;
-      border-radius: 2px;
+      border: 1px solid #e5e7eb;
+      padding: 16px;
+      border-radius: 8px;
       background: white;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
     }
     
     .metric-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: #666666;
+      font-size: 14px;
+      font-weight: 500;
+      color: #6b7280;
       margin-bottom: 8px;
     }
     
     .metric-value {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: bold;
-      color: #1e3a8a;
+      color: #1f2937;
       margin-bottom: 5px;
     }
     
     .metric-detail {
-      font-size: 10px;
-      color: #777777;
+      font-size: 12px;
+      color: #9ca3af;
       margin: 4px 0;
-      line-height: 1.2;
+      line-height: 1.4;
     }
     
     .evm-section {
-      background: #fafafa;
-      padding: 16px;
-      border-radius: 2px;
-      border: 1px solid #e5e5e5;
-      margin: 16px 0;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+      margin: 24px 0;
     }
     
     .evm-title {
-      font-size: 16px;
-      font-weight: bold;
-      color: #333333;
-      margin-bottom: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 16px;
       text-align: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
     }
     
     .evm-metrics {
@@ -834,28 +956,70 @@ class ExportService {
   </div>
 
   ${chartsToInclude.includes('kpiMetrics') || chartsToInclude.length === 0 ? `
-  <div class="section">
-    <h2 class="section-title">Executive Dashboard</h2>
+  <div class="content-wrapper">
+    <div class="section">
+      <h2 class="section-title">Executive Dashboard</h2>
+      <!-- Modern KPI Cards - Matching Reports Page Design -->
     <div class="metrics-grid-4">
-      <div class="metric-card-compact">
-        <div class="metric-label-compact">BUDGET</div>
-        <div class="metric-value-compact">$${(totalBudget / 1000).toFixed(0)}K</div>
-        <div class="metric-subvalue">Spent: ${budgetUtilization.toFixed(0)}%</div>
+      <!-- Schedule Performance Card -->
+      <div class="kpi-card schedule">
+        <div class="kpi-header">
+          <div class="kpi-label">Schedule Performance</div>
+          <div class="kpi-badge blue">SPI: ${spi.toFixed(2)}</div>
+        </div>
+        <div class="kpi-value">
+          ${spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}
+        </div>
+        <div class="kpi-detail">
+          ${scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : 
+            scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}
+        </div>
       </div>
-      <div class="metric-card-compact">
-        <div class="metric-label-compact">SCHEDULE</div>
-        <div class="metric-value-compact">${overallProgress.toFixed(0)}%</div>
-        <div class="metric-subvalue">Time: ${Math.min(timeProgress, 100).toFixed(0)}%</div>
+      
+      <!-- Cost Performance Card -->
+      <div class="kpi-card cost">
+        <div class="kpi-header">
+          <div class="kpi-label">Cost Performance</div>
+          <div class="kpi-badge teal">CPI: ${cpi.toFixed(2)}</div>
+        </div>
+        <div class="kpi-value">
+          ${cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
+        </div>
+        <div class="kpi-detail">
+          ${costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under` : 
+            costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over` : 'on budget'}
+        </div>
       </div>
-      <div class="metric-card-compact">
-        <div class="metric-label-compact">RISK</div>
-        <div class="metric-value-compact">${atRiskTasks > 2 ? 'HIGH' : atRiskTasks > 0 ? 'MED' : 'LOW'}</div>
-        <div class="metric-subvalue">${atRiskTasks} at-risk</div>
+      
+      <!-- Project Progress Card -->
+      <div class="kpi-card progress">
+        <div class="kpi-header">
+          <div class="kpi-label">Project Progress</div>
+          <div class="kpi-badge purple">${Math.round((earnedValue / totalBudget) * 100)}%</div>
+        </div>
+        <div class="kpi-value">
+          ${(() => {
+            const percentage = Math.round((earnedValue / totalBudget) * 100);
+            return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
+          })()}
+        </div>
+        <div class="kpi-detail">Work completed to date</div>
       </div>
-      <div class="metric-card-compact">
-        <div class="metric-label-compact">TIMELINE</div>
-        <div class="metric-value-compact">${totalDays}d</div>
-        <div class="metric-subvalue">${Math.min(progressDays, totalDays)}d elapsed</div>
+      
+      <!-- Risk Level Card -->
+      <div class="kpi-card ${(spi < 0.8 || cpi < 0.8) ? 'risk-critical' : (spi < 0.95 || cpi < 0.95) ? 'risk-medium' : 'risk-low'}">
+        <div class="kpi-header">
+          <div class="kpi-label">Risk Level</div>
+          <div class="kpi-badge ${(spi < 0.8 || cpi < 0.8) ? 'red' : (spi < 0.95 || cpi < 0.95) ? 'orange' : 'green'}">
+            SPI & CPI Analysis
+          </div>
+        </div>
+        <div class="kpi-value">
+          ${(spi < 0.8 || cpi < 0.8) ? 'Critical Risk' : (spi < 0.95 || cpi < 0.95) ? 'Medium Risk' : 'Low Risk'}
+        </div>
+        <div class="kpi-detail">
+          Combined performance assessment
+        </div>
       </div>
     </div>
   </div>

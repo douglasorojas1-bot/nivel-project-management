@@ -3348,6 +3348,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Total Tasks</p>
               <p className="text-lg font-bold text-gray-900">{analytics.totalTasks}</p>
+              <p className="text-xs text-gray-400">All project tasks</p>
             </div>
             <div 
               className="bg-white border border-gray-200 border-l-4 border-l-green-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3355,6 +3356,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Completed</p>
               <p className="text-lg font-bold text-gray-900">{analytics.completedTasks}</p>
+              <p className="text-xs text-gray-400">Progress ≥ 100%</p>
             </div>
             <div 
               className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3362,6 +3364,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">At Risk</p>
               <p className="text-lg font-bold text-gray-900">{analytics.atRiskTasks}</p>
+              <p className="text-xs text-gray-400">Status = 'at-risk'</p>
             </div>
             <div 
               className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3369,6 +3372,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Overdue</p>
               <p className="text-lg font-bold text-gray-900">{analytics.overdueTasks}</p>
+              <p className="text-xs text-gray-400">End date &lt; today</p>
             </div>
           </div>
 
@@ -3396,7 +3400,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   >
                     <p className="text-xs font-medium text-gray-600">Est. Budget</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
-                    <p className="text-xs text-gray-400">Sum of all estimates</p>
+                    <p className="text-xs text-gray-400">Sum(estimatedCost)</p>
                   </div>
                   <div 
                     className="bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3404,7 +3408,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   >
                     <p className="text-xs font-medium text-gray-600">Actual Cost</p>
                     <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
-                    <p className="text-xs text-gray-400">Sum of all actuals</p>
+                    <p className="text-xs text-gray-400">Sum(actualCost)</p>
                   </div>
                 </div>
               )}
@@ -3417,7 +3421,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Est. Budget</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
-              <p className="text-xs text-gray-400">Sum of all estimates</p>
+              <p className="text-xs text-gray-400">Sum(estimatedCost)</p>
             </div>
             <div 
               className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3425,7 +3429,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Actual Cost</p>
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
-              <p className="text-xs text-gray-400">Sum of all actuals</p>
+              <p className="text-xs text-gray-400">Sum(actualCost)</p>
             </div>
             
             <div 
@@ -3434,7 +3438,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             >
               <p className="text-xs font-medium text-gray-600">Avg Progress</p>
               <p className="text-lg font-bold text-gray-900">{analytics.avgProgress.toFixed(1)}%</p>
-              <p className="text-xs text-gray-400">Sum ÷ {tasks.length} tasks</p>
+              <p className="text-xs text-gray-400">Avg(progressPercent)</p>
             </div>
             <div 
               className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
@@ -5862,6 +5866,38 @@ export default function Schedule() {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h5 className="font-medium text-blue-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count all tasks in the project
+                        </div>
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Source:</strong> All tasks from planning through completion ({tasks.filter(t => (t.progressPercent || 0) >= 100).length} finished, {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length} active)
+                        </div>
+                        <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 font-bold text-blue-900">
+                          <strong>Total Count:</strong> {tasks.length} tasks
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total scope of work for the project. Each task contributes to the overall project objectives and timeline.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
 
@@ -5910,6 +5946,38 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-green-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-green-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count tasks marked as 100% complete
+                        </div>
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Progress percentage at or above 100% (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-green-100 border border-green-300 rounded-lg p-3 font-bold text-green-900">
+                          <strong>Completed Count:</strong> {tasks.filter(t => (t.progressPercent || 0) >= 100).length} tasks finished
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are considered complete when their progress percentage reaches or exceeds 100%. This indicates finished deliverables.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -5964,6 +6032,38 @@ export default function Schedule() {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-red-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-red-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Method:</strong> Identify tasks behind schedule or problematic
+                        </div>
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Tasks with delayed progress or missed deadlines (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-red-100 border border-red-300 rounded-lg p-3 font-bold text-red-900">
+                          <strong>At-Risk Count:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks need attention
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are marked as 'at-risk' when they have passed their scheduled end date but are not yet complete, requiring immediate attention.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
 
@@ -6016,6 +6116,38 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-orange-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-orange-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Method:</strong> Find tasks past their deadline
+                        </div>
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> End date passed and still incomplete (highest priority for action)
+                        </div>
+                        <div className="bg-orange-100 border border-orange-300 rounded-lg p-3 font-bold text-orange-900">
+                          <strong>Overdue Count:</strong> {analytics.overdueTasks} tasks past deadline
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Overdue tasks are a subset of at-risk tasks that have definitively passed their scheduled end date and require immediate intervention.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -6070,6 +6202,38 @@ export default function Schedule() {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-purple-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-purple-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up planned costs for all tasks
+                        </div>
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Source:</strong> Estimated cost entered for each task (average: {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 font-bold text-purple-900">
+                          <strong>Total Budget:</strong> {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total planned cost for all project tasks, serving as the baseline for budget planning and cost control.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
 
@@ -6118,6 +6282,38 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-indigo-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-indigo-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up money actually spent on tasks
+                        </div>
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Source:</strong> Actual costs recorded for each task (average: {formatCurrency(analytics.totalActual / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-indigo-100 border border-indigo-300 rounded-lg p-3 font-bold text-indigo-900">
+                          <strong>Total Spent:</strong> {formatCurrency(analytics.totalActual)} to date
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the real money spent on project tasks so far, which should be compared with the estimated budget to track financial performance.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -6173,6 +6369,38 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-teal-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-teal-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Method:</strong> Average completion across all tasks
+                        </div>
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Source:</strong> Progress percentage from each of {tasks.length} tasks
+                        </div>
+                        <div className="bg-teal-100 border border-teal-300 rounded-lg p-3 font-bold text-teal-900">
+                          <strong>Overall Progress:</strong> {analytics.avgProgress.toFixed(1)}% complete
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the overall completion percentage across all project tasks, helping gauge project momentum and delivery pace.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -6245,6 +6473,40 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className={`h-5 w-5 ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`} />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className={`border rounded-lg p-4 ${analytics.budgetVariance > 0 ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                      <h5 className={`font-medium mb-2 ${analytics.budgetVariance > 0 ? 'text-red-900' : 'text-green-900'}`}>How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Method:</strong> Compare actual spending to planned budget
+                        </div>
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Comparison:</strong> {formatCurrency(analytics.totalActual)} spent vs {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                        <div className={`border rounded-lg p-3 font-bold ${analytics.budgetVariance > 0 ? 'bg-red-100 border-red-300 text-red-900' : 'bg-green-100 border-green-300 text-green-900'}`}>
+                          <strong>Variance:</strong> {analytics.budgetVariance.toFixed(1)}% {analytics.budgetVariance > 0 ? 'over budget' : 'under budget'}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        {analytics.budgetVariance > 0 
+                          ? 'Positive values indicate over-budget spending, requiring cost control measures.' 
+                          : 'Negative values indicate under-budget performance, showing cost efficiency.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}

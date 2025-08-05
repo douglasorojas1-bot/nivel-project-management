@@ -709,8 +709,8 @@ export default function Reports() {
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      {(earnedValueMetrics?.scheduleVariance || 0) > 0 ? `$${Math.abs(earnedValueMetrics?.scheduleVariance || 0).toLocaleString()} ahead` : 
-                       (earnedValueMetrics?.scheduleVariance || 0) < 0 ? `$${Math.abs(earnedValueMetrics?.scheduleVariance || 0).toLocaleString()} behind` : 'on schedule'}
+                      {(earnedValueMetrics?.scheduleVariance || 0) > 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.scheduleVariance || 0)).toLocaleString()} ahead` : 
+                       (earnedValueMetrics?.scheduleVariance || 0) < 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.scheduleVariance || 0)).toLocaleString()} behind` : 'on schedule'}
                     </p>
                   </div>
 
@@ -732,8 +732,8 @@ export default function Reports() {
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      {(earnedValueMetrics?.costVariance || 0) > 0 ? `$${Math.abs(earnedValueMetrics?.costVariance || 0).toLocaleString()} under` : 
-                       (earnedValueMetrics?.costVariance || 0) < 0 ? `$${Math.abs(earnedValueMetrics?.costVariance || 0).toLocaleString()} over` : 'on budget'}
+                      {(earnedValueMetrics?.costVariance || 0) > 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.costVariance || 0)).toLocaleString()} under` : 
+                       (earnedValueMetrics?.costVariance || 0) < 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.costVariance || 0)).toLocaleString()} over` : 'on budget'}
                     </p>
                   </div>
 
@@ -760,7 +760,7 @@ export default function Reports() {
                             const totalBudget = parseFloat(project?.totalBudget || '875000');
                             return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
                           })();
-                          return percentage >= 75 ? 'On Track' : percentage >= 50 ? 'Making Progress' : 'Early Stage';
+                          return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
                         })()}
                       </p>
                     </div>
