@@ -128,13 +128,13 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
   const getStatusBadge = (milestone: Milestone) => {
     switch (milestone.status) {
       case 'completed-on-time':
-        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium text-xs px-2 py-1">Completed On Time</Badge>;
+        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium text-xs px-3 py-1 rounded-full">Completed On Time</Badge>;
       case 'completed-late':
-        return <Badge className="bg-orange-50 text-orange-700 border border-orange-200 font-medium text-xs px-2 py-1">Completed {milestone.delayDays} Days Late</Badge>;
+        return <Badge className="bg-orange-50 text-orange-700 border border-orange-200 font-medium text-xs px-3 py-1 rounded-full">Completed {milestone.delayDays} Days Late</Badge>;
       case 'at-risk':
-        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium text-xs px-2 py-1">At Risk - Overdue</Badge>;
+        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium text-xs px-3 py-1 rounded-full">At Risk - Overdue</Badge>;
       case 'upcoming':
-        return <Badge className="bg-gray-50 text-gray-600 border border-gray-200 font-medium text-xs px-2 py-1">Upcoming</Badge>;
+        return <Badge className="bg-gray-50 text-gray-600 border border-gray-200 font-medium text-xs px-3 py-1 rounded-full">Upcoming</Badge>;
     }
   };
 

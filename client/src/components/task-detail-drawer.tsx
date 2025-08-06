@@ -136,7 +136,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
-    projectId: task?.projectId || 0,
+    projectId: task?.projectId || projectId,
     name: task?.name || "",
     description: task?.description || "",
     startDate: safeParseDate(task?.startDate),
@@ -146,7 +146,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     progressPercent: task?.progressPercent || 0,
     status: (task?.status || "scheduled") as "scheduled" | "active" | "complete" | "at-risk",
     dependencies: task?.dependencies || "",
-  }), [task]);
+  }), [task, projectId]);
 
   const form = useForm<z.infer<typeof editTaskSchema>>({
     resolver: zodResolver(editTaskSchema),
@@ -257,6 +257,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const budgetAllocated = parseFloat(task.estimatedCost || '0');
   const budgetRemaining = budgetAllocated - budgetUsed;
   const budgetUtilization = budgetAllocated > 0 ? (budgetUsed / budgetAllocated) * 100 : 0;
+  
+  // Calculate current task status using centralized function
+  const currentStatus = calculateTaskStatus(task, new Date());
 
   // EXECUTIVE RISK SEVERITY ANALYSIS: Real-time probability × impact assessment
   const getRiskAnalysis = (task: Task) => {

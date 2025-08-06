@@ -616,8 +616,8 @@ class ExportService {
     
     .kpi-badge {
       font-size: 12px;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 4px 12px;
+      border-radius: 20px;
       border: 1px solid;
       font-weight: 500;
     }
@@ -999,11 +999,56 @@ class ExportService {
         </div>
         <div class="kpi-value">
           ${(() => {
-            const percentage = Math.round((earnedValue / totalBudget) * 100);
-            return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
+            // IMPROVED LOGIC: Consider both progress AND schedule performance
+            const earnedValuePercentage = Math.round((earnedValue / totalBudget) * 100);
+            const currentDate = new Date();
+            const overdueTasks = tasks.filter(task => {
+              const endDate = new Date(task.endDate);
+              return endDate < currentDate && (task.progressPercent || 0) < 100;
+            }).length;
+            
+            // Calculate average task completion
+            const avgTaskProgress = tasks.length > 0 ? 
+              tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
+            
+            // INTELLIGENT STATUS DETERMINATION
+            if (overdueTasks > 2 && spi < 0.8) {
+              return 'At Risk';
+            } else if (overdueTasks > 0 && spi < 0.9) {
+              return 'Behind Schedule';
+            } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
+              return 'On Track';
+            } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
+              return 'Making Progress';
+            } else {
+              return 'Early Stage';
+            }
           })()}
         </div>
-        <div class="kpi-detail">Work completed to date</div>
+        <div class="kpi-detail">
+          ${(() => {
+            const earnedValuePercentage = Math.round((earnedValue / totalBudget) * 100);
+            const currentDate = new Date();
+            const overdueTasks = tasks.filter(task => {
+              const endDate = new Date(task.endDate);
+              return endDate < currentDate && (task.progressPercent || 0) < 100;
+            }).length;
+            const avgTaskProgress = tasks.length > 0 ? 
+              tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
+            
+            if (overdueTasks > 2 && spi < 0.8) {
+              return `${overdueTasks} overdue tasks, SPI: ${spi.toFixed(2)}`;
+            } else if (overdueTasks > 0 && spi < 0.9) {
+              return `${overdueTasks} overdue task${overdueTasks > 1 ? 's' : ''}, declining performance`;
+            } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
+              return `${avgTaskProgress.toFixed(0)}% avg task completion`;
+            } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
+              return `${avgTaskProgress.toFixed(0)}% tasks in progress`;
+            } else {
+              return 'Work completed to date';
+            }
+          })()}
+        </div>
       </div>
       
       <!-- Risk Level Card -->
@@ -1018,7 +1063,28 @@ class ExportService {
           ${(spi < 0.8 || cpi < 0.8) ? 'Critical Risk' : (spi < 0.95 || cpi < 0.95) ? 'Medium Risk' : 'Low Risk'}
         </div>
         <div class="kpi-detail">
-          Combined performance assessment
+          ${(() => {
+            const currentDate = new Date();
+            const overdueTasks = tasks.filter(task => {
+              const endDate = new Date(task.endDate);
+              return endDate < currentDate && (task.progressPercent || 0) < 100;
+            }).length;
+            
+            if ((spi < 0.8 || cpi < 0.8)) {
+              const issues = [];
+              if (spi < 0.8) issues.push(`Schedule: ${(spi * 100).toFixed(0)}% efficiency`);
+              if (cpi < 0.8) issues.push(`Cost: ${(cpi * 100).toFixed(0)}% efficiency`);
+              if (overdueTasks > 0) issues.push(`${overdueTasks} overdue tasks`);
+              return issues.join(', ');
+            } else if ((spi < 0.95 || cpi < 0.95)) {
+              const concerns = [];
+              if (spi < 0.95) concerns.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
+              if (cpi < 0.95) concerns.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
+              return concerns.join(', ') || 'Performance monitoring required';
+            } else {
+              return `Schedule: ${(spi * 100).toFixed(0)}%, Cost: ${(cpi * 100).toFixed(0)}% - Excellent`;
+            }
+          })()}
         </div>
       </div>
     </div>

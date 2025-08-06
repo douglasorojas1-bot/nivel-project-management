@@ -220,60 +220,72 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     <div>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card 
-          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+        {/* Monthly Burn Rate - Blue Accent */}
+        <div 
+          className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
           onClick={() => setExplanationDialog('burnRate')}
           title="Click to see burn rate calculation methodology"
         >
-          <CardContent className="p-4">
-            <div className="flex items-center">
-              <DollarSign className="h-5 w-5 mr-2 text-blue-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Monthly Burn Rate</p>
-                <p className="text-xl font-bold text-blue-600">{formatCurrency(monthlyBurnRate)}</p>
-                <p className="text-xs text-gray-600 mt-1">Average monthly spending</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium text-gray-600">Monthly Burn Rate</p>
+            <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">
+              {(() => {
+                const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
+                return `${monthsElapsed.toFixed(1)} months`;
+              })()
+              }
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(monthlyBurnRate)}</p>
               </div>
+          <p className="text-xs text-gray-500 mt-1">Average monthly spending</p>
             </div>
-          </CardContent>
-        </Card>
         
-        <Card 
-          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+        {/* Budget Utilization - Teal Accent */}
+        <div 
+          className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
           onClick={() => setExplanationDialog('utilization')}
           title="Click to see budget utilization breakdown"
         >
-          <CardContent className="p-4">
-            <div className="flex items-center">
-              <TrendingUp className="h-5 w-5 mr-2 text-teal-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Budget Utilization</p>
-                <p className="text-xl font-bold text-teal-600">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium text-gray-600">Budget Utilization</p>
+            <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full">
+              {formatCurrency(currentActual)} spent
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <p className="text-lg font-bold text-gray-900">
                   {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
                 </p>
-                <p className="text-xs text-gray-600 mt-1">Percentage of budget used</p>
               </div>
+          <p className="text-xs text-gray-500 mt-1">Percentage of budget used</p>
             </div>
-          </CardContent>
-        </Card>
         
-        <Card 
-          className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
+        {/* Remaining Budget - Purple Accent */}
+        <div 
+          className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
           onClick={() => setExplanationDialog('remaining')}
           title="Click to see remaining budget calculation"
         >
-          <CardContent className="p-4">
-            <div className="flex items-center">
-              <DollarSign className="h-5 w-5 mr-2 text-violet-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Remaining Budget</p>
-                <p className="text-xl font-bold text-violet-600">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium text-gray-600">Remaining Budget</p>
+            <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full">
+              {(() => {
+                const remaining = Math.max(0, totalBudget - currentActual);
+                const remainingPercent = totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(0) : '0';
+                return `${remainingPercent}% left`;
+              })()
+              }
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <p className="text-lg font-bold text-gray-900">
                   {formatCurrency(Math.max(0, totalBudget - currentActual))}
                 </p>
-                <p className="text-xs text-gray-600 mt-1">Available for future tasks</p>
               </div>
+          <p className="text-xs text-gray-500 mt-1">Available for future tasks</p>
             </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Cash Flow Chart - Direct rendering without duplicate card wrapper */}
@@ -626,17 +638,14 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 Detailed Calculation Breakdown
               </h3>
               <div className="space-y-4">
-                <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <div className="text-sm text-blue-800">
                   <strong>Burn Rate Formula:</strong> Total Spent ÷ Elapsed Months
                 </div>
                 
                 {/* Step 1: Input Values */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                    Current Spending Values
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-white border border-blue-300 rounded p-3">
+                  <h4 className="font-medium text-blue-900 mb-2">Step 1: Current Spending Values</h4>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="space-y-1">
                       <div><strong>Total Spent:</strong> ${formatCurrencyWhole(currentActual)}</div>
                       <div><strong>Project Start:</strong> {new Date(projectStartDate).toLocaleDateString()}</div>
@@ -651,29 +660,23 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
 
                 {/* Step 2: Calculation */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                    Burn Rate Calculation
-                  </h4>
-                  <div className="text-sm space-y-3">
-                    <div className="font-medium text-gray-700">Formula: Burn Rate = Total Spent ÷ Elapsed Months</div>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                <div className="bg-white border border-blue-300 rounded p-3">
+                  <h4 className="font-medium text-blue-900 mb-2">Step 2: Burn Rate Calculation</h4>
+                  <div className="text-xs space-y-2">
+                    <div><strong>Formula:</strong> Burn Rate = Total Spent ÷ Elapsed Months</div>
+                    <div className="bg-gray-50 p-2 rounded font-mono text-xs">
                       Burn Rate = ${formatCurrencyWhole(currentActual)} ÷ {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months
                     </div>
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
+                    <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
                       Burn Rate = ${formatCurrencyWhole(monthlyBurnRate)}/month
                     </div>
                   </div>
                 </div>
 
                 {/* Interpretation */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                    What This Means
-                  </h4>
-                  <div className="text-sm space-y-2 text-gray-700">
+                <div className="bg-white border border-blue-300 rounded p-3">
+                  <h4 className="font-medium text-blue-900 mb-2">Step 3: What This Means</h4>
+                  <div className="text-xs space-y-2 text-blue-800">
                     <div>• <strong>Spending Rate:</strong> Project is spending ${formatCurrencyWhole(monthlyBurnRate)} per month on average</div>
                     <div>• <strong>Budget Projection:</strong> At current rate, project will spend ${formatCurrencyWhole(monthlyBurnRate * Math.round((new Date(projectEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} in remaining months</div>
                     <div>• <strong>Budget Status:</strong> {currentActual > totalBudget * 0.5 ? 'High spending rate - monitor closely' : 'Spending rate is within expected range'}</div>
@@ -690,20 +693,20 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-green-600" />
+              <TrendingUp className="h-5 w-5 text-gray-600" />
               Budget Utilization - Detailed Analysis
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <h3 className="font-semibold text-green-900 mb-3">Current Budget Utilization</h3>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Current Budget Utilization</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-green-700">Utilization Rate:</span>
+                  <span className="text-gray-700">Utilization Rate:</span>
                   <div className="font-bold text-lg">{totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
                 </div>
                 <div>
-                  <span className="text-green-700">Budget Status:</span>
+                  <span className="text-gray-700">Budget Status:</span>
                   <div className={`font-bold ${currentActual > totalBudget * 0.8 ? 'text-red-600' : currentActual > totalBudget * 0.5 ? 'text-orange-600' : 'text-green-600'}`}>
                     {currentActual > totalBudget * 0.8 ? 'High Usage' : currentActual > totalBudget * 0.5 ? 'Moderate Usage' : 'Low Usage'}
                   </div>
@@ -713,21 +716,18 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
 
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-green-600" />
+                <BarChart3 className="h-5 w-5 text-gray-600" />
                 Detailed Calculation Breakdown
               </h3>
               <div className="space-y-4">
-                <div className="text-sm text-gray-700 bg-green-50 border border-green-200 rounded-lg p-3">
+                <div className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg p-3">
                   <strong>Budget Utilization Formula:</strong> (Spent ÷ Total Budget) × 100
                 </div>
                 
                 {/* Step 1: Input Values */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                    Current Budget Values
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-white border border-yellow-300 rounded p-3">
+                  <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Budget Values</h4>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="space-y-1">
                       <div><strong>Total Spent:</strong> ${formatCurrencyWhole(currentActual)}</div>
                       <div><strong>Total Budget:</strong> ${formatCurrencyWhole(totalBudget)}</div>
@@ -742,29 +742,23 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
 
                 {/* Step 2: Calculation */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                    Utilization Calculation
-                  </h4>
-                  <div className="text-sm space-y-3">
-                    <div className="font-medium text-gray-700">Formula: Utilization = (Spent ÷ Total Budget) × 100</div>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                <div className="bg-white border border-yellow-300 rounded p-3">
+                  <h4 className="font-medium text-yellow-900 mb-2">Step 2: Utilization Calculation</h4>
+                  <div className="text-xs space-y-2">
+                    <div><strong>Formula:</strong> Utilization = (Spent ÷ Total Budget) × 100</div>
+                    <div className="bg-gray-50 p-2 rounded font-mono text-xs">
                       Utilization = (${formatCurrencyWhole(currentActual)} ÷ ${formatCurrencyWhole(totalBudget)}) × 100
                     </div>
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
+                    <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
                       Utilization = {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
                     </div>
                   </div>
                 </div>
 
                 {/* Interpretation */}
-                <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                  <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                    <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                    What This Means
-                  </h4>
-                  <div className="text-sm space-y-2 text-gray-700">
+                <div className="bg-white border border-yellow-300 rounded p-3">
+                  <h4 className="font-medium text-yellow-900 mb-2">Step 3: What This Means</h4>
+                  <div className="text-xs space-y-2 text-gray-700">
                     <div>• <strong>Budget Usage:</strong> {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}% of total budget has been spent</div>
                     <div>• <strong>Efficiency Check:</strong> {currentActual > totalBudget * 0.8 ? 'High budget usage - monitor closely' : currentActual > totalBudget * 0.5 ? 'Moderate budget usage - within expected range' : 'Low budget usage - spending efficiently'}</div>
                     <div>• <strong>Remaining Funds:</strong> ${formatCurrencyWhole(Math.max(0, totalBudget - currentActual))} available for remaining work</div>
@@ -781,20 +775,20 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-orange-600" />
+              <DollarSign className="h-5 w-5 text-gray-600" />
               Remaining Budget - Detailed Analysis
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-              <h3 className="font-semibold text-orange-900 mb-3">Current Budget Status</h3>
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Current Budget Status</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-orange-700">Remaining Budget:</span>
+                  <span className="text-gray-700">Remaining Budget:</span>
                   <div className="font-bold text-lg">{formatCurrency(Math.max(0, totalBudget - currentActual))}</div>
                 </div>
                 <div>
-                  <span className="text-orange-700">Budget Health:</span>
+                  <span className="text-gray-700">Budget Health:</span>
                   <div className={`font-bold ${Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'text-red-600' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'text-orange-600' : 'text-green-600'}`}>
                     {Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'Critical' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'Concerning' : 'Healthy'}
                   </div>
@@ -802,16 +796,16 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <h3 className="font-semibold text-yellow-900 mb-2">📊 Detailed Calculation Breakdown</h3>
-              <div className="space-y-3">
-                <div className="text-sm text-yellow-800">
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-2">📊 Detailed Calculation Breakdown</h3>
+          <div className="space-y-3">
+                <div className="text-sm text-purple-800">
                   <strong>Remaining Budget Formula:</strong> Total Budget - Total Spent
                 </div>
                 
                 {/* Step 1: Input Values */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Budget Values</h4>
+                <div className="bg-white border border-purple-300 rounded p-3">
+                  <h4 className="font-medium text-purple-900 mb-2">Step 1: Current Budget Values</h4>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="space-y-1">
                       <div><strong>Total Budget:</strong> {formatCurrency(totalBudget)}</div>
@@ -827,23 +821,23 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
 
                 {/* Step 2: Calculation */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 2: Remaining Budget Calculation</h4>
+                <div className="bg-white border border-purple-300 rounded p-3">
+                  <h4 className="font-medium text-purple-900 mb-2">Step 2: Remaining Budget Calculation</h4>
                   <div className="text-xs space-y-2">
                     <div><strong>Formula:</strong> Remaining = Total Budget - Total Spent</div>
                     <div className="bg-gray-50 p-2 rounded font-mono text-xs">
                       Remaining = {formatCurrency(totalBudget)} - {formatCurrency(currentActual)}
                     </div>
-                    <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                    <div className="bg-purple-50 p-2 rounded font-mono text-xs font-bold">
                       Remaining = {formatCurrency(Math.max(0, totalBudget - currentActual))}
                     </div>
                   </div>
                 </div>
 
                 {/* Interpretation */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 3: What This Means</h4>
-                  <div className="text-xs space-y-2 text-yellow-800">
+                <div className="bg-white border border-purple-300 rounded p-3">
+                  <h4 className="font-medium text-purple-900 mb-2">Step 3: What This Means</h4>
+                  <div className="text-xs space-y-2 text-purple-800">
                     <div>• <strong>Available Funds:</strong> {formatCurrency(Math.max(0, totalBudget - currentActual))} remaining for project completion</div>
                     <div>• <strong>Budget Health:</strong> {Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'Critical - limited funds remaining' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'Concerning - monitor spending closely' : 'Healthy - sufficient funds available'}</div>
                     <div>• <strong>Task Coverage:</strong> Funds available for {tasks.filter(t => (t.progressPercent || 0) < 100).length} incomplete tasks</div>

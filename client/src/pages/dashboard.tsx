@@ -46,10 +46,10 @@ import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredPr
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
 export default function Dashboard() {
-  
+
   // Get validated project ID
   const [projectId, setProjectId] = useState(() => getStoredProjectId());
-  
+
   // Update localStorage when projectId changes with validation
   useEffect(() => {
     const validatedId = getStoredProjectId();
@@ -76,11 +76,11 @@ export default function Dashboard() {
     deleteTask,
     refreshAll
   } = useUnifiedProjectData(projectId);
-  
+
   // Check online status and placeholder data usage
   const isOnline = true; // Simplified - offline mode disabled for now
   const isUsingPlaceholder = false; // Simplified - cache mode disabled for now
-  
+
   const {
     ui: uiState,
     setTaskFilter,
@@ -90,7 +90,7 @@ export default function Dashboard() {
     setCompactView,
     setDarkMode
   } = useUIState();
-  
+
   // Enhanced error handling with proper debugging
   useEffect(() => {
     if (error) {
@@ -104,14 +104,14 @@ export default function Dashboard() {
   }, [error]);
 
   // Data is now extracted directly from the hook
-  
+
   // Dialog state shortcuts using SOT system
   const showAddTaskDialog = uiState.showAddTaskDialog;
   const showProgressDialog = uiState.showProgressDialog;
   const showExpenseDialog = uiState.showExpenseDialog;
   const showAIDialog = uiState.showAIDialog;
   const showAIChat = uiState.showAIChat;
-  
+
   const setShowAddTaskDialog = (open: boolean) => setDialogOpen('showAddTaskDialog', open);
   const setShowProgressDialog = (open: boolean) => setDialogOpen('showProgressDialog', open);
   const setShowExpenseDialog = (open: boolean) => setDialogOpen('showExpenseDialog', open);
@@ -122,10 +122,10 @@ export default function Dashboard() {
   const selectedTaskId = uiState.selectedTaskId;
   const taskFilter = uiState.taskFilter;
   const tradeFilter = uiState.tradeFilter;
-  
+
   // Derived state from React Query with performance optimization
   const project = currentProject;
-  
+
   // PERFORMANCE FIX: Memoize selectedTask to prevent unnecessary re-renders
   const selectedTask = useMemo(() => {
     return tasks.find((t: any) => t.id === selectedTaskId);
@@ -143,21 +143,21 @@ export default function Dashboard() {
   // Calculate at-risk tasks using centralized status system
   const atRiskTasks = useMemo(() => {
     if (!tasks || tasks.length === 0) return [];
-    
+
     const now = new Date();
-    
+
     return tasks
       .map((task: Task) => {
         const currentStatus = calculateTaskStatus(task, now);
         if (currentStatus === 'complete') return null;
-        
+
         const taskEnd = new Date(task.endDate);
         const taskStart = new Date(task.startDate);
-        
+
         // Handle edge cases for time calculation
         const taskDuration = taskEnd.getTime() - taskStart.getTime();
         const elapsedTime = now.getTime() - taskStart.getTime();
-        
+
         // Prevent division by zero and handle same-day tasks
         let timeElapsed = 0;
         if (taskDuration > 0) {
@@ -166,20 +166,20 @@ export default function Dashboard() {
           // Same day task - consider it 100% elapsed if we're past the start time
           timeElapsed = 1;
         }
-        
+
         // Handle future tasks (negative elapsed time)
         const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
         const actualProgress = task.progressPercent || 0;
         const progressGap = expectedProgress - actualProgress;
-        
+
         // Calculate budget risk
         const budgetAllocated = parseFloat(task.estimatedCost || '0');
         const budgetUsed = parseFloat(task.actualCost || '0');
         const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
-        
+
         // Use centralized status - only include tasks that are actually at-risk
         if (currentStatus !== 'at-risk') return null;
-        
+
         // Determine risk level
         let riskLevel = 'Medium';
         if (progressGap > 30 || budgetOverrunPercent > 50) {
@@ -187,7 +187,7 @@ export default function Dashboard() {
         } else if (progressGap > 20 || budgetOverrunPercent > 30) {
           riskLevel = 'High';
         }
-        
+
         return {
           ...task,
           progressGap: Math.round(progressGap),
@@ -274,7 +274,7 @@ export default function Dashboard() {
     }
 
     const prepared = prepareDataForAnalysis(currentProject, tasks);
-    
+
     const response = await fetch('/api/ai/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -298,7 +298,7 @@ export default function Dashboard() {
     }
 
     const prepared = prepareDataForAnalysis(currentProject, tasks);
-    
+
     const response = await fetch('/api/ai/validate-complete-application', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -463,7 +463,7 @@ export default function Dashboard() {
             </div>
           </div>
         </header>
-        
+
         <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
           <Card className="max-w-md">
             <CardHeader>
@@ -530,7 +530,7 @@ export default function Dashboard() {
         />
 
         {/* Dashboard Grid Layout - Responsive mobile-friendly layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
           {/* Left Column - Main Content (3fr) */}
           <div className="lg:col-span-3 space-y-4 lg:space-y-8">
             {/* Health Cards */}
@@ -553,7 +553,7 @@ export default function Dashboard() {
                 onTradeFilterChange={setTradeFilter}
               />
             </div>
-            
+
 
           </div>
 
@@ -640,13 +640,13 @@ export default function Dashboard() {
       {/* Task Detail Drawer */}
       <TaskDetailDrawer
         task={detailTask}
-        open={showTaskDetailDrawer}
+        open={showTaskDetailDrawer && detailTask !== null}
         onOpenChange={(open) => {
           setShowTaskDetailDrawer(open);
           // Clear task reference when dialog closes to prevent memory leaks
           if (!open) setDetailTask(null);
         }}
-        projectId={detailTask?.projectId || projectId}
+        projectId={projectId}
       />
 
       {/* Scenario Builder Modal */}

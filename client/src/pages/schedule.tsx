@@ -2930,7 +2930,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       return (
         <button
           onClick={() => handleCellClick(task.id, field, value)}
-          className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
+          className={`inline-block px-3 py-1 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
             calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' :
             calculateTaskStatus(task, new Date()) === 'active' ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20' :
             calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-error/10 text-error border-error/20 hover:bg-error/20' :
@@ -2964,7 +2964,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
     } else if (field === 'riskLevel') {
       return (
-        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+        <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
           value === 'high' ? 'bg-error/10 text-error border-error/20' :
           value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
           'bg-success/10 text-success border-success/20'

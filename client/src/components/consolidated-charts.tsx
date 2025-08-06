@@ -732,38 +732,43 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <Calendar className="h-4 w-4 text-blue-600" />
                       Timeline Forecast
                       <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 ml-auto">
-                        SPI: {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || selected.spi?.toFixed(2) || '1.00'}
+                        {projectedCompletion.delayDays > 0 ? `+${projectedCompletion.delayDays} days` : 
+                         projectedCompletion.delayDays < 0 ? `${projectedCompletion.delayDays} days` : 'On Time'}
                       </Badge>
                     </h4>
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-blue-700 text-sm font-medium">Projected Finish:</span>
-                        <span className="font-bold text-gray-900 text-right">
-                          {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
-                          <div className="text-xs text-gray-500 font-normal">
-                            SPI: {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || selected.spi?.toFixed(2) || '1.00'}
+                        <div className="text-right">
+                          <div className="font-bold text-gray-900">
+                            {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                           </div>
-                        </span>
+                          <div className="text-xs text-gray-500 font-normal">
+                            {projectedCompletion.projectedDuration} days total
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-blue-700 text-sm">Schedule Impact:</span>
-                        <span className={`font-bold text-right ${
-                          projectedCompletion.delayDays > 0 ? 'text-red-600' : 
-                          projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
-                        }`}>
-                          {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
+                        <div className="text-right">
+                          <div className={`font-bold ${
+                            projectedCompletion.delayDays > 0 ? 'text-red-600' : 
+                            projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
+                          }`}>
+                            {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
+                          </div>
                           <div className="text-xs text-gray-500 font-normal">
                             vs {projectedCompletion.originalEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                           </div>
-                        </span>
+                        </div>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Performance Trend:</span>
+                        <span className="text-blue-700 text-sm">Schedule Efficiency:</span>
                         <span className={`font-bold text-right ${
-                          selected.spi >= 0.95 ? 'text-green-600' : 
-                          selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                          (earnedValueMetrics?.schedulePerformanceIndex || selected.spi) >= 0.95 ? 'text-green-600' : 
+                          (earnedValueMetrics?.schedulePerformanceIndex || selected.spi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.spi >= 0.95 ? 'Ahead' : selected.spi >= 0.8 ? 'At Risk' : 'Behind'}
+                          {Math.round(((earnedValueMetrics?.schedulePerformanceIndex || selected.spi) * 100))}%
                         </span>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
@@ -789,78 +794,99 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <DollarSign className="h-4 w-4 text-green-600" />
                       Budget Forecast
                       <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 ml-auto">
-                        CPI: {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || selected.cpi?.toFixed(2) || '1.00'}
+                        {(() => {
+                          if (earnedValueMetrics) {
+                            const actualCost = earnedValueMetrics.actualCost || 0;
+                            const earnedValue = earnedValueMetrics.earnedValue || 0;
+                            const budgetAtCompletion = currentProject.totalBudget;
+                            const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
+                            const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
+                            const vac = budgetAtCompletion - eac;
+                            return vac > 0 ? `$${Math.round(vac/1000)}k under` : `$${Math.round(Math.abs(vac)/1000)}k over`;
+                          } else {
+                            const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
+                            const vac = currentProject.totalBudget - eac;
+                            return vac > 0 ? `$${Math.round(vac/1000)}k under` : `$${Math.round(Math.abs(vac)/1000)}k over`;
+                          }
+                        })()
+                        }
                       </Badge>
                     </h4>
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-green-700 text-sm font-medium">Estimate at Completion:</span>
-                        <span className="font-bold text-gray-900 text-right">
-                          ${(() => {
-                            if (earnedValueMetrics) {
-                              // PMI Standard EAC = AC + ((BAC - EV) / CPI)
-                              const actualCost = earnedValueMetrics.actualCost || 0;
-                              const earnedValue = earnedValueMetrics.earnedValue || 0;
-                              const budgetAtCompletion = currentProject.totalBudget;
-                              const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                              const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                              return (eac / 1000000).toFixed(2);
-                            } else {
-                              // Fallback: Use baseline simplified calculation
-                              return ((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2);
+                        <div className="text-right">
+                          <div className="font-bold text-gray-900">
+                            ${(() => {
+                              if (earnedValueMetrics) {
+                                // PMI Standard EAC = AC + ((BAC - EV) / CPI)
+                                const actualCost = earnedValueMetrics.actualCost || 0;
+                                const earnedValue = earnedValueMetrics.earnedValue || 0;
+                                const budgetAtCompletion = currentProject.totalBudget;
+                                const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
+                                const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
+                                return formatCurrencyWhole(eac);
+                              } else {
+                                // Fallback: Use baseline simplified calculation
+                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
+                                return formatCurrencyWhole(eac);
+                              }
+                            })()
                             }
-                          })()}M
-                          <div className="text-xs text-gray-500 font-normal">
-                            CPI: {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || selected.cpi?.toFixed(2) || '1.00'}
                           </div>
-                        </span>
+                          <div className="text-xs text-gray-500 font-normal">
+                            Total project cost forecast
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-green-700 text-sm">Budget Variance at Completion:</span>
-                        <span className={`font-bold text-right ${
-                          (() => {
-                            if (earnedValueMetrics) {
-                              const actualCost = earnedValueMetrics.actualCost || 0;
-                              const earnedValue = earnedValueMetrics.earnedValue || 0;
-                              const budgetAtCompletion = currentProject.totalBudget;
-                              const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                              const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                              const vac = budgetAtCompletion - eac;
-                              return vac > 0 ? 'text-green-600' : 'text-red-600';
-                            } else {
-                              const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                              const vac = currentProject.totalBudget - eac;
-                              return vac > 0 ? 'text-green-600' : 'text-red-600';
-                            }
-                          })()
-                        }`}>
-                          ${(() => {
-                            if (earnedValueMetrics) {
-                              const actualCost = earnedValueMetrics.actualCost || 0;
-                              const earnedValue = earnedValueMetrics.earnedValue || 0;
-                              const budgetAtCompletion = currentProject.totalBudget;
-                              const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                              const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                              const vac = budgetAtCompletion - eac;
-                              return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                            } else {
-                              const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                              const vac = currentProject.totalBudget - eac;
-                              return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                            }
-                          })()}
+                        <div className="text-right">
+                          <div className={`font-bold ${
+                            (() => {
+                              if (earnedValueMetrics) {
+                                const actualCost = earnedValueMetrics.actualCost || 0;
+                                const earnedValue = earnedValueMetrics.earnedValue || 0;
+                                const budgetAtCompletion = currentProject.totalBudget;
+                                const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
+                                const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
+                                const vac = budgetAtCompletion - eac;
+                                return vac > 0 ? 'text-green-600' : 'text-red-600';
+                              } else {
+                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
+                                const vac = currentProject.totalBudget - eac;
+                                return vac > 0 ? 'text-green-600' : 'text-red-600';
+                              }
+                            })()
+                          }`}>
+                            ${(() => {
+                              if (earnedValueMetrics) {
+                                const actualCost = earnedValueMetrics.actualCost || 0;
+                                const earnedValue = earnedValueMetrics.earnedValue || 0;
+                                const budgetAtCompletion = currentProject.totalBudget;
+                                const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
+                                const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
+                                const vac = budgetAtCompletion - eac;
+                                return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
+                              } else {
+                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
+                                const vac = currentProject.totalBudget - eac;
+                                return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
+                              }
+                            })()}
+                          </div>
                           <div className="text-xs text-gray-500 font-normal">
                             vs ${(currentProject.totalBudget / 1000000).toFixed(2)}M budget
                           </div>
-                        </span>
+                        </div>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Efficiency Status:</span>
+                        <span className="text-green-700 text-sm">Cost Efficiency:</span>
                         <span className={`font-bold text-right ${
-                          selected.cpi >= 0.95 ? 'text-green-600' : 
-                          selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                          (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.95 ? 'text-green-600' : 
+                          (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
-                          {selected.cpi >= 0.95 ? 'Efficient' : selected.cpi >= 0.8 ? 'Concerning' : 'Critical'}
+                          {Math.round(((earnedValueMetrics?.costPerformanceIndex || selected.cpi) * 100))}%
                         </span>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-xs text-green-800">
@@ -895,32 +921,41 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </Badge>
                     </h4>
                     <div className="space-y-3">
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-red-700 text-sm font-medium">Success Probability:</span>
-                        <span className={`font-bold ${
-                          performanceScore > 80 ? 'text-green-600' : 
-                          performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
-                        }`}>
-                          {Math.round(performanceScore)}%
-                          <div className="text-xs text-gray-500 font-normal">
-                            SPI: {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || selected.spi?.toFixed(2) || '1.00'}
+                        <div className="text-right">
+                          <div className={`font-bold ${
+                            performanceScore > 80 ? 'text-green-600' : 
+                            performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
+                          }`}>
+                            {Math.round(performanceScore)}%
                           </div>
-                        </span>
+                          <div className="text-xs text-gray-500 font-normal">
+                            Combined index calculation
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-start">
                         <span className="text-red-700 text-sm">Risk Factors:</span>
-                        <span className="font-bold text-gray-900 text-right text-xs">
-                          {selected.spi < 0.8 && selected.cpi < 0.8 ? 'Schedule + Budget' : 
-                           selected.spi < 0.8 ? 'Schedule Delays' :
-                           selected.cpi < 0.8 ? 'Cost Overruns' : 'Low Risk'}
-                          <div className="text-xs text-gray-500 font-normal">
-                            CPI: {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || selected.cpi?.toFixed(2) || '1.00'}
+                        <div className="text-right">
+                          <div className="font-bold text-gray-900 text-xs">
+                            {(() => {
+                              const spi = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
+                              const cpi = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
+                              return spi < 0.8 && cpi < 0.8 ? 'Schedule + Budget' : 
+                                     spi < 0.8 ? 'Schedule Delays' :
+                                     cpi < 0.8 ? 'Cost Overruns' : 'Performance Issues';
+                            })()
+                            }
                           </div>
-                        </span>
+                          <div className="text-xs text-gray-500 font-normal">
+                            Primary risk areas identified
+                          </div>
+                        </div>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-red-700 text-sm">Action Required:</span>
-                        <span className={`font-bold text-right text-xs ${
+                        <div className={`font-bold text-right text-xs ${
                           riskLevel.level === 'CRITICAL' ? 'text-red-600' :
                           riskLevel.level === 'HIGH' ? 'text-orange-600' :
                           riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
@@ -929,7 +964,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           {riskLevel.level === 'CRITICAL' ? 'Immediate' :
                            riskLevel.level === 'HIGH' ? 'Urgent' :
                            riskLevel.level === 'MEDIUM' ? 'Monitor' : 'None'}
-                        </span>
+                        </div>
                       </div>
                       <div className={`p-2 rounded text-xs ${
                         riskLevel.level === 'CRITICAL' ? 'bg-red-50 text-red-800' :

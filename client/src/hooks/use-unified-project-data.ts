@@ -68,8 +68,8 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   // ==========================================
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/projects/${projectId}/dashboard`],
-    staleTime: 1000 * 10, // 10 seconds (more responsive)
-    refetchInterval: 1000 * 15, // Auto-refresh every 15 seconds
+    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
+    refetchInterval: 1000 * 10, // Auto-refresh every 10 seconds (faster sync)
     refetchOnWindowFocus: true, // Refresh on focus for latest data
     refetchOnReconnect: true,
     refetchIntervalInBackground: false, // Only when tab is active

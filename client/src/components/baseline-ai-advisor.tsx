@@ -263,7 +263,7 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
                       {Math.round(predictions.completionProbability)}%
                     </p>
                     <Badge 
-                      className={`mt-2 ${
+                      className={`mt-2 px-3 py-1 rounded-full ${
                         predictions.completionProbability > 80 ? 'bg-green-100 text-green-800' :
                         predictions.completionProbability > 60 ? 'bg-yellow-100 text-yellow-800' :
                         'bg-red-100 text-red-800'
@@ -280,7 +280,7 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
                   <div className="text-center">
                     <p className="text-sm text-gray-600 mb-1">Schedule Risk</p>
                     <Badge 
-                      className={`text-lg px-3 py-1 ${
+                      className={`text-lg px-3 py-1 rounded-full ${
                         predictions.scheduleRisk === 'LOW' ? 'bg-green-100 text-green-800' :
                         predictions.scheduleRisk === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800' :
                         'bg-red-100 text-red-800'
@@ -298,7 +298,7 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
                   <div className="text-center">
                     <p className="text-sm text-gray-600 mb-1">Budget Risk</p>
                     <Badge 
-                      className={`text-lg px-3 py-1 ${
+                      className={`text-lg px-3 py-1 rounded-full ${
                         predictions.budgetRisk === 'LOW' ? 'bg-green-100 text-green-800' :
                         predictions.budgetRisk === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800' :
                         'bg-red-100 text-red-800'

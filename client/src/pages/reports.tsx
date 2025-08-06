@@ -61,8 +61,8 @@ export default function Reports() {
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 1000 * 10, // 10 seconds
-    refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
+    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
+    refetchInterval: 1000 * 10, // Auto-refresh every 10 seconds (faster sync)
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
@@ -71,8 +71,8 @@ export default function Reports() {
   const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines, error: baselinesError } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(res => res.json()),
-    staleTime: 1000 * 10, // 10 seconds
-    refetchInterval: 1000 * 25, // Auto-refresh every 25 seconds
+    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
+    refetchInterval: 1000 * 12, // Auto-refresh every 12 seconds (faster sync)
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     enabled: !!selectedProject,
@@ -698,7 +698,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
-                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded">
+                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">
                         SPI: {(earnedValueMetrics?.schedulePerformanceIndex || 1).toFixed(2)}
                       </span>
                     </div>
@@ -721,7 +721,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Cost Performance</p>
-                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-2 py-1 rounded">
+                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full">
                         CPI: {(earnedValueMetrics?.costPerformanceIndex || 1).toFixed(2)}
                       </span>
                     </div>
@@ -744,7 +744,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Project Progress</p>
-                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-2 py-1 rounded">
+                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full">
                         {(() => {
                           const earnedValue = earnedValueMetrics?.earnedValue || 0;
                           const totalBudget = parseFloat(project?.totalBudget || '875000');
@@ -755,17 +755,64 @@ export default function Reports() {
                     <div className="flex items-center gap-2">
                       <p className="text-lg font-bold text-gray-900">
                         {(() => {
-                          const percentage = (() => {
-                            const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                            const totalBudget = parseFloat(project?.totalBudget || '875000');
-                            return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                          })();
-                          return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
+                          // IMPROVED LOGIC: Consider both progress AND schedule performance
+                          const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                          const totalBudget = parseFloat(project?.totalBudget || '875000');
+                          const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+                          
+                          // Calculate schedule performance indicators
+                          const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
+                          const currentDate = new Date();
+                          const overdueTasks = tasks?.filter(task => {
+                            const endDate = new Date(task.endDate);
+                            return endDate < currentDate && (task.progressPercent || 0) < 100;
+                          }).length || 0;
+                          
+                          // Calculate average task completion
+                          const avgTaskProgress = tasks?.length > 0 ? 
+                            tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
+                          
+                          // INTELLIGENT STATUS DETERMINATION:
+                          // 1. If there are overdue tasks AND SPI < 0.8 = problems regardless of EV
+                          // 2. If average task progress is very low but time has passed = early stage
+                          // 3. If EV and task progress align well = use normal thresholds
+                          
+                          if (overdueTasks > 2 && spi < 0.8) {
+                            return 'At Risk'; // Multiple overdue tasks + poor schedule performance
+                          } else if (overdueTasks > 0 && spi < 0.9) {
+                            return 'Behind Schedule'; // Some overdue tasks + declining performance
+                          } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
+                            return 'On Track'; // Good progress
+                          } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
+                            return 'Making Progress'; // Moderate progress
+                          } else {
+                            return 'Early Stage'; // Just getting started
+                          }
                         })()}
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      Work completed to date
+                      {(() => {
+                        const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                        const totalBudget = parseFloat(project?.totalBudget || '875000');
+                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
+                        const currentDate = new Date();
+                        const overdueTasks = tasks?.filter(task => {
+                          const endDate = new Date(task.endDate);
+                          return endDate < currentDate && (task.progressPercent || 0) < 100;
+                        }).length || 0;
+                        const avgTaskProgress = tasks?.length > 0 ? 
+                          tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
+                        
+                        const completedTasks = tasks?.filter(task => (task.progressPercent || 0) >= 100).length || 0;
+                        const totalTasks = tasks?.length || 0;
+                        
+                        if (overdueTasks > 0) {
+                          return `${completedTasks}/${totalTasks} tasks done, ${overdueTasks} overdue`;
+                        } else {
+                          return `${completedTasks} of ${totalTasks} tasks completed`;
+                        }
+                      })()}
                     </p>
                   </div>
 
@@ -780,12 +827,12 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Risk Level</p>
-                      <span className={`text-xs px-2 py-1 rounded border ${
+                      <span className={`text-xs px-3 py-1 rounded-full border ${
                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'bg-red-50 text-red-700 border-red-200' : 
                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'bg-orange-50 text-orange-700 border-orange-200' : 
                         'bg-green-50 text-green-700 border-green-200'
                       }`}>
-                        SPI & CPI Analysis
+                        Risk Assessment
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -799,7 +846,30 @@ export default function Reports() {
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      Combined performance assessment
+                      {(() => {
+                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
+                        const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
+                        const currentDate = new Date();
+                        const overdueTasks = tasks?.filter(task => {
+                          const endDate = new Date(task.endDate);
+                          return endDate < currentDate && (task.progressPercent || 0) < 100;
+                        }).length || 0;
+                        
+                        if ((spi < 0.8 || cpi < 0.8)) {
+                          const issues = [];
+                          if (spi < 0.8) issues.push(`Schedule: ${(spi * 100).toFixed(0)}% efficiency`);
+                          if (cpi < 0.8) issues.push(`Cost: ${(cpi * 100).toFixed(0)}% efficiency`);
+                          if (overdueTasks > 0) issues.push(`${overdueTasks} overdue tasks`);
+                          return issues.join(', ');
+                        } else if ((spi < 0.95 || cpi < 0.95)) {
+                          const concerns = [];
+                          if (spi < 0.95) concerns.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
+                          if (cpi < 0.95) concerns.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
+                          return concerns.join(', ') || 'Performance monitoring required';
+                        } else {
+                          return `Schedule: ${(spi * 100).toFixed(0)}%, Cost: ${(cpi * 100).toFixed(0)}% - Excellent`;
+                        }
+                      })()}
                     </p>
                   </div>
                 </div>
