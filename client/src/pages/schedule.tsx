@@ -2688,7 +2688,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       {/* Split Panel Layout */}
       <div className="h-[calc(100vh-360px)]">
         <PanelGroup direction="horizontal" className="h-full">
-          {showGridPanel && (
+          {!isGridCollapsed && (
             <>
               <Panel defaultSize={50} minSize={30}>
                 <div className="h-full border-r border-gray-200">
@@ -2698,7 +2698,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <PanelResizeHandle className="w-2 bg-gray-200 hover:bg-blue-500/20 transition-colors" />
             </>
           )}
-          <Panel defaultSize={showGridPanel ? 50 : 100} minSize={30}>
+          <Panel defaultSize={!isGridCollapsed ? 50 : 100} minSize={30}>
             <div className="h-full">
               <GanttViewContent />
             </div>
@@ -2714,6 +2714,16 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
+
+  // Panel collapse states - moved to top for proper scope
+  const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-grid-collapsed');
+    return saved === 'true';
+  });
+  const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-gantt-collapsed');
+    return saved === 'true';
+  });
 
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -2740,14 +2750,8 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     const saved = localStorage.getItem('split3-gantt-size');
     return saved ? parseInt(saved) : 50;
   });
-  const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
-    const saved = localStorage.getItem('split3-grid-collapsed');
-    return saved === 'true';
-  });
-  const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
-    const saved = localStorage.getItem('split3-gantt-collapsed');
-    return saved === 'true';
-  });
+  // Derived state for panel visibility
+  const showGridPanel = !isGridCollapsed;
   const [isAnimating, setIsAnimating] = useState(false);
 
   // Hooks
@@ -4462,7 +4466,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           </div>
 
                           <div className="flex items-center gap-3 text-xs">
-                            <spanclassName="text-gray-600 dark:text-gray-400 font-medium">
+                            <span className="text-gray-600 dark:text-gray-400 font-medium">
                               {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
                             </span>
                             <Badge 
