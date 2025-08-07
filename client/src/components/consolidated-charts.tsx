@@ -1128,12 +1128,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Calendar className="h-5 w-5 text-blue-600" />
-              Timeline Forecast - Detailed Analysis
+              Timeline Forecast - TEST CHANGE 123
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Timeline Forecast Analysis - UPDATED</h3>
+            <div className="bg-red-100 border border-red-500 rounded-lg p-4">
+              <h3 className="font-semibold text-red-900 mb-3">VISIBLE TEST CHANGE - Timeline Forecast Analysis</h3>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span>Original End Date:</span>
