@@ -640,13 +640,13 @@ export default function Dashboard() {
       {/* Task Detail Drawer */}
       <TaskDetailDrawer
         task={detailTask}
-        open={showTaskDetailDrawer && detailTask !== null}
+        open={showTaskDetailDrawer}
         onOpenChange={(open) => {
           setShowTaskDetailDrawer(open);
           // Clear task reference when dialog closes to prevent memory leaks
           if (!open) setDetailTask(null);
         }}
-        projectId={projectId}
+        projectId={detailTask?.projectId || projectId}
       />
 
       {/* Scenario Builder Modal */}

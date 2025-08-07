@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database, Activity, ChevronDown, Loader2, DollarSign, BarChart3 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -61,8 +61,8 @@ export default function Reports() {
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
-    refetchInterval: 1000 * 10, // Auto-refresh every 10 seconds (faster sync)
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
@@ -71,8 +71,8 @@ export default function Reports() {
   const { data: baselines, isLoading: baselinesLoading, refetch: refetchBaselines, error: baselinesError } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(res => res.json()),
-    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
-    refetchInterval: 1000 * 12, // Auto-refresh every 12 seconds (faster sync)
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 25, // Auto-refresh every 25 seconds
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     enabled: !!selectedProject,
@@ -107,7 +107,6 @@ export default function Reports() {
 
   // Export handler function
   const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline') => {
-    console.log('🚀 Export started:', { format, reportType });
     setExporting(true);
     try {
       const exportOptions: ExportOptions = { format, reportType };
@@ -341,7 +340,7 @@ export default function Reports() {
       console.error('Export error:', error);
       toast({
         title: "Export Failed",
-        description: error instanceof Error ? error.message : "Unable to generate report. Please try again.",
+        description: "Unable to generate report. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -629,10 +628,7 @@ export default function Reports() {
               <DropdownMenuLabel>Export Report Options</DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem onClick={() => {
-                console.log('📄 PDF Report option clicked');
-                setShowExportDialog(true);
-              }}>
+              <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
                 <div>
                   <div className="font-medium">PDF Report</div>
@@ -651,7 +647,6 @@ export default function Reports() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
         </div>
 
         {/* AI Analysis Hub - Enhanced Design */}
@@ -693,9 +688,9 @@ export default function Reports() {
                   </span>
                 </div>
                 <div className="w-full h-px bg-gray-200 mb-4"></div>
-                
-                {/* KPI Cards Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+                {/* KPI Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
                   {/* Schedule Performance - Blue Accent */}
                   <div 
                     className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -703,7 +698,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
-                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">
+                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded">
                         SPI: {(earnedValueMetrics?.schedulePerformanceIndex || 1).toFixed(2)}
                       </span>
                     </div>
@@ -726,7 +721,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Cost Performance</p>
-                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full">
+                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-2 py-1 rounded">
                         CPI: {(earnedValueMetrics?.costPerformanceIndex || 1).toFixed(2)}
                       </span>
                     </div>
@@ -749,7 +744,7 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Project Progress</p>
-                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full">
+                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-2 py-1 rounded">
                         {(() => {
                           const earnedValue = earnedValueMetrics?.earnedValue || 0;
                           const totalBudget = parseFloat(project?.totalBudget || '875000');
@@ -760,64 +755,17 @@ export default function Reports() {
                     <div className="flex items-center gap-2">
                       <p className="text-lg font-bold text-gray-900">
                         {(() => {
-                          // IMPROVED LOGIC: Consider both progress AND schedule performance
-                          const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                          const totalBudget = parseFloat(project?.totalBudget || '875000');
-                          const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                          
-                          // Calculate schedule performance indicators
-                          const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                          const currentDate = new Date();
-                          const overdueTasks = tasks?.filter(task => {
-                            const endDate = new Date(task.endDate);
-                            return endDate < currentDate && (task.progressPercent || 0) < 100;
-                          }).length || 0;
-                          
-                          // Calculate average task completion
-                          const avgTaskProgress = tasks?.length > 0 ? 
-                            tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-                          
-                          // INTELLIGENT STATUS DETERMINATION:
-                          // 1. If there are overdue tasks AND SPI < 0.8 = problems regardless of EV
-                          // 2. If average task progress is very low but time has passed = early stage
-                          // 3. If EV and task progress align well = use normal thresholds
-                          
-                          if (overdueTasks > 2 && spi < 0.8) {
-                            return 'At Risk'; // Multiple overdue tasks + poor schedule performance
-                          } else if (overdueTasks > 0 && spi < 0.9) {
-                            return 'Behind Schedule'; // Some overdue tasks + declining performance
-                          } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
-                            return 'On Track'; // Good progress
-                          } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
-                            return 'Making Progress'; // Moderate progress
-                          } else {
-                            return 'Early Stage'; // Just getting started
-                          }
+                          const percentage = (() => {
+                            const earnedValue = earnedValueMetrics?.earnedValue || 0;
+                            const totalBudget = parseFloat(project?.totalBudget || '875000');
+                            return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+                          })();
+                          return percentage >= 60 ? 'On Track' : percentage >= 25 ? 'Making Progress' : 'Early Stage';
                         })()}
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      {(() => {
-                        const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                        const totalBudget = parseFloat(project?.totalBudget || '875000');
-                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        const avgTaskProgress = tasks?.length > 0 ? 
-                          tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-                        
-                        const completedTasks = tasks?.filter(task => (task.progressPercent || 0) >= 100).length || 0;
-                        const totalTasks = tasks?.length || 0;
-                        
-                        if (overdueTasks > 0) {
-                          return `${completedTasks}/${totalTasks} tasks done, ${overdueTasks} overdue`;
-                        } else {
-                          return `${completedTasks} of ${totalTasks} tasks completed`;
-                        }
-                      })()}
+                      Work completed to date
                     </p>
                   </div>
 
@@ -832,12 +780,12 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-medium text-gray-600">Risk Level</p>
-                      <span className={`text-xs px-3 py-1 rounded-full border ${
+                      <span className={`text-xs px-2 py-1 rounded border ${
                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'bg-red-50 text-red-700 border-red-200' : 
                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'bg-orange-50 text-orange-700 border-orange-200' : 
                         'bg-green-50 text-green-700 border-green-200'
                       }`}>
-                        Risk Assessment
+                        SPI & CPI Analysis
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -851,30 +799,7 @@ export default function Reports() {
                       </p>
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      {(() => {
-                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                        const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        
-                        if ((spi < 0.8 || cpi < 0.8)) {
-                          const issues = [];
-                          if (spi < 0.8) issues.push(`Schedule: ${(spi * 100).toFixed(0)}% efficiency`);
-                          if (cpi < 0.8) issues.push(`Cost: ${(cpi * 100).toFixed(0)}% efficiency`);
-                          if (overdueTasks > 0) issues.push(`${overdueTasks} overdue tasks`);
-                          return issues.join(', ');
-                        } else if ((spi < 0.95 || cpi < 0.95)) {
-                          const concerns = [];
-                          if (spi < 0.95) concerns.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
-                          if (cpi < 0.95) concerns.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
-                          return concerns.join(', ') || 'Performance monitoring required';
-                        } else {
-                          return `Schedule: ${(spi * 100).toFixed(0)}%, Cost: ${(cpi * 100).toFixed(0)}% - Excellent`;
-                        }
-                      })()}
+                      Combined performance assessment
                     </p>
                   </div>
                 </div>
@@ -993,12 +918,14 @@ export default function Reports() {
         )}
 
 
+        {/* Main Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          {/* This section would typically contain other charts or detailed reports */}
+        </div>
+
 
         {/* Export Dialog */}
-        <Dialog open={showExportDialog} onOpenChange={(open) => {
-          console.log('🔍 Export dialog state change:', { open, showExportDialog, timestamp: new Date().toISOString() });
-          setShowExportDialog(open);
-        }}>
+        <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -1015,10 +942,9 @@ export default function Reports() {
                     <Checkbox 
                       id="kpi-metrics" 
                       checked={selectedCharts.kpiMetrics}
-                      onCheckedChange={(checked) => {
-                        console.log('📊 KPI Metrics checkbox changed:', checked);
-                        setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }));
-                      }}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }))
+                      }
                     />
                     <Label htmlFor="kpi-metrics" className="text-sm">KPI Metrics (Always included)</Label>
                   </div>
@@ -1027,10 +953,9 @@ export default function Reports() {
                     <Checkbox 
                       id="cash-flow" 
                       checked={selectedCharts.cashFlowForecast}
-                      onCheckedChange={(checked) => {
-                        console.log('💰 Cash Flow checkbox changed:', checked);
-                        setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }));
-                      }}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }))
+                      }
                     />
                     <Label htmlFor="cash-flow" className="text-sm">Cash Flow Forecast</Label>
                   </div>
@@ -1039,10 +964,9 @@ export default function Reports() {
                     <Checkbox 
                       id="performance" 
                       checked={selectedCharts.performanceIntelligence}
-                      onCheckedChange={(checked) => {
-                        console.log('📈 Performance Intelligence checkbox changed:', checked);
-                        setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }));
-                      }}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }))
+                      }
                     />
                     <Label htmlFor="performance" className="text-sm">Performance Intelligence (Trends + Forecasting)</Label>
                   </div>
@@ -1051,50 +975,42 @@ export default function Reports() {
                     <Checkbox 
                       id="gantt" 
                       checked={selectedCharts.ganttChart}
-                      onCheckedChange={(checked) => {
-                        console.log('📅 Gantt Chart checkbox changed:', checked);
-                        setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }));
-                      }}
+                      onCheckedChange={(checked) => 
+                        setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }))
+                      }
                     />
                     <Label htmlFor="gantt" className="text-sm">Gantt Chart (Project Timeline)</Label>
                   </div>
                 </div>
               </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowExportDialog(false)}
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={() => handleExport('pdf', 'executive')}
+                  disabled={exporting}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {exporting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <Printer className="mr-2 h-4 w-4" />
+                      Export PDF
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-            
-            <DialogFooter className="pt-4">
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  console.log('❌ Cancel button clicked');
-                  setShowExportDialog(false);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
-              >
-                Cancel
-              </Button>
-              <Button 
-                onClick={() => {
-                  console.log('🚀 Export PDF button clicked');
-                  handleExport('pdf', 'executive');
-                }}
-                disabled={exporting}
-                className="rounded-full px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md border-2 border-emerald-600 transition-all duration-200 hover:scale-105"
-                style={{ backgroundColor: '#059669', borderColor: '#059669' }}
-              >
-                {exporting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Exporting...
-                  </>
-                ) : (
-                  <>
-                    <Printer className="mr-2 h-4 w-4" />
-                    Export PDF
-                  </>
-                )}
-              </Button>
-            </DialogFooter>
           </DialogContent>
         </Dialog>
 
