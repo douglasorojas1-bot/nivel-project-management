@@ -52,7 +52,7 @@ interface ViewProps {
 
 // Advanced Gantt Chart View - Simplified Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default" }) => {
-
+  
   // Build a proper Gantt chart since GanttChartDetailed has different interface
   const projectStart = new Date(project.startDate);
   const projectEnd = new Date(project.endDate);
@@ -64,12 +64,12 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const generateMonthHeaders = () => {
     const headers = [];
     const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
-
+    
     for (let i = 0; i <= totalMonths; i++) {
       const headerDate = new Date(projectStart);
       headerDate.setMonth(headerDate.getMonth() + i);
       const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
-
+      
       if (position >= 0 && position <= 100) {
         headers.push({
           position,
@@ -129,7 +129,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                   </div>
                 </div>
               ))}
-
+              
               {/* Today line */}
               {todayPosition >= 0 && todayPosition <= 100 && (
                 <div 
@@ -154,7 +154,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
             const taskEnd = new Date(task.endDate);
             const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
             const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
-
+            
             return (
               <div key={`${gridId}-${task.id}-${currentStatus}`} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
@@ -163,7 +163,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </div>
                 </div>
-
+                
                 <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                   {/* Task Bar Background */}
                   <div 
@@ -183,7 +183,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                         minWidth: task.progressPercent > 0 ? '4px' : '0px'
                       }}
                     />
-
+                    
                     {/* Progress Text - Always Show for Better Consistency */}
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className={`text-xs font-medium transition-colors duration-200 ${
@@ -192,7 +192,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                         {task.progressPercent || 0}%
                       </span>
                     </div>
-
+                    
                     {/* Status Indicator - Small dot for visual consistency */}
                     <div className={`absolute right-1 top-1 w-2 h-2 rounded-full ${
                       calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-200' :
@@ -201,7 +201,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                       'bg-gray-200'
                     }`}></div>
                   </div>
-
+                  
                   {/* Task Duration Label - Show on hover for long tasks */}
                   {width > 20 && (
                     <div 
@@ -233,20 +233,20 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
   // Status dropdowns removed - status is now calculated automatically
-
+  
   // Advanced filtering state
   const [filters, setFilters] = useState<{[key: string]: string}>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRangeFilter, setDateRangeFilter] = useState<{start: string, end: string}>({start: '', end: ''});
-
+  
   // Bulk operations state
   const [selectedTasks, setSelectedTasks] = useState<Set<number>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
-
+  
   // Sorting and grouping state
   const [sortConfig, setSortConfig] = useState<{key: string, direction: 'asc' | 'desc'} | null>(null);
   const [groupBy, setGroupBy] = useState<string>('none');
-
+  
   // UI state
   const [showBulkActions, setShowBulkActions] = useState(false);
   const [showColumnSettings, setShowColumnSettings] = useState(false);
@@ -287,23 +287,23 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       const progress = task.progressPercent || 0;
       const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
       const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
-
+      
       // Duration calculation
       const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-
+      
       // Days remaining calculation
       const daysRemaining = progress >= 100 ? 0 : Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
+      
       // Budget variance calculation
       const budgetVariance = estimatedCost > 0 ? 
         ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
-
+      
       // Schedule variance calculation
       const daysTotal = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
       const daysElapsed = Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
       const expectedProgress = Math.min(100, Math.max(0, (daysElapsed / daysTotal) * 100));
       const scheduleVariance = progress - expectedProgress;
-
+      
       // Dynamic status calculation
       let dynamicStatus = 'scheduled';
       if (progress >= 100) {
@@ -315,7 +315,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       } else if (progress > 0 && today >= startDate) {
         dynamicStatus = 'active';
       }
-
+      
       // Risk score calculation
       let riskScore = 0;
       if (today > endDate && progress < 100) riskScore += 40; // Overdue
@@ -324,12 +324,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       if (budgetVariance > 20) riskScore += 30;
       else if (budgetVariance > 10) riskScore += 20;
       riskScore = Math.min(100, riskScore);
-
+      
       // Risk level calculation
       let riskLevel = 'low';
       if (riskScore > 60) riskLevel = 'high';
       else if (riskScore > 30) riskLevel = 'medium';
-
+      
       // Completion date estimation
       let completionDate = endDate;
       if (progress < 100 && progress > 0 && daysElapsed > 0) {
@@ -385,7 +385,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         const taskEnd = new Date(task.endDate);
         const filterStart = dateRangeFilter.start ? new Date(dateRangeFilter.start) : new Date('1900-01-01');
         const filterEnd = dateRangeFilter.end ? new Date(dateRangeFilter.end) : new Date('2100-01-01');
-
+        
         return (taskStart >= filterStart && taskStart <= filterEnd) ||
                (taskEnd >= filterStart && taskEnd <= filterEnd);
       });
@@ -492,12 +492,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       const updatePromises = Array.from(selectedTasks).map(taskId =>
         updateTask(taskId, { status: newStatus })
       );
-
+      
       await Promise.all(updatePromises);
-
+      
       setSelectedTasks(new Set());
       setSelectAll(false);
-
+      
       toast({
         title: "Tasks Updated",
         description: `Successfully updated ${selectedTasks.size} task${selectedTasks.size !== 1 ? 's' : ''} to ${newStatus}`,
@@ -523,27 +523,27 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       const updatePromises = Array.from(selectedTasks).map(taskId => {
         const task = enhancedTasks.find(t => t.id === taskId);
         if (!task) return Promise.resolve();
-
+        
         const newStartDate = new Date(task.startDate);
         const newEndDate = new Date(task.endDate);
         newStartDate.setDate(newStartDate.getDate() + daysDelta);
         newEndDate.setDate(newEndDate.getDate() + daysDelta);
-
+        
         return updateTask(taskId, { 
           startDate: newStartDate.toISOString() as any,
           endDate: newEndDate.toISOString() as any
         });
       });
-
+      
       await Promise.all(updatePromises);
-
+      
       // Invalidate queries to refresh data
       await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
       await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
-
+      
       setSelectedTasks(new Set());
       setSelectAll(false);
-
+      
       toast({
         title: "Dates Adjusted",
         description: `Successfully adjusted ${selectedTasks.size} task${selectedTasks.size !== 1 ? 's' : ''} by ${daysDelta > 0 ? '+' : ''}${daysDelta} days`,
@@ -586,7 +586,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     a.download = `${project.name}_filtered_tasks_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-
+    
     toast({
       title: "Export Complete",
       description: `Exported ${sortedTasks.length} tasks to CSV file`,
@@ -597,7 +597,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const applyQuickFilter = (filterType: string) => {
     setSelectedTasks(new Set());
     setSelectAll(false);
-
+    
     switch (filterType) {
       case 'at-risk':
         setFilters({ status: 'at-risk' });
@@ -652,13 +652,13 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const handleCellSave = async (taskId: number, field: string) => {
     const key = `${taskId}-${field}`;
     const newValue = editValues[key];
-
+    
     setIsLoading(true);
-
+    
     try {
       // Prepare update data based on field type
       let updateData: any = {};
-
+      
       if (field === 'progressPercent') {
         updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
       } else if (field === 'startDate' || field === 'endDate') {
@@ -677,18 +677,18 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       });
 
       if (!response.ok) throw new Error('Failed to update task');
-
+      
       // Invalidate queries to refresh data
       await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
       await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
-
+      
       toast({
         title: "Task Updated",
         description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
       });
-
+      
       console.log('Task updated successfully');
-
+      
     } catch (error) {
       console.error('Error updating task:', error);
       toast({
@@ -699,7 +699,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     } finally {
       setIsLoading(false);
     }
-
+    
     setEditingCell(null);
     setEditValues({});
   };
@@ -811,7 +811,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               e.stopPropagation();
               const newValue = new Date(e.target.value).toISOString();
               setEditValues({ [`${task.id}-${field}`]: newValue });
-
+              
               try {
                 const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
                   method: 'PATCH',
@@ -820,15 +820,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 });
 
                 if (!response.ok) throw new Error('Failed to update task');
-
+                
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
                 await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
-
+                
                 toast({
                   title: "Date Updated",
                   description: `${field === 'startDate' ? 'Start' : 'End'} date updated successfully`,
                 });
-
+                
               } catch (error) {
                 console.error('Error updating date:', error);
                 toast({
@@ -853,7 +853,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               e.stopPropagation();
               const newValue = Math.min(100, Math.max(0, parseInt(e.target.value) || 0));
               setEditValues({ [`${task.id}-${field}`]: newValue });
-
+              
               try {
                 const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
                   method: 'PATCH',
@@ -862,15 +862,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 });
 
                 if (!response.ok) throw new Error('Failed to update task');
-
+                
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
                 await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
-
+                
                 toast({
                   title: "Progress Updated",
                   description: `Progress set to ${newValue}%`,
                 });
-
+                
               } catch (error) {
                 console.error('Error updating progress:', error);
                 toast({
@@ -888,7 +888,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         const startDate = new Date(task.startDate);
         const endDate = new Date(task.endDate);
         const progress = task.progressPercent || 0;
-
+        
         let statusConfig = {
           label: 'scheduled',
           display: 'Scheduled',
@@ -897,7 +897,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           borderColor: 'border-gray-300',
           icon: Clock
         };
-
+        
         if (progress >= 100) {
           statusConfig = {
             label: 'complete',
@@ -926,9 +926,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             icon: Play
           };
         }
-
+        
         const StatusIcon = statusConfig.icon;
-
+        
         return (
           <div className="flex justify-center">
             <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${statusConfig.bgColor} ${statusConfig.textColor} ${statusConfig.borderColor}`}>
@@ -949,7 +949,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               e.stopPropagation();
               const newValue = parseFloat(e.target.value) || 0;
               setEditValues({ [`${task.id}-${field}`]: newValue });
-
+              
               try {
                 const response = await fetch(`/api/projects/${project.id}/tasks/${task.id}`, {
                   method: 'PATCH',
@@ -958,15 +958,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 });
 
                 if (!response.ok) throw new Error('Failed to update task');
-
+                
                 await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
                 await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
-
+                
                 toast({
                   title: "Cost Updated",
                   description: `${field === 'estimatedCost' ? 'Estimated' : 'Actual'} cost set to ${formatCurrency(newValue)}`,
                 });
-
+                
               } catch (error) {
                 console.error('Error updating cost:', error);
                 toast({
@@ -986,7 +986,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         );
       } else if (field === 'daysRemaining') {
         const dayColor = task.daysRemaining < 0 ? 'text-red-600 font-bold' :
-                        task.daysRemaining < 3 ? 'text-yellow-600 font-semibold' : 'text-gray-600';
+                        task.daysRemaining < 3 ? 'text-yellow-600 font-semibold' : 
+                        task.daysRemaining > 5 ? 'text-green-600' : 'text-gray-600';
         return (
           <div className={`text-center text-xs ${dayColor}`}>
             {task.daysRemaining < 0 ? `${Math.abs(task.daysRemaining)} days overdue` : 
@@ -1049,7 +1050,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               e.stopPropagation();
               const newValue = e.target.value;
               setEditValues({ [`${task.id}-${field}`]: newValue });
-
+              
               // Debounce the API call
               setTimeout(async () => {
                 try {
@@ -1060,15 +1061,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   });
 
                   if (!response.ok) throw new Error('Failed to update task');
-
+                  
                   await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
                   await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
-
+                  
                   toast({
                     title: "Task Name Updated",
                     description: `Task renamed to "${newValue}"`,
                   });
-
+                  
                 } catch (error) {
                   console.error('Error updating task name:', error);
                   toast({
@@ -1128,7 +1129,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 <Settings className="w-4 h-4" />
                 <span>Columns</span>
               </Button>
-
+              
               {showColumnSettings && (
                 <div className="absolute right-0 top-10 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 w-64">
                   <h4 className="font-semibold mb-3 text-sm text-gray-900">Visible Columns</h4>
@@ -1429,13 +1430,13 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   {groupTasks.map((task: any, index: number) => {
                     // CRITICAL FIX: Calculate current status for React key uniqueness
                     const currentStatus = calculateTaskStatus(task, new Date());
-
+                    
                     const rowColor = task.riskLevel === 'high' ? 'bg-red-50 hover:bg-red-100 border-l-4 border-red-500' :
                                    task.riskLevel === 'medium' ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-500' :
                                    calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-500' :
                                    task.daysRemaining < 0 ? 'bg-red-100 hover:bg-red-200 border-l-4 border-red-500' :
                                    'hover:bg-gray-50 border-l-4 border-transparent';
-
+                    
                     return (
                       <tr 
                         key={`${gridId}-${task.id}-${currentStatus}`} 
@@ -1474,7 +1475,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             </tbody>
           </table>
         </div>
-
+        
         {sortedTasks.length === 0 && (
                           <div className="p-8 text-center text-gray-600">
             <p>No tasks match your current filters.</p>
@@ -1511,7 +1512,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           </div>
         </div>
       </div>
-
+      
       {/* Enhanced Status Bar */}
       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
                         <div className="flex items-center justify-between text-xs text-gray-600">
@@ -1557,7 +1558,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   const [gridCollapsed, setGridCollapsed] = useState(false);
   const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(null);
   const [syncScroll, setSyncScroll] = useState(true);
-
+  
   // Refs for synchronized scrolling
   const gridScrollRef = useRef<HTMLDivElement>(null);
   const ganttScrollRef = useRef<HTMLDivElement>(null);
@@ -1566,10 +1567,10 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   // Synchronized scroll handler
   const handleGridScroll = useCallback(() => {
     if (!syncScroll || isScrollingSyncRef.current) return;
-
+    
     const gridElement = gridScrollRef.current;
     const ganttElement = ganttScrollRef.current;
-
+    
     if (gridElement && ganttElement) {
       isScrollingSyncRef.current = true;
       ganttElement.scrollTop = gridElement.scrollTop;
@@ -1581,10 +1582,10 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
   const handleGanttScroll = useCallback(() => {
     if (!syncScroll || isScrollingSyncRef.current) return;
-
+    
     const gridElement = gridScrollRef.current;
     const ganttElement = ganttScrollRef.current;
-
+    
     if (gridElement && ganttElement) {
       isScrollingSyncRef.current = true;
       gridElement.scrollTop = ganttElement.scrollTop;
@@ -1625,7 +1626,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const completedTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const overdueTasks = enhancedTasks.filter(t => t.daysRemaining < 0 && calculateTaskStatus(t, new Date()) !== 'complete').length;
     const upcomingTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length;
-
+    
     const totalEstimated = enhancedTasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost || '0'), 0);
     const totalActual = enhancedTasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0);
     const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks;
@@ -1648,7 +1649,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   const [splitSearchTerm, setSplitSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-
+  
   // Apply quick filter functionality for split view
   const applyQuickFilter = (filterType: string) => {
     if (filterType === 'all') {
@@ -1666,13 +1667,13 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       if (splitSearchTerm && !task.name.toLowerCase().includes(splitSearchTerm.toLowerCase())) {
         return false;
       }
-
+      
       if (splitFilters.status && calculateTaskStatus(task, new Date()) !== splitFilters.status) return false;
       if (splitFilters.risk && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (splitFilters.overdue && task.daysRemaining >= 0) return false;
       if (splitFilters.active && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (splitFilters.completed && calculateTaskStatus(task, new Date()) !== 'complete') return false;
-
+      
       return true;
     });
   }, [enhancedTasks, splitSearchTerm, splitFilters]);
@@ -1848,7 +1849,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       if (batchSaveTimer.current) {
         clearTimeout(batchSaveTimer.current);
       }
-
+      
       batchSaveTimer.current = setTimeout(() => {
         if (pendingSaves.size > 0) {
           const updates = Array.from(pendingSaves.entries()).map(([id, data]) => ({ id, data }));
@@ -1862,7 +1863,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const handleCellEdit = async (taskId: number, field: string, value: string) => {
       try {
         const updateData: any = {};
-
+        
         // Enhanced value conversion with validation
         if (field === 'progressPercent') {
           const numValue = Math.max(0, Math.min(100, parseFloat(value) || 0));
@@ -1893,18 +1894,18 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         // Add to pending saves for batch processing
         const existing = pendingSaves.get(taskId) || {};
         setPendingSaves(new Map(pendingSaves.set(taskId, { ...existing, ...updateData })));
-
+        
         // Immediate store update for instant UI feedback
         if (updateTask) {
           updateTask(taskId, updateData);
         }
-
+        
         // Trigger recalculation immediately for status/color updates
         recalculateTaskStatus(taskId);
-
+        
         // Trigger batch save
         triggerBatchSave();
-
+        
         setEditingCell(null);
         toast({ title: "Task Updated", description: `${field} updated successfully` });
       } catch (error) {
@@ -2095,12 +2096,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const generateMonthHeaders = () => {
       const headers = [];
       const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
-
+      
       for (let i = 0; i <= totalMonths; i++) {
         const headerDate = new Date(projectStart);
         headerDate.setMonth(headerDate.getMonth() + i);
         const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
-
+        
         if (position >= 0 && position <= 100) {
           headers.push({
             position,
@@ -2140,7 +2141,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 </div>
               </div>
             ))}
-
+            
             {/* Today line */}
             {todayPosition >= 0 && todayPosition <= 100 && (
               <div 
@@ -2169,7 +2170,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
             // CRITICAL FIX: Calculate current status for React key uniqueness
             const currentStatus = calculateTaskStatus(task, new Date());
-
+            
             return (
               <div 
                 key={`split3-gantt-${task.id}-${currentStatus}`}
@@ -2224,7 +2225,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               <PanelResizeHandle className="w-2 bg-gray-200 hover:bg-blue-500/20 transition-colors" />
             </>
           )}
-
+          
           {/* Gantt Panel */}
           <Panel>
             <SplitGanttView />
@@ -2244,6 +2245,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [syncScroll, setSyncScroll] = useState(true);
+  const [showGridPanel, setShowGridPanel] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
 
@@ -2293,7 +2295,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     a.download = `${project.name}_tasks.csv`;
     a.click();
     URL.revokeObjectURL(url);
-
+    
     toast({
       title: "Export Complete",
       description: "Task data exported to CSV successfully"
@@ -2344,7 +2346,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
       }
-
+      
       // Quick filters with debugging for Timeline 2
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
@@ -2354,11 +2356,11 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         if (status !== 'active') return false;
       }
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
-
+      
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
       if (dateRangeFilter.end && new Date(task.endDate) > new Date(dateRangeFilter.end)) return false;
-
+      
       return true;
     });
   }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
@@ -2421,7 +2423,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <Settings className="w-4 h-4" />
                 <span>Columns</span>
               </Button>
-
+              
               {showColumnSettings && (
                 <div className="absolute right-0 top-10 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 w-64">
                   <h4 className="font-semibold mb-3 text-sm text-gray-900">Visible Columns</h4>
@@ -2627,60 +2629,21 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <span className="text-xs text-muted-foreground">Sync Scroll</span>
             <Button
               size="sm"
-              variant="outline"
+              variant={syncScroll ? "default" : "outline"}
               onClick={() => setSyncScroll(!syncScroll)}
-              className={`rounded-full px-3 py-1 transition-all ${
-                syncScroll
-                  ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
-                  : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
-              }`}
+              className="text-xs h-7 px-2"
             >
-              <span className="text-sm font-medium">{syncScroll ? "On" : "Off"}</span>
+              {syncScroll ? "On" : "Off"}
             </Button>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">View Mode:</span>
-            <div className="flex items-center bg-muted/30 rounded-full p-1">
-              <Button
-                size="sm"
-                variant="default"
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(true);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Grid Only"
-              >
-                <Grid3x3 className="w-3 h-3" />
-                <span>Grid Only</span>
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Both Grid and Gantt"
-              >
-                <Layout className="w-3 h-3" />
-                <span>Split View</span>
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setIsGridCollapsed(true);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Gantt Only"
-              >
-                <BarChart3 className="w-3 h-3" />
-                <span>Gantt Only</span>
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              variant={showGridPanel ? "default" : "outline"}
+              onClick={() => setShowGridPanel(!showGridPanel)}
+              className="text-xs h-7 px-2"
+            >
+              {showGridPanel ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+              Grid
+            </Button>
           </div>
         </div>
       </div>
@@ -2688,7 +2651,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       {/* Split Panel Layout */}
       <div className="h-[calc(100vh-360px)]">
         <PanelGroup direction="horizontal" className="h-full">
-          {!isGridCollapsed && (
+          {showGridPanel && (
             <>
               <Panel defaultSize={50} minSize={30}>
                 <div className="h-full border-r border-gray-200">
@@ -2698,7 +2661,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <PanelResizeHandle className="w-2 bg-gray-200 hover:bg-blue-500/20 transition-colors" />
             </>
           )}
-          <Panel defaultSize={!isGridCollapsed ? 50 : 100} minSize={30}>
+          <Panel defaultSize={showGridPanel ? 50 : 100} minSize={30}>
             <div className="h-full">
               <GanttViewContent />
             </div>
@@ -2714,17 +2677,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
-
-  // Panel collapse states - moved to top for proper scope
-  const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
-    const saved = localStorage.getItem('split3-grid-collapsed');
-    return saved === 'true';
-  });
-  const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
-    const saved = localStorage.getItem('split3-gantt-collapsed');
-    return saved === 'true';
-  });
-
+  
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
@@ -2733,14 +2686,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [showColumnSettings, setShowColumnSettings] = useState(false);
   const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
   const [isBudgetExpanded, setIsBudgetExpanded] = useState(false);
-
+  
   // Grid editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
     'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
   ]));
-
+  
   // Enhanced panel state management with local storage
   const [gridPanelSize, setGridPanelSize] = useState(() => {
     const saved = localStorage.getItem('split3-grid-size');
@@ -2750,8 +2703,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     const saved = localStorage.getItem('split3-gantt-size');
     return saved ? parseInt(saved) : 50;
   });
-  // Derived state for panel visibility
-  const showGridPanel = !isGridCollapsed;
+  const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-grid-collapsed');
+    return saved === 'true';
+  });
+  const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
+    const saved = localStorage.getItem('split3-gantt-collapsed');
+    return saved === 'true';
+  });
   const [isAnimating, setIsAnimating] = useState(false);
 
   // Hooks
@@ -2778,7 +2737,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const toggleColumnVisibility = (columnKey: string) => {
     // Prevent hiding the name column as it's essential for grid structure
     if (columnKey === 'name') return;
-
+    
     const newVisibleColumns = new Set(visibleColumns);
     if (newVisibleColumns.has(columnKey)) {
       newVisibleColumns.delete(columnKey);
@@ -2798,11 +2757,11 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
       const budgetVariance = estimatedCost > 0 ? 
         ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
-
+      
       // Calculate task duration in days
       const startDate = new Date(task.startDate);
       const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-
+      
       // Schedule variance calculation (simplified)
       const expectedProgress = Math.min(100, Math.max(0, 
         ((today.getTime() - new Date(task.startDate).getTime()) / 
@@ -2835,7 +2794,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const handleCellEdit = async (taskId: number, field: string, value: string) => {
     try {
       const updateData: any = {};
-
+      
       // Convert value based on field type
       if (field === 'progressPercent') {
         updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
@@ -2849,12 +2808,12 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
       if (updateTask) {
         await updateTask(taskId, updateData);
-
+        
         // Invalidate all relevant queries to refresh data
         await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
         await queryClient.invalidateQueries({ queryKey: [`/api/projects/${project.id}/dashboard`] });
         await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'tasks'] });
-
+        
         toast({
           title: "Task Updated",
           description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
@@ -2875,7 +2834,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     // Only allow editing for specific editable fields
     if (['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(field)) {
       setEditingCell({ taskId, field });
-
+      
       // Format value for editing
       if (field === 'startDate' || field === 'endDate') {
         try {
@@ -2971,7 +2930,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       return (
         <button
           onClick={() => handleCellClick(task.id, field, value)}
-          className={`inline-block px-2 py-1 rounded text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
+          className={`inline-block px-3 py-1 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
             calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-success/10 text-success border-success/20 hover:bg-success/20' :
             calculateTaskStatus(task, new Date()) === 'active' ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20' :
             calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-error/10 text-error border-error/20 hover:bg-error/20' :
@@ -3005,7 +2964,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       return <span className={scheduleColor}>{value.toFixed(1)} days</span>;
     } else if (field === 'riskLevel') {
       return (
-        <span className={`inline-block px-2 py-1 rounded text-xs font-medium border ${
+        <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
           value === 'high' ? 'bg-error/10 text-error border-error/20' :
           value === 'medium' ? 'bg-warning/10 text-warning border-warning/20' :
           'bg-success/10 text-success border-success/20'
@@ -3035,16 +2994,16 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     setIsAnimating(true);
     const newCollapsed = !isGridCollapsed;
     setIsGridCollapsed(newCollapsed);
-
+    
     if (newCollapsed) {
       setGanttPanelSize(100);
     } else {
       setGridPanelSize(50);
       setGanttPanelSize(50);
     }
-
+    
     savePanelState(newCollapsed ? 0 : 50, newCollapsed ? 100 : 50, newCollapsed, isGanttCollapsed);
-
+    
     setTimeout(() => setIsAnimating(false), 200);
   }, [isGridCollapsed, isGanttCollapsed, savePanelState]);
 
@@ -3053,16 +3012,16 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     setIsAnimating(true);
     const newCollapsed = !isGanttCollapsed;
     setIsGanttCollapsed(newCollapsed);
-
+    
     if (newCollapsed) {
       setGridPanelSize(100);
     } else {
       setGridPanelSize(50);
       setGanttPanelSize(50);
     }
-
+    
     savePanelState(newCollapsed ? 100 : 50, newCollapsed ? 0 : 50, isGridCollapsed, newCollapsed);
-
+    
     setTimeout(() => setIsAnimating(false), 200);
   }, [isGridCollapsed, isGanttCollapsed, savePanelState]);
 
@@ -3089,13 +3048,13 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Schedule metrics calculation (for Analytics panel)
   const scheduleMetrics = useMemo(() => {
     const cpmTasks = calculateCPM(tasks);
-
+    
     // Total float calculation
     const totalFloat = cpmTasks.reduce((acc, task) => acc + task.float, 0);
-
+    
     // Critical path calculation
     const criticalPathTasks = cpmTasks.filter(task => task.isCritical);
-
+    
     // Calculate critical path length - from earliest start to latest end
     let criticalPathLength = 0;
     if (criticalPathTasks.length > 0) {
@@ -3103,15 +3062,15 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       const projectEnd = Math.max(...cpmTasks.map(t => t.ef));
       criticalPathLength = projectEnd - projectStart;
     }
-
+    
     // Parallel activities calculation
     const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
     const parallelActivities = activeTasks.length;
-
+    
     // Risk score calculation
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const riskScore = (atRiskTasks / Math.max(tasks.length, 1)) * 10;
-
+    
     return {
       criticalPathLength: Math.round(criticalPathLength),
       totalFloat: Math.round(totalFloat),
@@ -3158,17 +3117,17 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
       }
-
+      
       // Quick filters
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
-
+      
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
       if (dateRangeFilter.end && new Date(task.endDate) > new Date(dateRangeFilter.end)) return false;
-
+      
       return true;
     });
   }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
@@ -3177,7 +3136,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const GridViewContent: React.FC = () => {
     const visibleColumnsArray = allColumns.filter(col => visibleColumns.has(col.key));
     const dataColumns = visibleColumnsArray.filter(col => col.key !== 'name');
-
+    
     return (
       <div className="h-full flex flex-col">
         {/* Header - EXACT match to Gantt structure */}
@@ -3207,7 +3166,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </div>
           </div>
         </div>
-
+        
         {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => {
@@ -3220,9 +3179,9 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               if (currentStatus === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
               return 'hover:bg-muted/20'; // fallback
             };
-
+            
             return (
-            <div key={task.id} className={`flex border-b border-border ${getRowClassName()} `} style={{ height: '60px' }}>
+            <div key={task.id} className={`flex border-b border-border ${getRowClassName()}`} style={{ height: '60px' }}>
               {/* Task Name - EXACT match to Gantt */}
               <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
                 {editingCell?.taskId === task.id && editingCell?.field === 'name' ? (
@@ -3247,7 +3206,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   </div>
                 )}
               </div>
-
+              
               {/* Data Area - EXACT match to Gantt's flex-1 */}
               <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                 {dataColumns.length > 0 ? (
@@ -3278,7 +3237,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </div>
             );
           })}
-
+          
           {filteredTasks.length === 0 && (
             <div className="flex items-center justify-center h-32 text-muted-foreground">
               No tasks match the current filters
@@ -3327,7 +3286,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               }`} />
             </Button>
           </div>
-
+          
           {isAnalyticsExpanded && (
             <div className="grid grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
               {/* Critical Path Length */}
@@ -3338,7 +3297,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <p className="text-xs font-medium text-gray-600">Critical Path Length</p>
                 <p className="text-lg font-bold text-gray-900">{scheduleMetrics.criticalPathLength} days</p>
               </div>
-
+              
               {/* Total Float */}
               <div 
                 className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3347,7 +3306,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <p className="text-xs font-medium text-gray-600">Total Float</p>
                 <p className="text-lg font-bold text-gray-900">{scheduleMetrics.totalFloat} days</p>
               </div>
-
+              
               {/* Parallel Activities */}
               <div 
                 className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3356,7 +3315,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <p className="text-xs font-medium text-gray-600">Parallel Activities</p>
                 <p className="text-lg font-bold text-gray-900">{scheduleMetrics.parallelActivities}</p>
               </div>
-
+              
               {/* Risk Score */}
               <div 
                 className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3380,7 +3339,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </span>
           </div>
           <div className="w-full h-px bg-gray-200 mb-4"></div>
-
+          
           {/* Row 1: Task Metrics */}
           <div className="grid grid-cols-4 gap-4 mb-4">
             <div 
@@ -3432,7 +3391,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   isBudgetExpanded ? 'rotate-180' : ''
                 }`} />
               </Button>
-
+              
               {isBudgetExpanded && (
                 <div className="grid grid-cols-2 gap-4 mt-4 animate-in slide-in-from-top-2 duration-200">
                   <div 
@@ -3454,7 +3413,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 </div>
               )}
             </div>
-
+            
             {/* Desktop Finance Metrics */}
             <div 
               className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
@@ -3472,7 +3431,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
               <p className="text-xs text-gray-400">Sum(actualCost)</p>
             </div>
-
+            
             <div 
               className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
               onClick={() => openDetailCardDialog?.('avgProgress')}
@@ -3610,11 +3569,12 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               setActiveFilters([]);
               setDateRangeFilter({start: '', end: ''});
             }}
+            className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
           >
-            Clear All
+            <span className="text-sm font-medium">Clear All</span>
           </Button>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">Sync Scroll</span>
+            <span className="text-xs text-muted-foreground">Sync Scroll</span>
             <Button
               size="sm"
               variant="outline"
@@ -3629,53 +3589,110 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </Button>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">View Mode:</span>
-            <div className="flex items-center bg-muted/30 rounded-full p-1">
+            <div className="relative">
               <Button
                 size="sm"
-                variant="default"
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(true);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Grid Only"
+                variant="outline"
+                onClick={() => setShowColumnSettings(!showColumnSettings)}
+                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border flex items-center space-x-1 text-xs"
+                title="Column Settings"
               >
-                <Grid3x3 className="w-3 h-3" />
-                <span>Grid Only</span>
+                <Settings className="w-3 h-3" />
+                <span>Columns</span>
               </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setIsGridCollapsed(false);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Both Grid and Gantt"
-              >
-                <Layout className="w-3 h-3" />
-                <span>Split View</span>
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setIsGridCollapsed(true);
-                  setIsGanttCollapsed(false);
-                }}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
-                title="Show Gantt Only"
-              >
-                <BarChart3 className="w-3 h-3" />
-                <span>Gantt Only</span>
-              </Button>
+              
+              {showColumnSettings && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 bg-black/10 backdrop-blur-sm z-[90]" 
+                    onClick={() => setShowColumnSettings(false)}
+                  />
+                  {/* Modal */}
+                  <div className="fixed right-4 top-20 z-[100] bg-card border border-border rounded-lg shadow-xl p-4 w-64 max-h-[400px] overflow-y-auto">
+                    <h4 className="font-semibold mb-3 text-sm">Visible Columns</h4>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {allColumns.map(column => (
+                        <label key={column.key} className="flex items-center space-x-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={visibleColumns.has(column.key)}
+                            onChange={() => toggleColumnVisibility(column.key)}
+                            disabled={column.key === 'name'}
+                            className={`rounded border-border bg-background checked:bg-primary checked:border-primary ${
+                              column.key === 'name' ? 'opacity-50 cursor-not-allowed' : ''
+                            }`}
+                          />
+                          <span className={column.key === 'name' ? 'opacity-75' : ''}>
+                            {column.label}
+                            {column.key === 'name' && <span className="text-xs text-muted-foreground ml-1">(Required)</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="mt-3 pt-3 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowColumnSettings(false)}
+                        className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 w-full"
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-muted-foreground">View Mode:</span>
+              <div className="flex items-center bg-muted/30 rounded-full p-1">
+                <Button
+                  size="sm"
+                  variant={!isGridCollapsed && isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(true);
+                  }}
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
+                  title="Show Grid Only"
+                >
+                  <Grid3x3 className="w-3 h-3" />
+                  <span>Grid Only</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={!isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(false);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
+                  title="Show Both Grid and Gantt"
+                >
+                  <Layout className="w-3 h-3" />
+                  <span>Split View</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={isGridCollapsed && !isGanttCollapsed ? "default" : "ghost"}
+                  onClick={() => {
+                    setIsGridCollapsed(true);
+                    setIsGanttCollapsed(false);
+                  }}
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1 text-xs"
+                  title="Show Gantt Only"
+                >
+                  <BarChart3 className="w-3 h-3" />
+                  <span>Gantt Only</span>
+                </Button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Enhanced Split Panel Layout - Horizontally Aligned */}
+             {/* Enhanced Split Panel Layout - Horizontally Aligned */}
        <div className="h-[calc(100vh-420px)] relative">
          <PanelGroup 
            direction="horizontal" 
@@ -3709,7 +3726,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                    </div>
                  </div>
                </Panel>
-
+               
                {!isGanttCollapsed && (
                  <PanelResizeHandle className="group relative w-0 bg-transparent hover:w-1 hover:bg-primary/20 transition-all duration-200 cursor-col-resize">
                    {/* Completely invisible by default, only shows subtle line on hover */}
@@ -3748,7 +3765,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                    </Button>
                  </PanelResizeHandle>
                )}
-
+               
                <Panel 
                  defaultSize={isGridCollapsed ? 100 : 50} 
                  minSize={15}
@@ -3820,7 +3837,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
-
+  
   // Group tasks into phases based on status and timing
   const phases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
@@ -3830,36 +3847,36 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       'MEP': tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
       'Finishes': tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
     };
-
+    
     // Add remaining tasks to appropriate phases or create "Other" phase
     const assignedTasks = Object.values(phaseGroups).flat();
     const unassignedTasks = tasks.filter(t => !assignedTasks.includes(t));
     if (unassignedTasks.length > 0) {
       phaseGroups['Other'] = unassignedTasks;
     }
-
+    
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
       const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
       const totalTasks = phaseTasks.length;
       const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
-
+      
       const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
       const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
                                                     t.name.toLowerCase().includes('complete') ||
                                                     parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
-
+      
       // Calculate phase date range
       const phaseDates = phaseTasks.length > 0 ? {
         start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
         end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
       } : null;
-
+      
       // Calculate phase health
       const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
       const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
       const phaseHealth = healthScore >= 75 ? 'on-track' : 
                          healthScore >= 50 ? 'at-risk' : 'behind';
-
+      
       return {
         name,
         tasks: phaseTasks,
@@ -3883,7 +3900,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
-
+    
     const totalMilestones = tasks.filter(t => 
       t.name.toLowerCase().includes('milestone') || 
       parseFloat(t.estimatedCost?.toString() || '0') > 50000
@@ -3893,7 +3910,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       calculateTaskStatus(t, new Date()) === 'complete'
     ).length;
     const milestonesRemaining = totalMilestones - completedMilestones;
-
+    
     // Enhanced critical issues analysis
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const overdueMilestones = tasks.filter(t => 
@@ -3901,7 +3918,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       calculateTaskStatus(t, new Date()) === 'at-risk'
     ).length;
     const criticalPathDelays = atRiskTasks; // Tasks marked as at-risk are likely on critical path
-
+    
     const criticalIssues = {
       total: atRiskTasks,
       criticalPathDelays,
@@ -3909,7 +3926,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       label: overdueMilestones > 0 ? 'Overdue Milestones' : 
              criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
     };
-
+    
     return { percentComplete, milestonesRemaining, criticalIssues };
   }, [tasks]);
 
@@ -3972,7 +3989,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       const status = calculateTaskStatus(task, new Date());
-
+      
     switch (selectedFilter) {
       case 'critical':
           return status === 'at-risk';
@@ -3985,7 +4002,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       }
     });
   }, [tasks, selectedFilter]);
-
+  
   // Group filtered tasks into phases
   const filteredPhases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
@@ -3995,36 +4012,36 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       'MEP': filteredTasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
       'Finishes': filteredTasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
     };
-
+    
     // Add remaining tasks to appropriate phases or create "Other" phase
     const assignedTasks = Object.values(phaseGroups).flat();
     const unassignedTasks = filteredTasks.filter(t => !assignedTasks.includes(t));
     if (unassignedTasks.length > 0) {
       phaseGroups['Other'] = unassignedTasks;
     }
-
+    
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
       const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
       const totalTasks = phaseTasks.length;
       const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
-
+      
       const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
       const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
                                                     t.name.toLowerCase().includes('complete') ||
                                                     parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
-
+      
       // Calculate phase date range
       const phaseDates = phaseTasks.length > 0 ? {
         start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
         end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
       } : null;
-
+      
       // Calculate phase health
       const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
       const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
       const phaseHealth = healthScore >= 75 ? 'on-track' : 
                          healthScore >= 50 ? 'at-risk' : 'behind';
-
+      
       return {
         name,
         tasks: phaseTasks,
@@ -4076,7 +4093,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </div>
               <div className="text-sm font-medium text-gray-600">Phases In Progress</div>
             </div>
-
+            
             {/* View Details Toggle - Top Right */}
             <div className="absolute top-0 right-0">
               <Button 
@@ -4094,6 +4111,123 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 }`} />
               </Button>
             </div>
+          </div>
+
+          {/* Four Metric Cards - Always Visible */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+            {(() => {
+              // Calculate detailed metrics
+              const today = new Date();
+              const projectStart = new Date(project.startDate);
+              const projectEnd = new Date(project.endDate);
+              const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+              const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+              const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+              
+              return (
+                <>
+                  {/* Planned Duration Card - Blue */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('plannedDuration')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Planned Duration</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Total calendar days from project start to end date. Calculated from {formatDate(project.startDate)} to {formatDate(project.endDate)}. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-blue-600 mt-2">{totalProjectDays}</div>
+                      <div className="text-xs text-gray-500 mt-1">Calendar days planned</div>
+                    </div>
+                  </div>
+
+                  {/* Days In Progress Card - Purple */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysInProgress')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Days In Progress</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Calendar days elapsed since project start. Calculated from project start date to today's date. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-purple-600 mt-2">{daysElapsed}</div>
+                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysElapsed / totalProjectDays) * 100)}% of total timeline</div>
+                    </div>
+                  </div>
+
+                  {/* At Risk Tasks Card - Orange with warning icon */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="flex items-center justify-center gap-1 mt-2">
+                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                        <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
+                    </div>
+                  </div>
+
+                  {/* Days Remaining Card - Green */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysRemaining')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Days Remaining</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Calendar days left until project end date. Calculated from today to the planned project completion date. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-2xl font-bold text-green-600 mt-2">{daysRemaining}</div>
+                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysRemaining / totalProjectDays) * 100)}% of timeline remaining</div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {/* Advanced Metrics (Collapsible) */}
@@ -4183,7 +4317,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             ))}
           </div>
         </div>
-
+        
           {/* Legend - Responsive with Popover */}
           <div className="flex items-center gap-4 text-xs text-gray-600">
             {/* Desktop Legend */}
@@ -4206,7 +4340,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 <span>Milestone</span>
               </div>
             </div>
-
+            
             {/* Responsive Legend Popover */}
             <div className="lg:hidden">
               <Popover>
@@ -4255,11 +4389,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           );
           const completedMilestones = milestones.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
           const totalMilestones = milestones.length;
-
+          
           const upcomingTasks = phase.tasks.filter(t => 
             calculateTaskStatus(t, new Date()) === 'active' || (calculateTaskStatus(t, new Date()) === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
           ).slice(0, 3);
-
+          
           return (
             <Card key={phase.name} className="bg-white border border-gray-200 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md">
               <CardHeader 
@@ -4277,7 +4411,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     ))}
                   </div>
                 )}
-
+                
                 <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <ChevronRight 
@@ -4349,14 +4483,14 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         )}
                       </CardTitle>
                     </div>
-
+                    
                     {/* Key dates inline */}
                     {phase.phaseDates && (
                       <div className="text-xs text-gray-500 mt-1">
                         {formatDate(phase.phaseDates.start.toISOString())} – {formatDate(phase.phaseDates.end.toISOString())}
                       </div>
                     )}
-
+                    
                     <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 dark:text-gray-400">
                       <span>{phase.progressPercent.toFixed(0)}% Complete</span>
                       <span>•</span>
@@ -4372,7 +4506,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     </div>
                   </div>
                 </div>
-
+                
                 <div className="flex items-center gap-4">
                   {/* Progress Bar */}
                   <div className="w-32 h-3 bg-white rounded-full overflow-hidden">
@@ -4385,7 +4519,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                       style={{ width: `${phase.progressPercent}%` }}
                     />
                   </div>
-
+                  
                   {/* Progress Percentage */}
                   <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
                     {phase.progressPercent.toFixed(0)}%
@@ -4393,7 +4527,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 </div>
                 </div>
               </CardHeader>
-
+            
             {/* Expanded Phase Details */}
             <Collapsible open={expandedPhases.has(phase.name)}>
               <CollapsibleContent>
@@ -4418,15 +4552,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </div>
                       </div>
                     </div>
-
+                    
                     <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                       Tasks in this phase:
                     </div>
-
+                    
                     {phase.tasks.map((task) => {
                       const isHighValue = parseFloat(task.estimatedCost?.toString() || '0') > 50000;
                       const isMilestone = task.name.toLowerCase().includes('milestone') || isHighValue;
-
+                      
                       return (
                         <div 
                           key={task.id} 
@@ -4464,7 +4598,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                               </div>
                             </div>
                           </div>
-
+                          
                           <div className="flex items-center gap-3 text-xs">
                             <span className="text-gray-600 dark:text-gray-400 font-medium">
                               {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
@@ -4497,7 +4631,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
               <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
               Key Project Milestones
-
+              
               {/* Legend Hover Hint */}
               <Popover>
                 <PopoverTrigger asChild>
@@ -4630,7 +4764,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const formatMilestoneDate = (targetDate: string, actualDate: string | null, status: string) => {
                 const target = new Date(targetDate);
                 const actual = actualDate ? new Date(actualDate) : null;
-
+                
                 if (actual) {
                   const daysDiff = Math.ceil((actual.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
                   return (
@@ -4656,11 +4790,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
               const renderSparkline = (targetDate: string, actualDate: string | null) => {
                 if (!actualDate) return null;
-
+                
                 const target = new Date(targetDate);
                 const actual = new Date(actualDate);
                 const daysDiff = Math.ceil((actual.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
-
+                
                 return (
                   <div className="flex items-center space-x-1 mt-2">
                     <div className="flex items-center">
@@ -4675,13 +4809,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
               const MilestoneGroup = ({ title, milestones, bgColor, textColor, icon }: any) => {
                 if (milestones.length === 0) return null;
-
+                
                 const [isExpanded, setIsExpanded] = React.useState(milestones.length <= 3); // Auto-collapse if more than 3 items
                 const [showAll, setShowAll] = React.useState(milestones.length <= 2); // Show all if 2 or fewer
-
+                
                 const visibleMilestones = showAll ? milestones : milestones.slice(0, 2);
                 const hiddenCount = milestones.length - visibleMilestones.length;
-
+                
                 return (
                   <div className="mb-8">
                     {/* Professional McKinsey-style Group Header */}
@@ -4696,7 +4830,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                             <p className="text-sm text-gray-600 font-medium">{milestones.length} milestone{milestones.length !== 1 ? 's' : ''}</p>
                           </div>
                         </div>
-
+                        
                         {/* Mobile Accordion Toggle */}
                         <button 
                           onClick={() => setIsExpanded(!isExpanded)}
@@ -4708,7 +4842,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </button>
                       </div>
                     </div>
-
+                    
                     {/* Collapsible Content */}
                     <div className={`space-y-4 ${!isExpanded ? 'hidden md:block' : ''}`}>
                       {visibleMilestones.map((milestone: any) => (
@@ -4718,7 +4852,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                               <div className="mt-1 p-3 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors duration-200" role="img">
                                 {getStatusIcon(calculateTaskStatus(milestone, new Date()))}
                               </div>
-
+                              
                               <div className="flex-1">
                                 <div className="flex justify-between items-start mb-4">
                                   <div className="flex-1">
@@ -4729,7 +4863,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                       {milestone.description}
                                     </p>
                                   </div>
-
+                                  
                                   <Badge 
                                     variant={
                                       milestone.status === 'completed-on-time' ? 'default' :
@@ -4743,7 +4877,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                      milestone.status === 'in-progress' ? 'In Progress' : 'Upcoming'}
                                   </Badge>
                                 </div>
-
+                                
                                 <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                                   <div className="bg-gray-50 rounded-lg p-4">
                                     <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -4753,7 +4887,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                     {formatMilestoneDate(milestone.targetDate, milestone.actualDate, milestone.status)}
                                     {renderSparkline(milestone.targetDate, milestone.actualDate)}
                                   </div>
-
+                                  
                                   {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
                                   {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
                                     <div className="bg-gray-50 rounded-lg p-4">
@@ -4776,7 +4910,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                       </div>
                                     </div>
                                   )}
-
+                                  
                                   {/* Show TBD for upcoming milestones - subtle styling */}
                                   {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
                                     <div className="bg-gray-50 rounded-lg p-4">
@@ -4795,7 +4929,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           </CardContent>
                         </Card>
                       ))}
-
+                      
                       {/* Professional Show More Button */}
                       {hiddenCount > 0 && (
                         <button
@@ -4855,7 +4989,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     textColor="text-green-800"
                     icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}
                   />
-
+                  
                   <MilestoneGroup 
                     title="Completed Late" 
                     milestones={lateMilestones}
@@ -4863,7 +4997,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     textColor="text-amber-800"
                     icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
                   />
-
+                  
                   <MilestoneGroup 
                     title="In Progress" 
                     milestones={currentMilestones}
@@ -4871,7 +5005,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     textColor="text-blue-800"
                     icon={<Clock className="h-5 w-5 text-blue-600" />}
                   />
-
+                  
                   <MilestoneGroup 
                     title="Upcoming" 
                     milestones={futureMilestones}
@@ -4905,11 +5039,11 @@ export default function Schedule() {
     enhancedTasks,
     recalculateTaskStatus 
   } = useProjectStore();
-
+  
   useEffect(() => {
     const now = new Date();
     setCurrentDate(now);
-
+    
     // Set up midnight refresh timer for real-time status updates
     const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
     const midnightTimer = setTimeout(() => {
@@ -4920,7 +5054,7 @@ export default function Schedule() {
       }, 24 * 60 * 60 * 1000);
       return () => clearInterval(dailyTimer);
     }, msUntilMidnight);
-
+    
     return () => clearTimeout(midnightTimer);
   }, [setCurrentDate]);
 
@@ -4933,17 +5067,17 @@ export default function Schedule() {
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
-
+  
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-
+  
   // Schedule Card Dialog State
   const [selectedScheduleCard, setSelectedScheduleCard] = useState<'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining' | null>(null);
-
+  
   // Detail View Card Dialog State
   const [selectedDetailCard, setSelectedDetailCard] = useState<'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance' | null>(null);
-
+  
   // Open metric dialog function
   const openMetricDialog = (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => {
     setSelectedMetric(metric);
@@ -4974,7 +5108,7 @@ export default function Schedule() {
       if (!project || !tasks) {
         return 'No project data available for analysis';
       }
-
+      
       const response = await fetch('/api/ai/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4984,7 +5118,7 @@ export default function Schedule() {
           tasks: tasks
         })
       });
-
+      
       if (!response.ok) throw new Error('Schedule analysis failed');
       const data = await response.json();
       return data.analysis;
@@ -4999,7 +5133,7 @@ export default function Schedule() {
       if (!project || !tasks) {
         return 'No project data available for complete analysis';
       }
-
+      
       const response = await fetch('/api/ai/validate-complete-application', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5008,7 +5142,7 @@ export default function Schedule() {
           tasks: tasks
         })
       });
-
+      
       if (!response.ok) throw new Error('Complete analysis failed');
       const data = await response.json();
       return data.analysis;
@@ -5025,7 +5159,7 @@ export default function Schedule() {
     }
 
     const cmpTasks = calculateCPM(tasks);
-
+    
     // Critical Path Length - proper CPM calculation
     const criticalTasks = cmpTasks.filter(t => t.isCritical);
     const criticalPathLength = criticalTasks.length > 0 
@@ -5113,7 +5247,7 @@ export default function Schedule() {
   }
 
 
-
+  
 
 
   return (
@@ -5128,7 +5262,7 @@ export default function Schedule() {
               </Link>
               <Navigation />
             </div>
-
+            
             {/* Project Selector */}
             <div className="flex items-center space-x-4">
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
@@ -5152,13 +5286,13 @@ export default function Schedule() {
         </div>
       </header>
 
-      <main className="max-w-none mx-4 sm:mx-8 md:mx-12 lg:mx-18 py-4 sm:py-8">
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         <div className="space-y-8">
           {/* Page Header */}
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
             <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
-
+            
             {/* Project Info */}
             <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
               <div className="flex items-center">
@@ -5198,7 +5332,7 @@ export default function Schedule() {
                 ))}
               </nav>
             </div>
-
+            
             <CardContent className="p-6">
               {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
@@ -5295,6 +5429,7 @@ export default function Schedule() {
           </DialogHeader>
 
           <div className="space-y-4">
+            {/* Executive Summary */}
             {selectedScheduleCard === 'plannedDuration' && (
               <>
                 <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
@@ -5304,7 +5439,7 @@ export default function Schedule() {
                     This includes weekends, holidays, and all calendar days within the project timeline.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5327,7 +5462,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
@@ -5341,7 +5476,7 @@ export default function Schedule() {
                 </div>
               </>
             )}
-
+            
             {selectedScheduleCard === 'daysInProgress' && (
               <>
                 <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
@@ -5351,7 +5486,7 @@ export default function Schedule() {
                     This helps track how much time has been consumed relative to the total planned duration.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5380,7 +5515,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-gray-900 mb-2">Usage & Insights</h4>
@@ -5405,7 +5540,7 @@ export default function Schedule() {
                     These tasks require immediate attention to prevent further project delays.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5421,11 +5556,7 @@ export default function Schedule() {
                         </div>
                         <div className="flex justify-between border-t pt-2">
                           <span>Risk Percentage:</span>
-                          <span className={`font-medium ${
-                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 ? 'text-green-600' :
-                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length <= 2 ? 'text-yellow-600' :
-                            'text-red-600'
-                          }`}>
+                          <span className="font-bold text-orange-600">
                             {tasks.length > 0 ? Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / tasks.length) * 100) : 0}%
                           </span>
                         </div>
@@ -5444,7 +5575,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-gray-900 mb-2">Impact Assessment</h4>
@@ -5512,7 +5643,7 @@ export default function Schedule() {
                     This helps track project urgency and plan resource allocation.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5541,7 +5672,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-gray-900 mb-2">Time Management</h4>
@@ -5553,6 +5684,829 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Card Explanation Dialog */}
+      <Dialog open={selectedDetailCard !== null} onOpenChange={handleDetailCardDialogClose}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedDetailCard === 'totalTasks' && (
+                <>
+                  <Calculator className="h-6 w-6 text-blue-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Total Tasks:</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {tasks.length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'completedTasks' && (
+                <>
+                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Completed Tasks:</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'atRiskTasks' && (
+                <>
+                  <AlertTriangle className="h-6 w-6 text-red-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>At Risk Tasks:</span>
+                      <span className="text-2xl font-bold text-red-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'overdueTasks' && (
+                <>
+                  <Clock className="h-6 w-6 text-orange-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Overdue Tasks:</span>
+                      <span className="text-2xl font-bold text-orange-600">
+                        {tasks.filter(t => {
+                          const status = calculateTaskStatus(t, new Date());
+                          return status === 'at-risk' && new Date(t.endDate) < new Date();
+                        }).length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'estBudget' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Estimated Budget:</span>
+                      <span className="text-2xl font-bold text-purple-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'actualCost' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-indigo-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Actual Cost:</span>
+                      <span className="text-2xl font-bold text-indigo-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'avgProgress' && (
+                <>
+                  <TrendingUp className="h-6 w-6 text-teal-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Average Progress:</span>
+                      <span className="text-2xl font-bold text-teal-600">
+                        {(tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(tasks.length, 1)).toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'budgetVariance' && (
+                <>
+                  {(() => {
+                    const totalEstimated = tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0);
+                    const totalActual = tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0);
+                    const variance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+                    return (
+                      <>
+                        {variance > 0 ? <AlertTriangle className="h-6 w-6 text-red-600" /> : <TrendingUp className="h-6 w-6 text-green-600" />}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span>Budget Variance:</span>
+                            <span className={`text-2xl font-bold ${variance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {variance > 0 ? '+' : ''}{variance.toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Content for each card type */}
+            {selectedDetailCard === 'totalTasks' && (
+              <>
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    Total tasks represents the complete count of all project activities, including planning, execution, and completion phases.
+                    This metric helps track project scope and workload distribution.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Task Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>In Progress:</span>
+                          <span className="font-medium text-blue-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Completion Rate:</span>
+                          <span className="font-bold text-blue-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Project Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Tracks overall project scope</p>
+                        <p className="mb-2">• Monitors workload distribution</p>
+                        <p className="mb-2">• Helps with resource planning</p>
+                        <p>• Indicates project complexity</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h5 className="font-medium text-blue-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count all tasks in the project
+                        </div>
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Source:</strong> All tasks from planning through completion ({tasks.filter(t => (t.progressPercent || 0) >= 100).length} finished, {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length} active)
+                        </div>
+                        <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 font-bold text-blue-900">
+                          <strong>Total Count:</strong> {tasks.length} tasks
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total scope of work for the project. Each task contributes to the overall project objectives and timeline.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Add similar content blocks for other card types */}
+            {selectedDetailCard === 'completedTasks' && (
+              <>
+                <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
+                  <p className="text-green-800 dark:text-green-200 text-sm">
+                    Completed tasks represent work that has been finished and delivered. This metric shows project progress
+                    and helps track team productivity and milestone achievement.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Completion Status</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Progress:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Success Metrics</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Shows project momentum</p>
+                        <p className="mb-2">• Tracks team productivity</p>
+                        <p className="mb-2">• Measures milestone achievement</p>
+                        <p>• Indicates delivery capability</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-green-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-green-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count tasks marked as 100% complete
+                        </div>
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Progress percentage at or above 100% (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-green-100 border border-green-300 rounded-lg p-3 font-bold text-green-900">
+                          <strong>Completed Count:</strong> {tasks.filter(t => (t.progressPercent || 0) >= 100).length} tasks finished
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are considered complete when their progress percentage reaches or exceeds 100%. This indicates finished deliverables.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* At Risk Tasks */}
+            {selectedDetailCard === 'atRiskTasks' && (
+              <>
+                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+                  <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+                  <p className="text-red-800 dark:text-red-200 text-sm">
+                    At-risk tasks are activities that have passed their scheduled end date but are not yet complete. 
+                    These tasks require immediate attention to prevent project delays.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>At Risk:</span>
+                          <span className="font-medium text-red-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">At Risk ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Rate:</span>
+                          <span className="font-bold text-red-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Immediate Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Review task dependencies</p>
+                        <p className="mb-2">• Reallocate resources if needed</p>
+                        <p className="mb-2">• Update timeline estimates</p>
+                        <p>• Communicate with stakeholders</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-red-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-red-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Method:</strong> Identify tasks behind schedule or problematic
+                        </div>
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Tasks with delayed progress or missed deadlines (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-red-100 border border-red-300 rounded-lg p-3 font-bold text-red-900">
+                          <strong>At-Risk Count:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks need attention
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are marked as 'at-risk' when they have passed their scheduled end date but are not yet complete, requiring immediate attention.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Overdue Tasks */}
+            {selectedDetailCard === 'overdueTasks' && (
+              <>
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    Overdue tasks are activities that should have been completed but remain unfinished. 
+                    These represent the highest priority items requiring immediate intervention.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Overdue Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Overdue:</span>
+                          <span className="font-medium text-orange-600">{analytics.overdueTasks}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Overdue ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Overdue Rate:</span>
+                          <span className="font-bold text-orange-600">
+                            {Math.round((analytics.overdueTasks / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Recovery Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Prioritize overdue items</p>
+                        <p className="mb-2">• Fast-track critical tasks</p>
+                        <p className="mb-2">• Add additional resources</p>
+                        <p>• Revise project schedule</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-orange-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-orange-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Method:</strong> Find tasks past their deadline
+                        </div>
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> End date passed and still incomplete (highest priority for action)
+                        </div>
+                        <div className="bg-orange-100 border border-orange-300 rounded-lg p-3 font-bold text-orange-900">
+                          <strong>Overdue Count:</strong> {analytics.overdueTasks} tasks past deadline
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Overdue tasks are a subset of at-risk tasks that have definitively passed their scheduled end date and require immediate intervention.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Estimated Budget */}
+            {selectedDetailCard === 'estBudget' && (
+              <>
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    Estimated budget represents the total planned cost for all project tasks. 
+                    This is your baseline for budget planning and cost control.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Estimated:</span>
+                          <span className="font-medium text-purple-600">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Number of Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Total Budget ÷ Tasks</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Avg per Task:</span>
+                          <span className="font-bold text-purple-600">
+                            {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Management</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Track against actual costs</p>
+                        <p className="mb-2">• Monitor cost variance</p>
+                        <p className="mb-2">• Plan resource allocation</p>
+                        <p>• Forecast final project cost</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-purple-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-purple-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up planned costs for all tasks
+                        </div>
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Source:</strong> Estimated cost entered for each task (average: {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 font-bold text-purple-900">
+                          <strong>Total Budget:</strong> {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total planned cost for all project tasks, serving as the baseline for budget planning and cost control.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Actual Cost */}
+            {selectedDetailCard === 'actualCost' && (
+              <>
+                <div className="p-4 bg-indigo-50 dark:bg-indigo-950 rounded-lg">
+                  <h3 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">What This Means</h3>
+                  <p className="text-indigo-800 dark:text-indigo-200 text-sm">
+                    Actual cost shows the real money spent on project tasks so far. 
+                    Compare this with estimated budget to track financial performance.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Actual Spent:</span>
+                          <span className="font-medium text-indigo-600">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Budget Estimate:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance:</span>
+                          <span className={`font-bold ${analytics.totalActual > analytics.totalEstimated ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.totalActual > analytics.totalEstimated ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Control</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Monitor spending patterns</p>
+                        <p className="mb-2">• Identify cost overruns early</p>
+                        <p className="mb-2">• Optimize resource usage</p>
+                        <p>• Implement cost controls</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-indigo-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-indigo-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up money actually spent on tasks
+                        </div>
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Source:</strong> Actual costs recorded for each task (average: {formatCurrency(analytics.totalActual / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-indigo-100 border border-indigo-300 rounded-lg p-3 font-bold text-indigo-900">
+                          <strong>Total Spent:</strong> {formatCurrency(analytics.totalActual)} to date
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the real money spent on project tasks so far, which should be compared with the estimated budget to track financial performance.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Average Progress */}
+            {selectedDetailCard === 'avgProgress' && (
+              <>
+                <div className="p-4 bg-teal-50 dark:bg-teal-950 rounded-lg">
+                  <h3 className="font-semibold text-teal-900 dark:text-teal-100 mb-2">What This Means</h3>
+                  <p className="text-teal-800 dark:text-teal-200 text-sm">
+                    Average progress shows the overall completion percentage across all project tasks. 
+                    This metric helps gauge project momentum and delivery pace.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Progress Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Average Progress:</span>
+                          <span className="font-medium text-teal-600">{analytics.avgProgress.toFixed(1)}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Sum of all progress ÷ {tasks.length} tasks</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed Tasks:</span>
+                          <span className="font-medium">{analytics.completedTasks}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Project Velocity:</span>
+                          <span className="font-bold text-teal-600">
+                            {analytics.avgProgress < 25 ? 'Starting' : 
+                             analytics.avgProgress < 50 ? 'Building' :
+                             analytics.avgProgress < 75 ? 'Progressing' : 'Completing'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Performance Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Measures team productivity</p>
+                        <p className="mb-2">• Indicates delivery pace</p>
+                        <p className="mb-2">• Helps predict completion</p>
+                        <p>• Guides resource allocation</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-teal-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-teal-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Method:</strong> Average completion across all tasks
+                        </div>
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Source:</strong> Progress percentage from each of {tasks.length} tasks
+                        </div>
+                        <div className="bg-teal-100 border border-teal-300 rounded-lg p-3 font-bold text-teal-900">
+                          <strong>Overall Progress:</strong> {analytics.avgProgress.toFixed(1)}% complete
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the overall completion percentage across all project tasks, helping gauge project momentum and delivery pace.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Budget Variance */}
+            {selectedDetailCard === 'budgetVariance' && (
+              <>
+                <div className={`p-4 rounded-lg ${
+                  analytics.budgetVariance > 0 ? 'bg-red-50 dark:bg-red-950' : 'bg-green-50 dark:bg-green-950'
+                }`}>
+                  <h3 className={`font-semibold mb-2 ${
+                    analytics.budgetVariance > 0 ? 'text-red-900 dark:text-red-100' : 'text-green-900 dark:text-green-100'
+                  }`}>What This Means</h3>
+                  <p className={`text-sm ${
+                    analytics.budgetVariance > 0 ? 'text-red-800 dark:text-red-200' : 'text-green-800 dark:text-green-200'
+                  }`}>
+                    Budget variance shows the percentage difference between actual costs and estimated budget. 
+                    {analytics.budgetVariance > 0 ? ' Positive values indicate over-budget spending.' : ' Negative values indicate under-budget performance.'}
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Variance Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Budget Variance:</span>
+                          <span className={`font-medium ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Formula:</span>
+                          <span className="font-medium text-xs">(Actual - Estimated) ÷ Estimated × 100</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Actual Cost:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance Amount:</span>
+                          <span className={`font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance > 0 ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Corrective Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        {analytics.budgetVariance > 0 ? (
+                          <>
+                            <p className="mb-2">• Review cost overruns</p>
+                            <p className="mb-2">• Implement cost controls</p>
+                            <p className="mb-2">• Optimize resource usage</p>
+                            <p>• Revise budget forecasts</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="mb-2">• Document cost savings</p>
+                            <p className="mb-2">• Reallocate saved budget</p>
+                            <p className="mb-2">• Invest in quality</p>
+                            <p>• Plan for contingencies</p>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className={`h-5 w-5 ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`} />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className={`border rounded-lg p-4 ${analytics.budgetVariance > 0 ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                      <h5 className={`font-medium mb-2 ${analytics.budgetVariance > 0 ? 'text-red-900' : 'text-green-900'}`}>How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Method:</strong> Compare actual spending to planned budget
+                        </div>
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Comparison:</strong> {formatCurrency(analytics.totalActual)} spent vs {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                        <div className={`border rounded-lg p-3 font-bold ${analytics.budgetVariance > 0 ? 'bg-red-100 border-red-300 text-red-900' : 'bg-green-100 border-green-300 text-green-900'}`}>
+                          <strong>Variance:</strong> {analytics.budgetVariance.toFixed(1)}% {analytics.budgetVariance > 0 ? 'over budget' : 'under budget'}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        {analytics.budgetVariance > 0 
+                          ? 'Positive values indicate over-budget spending, requiring cost control measures.' 
+                          : 'Negative values indicate under-budget performance, showing cost efficiency.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -5609,7 +6563,7 @@ export default function Schedule() {
                     The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.
               </p>
             </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5632,7 +6586,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-black mb-2">Impact & Recommendations</h4>
@@ -5656,7 +6610,7 @@ export default function Schedule() {
                     Total schedule flexibility buffer available across all project tasks. Higher float provides more flexibility to absorb delays without impacting the project completion date.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5679,7 +6633,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-black mb-2">Strategic Insights</h4>
@@ -5703,7 +6657,7 @@ export default function Schedule() {
                     The number of tasks currently executing concurrently, indicating resource utilization and project complexity. Optimal parallel execution improves project velocity.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5726,7 +6680,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-black mb-2">Optimization Tips</h4>
@@ -5750,7 +6704,7 @@ export default function Schedule() {
                     A quantitative assessment of schedule delay probability based on the percentage of tasks currently at risk. Higher scores indicate greater likelihood of project delays.
                   </p>
                 </div>
-
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardContent className="p-4">
@@ -5773,7 +6727,7 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
-
+                  
                   <Card>
                     <CardContent className="p-4">
                       <h4 className="font-medium text-black mb-2">Risk Mitigation</h4>
@@ -5830,23 +6784,25 @@ export default function Schedule() {
                              const criticalTasks = cmpTasks.filter(t => t.isCritical);
                              const maxEF = criticalTasks.length > 0 ? Math.max(...cmpTasks.map(t => t.ef)) : 0;
                              const minES = criticalTasks.length > 0 ? Math.min(...cmpTasks.map(t => t.es)) : 0;
-
+                             
                              return (
                                <div className="space-y-2">
                                  <div className="font-bold text-red-600">Critical Path Analysis - Complete Task Breakdown:</div>
-
+                                 
                                  {/* Show ALL critical tasks */}
                                  <div className="max-h-64 overflow-y-auto space-y-2">
                                    {criticalTasks.map((task, index) => {
                                      const originalTask = tasks.find(t => t.id === task.id);
                                      const taskDays = Math.ceil((new Date(originalTask!.endDate).getTime() - new Date(originalTask!.startDate).getTime()) / (1000 * 60 * 60 * 24));
                                      return (
-                                       <div key={task.id} className="pl-4 border-l-2 border-red-600/30">
-                                         <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
-                                         <div className="text-foreground">
-                                           Float = LS ({task.ls}) - ES ({task.es}) = {task.float} days
+                                       <div key={task.id} className="pl-4 border-l-2 border-red-600/30 bg-red-50/30 rounded-r p-2">
+                                         <div className="flex justify-between items-center">
+                                           <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
+                                           <div className="text-xs bg-red-100 px-2 py-1 rounded">
+                                             {taskDays} days
+                                           </div>
                                          </div>
-                                         <div className="text-xs text-gray-900 mt-1">
+                                                                                  <div className="text-sm text-gray-900 mt-1">
                                            <div className="grid grid-cols-2 gap-2 text-xs">
                                              <div>Early Start: <strong>{task.es}</strong></div>
                                              <div>Early Finish: <strong>{task.ef}</strong></div>
@@ -5925,7 +6881,7 @@ export default function Schedule() {
                              const cmpTasks = calculateCPM(tasks);
                              const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
                              const nonCriticalTasks = cmpTasks.filter(t => !t.isCritical);
-
+                             
                              return (
                                <div className="space-y-2">
                                  <div className="font-bold text-blue-600">Total Float Calculation:</div>
@@ -5965,7 +6921,7 @@ export default function Schedule() {
                              const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
                              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
                              const totalParallel = activeTasks.length + atRiskTasks.length;
-
+                             
                              return (
                                <div className="space-y-2">
                                  <div className="font-bold text-purple-600">Parallel Activities Calculation:</div>
@@ -6008,7 +6964,7 @@ export default function Schedule() {
                            {(() => {
                              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
                              const riskPercentage = (atRiskTasks.length / Math.max(tasks.length, 1)) * 100;
-
+                             
                              return (
                                <div className="space-y-2">
                                  <div className="font-bold text-orange-600">Risk Score Calculation:</div>

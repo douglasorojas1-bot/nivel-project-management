@@ -24,19 +24,6 @@ export default function Navigation() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Placeholder for NavLink component if it's not globally available or imported elsewhere
-  // In a real scenario, this would likely be imported from a routing library or a shared component file.
-  // For the purpose of this example, assuming a simple Link component with an isActive prop.
-  const NavLink = ({ to, className, children }) => {
-    const isActive = location === to;
-    const computedClassName = typeof className === 'function' ? className({ isActive }) : className;
-    return (
-      <Link to={to} className={computedClassName}>
-        {children}
-      </Link>
-    );
-  };
-
   return (
     <nav className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
@@ -48,20 +35,22 @@ export default function Navigation() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex md:items-center md:space-x-2 lg:space-x-4">
+          <div className="hidden md:flex items-center space-x-4">
             {navItems.map(({ to, icon: Icon, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => 
-                `flex items-center px-2 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-colors duration-200 ${
-                  isActive 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                }`
-              }>
-                <Icon className="mr-1 lg:mr-2 h-4 w-4" />
-                <span className="hidden lg:inline">{label}</span>
-                <span className="lg:hidden">{label.split(' ')[0]}</span>
-              </NavLink>
+              <Link
+                key={to}
+                to={to}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  location === to
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
+              >
+                <Icon className="inline-block w-4 h-4 mr-2" />
+                {label}
+              </Link>
             ))}
+            <ThemeToggle />
           </div>
 
           {/* Mobile menu button */}
