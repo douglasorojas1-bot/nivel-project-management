@@ -58,7 +58,14 @@ class ExportService {
       await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Import dom-to-image dynamically
-      const domtoimage = await import('dom-to-image');
+      let domtoimage;
+      try {
+        domtoimage = await import('dom-to-image');
+        console.log('✅ dom-to-image imported successfully');
+      } catch (importError) {
+        console.error('❌ Failed to import dom-to-image:', importError);
+        return null;
+      }
       
       console.log(`📸 Capturing with dom-to-image...`);
       
@@ -103,6 +110,23 @@ class ExportService {
         return imageData;
       } catch (fallbackError) {
         console.error(`❌ Fallback also failed:`, fallbackError);
+        
+        // Final fallback: create a placeholder image
+        console.log(`🔄 Creating placeholder image for ${elementId}...`);
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 400;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#f8f9fa';
+          ctx.fillRect(0, 0, 800, 400);
+          ctx.fillStyle = '#6c757d';
+          ctx.font = '16px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Chart: ${elementId}`, 400, 200);
+          ctx.fillText('(Chart capture failed)', 400, 230);
+          return canvas.toDataURL('image/png');
+        }
         return null;
       }
     }
@@ -1308,26 +1332,95 @@ class ExportService {
     const filename = `${data.project.name}_${reportType}_report_${timestamp}`;
     
     try {
+      console.log(`🚀 Starting export: ${format} format, ${reportType} report type`);
+      
       switch (format) {
         case 'csv':
+          console.log('📊 Generating CSV export...');
           const csvContent = await this.generateCSV(data);
           this.downloadFile(csvContent, `${filename}.csv`, 'text/csv');
+          console.log('✅ CSV export completed');
           break;
           
         case 'json':
+          console.log('📄 Generating JSON export...');
           const jsonContent = await this.generateJSON(data);
           this.downloadFile(jsonContent, `${filename}.json`, 'application/json');
+          console.log('✅ JSON export completed');
           break;
           
         case 'pdf':
+          console.log('📋 Generating PDF export...');
           const htmlContent = await this.generatePDFContent(data);
-          // For now, open in new window for printing to PDF
-          const printWindow = window.open('', '_blank');
-          if (printWindow) {
-            printWindow.document.write(htmlContent);
-            printWindow.document.close();
-            setTimeout(() => printWindow.print(), 500);
+          
+          // Improved PDF generation method
+          try {
+            // Method 1: Try using jsPDF if available
+            if (typeof window !== 'undefined' && (window as any).jsPDF) {
+              console.log('📄 Using jsPDF for PDF generation...');
+              const { jsPDF } = (window as any);
+              const doc = new jsPDF();
+              doc.html(htmlContent, {
+                callback: function(doc: any) {
+                  doc.save(`${filename}.pdf`);
+                },
+                x: 10,
+                y: 10
+              });
+            } else {
+              // Method 2: Fallback to print method with better error handling
+              console.log('🖨️ Using print method for PDF generation...');
+              const printWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+              
+              if (printWindow) {
+                printWindow.document.write(`
+                  <!DOCTYPE html>
+                  <html>
+                  <head>
+                    <title>${data.project.name} - ${reportType} Report</title>
+                    <meta charset="utf-8">
+                    <style>
+                      body { font-family: Arial, sans-serif; margin: 20px; }
+                      @media print {
+                        body { margin: 0; }
+                        .no-print { display: none; }
+                      }
+                    </style>
+                  </head>
+                  <body>
+                    ${htmlContent}
+                    <div class="no-print" style="position: fixed; top: 10px; right: 10px; z-index: 1000;">
+                      <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                        Print to PDF
+                      </button>
+                      <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">
+                        Close
+                      </button>
+                    </div>
+                  </body>
+                  </html>
+                `);
+                printWindow.document.close();
+                
+                // Auto-print after a short delay
+                setTimeout(() => {
+                  if (printWindow && !printWindow.closed) {
+                    printWindow.print();
+                  }
+                }, 1000);
+              } else {
+                throw new Error('Failed to open print window - popup blocker may be active');
+              }
+            }
+          } catch (pdfError) {
+            console.error('PDF generation failed:', pdfError);
+            
+            // Method 3: Final fallback - download as HTML
+            console.log('📄 Falling back to HTML download...');
+            this.downloadFile(htmlContent, `${filename}.html`, 'text/html');
+            throw new Error('PDF generation failed. HTML version downloaded instead. Please use browser print function to save as PDF.');
           }
+          console.log('✅ PDF export completed');
           break;
           
         default:

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Download, FileText, Calendar, TrendingUp, ChevronLeft, CheckCircle2, Bot, Printer, Database, Activity, ChevronDown, Loader2, DollarSign, BarChart3 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -107,6 +107,7 @@ export default function Reports() {
 
   // Export handler function
   const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline') => {
+    console.log('🚀 Export started:', { format, reportType });
     setExporting(true);
     try {
       const exportOptions: ExportOptions = { format, reportType };
@@ -340,7 +341,7 @@ export default function Reports() {
       console.error('Export error:', error);
       toast({
         title: "Export Failed",
-        description: "Unable to generate report. Please try again.",
+        description: error instanceof Error ? error.message : "Unable to generate report. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -628,7 +629,10 @@ export default function Reports() {
               <DropdownMenuLabel>Export Report Options</DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem onClick={() => setShowExportDialog(true)}>
+              <DropdownMenuItem onClick={() => {
+                console.log('📄 PDF Report option clicked');
+                setShowExportDialog(true);
+              }}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
                 <div>
                   <div className="font-medium">PDF Report</div>
@@ -647,6 +651,7 @@ export default function Reports() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
         </div>
 
         {/* AI Analysis Hub - Enhanced Design */}
@@ -990,7 +995,10 @@ export default function Reports() {
 
 
         {/* Export Dialog */}
-        <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+        <Dialog open={showExportDialog} onOpenChange={(open) => {
+          console.log('🔍 Export dialog state change:', { open, showExportDialog, timestamp: new Date().toISOString() });
+          setShowExportDialog(open);
+        }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -1007,9 +1015,10 @@ export default function Reports() {
                     <Checkbox 
                       id="kpi-metrics" 
                       checked={selectedCharts.kpiMetrics}
-                      onCheckedChange={(checked) => 
-                        setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }))
-                      }
+                      onCheckedChange={(checked) => {
+                        console.log('📊 KPI Metrics checkbox changed:', checked);
+                        setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }));
+                      }}
                     />
                     <Label htmlFor="kpi-metrics" className="text-sm">KPI Metrics (Always included)</Label>
                   </div>
@@ -1018,9 +1027,10 @@ export default function Reports() {
                     <Checkbox 
                       id="cash-flow" 
                       checked={selectedCharts.cashFlowForecast}
-                      onCheckedChange={(checked) => 
-                        setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }))
-                      }
+                      onCheckedChange={(checked) => {
+                        console.log('💰 Cash Flow checkbox changed:', checked);
+                        setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }));
+                      }}
                     />
                     <Label htmlFor="cash-flow" className="text-sm">Cash Flow Forecast</Label>
                   </div>
@@ -1029,9 +1039,10 @@ export default function Reports() {
                     <Checkbox 
                       id="performance" 
                       checked={selectedCharts.performanceIntelligence}
-                      onCheckedChange={(checked) => 
-                        setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }))
-                      }
+                      onCheckedChange={(checked) => {
+                        console.log('📈 Performance Intelligence checkbox changed:', checked);
+                        setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }));
+                      }}
                     />
                     <Label htmlFor="performance" className="text-sm">Performance Intelligence (Trends + Forecasting)</Label>
                   </div>
@@ -1040,42 +1051,50 @@ export default function Reports() {
                     <Checkbox 
                       id="gantt" 
                       checked={selectedCharts.ganttChart}
-                      onCheckedChange={(checked) => 
-                        setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }))
-                      }
+                      onCheckedChange={(checked) => {
+                        console.log('📅 Gantt Chart checkbox changed:', checked);
+                        setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }));
+                      }}
                     />
                     <Label htmlFor="gantt" className="text-sm">Gantt Chart (Project Timeline)</Label>
                   </div>
                 </div>
               </div>
-
-              <div className="flex justify-end space-x-2 pt-4">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowExportDialog(false)}
-                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={() => handleExport('pdf', 'executive')}
-                  disabled={exporting}
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  {exporting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Exporting...
-                    </>
-                  ) : (
-                    <>
-                      <Printer className="mr-2 h-4 w-4" />
-                      Export PDF
-                    </>
-                  )}
-                </Button>
-              </div>
             </div>
+            
+            <DialogFooter className="pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  console.log('❌ Cancel button clicked');
+                  setShowExportDialog(false);
+                }}
+                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => {
+                  console.log('🚀 Export PDF button clicked');
+                  handleExport('pdf', 'executive');
+                }}
+                disabled={exporting}
+                className="rounded-full px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md border-2 border-emerald-600 transition-all duration-200 hover:scale-105"
+                style={{ backgroundColor: '#059669', borderColor: '#059669' }}
+              >
+                {exporting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Printer className="mr-2 h-4 w-4" />
+                    Export PDF
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 

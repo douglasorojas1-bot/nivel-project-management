@@ -1219,10 +1219,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: Projected Duration = Original Duration ÷ SPI</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
                       </div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
@@ -1239,7 +1239,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: Schedule Impact = Projected End - Original End</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Impact = {projectedCompletion.projectedEnd.toLocaleDateString()} - {projectedCompletion.originalEnd.toLocaleDateString()}
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
@@ -1263,38 +1263,26 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="bg-white border border-yellow-300 rounded p-3">
-                    <h4 className="font-medium text-yellow-900 mb-2">Using Baseline Data (Limited Accuracy)</h4>
+                  <div className="bg-blue-50 border border-blue-200 rounded p-3">
+                    <h4 className="font-medium text-blue-900 mb-2">Using Baseline Data (Limited Accuracy)</h4>
                     <div className="text-xs space-y-2">
                       <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
                       <div><strong>Projection Formula:</strong> Original Duration ÷ SPI</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-xs text-blue-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {selected.spi?.toFixed(3) || '1.000'} = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (selected.spi || 1.0))} days
                       </div>
-                      <div className="text-yellow-700 italic">⚠️ This uses historical snapshot data, not real-time values</div>
+                      <div className="text-blue-700 italic">⚠️ This uses historical snapshot data, not real-time values</div>
                     </div>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className={`border rounded-lg p-4 ${
-              selected.spi < 0.8 ? 'bg-red-50 border-red-200' :
-              selected.spi < 0.95 ? 'bg-orange-50 border-orange-200' :
-              'bg-green-50 border-green-200'
-            }`}>
-              <h3 className={`font-semibold mb-2 ${
-                selected.spi < 0.8 ? 'text-red-900' :
-                selected.spi < 0.95 ? 'text-orange-900' :
-                'text-green-900'
-              }`}>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h3 className="font-semibold mb-2 text-blue-900">
                 Recommended Actions
               </h3>
-              <div className={`text-sm space-y-1 ${
-                selected.spi < 0.8 ? 'text-red-800' :
-                selected.spi < 0.95 ? 'text-orange-800' :
-                'text-green-800'
-              }`}>
+              <div className="text-sm space-y-1 text-blue-800">
                 {selected.spi < 0.8 ? (
                   <>
                     <p>• <strong>Immediate Action Required:</strong> Schedule recovery plan needed</p>
@@ -1458,14 +1446,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: EAC = AC + ((BAC - EV) ÷ CPI)</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
                         EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (($
                         {formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole(earnedValueMetrics.earnedValue || 0)}) ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
                       </div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
                         EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (${formatCurrencyWhole((currentProject.totalBudget - earnedValueMetrics.earnedValue) || 0)} ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
                       </div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
                         EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + ${formatCurrencyWhole(((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex) || 0)}
                       </div>
                       <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
@@ -1482,7 +1470,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: VAC = BAC - EAC</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
                         VAC = ${formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) || 0)}
                       </div>
                       <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
@@ -1514,7 +1502,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="text-sm space-y-3">
                       <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
                       <div><strong>Simplified Formula:</strong> Projected Duration = Original Duration ÷ SPI</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {selected.spi?.toFixed(3) || '1.000'} = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (selected.spi || 1.0))} days
                       </div>
                       <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
@@ -1710,10 +1698,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: Success Probability = (SPI + CPI) ÷ 2 × 100</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">
                         Success Probability = ({earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'} + {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}) ÷ 2 × 100
                       </div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">
                         Success Probability = {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} × 100
                       </div>
                       <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 font-mono text-sm font-bold text-orange-900">
@@ -1778,7 +1766,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="text-sm space-y-3">
                       <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
                       <div><strong>Success Probability Formula:</strong> (SPI + CPI) ÷ 2 × 100</div>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 font-mono text-sm">
+                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">
                         Success Probability = ({selected.spi?.toFixed(3) || '1.000'} + {selected.cpi?.toFixed(3) || '1.000'}) ÷ 2 × 100 = {Math.round(performanceScore)}%
                       </div>
                       <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>

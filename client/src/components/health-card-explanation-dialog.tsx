@@ -398,10 +398,10 @@ export function HealthCardExplanationDialog({
                     <h4 className="font-medium text-purple-900 mb-2">Step 2: Progress Calculation</h4>
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> Progress = EV ÷ Total Budget × 100</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="font-mono text-xs text-purple-700">
                         Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(875000)} × 100
                       </div>
-                      <div className="bg-purple-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                         Progress = {percentComplete}%
                       </div>
                     </div>
@@ -584,10 +584,10 @@ export function HealthCardExplanationDialog({
                     <h4 className="font-medium text-teal-900 mb-2">Step 2: CPI Calculation</h4>
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> CPI = EV ÷ AC</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="font-mono text-xs text-teal-700">
                         CPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.actualCost)}
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-teal-200 p-2 rounded font-mono text-xs font-bold text-teal-800">
                         CPI = {metrics.costPerformanceIndex?.toFixed(3) || '1.000'}
                       </div>
                     </div>
@@ -651,10 +651,10 @@ export function HealthCardExplanationDialog({
                     <h4 className="font-medium text-blue-900 mb-2">Step 2: SPI Calculation</h4>
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> SPI = EV ÷ PV</div>
-                      <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                      <div className="font-mono text-xs text-blue-700">
                         SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
                       </div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                      <div className="bg-blue-200 p-2 rounded font-mono text-xs font-bold text-blue-800">
                         SPI = {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
                       </div>
                     </div>

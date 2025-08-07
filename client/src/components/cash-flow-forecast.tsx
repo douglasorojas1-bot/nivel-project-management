@@ -664,10 +664,10 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   <h4 className="font-medium text-blue-900 mb-2">Step 2: Burn Rate Calculation</h4>
                   <div className="text-xs space-y-2">
                     <div><strong>Formula:</strong> Burn Rate = Total Spent ÷ Elapsed Months</div>
-                    <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                    <div className="font-mono text-xs text-blue-700">
                       Burn Rate = ${formatCurrencyWhole(currentActual)} ÷ {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months
                     </div>
-                    <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                    <div className="bg-blue-200 p-2 rounded font-mono text-xs font-bold text-blue-800">
                       Burn Rate = ${formatCurrencyWhole(monthlyBurnRate)}/month
                     </div>
                   </div>
@@ -725,8 +725,8 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
                 
                 {/* Step 1: Input Values */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 1: Current Budget Values</h4>
+                <div className="bg-white border border-teal-300 rounded p-3">
+                  <h4 className="font-medium text-teal-900 mb-2">Step 1: Current Budget Values</h4>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="space-y-1">
                       <div><strong>Total Spent:</strong> ${formatCurrencyWhole(currentActual)}</div>
@@ -742,23 +742,23 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
 
                 {/* Step 2: Calculation */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 2: Utilization Calculation</h4>
+                <div className="bg-white border border-teal-300 rounded p-3">
+                  <h4 className="font-medium text-teal-900 mb-2">Step 2: Utilization Calculation</h4>
                   <div className="text-xs space-y-2">
                     <div><strong>Formula:</strong> Utilization = (Spent ÷ Total Budget) × 100</div>
-                    <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                    <div className="font-mono text-xs text-teal-700">
                       Utilization = (${formatCurrencyWhole(currentActual)} ÷ ${formatCurrencyWhole(totalBudget)}) × 100
                     </div>
-                    <div className="bg-blue-50 p-2 rounded font-mono text-xs font-bold">
+                    <div className="bg-teal-200 p-2 rounded font-mono text-xs font-bold text-teal-800">
                       Utilization = {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%
                     </div>
                   </div>
                 </div>
 
                 {/* Interpretation */}
-                <div className="bg-white border border-yellow-300 rounded p-3">
-                  <h4 className="font-medium text-yellow-900 mb-2">Step 3: What This Means</h4>
-                  <div className="text-xs space-y-2 text-gray-700">
+                <div className="bg-white border border-teal-300 rounded p-3">
+                  <h4 className="font-medium text-teal-900 mb-2">Step 3: What This Means</h4>
+                  <div className="text-xs space-y-2 text-teal-800">
                     <div>• <strong>Budget Usage:</strong> {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}% of total budget has been spent</div>
                     <div>• <strong>Efficiency Check:</strong> {currentActual > totalBudget * 0.8 ? 'High budget usage - monitor closely' : currentActual > totalBudget * 0.5 ? 'Moderate budget usage - within expected range' : 'Low budget usage - spending efficiently'}</div>
                     <div>• <strong>Remaining Funds:</strong> ${formatCurrencyWhole(Math.max(0, totalBudget - currentActual))} available for remaining work</div>
@@ -825,10 +825,10 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   <h4 className="font-medium text-purple-900 mb-2">Step 2: Remaining Budget Calculation</h4>
                   <div className="text-xs space-y-2">
                     <div><strong>Formula:</strong> Remaining = Total Budget - Total Spent</div>
-                    <div className="bg-gray-50 p-2 rounded font-mono text-xs">
+                    <div className="font-mono text-xs text-purple-700">
                       Remaining = {formatCurrency(totalBudget)} - {formatCurrency(currentActual)}
                     </div>
-                    <div className="bg-purple-50 p-2 rounded font-mono text-xs font-bold">
+                    <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                       Remaining = {formatCurrency(Math.max(0, totalBudget - currentActual))}
                     </div>
                   </div>
