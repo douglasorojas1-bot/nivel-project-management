@@ -1181,12 +1181,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
                   
                   {/* Step 1: Input Values */}
-                  <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
                       Current Schedule Values
                     </h4>
-                    <div className="grid grid-cols-2 gap-3 text-xs text-gray-700">
+                    <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>Project Start:</strong> {new Date(currentProject.startDate).toLocaleDateString()}</div>
                         <div><strong>Original End:</strong> {projectedCompletion.originalEnd.toLocaleDateString()}</div>
@@ -1201,45 +1201,45 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   </div>
 
                   {/* Step 2: Calculation */}
-                  <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
                       Projected Duration Calculation
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: Projected Duration = Original Duration ÷ SPI</div>
-                      <div className="bg-blue-100 p-2 rounded font-mono text-sm text-blue-700">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
                       </div>
-                      <div className="bg-blue-100 p-2 rounded font-mono text-sm text-blue-700">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days
                       </div>
-                      <div className="bg-blue-100 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
                         Projected End = {new Date(currentProject.startDate).toLocaleDateString()} + {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days = {projectedCompletion.projectedEnd.toLocaleDateString()}
                       </div>
                     </div>
                   </div>
 
                   {/* Step 3: Impact Calculation */}
-                  <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
                       Schedule Impact Analysis
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: Schedule Impact = Projected End - Original End</div>
-                      <div className="bg-blue-100 p-2 rounded font-mono text-sm text-blue-700">
+                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Impact = {projectedCompletion.projectedEnd.toLocaleDateString()} - {projectedCompletion.originalEnd.toLocaleDateString()}
                       </div>
-                      <div className="bg-blue-100 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
                         Impact = {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
                       </div>
                     </div>
                   </div>
 
                   {/* Interpretation */}
-                  <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
+                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
                       What This Means
                     </h4>
