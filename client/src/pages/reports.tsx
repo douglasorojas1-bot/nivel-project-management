@@ -552,6 +552,38 @@ export default function Reports() {
     );
   }
 
+  // Define risk level based on metrics for the Risk Level card
+  const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
+  const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
+  const scheduleVariance = earnedValueMetrics?.scheduleVariance || 0;
+  const costVariance = earnedValueMetrics?.costVariance || 0;
+  const totalBudget = parseFloat(project?.totalBudget || '875000');
+  const earnedValue = earnedValueMetrics?.earnedValue || 0;
+  const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+  const currentDate = new Date();
+  const overdueTasks = tasks?.filter(task => {
+    const endDate = new Date(task.endDate);
+    return endDate < currentDate && (task.progressPercent || 0) < 100;
+  }).length || 0;
+  const avgTaskProgress = tasks?.length > 0 ? 
+    tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
+  const completedTasks = tasks?.filter(task => (task.progressPercent || 0) >= 100).length || 0;
+  const totalTasks = tasks?.length || 0;
+
+  let riskLevel = { level: 'LOW', indicators: [] as string[] };
+  if ((spi < 0.8 || cpi < 0.8)) {
+    riskLevel = { level: 'CRITICAL', indicators: [] };
+    if (spi < 0.8) riskLevel.indicators.push(`Schedule: ${(spi * 100).toFixed(0)}%`);
+    if (cpi < 0.8) riskLevel.indicators.push(`Cost: ${(cpi * 100).toFixed(0)}%`);
+    if (overdueTasks > 0) riskLevel.indicators.push(`${overdueTasks} overdue`);
+  } else if ((spi < 0.95 || cpi < 0.95)) {
+    riskLevel = { level: 'HIGH', indicators: [] };
+    if (spi < 0.95) riskLevel.indicators.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
+    if (cpi < 0.95) riskLevel.indicators.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
+  } else {
+    riskLevel = { level: 'LOW', indicators: [`Schedule: ${(spi * 100).toFixed(0)}%`, `Cost: ${(cpi * 100).toFixed(0)}%`] };
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
@@ -693,7 +725,7 @@ export default function Reports() {
                   </span>
                 </div>
                 <div className="w-full h-px bg-gray-200 mb-4"></div>
-                
+
                 {/* KPI Cards Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Schedule Performance - Blue Accent */}
@@ -702,21 +734,18 @@ export default function Reports() {
                     onClick={() => handleKPICardClick('schedule')}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-gray-600">Schedule Performance</p>
-                      <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">
-                        SPI: {(earnedValueMetrics?.schedulePerformanceIndex || 1).toFixed(2)}
+                      <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
+                      <span className="text-xs bg-blue-100 px-2 py-1 rounded-full text-blue-700 font-medium">
+                        SPI: {spi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-lg font-bold text-gray-900">
-                        {(earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.95 ? 'On Track' : 
-                         (earnedValueMetrics?.schedulePerformanceIndex || 1) >= 0.8 ? 'At Risk' : 'Critical Delay'}
-                      </p>
+                    <div className="text-lg font-bold text-gray-900 mb-1">
+                      {spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {(earnedValueMetrics?.scheduleVariance || 0) > 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.scheduleVariance || 0)).toLocaleString()} ahead` : 
-                       (earnedValueMetrics?.scheduleVariance || 0) < 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.scheduleVariance || 0)).toLocaleString()} behind` : 'on schedule'}
-                    </p>
+                    <div className="text-xs text-gray-500">
+                      {scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : 
+                       scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}
+                    </div>
                   </div>
 
                   {/* Cost Performance - Teal Accent */}
@@ -725,157 +754,64 @@ export default function Reports() {
                     onClick={() => handleKPICardClick('budget')}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-gray-600">Cost Performance</p>
-                      <span className="text-xs bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full">
-                        CPI: {(earnedValueMetrics?.costPerformanceIndex || 1).toFixed(2)}
+                      <span className="text-sm font-medium text-gray-600">Cost Performance</span>
+                      <span className="text-xs bg-teal-100 px-2 py-1 rounded-full text-teal-700 font-medium">
+                        CPI: {cpi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-lg font-bold text-gray-900">
-                        {(earnedValueMetrics?.costPerformanceIndex || 1) >= 0.95 ? 'On Budget' :
-                         (earnedValueMetrics?.costPerformanceIndex || 1) >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
-                      </p>
+                    <div className="text-lg font-bold text-gray-900 mb-1">
+                      {cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {(earnedValueMetrics?.costVariance || 0) > 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.costVariance || 0)).toLocaleString()} under` : 
-                       (earnedValueMetrics?.costVariance || 0) < 0 ? `$${Math.round(Math.abs(earnedValueMetrics?.costVariance || 0)).toLocaleString()} over` : 'on budget'}
-                    </p>
+                    <div className="text-xs text-gray-500">
+                      {costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under budget` : 
+                       costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over budget` : 'on budget'}
+                    </div>
                   </div>
 
                   {/* Project Progress - Purple Accent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-violet-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => handleKPICardClick('progress')}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-gray-600">Project Progress</p>
-                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full">
-                        {(() => {
-                          const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                          const totalBudget = parseFloat(project?.totalBudget || '875000');
-                          return totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                        })()}%
+                      <span className="text-sm font-medium text-gray-600">Project Progress</span>
+                      <span className="text-xs bg-violet-100 px-2 py-1 rounded-full text-violet-700 font-medium">
+                        {earnedValuePercentage}%
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-lg font-bold text-gray-900">
-                        {(() => {
-                          // IMPROVED LOGIC: Consider both progress AND schedule performance
-                          const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                          const totalBudget = parseFloat(project?.totalBudget || '875000');
-                          const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                          
-                          // Calculate schedule performance indicators
-                          const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                          const currentDate = new Date();
-                          const overdueTasks = tasks?.filter(task => {
-                            const endDate = new Date(task.endDate);
-                            return endDate < currentDate && (task.progressPercent || 0) < 100;
-                          }).length || 0;
-                          
-                          // Calculate average task completion
-                          const avgTaskProgress = tasks?.length > 0 ? 
-                            tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-                          
-                          // INTELLIGENT STATUS DETERMINATION:
-                          // 1. If there are overdue tasks AND SPI < 0.8 = problems regardless of EV
-                          // 2. If average task progress is very low but time has passed = early stage
-                          // 3. If EV and task progress align well = use normal thresholds
-                          
-                          if (overdueTasks > 2 && spi < 0.8) {
-                            return 'At Risk'; // Multiple overdue tasks + poor schedule performance
-                          } else if (overdueTasks > 0 && spi < 0.9) {
-                            return 'Behind Schedule'; // Some overdue tasks + declining performance
-                          } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
-                            return 'On Track'; // Good progress
-                          } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
-                            return 'Making Progress'; // Moderate progress
-                          } else {
-                            return 'Early Stage'; // Just getting started
-                          }
-                        })()}
-                      </p>
+                    <div className="text-lg font-bold text-gray-900 mb-1">
+                      {earnedValuePercentage}% Complete
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {(() => {
-                        const earnedValue = earnedValueMetrics?.earnedValue || 0;
-                        const totalBudget = parseFloat(project?.totalBudget || '875000');
-                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        const avgTaskProgress = tasks?.length > 0 ? 
-                          tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-                        
-                        const completedTasks = tasks?.filter(task => (task.progressPercent || 0) >= 100).length || 0;
-                        const totalTasks = tasks?.length || 0;
-                        
-                        if (overdueTasks > 0) {
-                          return `${completedTasks}/${totalTasks} tasks done, ${overdueTasks} overdue`;
-                        } else {
-                          return `${completedTasks} of ${totalTasks} tasks completed`;
-                        }
-                      })()}
-                    </p>
+                    <div className="text-xs text-gray-500">
+                      EV: ${earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}
+                    </div>
                   </div>
 
-                  {/* Risk Level - Dynamic Color */}
+                  {/* Risk Level - Conditional Color */}
                   <div 
                     className={`bg-white border border-gray-200 border-l-4 ${
-                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'border-l-red-500' : 
-                      ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'border-l-orange-500' : 
+                      riskLevel.level === 'CRITICAL' ? 'border-l-red-500' :
+                      riskLevel.level === 'HIGH' ? 'border-l-orange-500' :
                       'border-l-green-500'
                     } p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
                     onClick={() => handleKPICardClick('status')}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-gray-600">Risk Level</p>
-                      <span className={`text-xs px-3 py-1 rounded-full border ${
-                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'bg-red-50 text-red-700 border-red-200' : 
-                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'bg-orange-50 text-orange-700 border-orange-200' : 
-                        'bg-green-50 text-green-700 border-green-200'
+                      <span className="text-sm font-medium text-gray-600">Risk Level</span>
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                        riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' :
+                        riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-700' :
+                        'bg-green-100 text-green-700'
                       }`}>
-                        Risk Assessment
+                        {riskLevel.level}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className={`text-lg font-bold ${
-                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'text-red-700' : 
-                        ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'text-orange-700' : 
-                        'text-green-700'
-                      }`}>
-                        {((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.8 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.8) ? 'Critical Risk' :
-                         ((earnedValueMetrics?.schedulePerformanceIndex || 1) < 0.95 || (earnedValueMetrics?.costPerformanceIndex || 1) < 0.95) ? 'Medium Risk' : 'Low Risk'}
-                      </p>
+                    <div className="text-lg font-bold text-gray-900 mb-1">
+                      {riskLevel.level}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {(() => {
-                        const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-                        const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        
-                        if ((spi < 0.8 || cpi < 0.8)) {
-                          const issues = [];
-                          if (spi < 0.8) issues.push(`Schedule: ${(spi * 100).toFixed(0)}% efficiency`);
-                          if (cpi < 0.8) issues.push(`Cost: ${(cpi * 100).toFixed(0)}% efficiency`);
-                          if (overdueTasks > 0) issues.push(`${overdueTasks} overdue tasks`);
-                          return issues.join(', ');
-                        } else if ((spi < 0.95 || cpi < 0.95)) {
-                          const concerns = [];
-                          if (spi < 0.95) concerns.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
-                          if (cpi < 0.95) concerns.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
-                          return concerns.join(', ') || 'Performance monitoring required';
-                        } else {
-                          return `Schedule: ${(spi * 100).toFixed(0)}%, Cost: ${(cpi * 100).toFixed(0)}% - Excellent`;
-                        }
-                      })()}
-                    </p>
+                    <div className="text-xs text-gray-500">
+                      {riskLevel.indicators.join(' • ')}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1061,7 +997,7 @@ export default function Reports() {
                 </div>
               </div>
             </div>
-            
+
             <DialogFooter className="pt-4">
               <Button 
                 variant="outline" 
