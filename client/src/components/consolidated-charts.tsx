@@ -744,12 +744,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             {projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                           </div>
                           <div className="text-xs text-gray-500 font-normal">
-                            {projectedCompletion.projectedDuration} days total
+                            Total project duration forecast
                           </div>
                         </div>
                       </div>
                       <div className="flex justify-between items-start">
-                        <span className="text-blue-700 text-sm">Schedule Impact:</span>
+                        <span className="text-blue-700 text-sm">Schedule Variance at Completion:</span>
                         <div className="text-right">
                           <div className={`font-bold ${
                             projectedCompletion.delayDays > 0 ? 'text-red-600' : 
@@ -758,18 +758,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
                           </div>
                           <div className="text-xs text-gray-500 font-normal">
-                            vs {projectedCompletion.originalEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
+                            vs {projectedCompletion.originalEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })} baseline
                           </div>
                         </div>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-blue-700 text-sm">Schedule Efficiency:</span>
-                        <span className={`font-bold text-right ${
+                        <div className={`font-bold text-right ${
                           (earnedValueMetrics?.schedulePerformanceIndex || selected.spi) >= 0.95 ? 'text-green-600' : 
                           (earnedValueMetrics?.schedulePerformanceIndex || selected.spi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
                         }`}>
                           {Math.round(((earnedValueMetrics?.schedulePerformanceIndex || selected.spi) * 100))}%
-                        </span>
+                        </div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
                         <strong>Forecast:</strong> {selected.spi < 0.8 ? 
