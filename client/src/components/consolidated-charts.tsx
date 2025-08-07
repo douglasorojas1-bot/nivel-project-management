@@ -772,8 +772,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </span>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
-                        <strong>Analysis:</strong> {selected.spi < 0.8 ? 
-                          'Critical schedule delays detected. Immediate corrective action required.' : 
+                        <strong>Forecast:</strong> {selected.spi < 0.8 ? 
+                          'Critical schedule delays projected. Immediate corrective action required.' : 
                           selected.spi < 0.95 ? 
                           'Schedule performance shows warning signs. Monitor closely.' :
                           'Schedule performance is on track or ahead of plan.'
