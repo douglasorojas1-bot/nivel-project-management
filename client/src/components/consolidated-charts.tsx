@@ -1132,28 +1132,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h3 className="font-semibold text-blue-900 mb-3">Current Schedule Performance</h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-blue-700">Schedule Performance Index (SPI):</span>
-                  <div className="font-bold text-lg">{selected.spi.toFixed(2)}</div>
-                </div>
-                <div>
-                  <span className="text-blue-700">Schedule Status:</span>
-                  <div className={`font-bold ${
-                    selected.spi >= 0.95 ? 'text-green-600' : 
-                    selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
-                  }`}>
-                    {selected.spi >= 0.95 ? 'Ahead of Schedule' : 
-                     selected.spi >= 0.8 ? 'At Risk' : 'Behind Schedule'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Projected Timeline Impact</h3>
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Timeline Forecast Analysis</h3>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span>Original End Date:</span>
@@ -1175,6 +1155,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     projectedCompletion.delayDays < 0 ? 'text-green-600' : 'text-blue-600'
                   }`}>
                     {projectedCompletion.delayDays > 0 ? '+' : ''}{projectedCompletion.delayDays} days
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Schedule Efficiency:</span>
+                  <span className={`font-medium ${
+                    selected.spi >= 0.95 ? 'text-green-600' : 
+                    selected.spi >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                  }`}>
+                    {(selected.spi * 100).toFixed(1)}%
                   </span>
                 </div>
               </div>
