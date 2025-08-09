@@ -232,30 +232,11 @@ export function HealthCardExplanationDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Executive Summary - Colored Information Box */}
-          <div className={`p-4 ${
-            details.color === 'green' ? 'bg-green-50 dark:bg-green-950' :
-            details.color === 'yellow' ? 'bg-yellow-50 dark:bg-yellow-950' :
-            'bg-red-50 dark:bg-red-950'
-          } rounded-lg`}>
-            <h3 className={`font-semibold ${
-              details.color === 'green' ? 'text-green-900 dark:text-green-100' :
-              details.color === 'yellow' ? 'text-yellow-900 dark:text-yellow-100' :
-              'text-red-900 dark:text-red-100'
-            } mb-2`}>What This Means</h3>
-            <p className={`${
-              details.color === 'green' ? 'text-green-800 dark:text-green-200' :
-              details.color === 'yellow' ? 'text-yellow-800 dark:text-yellow-200' :
-              'text-red-800 dark:text-red-200'
-            } text-sm`}>
-              {details.description}
-            </p>
-          </div>
-          
-          {/* Two-column Card Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Stacked Card Layout: Current Value → What This Means → Calculation Method */}
+          <div className="grid grid-cols-1 gap-4">
+            {/* Current Value */}
             <Card>
-              <CardContent className="p-4">
+              <CardContent className="p-4 space-y-3">
                 <h4 className="font-medium text-gray-900 mb-2">Current Value</h4>
                 <div className={`text-3xl font-bold text-${details.color}-600 mb-2`}>
                   {details.value}
@@ -265,7 +246,23 @@ export function HealthCardExplanationDialog({
                 </div>
               </CardContent>
             </Card>
-            
+
+            {/* What This Means (separate box) */}
+            <Card>
+              <CardContent className={`p-4 ${
+                details.color === 'green' ? 'bg-green-50' : details.color === 'yellow' ? 'bg-yellow-50' : 'bg-red-50'
+              } rounded-lg`}>
+                <h4 className="font-medium text-gray-900 mb-2">What This Means</h4>
+                <div className="text-sm space-y-2 text-gray-700">
+                  <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
+                  <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
+                  <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
+                  <div>• <strong>Recommendation:</strong> {getCardDetails()?.value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails()?.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'} <span className="text-[10px] opacity-80">(Source: Automated analytics)</span></div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Calculation Method */}
             <Card>
               <CardContent className="p-4">
                 <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
@@ -353,20 +350,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
-                  {/* Interpretation */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">4</span>
-                      What This Means
-                    </h4>
-                    <div className="text-sm space-y-2 text-gray-700">
-                      <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
-                      <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
-                      <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
-                      <div>• <strong>Recommendation:</strong> {getCardDetails()?.value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails()?.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'}
-                      </div>
-                    </div>
-                  </div>
+                  {/* Interpretation moved up under Current Value (removed here) */}
                 </div>
               )}
 
@@ -514,45 +498,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
-                  {/* Interpretation */}
-                  <div className="bg-white border border-purple-300 rounded p-3">
-                    <h4 className="font-medium text-purple-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-purple-800">
-                      <div>• <strong>Project Progress:</strong> {percentComplete}% of total project value has been earned</div>
-                      <div>• <strong>Progress Status:</strong> {(() => {
-                        // Use the SAME intelligent logic as the card display
-                        const earnedValue = metrics?.earnedValue || 0;
-                        const totalBudget = parseFloat(project?.totalBudget || '875000');
-                        const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                        const spi = metrics?.schedulePerformanceIndex || 1;
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        const avgTaskProgress = tasks?.length > 0 ? 
-                          tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-                        
-                        if (overdueTasks > 2 && spi < 0.8) {
-                          return 'At Risk - Multiple overdue tasks with poor schedule performance';
-                        } else if (overdueTasks > 0 && spi < 0.9) {
-                          return 'Behind Schedule - Overdue tasks with declining performance';
-                        } else if (avgTaskProgress >= 75 || earnedValuePercentage >= 60) {
-                          return 'On Track - Good progress toward completion';
-                        } else if (avgTaskProgress >= 25 || earnedValuePercentage >= 15) {
-                          return 'Making Progress - Steady progress being made';
-                        } else {
-                          return 'Early Stage - Project in initial phases';
-                        }
-                      })()}</div>
-                      <div>• <strong>Schedule Performance:</strong> {
-                        metrics.schedulePerformanceIndex >= 1.0 ? `On schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
-                        metrics.schedulePerformanceIndex >= 0.8 ? `Slightly behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})` :
-                        `Behind schedule (SPI: ${metrics.schedulePerformanceIndex.toFixed(2)})`
-                      }</div>
-                      <div>• <strong>Completion Timeline:</strong> {daysRemaining > 0 ? `${daysRemaining} days remaining` : 'Project timeline exceeded'}</div>
-                    </div>
-                  </div>
+                  {/* Interpretation moved to top-level "What This Means" card */}
                 </div>
               )}
 
@@ -610,16 +556,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
-                  {/* Interpretation */}
-                  <div className="bg-white border border-teal-300 rounded p-3">
-                    <h4 className="font-medium text-teal-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-teal-800">
-                      <div>• <strong>Cost Efficiency:</strong> Getting ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢ of value per $1 spent</div>
-                      <div>• <strong>Budget Status:</strong> {metrics.costPerformanceIndex >= 1 ? 'Under budget - spending efficiently' : 'Over budget - costs exceeding planned value'}</div>
-                      <div>• <strong>Cost Variance:</strong> {formatCurrency(metrics.costVariance)} {metrics.costVariance >= 0 ? '(under budget)' : '(over budget for work completed)'}</div>
-                      <div>• <strong>Performance Level:</strong> {metrics.costPerformanceIndex >= 0.95 ? 'Excellent' : metrics.costPerformanceIndex >= 0.8 ? 'Concerning' : 'Critical'} cost performance</div>
-                    </div>
-                  </div>
+                  {/* Interpretation moved to top-level "What This Means" card */}
                 </div>
               )}
 
@@ -677,16 +614,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
-                  {/* Interpretation */}
-                  <div className="bg-white border border-blue-300 rounded p-3">
-                    <h4 className="font-medium text-blue-900 mb-2">Step 4: What This Means</h4>
-                    <div className="text-xs space-y-2 text-blue-800">
-                      <div>• <strong>Schedule Efficiency:</strong> Completing {(metrics.schedulePerformanceIndex * 100).toFixed(0)}¢ of planned work per timeline unit</div>
-                      <div>• <strong>Schedule Status:</strong> {metrics.schedulePerformanceIndex >= 1.0 ? 'Ahead of schedule - work progressing faster than planned' : 'Behind schedule - work progressing slower than planned'}</div>
-                      <div>• <strong>Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)} {(metrics.scheduleVariance || 0) >= 0 ? '(ahead of plan)' : '(behind plan)'}</div>
-                      <div>• <strong>Performance Level:</strong> {metrics.schedulePerformanceIndex >= 0.95 ? 'Excellent' : metrics.schedulePerformanceIndex >= 0.8 ? 'Concerning' : 'Critical'} schedule performance</div>
-                    </div>
-                  </div>
+                  {/* Interpretation moved to top-level "What This Means" card */}
                 </div>
               )}
             </div>

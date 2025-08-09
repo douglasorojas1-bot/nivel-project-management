@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './queryClient';
 import { validateApiResponse } from './project-validation';
-import { Task, Project } from '../../shared/schema';
+import { Task, Project } from '@shared/schema';
 import { TaskUpdateSchema } from '@/types/metrics';
 import { QUERY_KEYS } from './constants';
 import { z } from 'zod';
@@ -45,7 +45,7 @@ export const useCreateTask = () => {
       // Invalidate project dashboard to refresh task list
       if (data.projectId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_TASKS(data.projectId) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(data.projectId) });
       }
     }
   });
@@ -73,8 +73,9 @@ export const useDeleteTask = () => {
       let projectId: number | null = null;
       
       for (const [_, data] of queries) {
-        if (data?.tasks) {
-          const task = data.tasks.find((t: Task) => t.id === taskId);
+        const anyData: any = data as any;
+        if (anyData?.tasks) {
+          const task = (anyData.tasks as Task[]).find((t: Task) => t.id === taskId);
           if (task) {
             projectId = task.projectId;
             break;

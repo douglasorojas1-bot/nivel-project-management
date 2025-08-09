@@ -194,7 +194,12 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
       const taskAC = actualCost;
 
       const result = {
-        ...task,
+        id: task.id,
+        name: task.name,
+        status: task.status,
+        startDate: task.startDate,
+        endDate: task.endDate,
+        progressPercent: task.progressPercent,
         estimatedCost,
         actualCost,
         progress: progress * 100,
@@ -426,47 +431,50 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {taskBreakdown.map((task, index) => (
-                      <div key={`${task.id}-${calculateTaskStatus(task, new Date())}-${task.progressPercent}`} className="border border-gray-200 rounded-lg p-4">
+                    {taskBreakdown.map((row) => {
+                      const originalTask = tasks.find(t => t.id === row.id)!;
+                      const status = calculateTaskStatus(originalTask, new Date());
+                      return (
+                      <div key={`${row.id}-${status}-${originalTask.progressPercent}`} className="border border-gray-200 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className="font-medium">{task.name}</div>
-                          <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${getTaskStatusColor(calculateTaskStatus(task, new Date()))}`}>
-                            {getTaskStatusIcon(calculateTaskStatus(task, new Date()))}
-                            <span className="text-sm font-medium capitalize">{calculateTaskStatus(task, new Date())}</span>
+                          <div className="font-medium">{row.name}</div>
+                          <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${getTaskStatusColor(status)}`}>
+                            {getTaskStatusIcon(status)}
+                            <span className="text-sm font-medium capitalize">{status}</span>
                           </div>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                           <div>
                             <div className="text-gray-600">Estimated Cost</div>
-                            <div className="font-medium">{formatCurrency(task.estimatedCost)}</div>
+                            <div className="font-medium">{formatCurrency(row.estimatedCost)}</div>
                           </div>
                           <div>
                             <div className="text-gray-600">Actual Cost</div>
-                            <div className="font-medium">{formatCurrency(task.actualCost)}</div>
+                            <div className="font-medium">{formatCurrency(row.actualCost)}</div>
                           </div>
                           <div>
                             <div className="text-gray-600">Work Progress</div>
-                            <div className="font-medium">{task.progress.toFixed(1)}%</div>
+                            <div className="font-medium">{row.progress.toFixed(1)}%</div>
                           </div>
                         </div>
 
                         {metricType === 'pv' && (
                           <div className="mt-3">
-                            <div className="text-sm text-gray-600">Time Progress: {task.timeProgress.toFixed(1)}%</div>
-                            <Progress value={task.timeProgress} className="mt-1" />
+                            <div className="text-sm text-gray-600">Time Progress: {row.timeProgress.toFixed(1)}%</div>
+                            <Progress value={row.timeProgress} className="mt-1" />
                             <div className="text-sm text-blue-600 mt-1">
-                              PV Contribution: {formatCurrency(task.taskPV)}
+                              PV Contribution: {formatCurrency(row.taskPV)}
                             </div>
                           </div>
                         )}
 
                         {metricType === 'ev' && (
                           <div className="mt-3">
-                            <div className="text-sm text-gray-600">Work Progress: {task.progress.toFixed(1)}%</div>
-                            <Progress value={task.progress} className="mt-1" />
+                            <div className="text-sm text-gray-600">Work Progress: {row.progress.toFixed(1)}%</div>
+                            <Progress value={row.progress} className="mt-1" />
                             <div className="text-sm text-success mt-1">
-                              EV Contribution: {formatCurrency(task.taskEV)}
+                              EV Contribution: {formatCurrency(row.taskEV)}
                             </div>
                           </div>
                         )}
@@ -474,7 +482,7 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                         {metricType === 'ac' && (
                           <div className="mt-3">
                             <div className="text-sm text-destructive">
-                              AC Contribution: {formatCurrency(task.taskAC)}
+                              AC Contribution: {formatCurrency(row.taskAC)}
                             </div>
                           </div>
                         )}
@@ -482,18 +490,18 @@ export function MetricExplanationDialog({ projectId, metricType, open, onOpenCha
                         {(metricType === 'sv' || metricType === 'cv' || metricType === 'spi' || metricType === 'cpi') && (
                           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                             <div>
-                              <span className="text-primary">PV: {formatCurrency(task.taskPV)}</span>
+                              <span className="text-primary">PV: {formatCurrency(row.taskPV)}</span>
                             </div>
                             <div>
-                              <span className="text-success">EV: {formatCurrency(task.taskEV)}</span>
+                              <span className="text-success">EV: {formatCurrency(row.taskEV)}</span>
                             </div>
                             <div>
-                              <span className="text-destructive">AC: {formatCurrency(task.taskAC)}</span>
+                              <span className="text-destructive">AC: {formatCurrency(row.taskAC)}</span>
                             </div>
                           </div>
                         )}
                       </div>
-                    ))}
+                    )})}
                   </div>
                 </CardContent>
               </Card>

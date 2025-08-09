@@ -162,7 +162,9 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     const expectedProgress = Math.min(100, (daysSinceStart / totalDays) * 100);
     const progressGap = expectedProgress - (task.progressPercent || 0);
     
-    const budgetOverrun = task.actualCost && task.estimatedCost ? ((task.actualCost - task.estimatedCost) / task.estimatedCost) * 100 : 0;
+    const actual = parseFloat(task.actualCost || '0');
+    const estimated = parseFloat(task.estimatedCost || '0');
+    const budgetOverrun = estimated > 0 ? ((actual - estimated) / estimated) * 100 : 0;
 
     let severity: 'high' | 'medium' | 'low' = 'low';
     let type: 'schedule' | 'budget' = 'schedule';

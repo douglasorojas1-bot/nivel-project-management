@@ -19,7 +19,7 @@ import {
   ArrowUpRight, ArrowDownRight, Zap, Shield, Timer, BarChart3, ChevronRight, ChevronDown,
   Bot, Loader2
 } from "lucide-react";
-import { calculateCPM } from "@/lib/cpm-calculations";
+import { calculateCPM, type CPMTask } from "@/lib/cpm-calculations";
 import { NetworkDiagramCustom } from "./network-diagram-custom";
 import { useProjectStore } from "@/stores/projectStore";
 import { RiskCalculator } from "@/lib/risk-config";
@@ -212,7 +212,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
 
 
   // Calculate CPM values once for the component - USE FRESH projectTasks
-  const cmpTasksGlobal = useMemo(() => calculateCPM(projectTasks || tasks), [projectTasks, tasks]);
+  const cpmTasksGlobal: CPMTask[] = useMemo(() => calculateCPM(projectTasks || tasks), [projectTasks, tasks]);
   
   // Helper function to get float for a task
   const getTaskFloat = (task: Task): number => {
@@ -302,8 +302,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
     });
     
     // Additional metrics for network summary
-    const nearCriticalTasks = cpmTasks.filter(task => task.float > 0 && task.float < 5).length;
-    const normalFloatTasks = cpmTasks.filter(task => task.float >= 5).length;
+    const nearCriticalTasks = cpmTasks.filter((task) => task.float > 0 && task.float < 5).length;
+    const normalFloatTasks = cpmTasks.filter((task) => task.float >= 5).length;
     
     return {
       criticalPathLength: Math.round(criticalPathLength),
@@ -564,7 +564,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                     <div className="space-y-6">
                       {/* Critical Path Tasks Section */}
                       <div>
-                        <h4 className="font-semibold text-red-900 dark:text-red-100 mb-4 flex items-center gap-2">
+                       <h4 className="font-semibold text-red-900 dark:text-red-100 mb-4 flex items-center gap-2">
                           <div className="w-4 h-4 bg-red-500 rounded"></div>
                           Critical Path Tasks ({cpmTasksGlobal.filter((t: any) => t.isCritical).length})
                         </h4>
@@ -578,7 +578,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             <div className="col-span-1">SPI</div>
                           </div>
                           {(projectTasks || tasks).filter(task => {
-                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
                             return cpmTask?.isCritical;
                           }).map(task => {
                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
@@ -586,7 +586,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             const baselinePosition = getBaselinePosition(task);
                             const slip = task.baselineEndDate ? 
                               Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
-                            const taskSPI = (task.progressPercent || 0) / 100;
+                             const taskProgressRatio = (task.progressPercent || 0) / 100;
                             const progressPercent = task.progressPercent || 0;
                             const currentStatus = calculateTaskStatus(task, new Date());
                             
@@ -716,12 +716,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                   </span>
                                 </div>
                                 <div className="col-span-1 text-center">
-                                  <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-bold ${
-                                    taskSPI < 0.8 ? 'bg-red-100 text-red-800 border border-red-200' : 
-                                    taskSPI < 1.0 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 
-                                    'bg-green-100 text-green-800 border border-green-200'
-                                  }`}>
-                                    {taskSPI.toFixed(2)}
+                                   <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-bold ${
+                                     taskProgressRatio < 0.8 ? 'bg-red-100 text-red-800 border border-red-200' : 
+                                     taskProgressRatio < 1.0 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 
+                                     'bg-green-100 text-green-800 border border-green-200'
+                                   }`}>
+                                     {taskProgressRatio.toFixed(2)}
                                   </span>
                                 </div>
                               </div>
@@ -734,7 +734,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                       <div>
                         <h4 className="font-semibold text-green-900 dark:text-green-100 mb-4 flex items-center gap-2">
                           <div className="w-4 h-4 bg-green-500 rounded"></div>
-                          Non-Critical Tasks ({tasks.length - cpmTasksGlobal.filter(t => t.isCritical).length})
+                          Non-Critical Tasks ({tasks.length - cpmTasksGlobal.filter((t) => t.isCritical).length})
                         </h4>
                         <div className="space-y-3">
                           <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
@@ -745,22 +745,22 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             <div className="col-span-1">Trend</div>
                             <div className="col-span-1">SPI</div>
                           </div>
-                          {(projectTasks || tasks).filter(task => {
-                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
-                            return !cpmTask?.isCritical;
-                          }).map(task => {
-                            const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                           {(projectTasks || tasks).filter(task => {
+                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
+                             return !cpmTask?.isCritical;
+                           }).map(task => {
+                             const cpmTask = cpmTasksGlobal.find(t => t.id === task.id);
                             const taskPosition = getTaskPosition(task);
                             const baselinePosition = getBaselinePosition(task);
                             const slip = task.baselineEndDate ? 
                               Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
-                            const taskSPI = (task.progressPercent || 0) / 100;
+                             const taskProgressRatio = (task.progressPercent || 0) / 100;
                             const taskFloat = getTaskFloat(task);
                             const progressPercent = task.progressPercent || 0;
                             const currentStatus = calculateTaskStatus(task, new Date());
                             
                             // DEBUG: Log status calculation for each non-critical task
-                            console.log(`🔍 NON-CRITICAL TASK GRID DEBUG - ${task.name}:`, {
+                             console.log(`🔍 NON-CRITICAL TASK GRID DEBUG - ${task.name}:`, {
                               taskId: task.id,
                               taskName: task.name,
                               startDate: task.startDate,
@@ -768,7 +768,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                               progressPercent: task.progressPercent,
                               currentDate: new Date().toISOString(),
                               calculatedStatus: currentStatus,
-                              isCritical: cmpTask?.isCritical || false,
+                               isCritical: cpmTask?.isCritical || false,
                               taskFloat: taskFloat
                             });
                             
@@ -819,8 +819,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     )}
                                     
                                     {/* Main Task Bar */}
-                                    <div 
-                                      className={`absolute top-1 h-6 rounded border ${finalStatusColor}`}
+                                     <div 
+                                       className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
                                         width: `${taskPosition.width}%`
@@ -874,12 +874,12 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                   </span>
                                 </div>
                                 <div className="col-span-1 text-center">
-                                  <span className={`text-xs font-medium ${
-                                    taskSPI < 0.8 ? 'text-red-600' : 
-                                    taskSPI < 1.0 ? 'text-yellow-600' : 
-                                    'text-green-600'
-                                  }`}>
-                                    {taskSPI.toFixed(2)}
+                                   <span className={`text-xs font-medium ${
+                                     taskProgressRatio < 0.8 ? 'text-red-600' : 
+                                     taskProgressRatio < 1.0 ? 'text-yellow-600' : 
+                                     'text-green-600'
+                                   }`}>
+                                     {taskProgressRatio.toFixed(2)}
                                   </span>
                                 </div>
                               </div>

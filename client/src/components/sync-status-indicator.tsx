@@ -68,11 +68,13 @@ export function SyncStatusIndicator() {
       </div>
 
       {/* AI Validation Dialog */}
-      <SyncValidationDialog
-        open={showValidationDialog}
-        onOpenChange={setShowValidationDialog}
-        projectData={{ project, tasks }}
-      />
+      {project && (
+        <SyncValidationDialog
+          open={showValidationDialog}
+          onOpenChange={setShowValidationDialog}
+          projectData={{ project: project!, tasks: tasks || [] }}
+        />
+      )}
     </>
   );
 }

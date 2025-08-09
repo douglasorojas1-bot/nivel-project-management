@@ -2,6 +2,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { TrendingUp, TrendingDown, Minus, ArrowUp, ArrowDown } from 'lucide-react';
 import { formatCurrency } from '@/lib/earned-value';
+import InfoTooltip from '@/components/info-tooltip';
 
 interface MetricCardProps {
   title: string;
@@ -67,7 +68,20 @@ export function ExecutiveMetricCard({
     >
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-medium text-gray-900">{title}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-gray-900">{title}</p>
+            {tooltip && (
+              <InfoTooltip
+                content={
+                  <div>
+                    {tooltip}
+                    <div className="mt-1 text-[10px] opacity-70">Source: Automated analytics (PMI EVM + ES)</div>
+                  </div>
+                }
+                side="top"
+              />
+            )}
+          </div>
           {icon && (
             <div className={`h-8 w-8 ${style.bg} rounded-full flex items-center justify-center`}>
               {icon}
@@ -139,7 +153,7 @@ export function ExecutiveMetricsGrid({ metrics, onMetricClick }: ExecutiveMetric
         trendValue={metrics.scheduleEfficiency.trend === 'up' ? 'Improving' : 'Behind schedule'}
         color={metrics.scheduleEfficiency.value >= 0.95 ? 'green' : metrics.scheduleEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('schedule')}
-        tooltip={`Schedule Performance Index (SPI): ${metrics.scheduleEfficiency.value.toFixed(2)} - Work completed vs. planned timeline. Click for recovery plan.`}
+        tooltip={`Schedule Performance Index (SPI): ${metrics.scheduleEfficiency.value.toFixed(2)} — SPI = EV ÷ PV. Work completed vs planned timeline. Click for recovery plan.`}
       />
 
       <ExecutiveMetricCard
@@ -150,7 +164,7 @@ export function ExecutiveMetricsGrid({ metrics, onMetricClick }: ExecutiveMetric
         trendValue={metrics.costEfficiency.trend === 'up' ? 'Under budget' : 'Over budget'}
         color={metrics.costEfficiency.value >= 0.95 ? 'green' : metrics.costEfficiency.value >= 0.8 ? 'orange' : 'red'}
         onClick={() => onMetricClick?.('cost')}
-        tooltip={`Cost Performance Index (CPI): ${metrics.costEfficiency.value.toFixed(2)} - Budget efficiency and spend control. Click for variance analysis.`}
+        tooltip={`Cost Performance Index (CPI): ${metrics.costEfficiency.value.toFixed(2)} — CPI = EV ÷ AC. Budget efficiency and spend control. Click for variance analysis.`}
       />
 
       <ExecutiveMetricCard

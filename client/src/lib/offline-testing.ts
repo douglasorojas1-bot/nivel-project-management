@@ -44,10 +44,10 @@ export function simulateOfflineMode(): OfflineTestResult {
       queuedMutations: queuedCount,
       processedMutations: 0,
     };
-  } catch (error) {
+  } catch (error: any) {
     return {
       success: false,
-      message: `Offline simulation failed: ${error.message}`,
+      message: `Offline simulation failed: ${error?.message}`,
       queuedMutations: 0,
       processedMutations: 0,
     };

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { calculateEarnedValue, calculateEarnedValueWithTrends } from "@/lib/earned-value";
+import { calculateEarnedValueWithTrends, calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
 import { Task, Project } from "@shared/schema";
 import { dashboardState } from "@/lib/dashboard-state";
 
@@ -19,7 +19,7 @@ export function useProjectData(projectId: number) {
   const tasks: Task[] = (data as any)?.tasks || [];
 
   // Calculate centralized metrics that all components will use
-  const earnedValueMetrics = tasks.length > 0 ? calculateEarnedValue(tasks) : null;
+  const earnedValueMetrics = tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
   const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
 
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)

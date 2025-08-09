@@ -64,6 +64,7 @@ interface Prediction {
   completionProbability: number;
   overallHealth: string;
   scheduleRisk: string;
+  keyRisks?: string[];
 }
 
 export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAdvisorProps) {
@@ -192,7 +193,7 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
     const projectedCompletion = new Date();
     projectedCompletion.setDate(projectedCompletion.getDate() + analytics.recoveryTime);
 
-    setPredictions({
+      setPredictions({
       completionProbability: Math.min(100, Math.max(10, currentTrend * 100)),
       budgetRisk: baseline.cpi < 0.9 ? 'HIGH' : baseline.cpi < 1.0 ? 'MEDIUM' : 'LOW',
       scheduleRisk: baseline.spi < 0.9 ? 'HIGH' : baseline.spi < 1.0 ? 'MEDIUM' : 'LOW',
@@ -201,7 +202,7 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
       keyRisks: [
         ...(baseline.spi < 0.9 ? ['Schedule delays'] : []),
         ...(baseline.cpi < 0.9 ? ['Budget overruns'] : []),
-        ...(analytics.riskLevel.level === 'HIGH' ? ['Resource constraints'] : [])
+          ...(analytics.riskLevel === 'HIGH' ? ['Resource constraints'] : [])
       ]
     });
   };

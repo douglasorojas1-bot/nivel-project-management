@@ -49,10 +49,8 @@ interface EditTaskDialogProps {
   projectId: number;
 }
 
-const editTaskSchema = insertTaskSchema.extend({
-  startDate: z.date(),
-  endDate: z.date(),
-});
+// Use the centralized insertTaskSchema directly (already validated and refined in shared schema)
+const editTaskSchema = insertTaskSchema;
 
 export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {
   const { toast } = useToast();

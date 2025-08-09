@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { debounce } from 'lodash';
 
 /**
@@ -17,14 +17,19 @@ export const useDebouncedCalculation = <T>(
   dependencies: any[],
   delay: number = 300
 ): T => {
-  const debouncedFn = useMemo(
-    () => debounce(calculationFn, delay),
-    [calculationFn, delay]
-  );
+  const [result, setResult] = useState<T>(() => calculationFn());
 
-  return useMemo(() => {
-    return debouncedFn();
-  }, dependencies);
+  useEffect(() => {
+    const run = debounce(() => {
+      setResult(calculationFn());
+    }, delay);
+    run();
+    return () => {
+      run.cancel();
+    };
+  }, [delay, calculationFn, ...dependencies]);
+
+  return result;
 };
 
 /**

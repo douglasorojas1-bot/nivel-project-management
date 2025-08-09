@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, Area, AreaChart, BarChart, Bar } from "recharts";
-import { formatCurrency } from "@/lib/earned-value";
+import { formatCurrency, calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
 import { TrendingUp, DollarSign, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,9 @@ interface CashFlowDataPoint {
   month: string;
   monthlyPlanned: number;
   monthlyActual: number;
-  variance: number;
+  variance: number; // cumulative variance (Actual to date − Planned to date)
+  monthlyVariance?: number; // monthly variance (Actual − Planned)
+  monthlyVariancePercent?: number; // (monthlyVariance ÷ monthlyPlanned) × 100
 }
 
 export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, projectBudget }: CashFlowForecastProps) {
@@ -30,6 +32,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   // State for managing explanation dialogs and monthly chart visibility
   const [explanationDialog, setExplanationDialog] = useState<'burnRate' | 'utilization' | 'remaining' | null>(null);
   const [showMonthlyChart, setShowMonthlyChart] = useState(false);
+
+  // Compute EVM metrics once for dynamic forecasting
+  const evm = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
 
   // Helper function to format currency to whole dollars
   const formatCurrencyWhole = (amount: number) => {
@@ -46,7 +51,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
     let currentPoint = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-    
+      
     while (currentPoint <= endDate) {
       const monthEnd = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 0);
       const pointDate = monthEnd > endDate ? endDate : monthEnd;
@@ -78,8 +83,8 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             let adjustedProgress: number;
             
             if (isForecasting) {
-              // Use historical performance to project future cash flow (PMI/AACE standard)
-              const averageSPI = 0.43; // Current project SPI from EVM data
+              // Use observed schedule performance to project future cash flow
+              const averageSPI = evm.schedulePerformanceIndex || 1.0; // dynamic SPI from current EVM
               adjustedProgress = Math.max(0, timeProgress * averageSPI);
             } else {
               // Apply S-curve weighting for construction cash flow patterns
@@ -116,6 +121,8 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
       const monthlyPlanned = Math.round(plannedCumulative) - prevPlanned;
       const monthlyActual = Math.round(actualCumulative) - prevActual;
       const variance = Math.round(actualCumulative) - Math.round(plannedCumulative);
+      const monthlyVariance = monthlyActual - monthlyPlanned;
+      const monthlyVariancePercent = monthlyPlanned > 0 ? (monthlyVariance / monthlyPlanned) * 100 : 0;
 
       // Create consistent month label that represents the period ending at pointDate
       const monthLabel = `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`;
@@ -127,7 +134,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         month: monthLabel,
         monthlyPlanned,
         monthlyActual,
-        variance
+          variance,
+          monthlyVariance,
+          monthlyVariancePercent
       });
       
       // Current month data point processing
@@ -522,9 +531,22 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   }}
                 />
                 <Tooltip 
-                  formatter={(value: number, name: string) => {
-                    const displayName = name === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly';
-                    return [formatCurrency(value), displayName];
+                  formatter={(value: number, name: string, props) => {
+                    const payload = (props as any)?.payload ?? {};
+                    if (name === 'monthlyActual') {
+                      const mv = typeof payload.monthlyVariance === 'number' ? payload.monthlyVariance : 0;
+                      const mvPct = typeof payload.monthlyVariancePercent === 'number' ? payload.monthlyVariancePercent : 0;
+                      const varText = mv === 0
+                        ? '(= plan)'
+                        : mv > 0
+                          ? `(+${formatCurrency(mv)} / +${mvPct.toFixed(1)}% over plan)`
+                          : `(${formatCurrency(Math.abs(mv))} / ${mvPct.toFixed(1)}% under plan)`;
+                      return [formatCurrency(value), `Actual Monthly ${varText}`];
+                    }
+                    if (name === 'monthlyPlanned') {
+                      return [formatCurrency(value), 'Planned Monthly'];
+                    }
+                    return [formatCurrency(value), name];
                   }}
                   labelFormatter={(label) => `${label} - Monthly Analysis`}
                   contentStyle={{
@@ -632,6 +654,24 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               </div>
             </div>
 
+            {/* What This Means (separate box) */}
+            <div className="bg-blue-100/60 border border-blue-200 rounded-lg p-4">
+              <h3 className="font-semibold text-blue-900 mb-2">What This Means</h3>
+              <div className="text-xs space-y-2 text-blue-900">
+                {(() => {
+                  const remaining = Math.max(0, totalBudget - currentActual);
+                  const monthsRunway = monthlyBurnRate > 0 ? remaining / monthlyBurnRate : Infinity;
+                  return (
+                    <>
+                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at the current burn rate</div>
+                      <div>• <strong>Remaining Budget:</strong> ${formatCurrencyWhole(remaining)}</div>
+                      <div>• <strong>Action:</strong> {Number.isFinite(monthsRunway) && monthsRunway < 3 ? 'Tight runway — consider pacing spend or scope review' : 'Burn rate looks sustainable for now'}</div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-blue-600" />
@@ -673,16 +713,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   </div>
                 </div>
 
-                {/* Interpretation */}
-                <div className="bg-white border border-blue-300 rounded p-3">
-                  <h4 className="font-medium text-blue-900 mb-2">Step 3: What This Means</h4>
-                  <div className="text-xs space-y-2 text-blue-800">
-                    <div>• <strong>Spending Rate:</strong> Project is spending ${formatCurrencyWhole(monthlyBurnRate)} per month on average</div>
-                    <div>• <strong>Budget Projection:</strong> At current rate, project will spend ${formatCurrencyWhole(monthlyBurnRate * Math.round((new Date(projectEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} in remaining months</div>
-                    <div>• <strong>Budget Status:</strong> {currentActual > totalBudget * 0.5 ? 'High spending rate - monitor closely' : 'Spending rate is within expected range'}</div>
-                    <div>• <strong>Recommendation:</strong> Use this rate to forecast future spending and adjust plans if needed</div>
-                  </div>
-                </div>
+                {/* Interpretation moved: place after Current Value section inside its card instead of here */}
               </div>
             </div>
           </div>
@@ -711,6 +742,24 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     {currentActual > totalBudget * 0.8 ? 'High Usage' : currentActual > totalBudget * 0.5 ? 'Moderate Usage' : 'Low Usage'}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* What This Means (separate box) */}
+            <div className="bg-gray-100 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-2">What This Means</h3>
+              <div className="text-xs space-y-2 text-gray-800">
+                {(() => {
+                  const util = totalBudget > 0 ? (currentActual / totalBudget) * 100 : 0;
+                  const remaining = Math.max(0, totalBudget - currentActual);
+                  return (
+                    <>
+                      <div>• <strong>Usage:</strong> {util.toFixed(1)}% of budget consumed</div>
+                      <div>• <strong>Remaining:</strong> ${formatCurrencyWhole(remaining)} ({totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(0) : '0'}%)</div>
+                      <div>• <strong>Action:</strong> {util >= 80 ? 'Approaching limit — tighten controls' : util >= 50 ? 'Monitor spend vs. plan' : 'Healthy buffer available'}</div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -755,16 +804,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   </div>
                 </div>
 
-                {/* Interpretation */}
-                <div className="bg-white border border-teal-300 rounded p-3">
-                  <h4 className="font-medium text-teal-900 mb-2">Step 3: What This Means</h4>
-                  <div className="text-xs space-y-2 text-teal-800">
-                    <div>• <strong>Budget Usage:</strong> {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}% of total budget has been spent</div>
-                    <div>• <strong>Efficiency Check:</strong> {currentActual > totalBudget * 0.8 ? 'High budget usage - monitor closely' : currentActual > totalBudget * 0.5 ? 'Moderate budget usage - within expected range' : 'Low budget usage - spending efficiently'}</div>
-                    <div>• <strong>Remaining Funds:</strong> ${formatCurrencyWhole(Math.max(0, totalBudget - currentActual))} available for remaining work</div>
-                    <div>• <strong>Recommendation:</strong> Compare utilization rate to project completion percentage to assess cost efficiency</div>
-                  </div>
-                </div>
+                
               </div>
             </div>
           </div>
@@ -793,6 +833,25 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     {Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'Critical' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'Concerning' : 'Healthy'}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* What This Means (separate box) */}
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+              <h3 className="font-semibold text-purple-900 mb-2">What This Means</h3>
+              <div className="text-xs space-y-2 text-purple-900">
+                {(() => {
+                  const remaining = Math.max(0, totalBudget - currentActual);
+                  const util = totalBudget > 0 ? (currentActual / totalBudget) * 100 : 0;
+                  const monthsRunway = monthlyBurnRate > 0 ? remaining / monthlyBurnRate : Infinity;
+                  return (
+                    <>
+                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at current burn</div>
+                      <div>• <strong>Budget Used:</strong> {util.toFixed(1)}% • <strong>Budget Left:</strong> {totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
+                      <div>• <strong>Action:</strong> {remaining < totalBudget * 0.2 ? 'Critical — prepare contingency or scope change' : remaining < totalBudget * 0.5 ? 'Watch spend and prioritize' : 'On track'}</div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -834,16 +893,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   </div>
                 </div>
 
-                {/* Interpretation */}
-                <div className="bg-white border border-purple-300 rounded p-3">
-                  <h4 className="font-medium text-purple-900 mb-2">Step 3: What This Means</h4>
-                  <div className="text-xs space-y-2 text-purple-800">
-                    <div>• <strong>Available Funds:</strong> {formatCurrency(Math.max(0, totalBudget - currentActual))} remaining for project completion</div>
-                    <div>• <strong>Budget Health:</strong> {Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'Critical - limited funds remaining' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'Concerning - monitor spending closely' : 'Healthy - sufficient funds available'}</div>
-                    <div>• <strong>Task Coverage:</strong> Funds available for {tasks.filter(t => (t.progressPercent || 0) < 100).length} incomplete tasks</div>
-                    <div>• <strong>Recommendation:</strong> Monitor remaining budget closely to ensure sufficient funds for all planned work</div>
-                  </div>
-                </div>
+                
               </div>
             </div>
           </div>

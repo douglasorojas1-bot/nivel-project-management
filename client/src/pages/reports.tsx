@@ -44,6 +44,14 @@ export default function Reports() {
   const [showPerformanceDashboard, setShowPerformanceDashboard] = useState(false);
   const [showExportOptions, setShowExportOptions] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [roleView, setRoleView] = useState<'executive' | 'pm'>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('reportsRoleView') : null;
+      return saved === 'pm' || saved === 'executive' ? (saved as 'executive' | 'pm') : 'executive';
+    } catch {
+      return 'executive';
+    }
+  });
   const [selectedCharts, setSelectedCharts] = useState({
     kpiMetrics: true,
     cashFlowForecast: true,
@@ -77,6 +85,13 @@ export default function Reports() {
     refetchOnReconnect: true,
     enabled: !!selectedProject,
   });
+
+  // Persist roleView selection
+  useEffect(() => {
+    try {
+      if (typeof window !== 'undefined') window.localStorage.setItem('reportsRoleView', roleView);
+    } catch {}
+  }, [roleView]);
 
   const isLoading = projectLoading || projectsLoading || baselinesLoading;
   const hasError = projectError || projectsError || baselinesError;
@@ -775,9 +790,6 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-gray-600">Project Progress</span>
-                      <span className="text-xs bg-violet-100 px-2 py-1 rounded-full text-violet-700 font-medium">
-                        {earnedValuePercentage}%
-                      </span>
                     </div>
                     <div className="text-lg font-bold text-gray-900 mb-1">
                       {earnedValuePercentage}% Complete
@@ -857,6 +869,7 @@ export default function Reports() {
         </div>
 
         {/* Enhanced Chart Display Section */}
+
         {!showPerformanceDashboard ? (
           /* Cash Flow Forecast - Enhanced Design */
           <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
@@ -903,9 +916,30 @@ export default function Reports() {
                     <p className="text-sm text-gray-600">Advanced analytics with trends and forecasting insights</p>
                   </div>
                 </div>
-                <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">
-                  AI Enhanced
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">
+                    Automated analytics
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-gray-600">View:</span>
+                    <div className="inline-flex rounded-full border border-gray-200 overflow-hidden">
+                      <button
+                        type="button"
+                        className={`px-3 py-1 text-xs ${roleView === 'executive' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
+                        onClick={() => setRoleView('executive')}
+                      >
+                        Executive
+                      </button>
+                      <button
+                        type="button"
+                        className={`px-3 py-1 text-xs ${roleView === 'pm' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
+                        onClick={() => setRoleView('pm')}
+                      >
+                        PM
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div className="p-4">
@@ -919,9 +953,12 @@ export default function Reports() {
                     endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : project?.endDate || ''
                   } as any}
                   earnedValueMetrics={earnedValueMetrics}
+                  tasks={tasks as any}
                   onRefresh={refetchBaselines}
                   onOpenWhatIf={() => console.log('Opening What-If Analysis')}
                   onCardClick={handleKPICardClick}
+                  roleView={roleView}
+                  onRoleViewChange={setRoleView}
                 />
               </div>
             </div>

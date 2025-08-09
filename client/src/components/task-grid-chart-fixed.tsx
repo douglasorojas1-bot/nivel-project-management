@@ -135,7 +135,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
               const baselinePosition = getBaselinePosition(task);
               const slip = task.baselineEndDate ? 
                 Math.ceil((new Date(task.endDate).getTime() - new Date(task.baselineEndDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
-              const taskSPI = (task.progressPercent || 0) / 100;
+              const taskProgressRatio = (task.progressPercent || 0) / 100;
               const taskFloat = getTaskFloat(task);
               const progressPercent = task.progressPercent || 0;
 
@@ -212,8 +212,8 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
                   </div>
                   <div className="col-span-2 space-y-1">
                     <div className="text-xs">
-                      SPI: <span className={taskSPI > 0.9 ? "text-green-600" : taskSPI > 0.7 ? "text-yellow-600" : "text-red-600"}>
-                        {taskSPI.toFixed(2)}
+                      Progress Ratio: <span className={taskProgressRatio > 0.9 ? "text-green-600" : taskProgressRatio > 0.7 ? "text-yellow-600" : "text-red-600"}>
+                        {taskProgressRatio.toFixed(2)}
                       </span>
                     </div>
                     <div className="text-xs">
@@ -237,22 +237,22 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
                       {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                     </span>
                   </div>
-                  <div className="col-span-1 text-center">
-                    {taskSPI > 1.0 ? (
+                    <div className="col-span-1 text-center">
+                      {taskProgressRatio > 1.0 ? (
                       <TrendingUp className="h-4 w-4 text-green-600 mx-auto" />
-                    ) : taskSPI < 0.8 ? (
+                      ) : taskProgressRatio < 0.8 ? (
                       <TrendingDown className="h-4 w-4 text-red-600 mx-auto" />
                     ) : (
                       <Activity className="h-4 w-4 text-yellow-600 mx-auto" />
                     )}
                   </div>
-                  <div className="col-span-1 text-center">
-                    <span className={`text-xs font-medium ${
-                      taskSPI > 0.9 ? "text-green-600" : taskSPI > 0.7 ? "text-yellow-600" : "text-red-600"
-                    }`}>
-                      {taskSPI.toFixed(2)}
-                    </span>
-                  </div>
+                    <div className="col-span-1 text-center">
+                      <span className={`text-xs font-medium ${
+                        taskProgressRatio > 0.9 ? "text-green-600" : taskProgressRatio > 0.7 ? "text-yellow-600" : "text-red-600"
+                      }`}>
+                        {taskProgressRatio.toFixed(2)}
+                      </span>
+                    </div>
                 </div>
               );
             })}
@@ -412,9 +412,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
         task={selectedTask}
         open={taskDetailOpen}
         onOpenChange={setTaskDetailOpen}
-        onTaskUpdate={() => {
-          // Handle task updates
-        }}
+        projectId={project?.id || 1}
       />
     </>
   );

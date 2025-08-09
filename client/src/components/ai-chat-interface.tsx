@@ -22,6 +22,10 @@ interface AIChatInterfaceProps {
   projectId?: number;
   userId?: number;
   height?: string;
+  // Optional controls to comply with parent components that manage visibility via dialog
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  context?: string;
 }
 
 export function AIChatInterface({ projectId = 1, userId = 1, height = "h-[400px]" }: AIChatInterfaceProps) {

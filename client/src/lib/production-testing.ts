@@ -44,7 +44,7 @@ export function testIdCollisionPrevention() {
   
   for (let i = 0; i < testCount; i++) {
     // Simulate the new ID generation logic
-    const tempId = crypto.randomUUID ? Date.now() + Math.random() * 1000 : Date.now() + Math.random() * 10000;
+    const tempId = typeof crypto.randomUUID === 'function' ? Date.now() + Math.random() * 1000 : Date.now() + Math.random() * 10000;
     idResults.push(tempId);
   }
   
@@ -57,7 +57,7 @@ export function testIdCollisionPrevention() {
   console.log(`✅ Collision rate: ${(collisions / testCount * 100).toFixed(2)}%`);
   
   // Test crypto.randomUUID availability
-  if (crypto.randomUUID) {
+  if (typeof crypto.randomUUID === 'function') {
     console.log(`✅ crypto.randomUUID available - using secure random IDs`);
   } else {
     console.log(`⚠️ crypto.randomUUID not available - using fallback method`);
@@ -72,7 +72,7 @@ export function testCacheRobustness() {
   
   // Test 3a: Non-serializable data handling
   try {
-    const circularData = { name: 'test' };
+    const circularData: any = { name: 'test' };
     circularData.self = circularData; // Create circular reference
     
     // This should be handled gracefully

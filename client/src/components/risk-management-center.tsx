@@ -78,7 +78,8 @@ export function RiskManagementCenter({
             task, 
             riskLevel: dynamicStatus === 'critical' ? 'critical' : 
                       dynamicStatus === 'at-risk' ? 'high' : 'low',
-            dynamicStatus 
+            dynamicStatus,
+            category: 'schedule' as keyof RiskMetrics['categoryBreakdown']
           };
         }
         
@@ -149,10 +150,12 @@ export function RiskManagementCenter({
     const trend = criticalCount > 0 ? 'increasing' : highCount > 2 ? 'stable' : 'decreasing';
     
     // Category breakdown
+    const categoryBreakdownInit: RiskMetrics['categoryBreakdown'] = { schedule: 0, budget: 0, quality: 0, resource: 0, external: 0 };
     const categoryBreakdown = atRiskTasks.reduce((acc, t) => {
-      acc[t.category]++;
+      const key = (t as any).category as keyof RiskMetrics['categoryBreakdown'];
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
-    }, { schedule: 0, budget: 0, quality: 0, resource: 0, external: 0 } as RiskMetrics['categoryBreakdown']);
+    }, categoryBreakdownInit);
     
     return {
       totalRisks: atRiskTasks.length,

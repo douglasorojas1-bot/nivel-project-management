@@ -58,9 +58,10 @@ class ExportService {
       await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Import dom-to-image dynamically
-      let domtoimage;
+      let domtoimage: any;
       try {
-        domtoimage = await import('dom-to-image');
+        const mod = await import('dom-to-image');
+        domtoimage = (mod as any).default || mod;
         console.log('✅ dom-to-image imported successfully');
       } catch (importError) {
         console.error('❌ Failed to import dom-to-image:', importError);
@@ -103,7 +104,8 @@ class ExportService {
         const element = document.getElementById(elementId);
         if (!element) return null;
         
-        const domtoimage = await import('dom-to-image');
+        const mod = await import('dom-to-image');
+        const domtoimage = (mod as any).default || mod;
         const imageData = await domtoimage.toPng(element);
         
         console.log(`✅ Fallback capture successful for ${elementId}`);

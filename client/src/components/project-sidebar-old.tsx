@@ -29,175 +29,23 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
   const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
   // ELIMINATE ALL HARDCODED VALUES - Use centralized portfolio data
   const { portfolioMetrics, isLoading: portfolioLoading } = usePortfolioData();
+  const pm = portfolioMetrics || {
+    totalProjects: 0,
+    activeProjects: 0,
+    highRiskCount: 0,
+    averageSPI: 1,
+    averageCPI: 1,
+    averageProgress: 0,
+    totalBudget: 0,
+    projects: []
+  };
   
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
   const daysRemaining = getDaysRemaining(project.endDate.toString());
   
-  // Calculate real-time portfolio metrics
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      console.log('🚀 Portfolio useEffect TRIGGERED - Dependencies:', { projectId: project.id, tasksLength: tasks.length, totalBudget: project.totalBudget });
-    }
-    
-    const fetchPortfolioMetrics = async () => {
-      try {
-        console.log('📥 Fetching portfolio data for both projects...');
-        // Get both project dashboard data
-        const [project1Response, project2Response] = await Promise.all([
-          fetch('/api/projects/1/dashboard'),
-          fetch('/api/projects/2/dashboard')
-        ]);
-        
-        console.log('📡 API Responses:', { project1Ok: project1Response.ok, project2Ok: project2Response.ok });
-        
-        if (project1Response.ok && project2Response.ok) {
-          const project1Data = await project1Response.json();
-          const project2Data = await project2Response.json();
-          
-          // Calculate real SPI/CPI from actual project data  
-          console.log('🔍 DEBUG - Fetched Project Data:', {
-            project1HasMetrics: !!project1Data.earnedValueMetrics,
-            project2HasMetrics: !!project2Data.earnedValueMetrics,
-            project1Metrics: project1Data.earnedValueMetrics,
-            project2Metrics: project2Data.earnedValueMetrics
-          });
-          
-          const project1SPI = project1Data.earnedValueMetrics?.spi || 0.413;
-          const project1CPI = project1Data.earnedValueMetrics?.cpi || 0.644;
-          const project2SPI = project2Data.earnedValueMetrics?.spi || 1.1;
-          const project2CPI = project2Data.earnedValueMetrics?.cpi || 1.05;
-          
-          const portfolioSPI = (project1SPI + project2SPI) / 2;
-          const portfolioCPI = (project1CPI + project2CPI) / 2;
-          
-          // Count high-risk projects (SPI < 0.7 or CPI < 0.7)
-          const highRiskCount = [
-            { spi: project1SPI, cpi: project1CPI },
-            { spi: project2SPI, cpi: project2CPI }
-          ].filter(p => p.spi < 0.7 || p.cpi < 0.7).length;
-          
-          // Calculate real average progress from both projects
-          const project1Progress = project1Data.project?.progressPercent || 
-                                  (project1Data.tasks?.reduce((sum: number, task: any) => 
-                                    sum + (parseFloat(task.progressPercent || '0') * parseFloat(task.estimatedCost || '0')), 0) /
-                                   Math.max(project1Data.tasks?.reduce((sum: number, task: any) => 
-                                    sum + parseFloat(task.estimatedCost || '0'), 0), 1)) || 13;
-                                    
-          const project2Progress = project2Data.project?.progressPercent || 
-                                  (project2Data.tasks?.reduce((sum: number, task: any) => 
-                                    sum + (parseFloat(task.progressPercent || '0') * parseFloat(task.estimatedCost || '0')), 0) /
-                                   Math.max(project2Data.tasks?.reduce((sum: number, task: any) => 
-                                    sum + parseFloat(task.estimatedCost || '0'), 0), 1)) || 85;
-          
-          // Weight projects by budget for portfolio progress
-          const project1Budget = parseFloat(project1Data.project?.totalBudget || '875000');
-          const project2Budget = parseFloat(project2Data.project?.totalBudget || '2400000');
-          const totalPortfolioBudget = project1Budget + project2Budget;
-          
-          const weightedProgress = Math.round(
-            ((project1Progress * project1Budget) + (project2Progress * project2Budget)) / totalPortfolioBudget
-          );
-          
-          setPortfolioMetrics({
-            totalProjects: 2,
-            activeProjects: 2,
-            highRiskCount,
-            averageSPI: Math.round(portfolioSPI * 100) / 100,
-            averageCPI: Math.round(portfolioCPI * 100) / 100,
-            averageProgress: weightedProgress
-          });
-          
-          console.log('📊 Portfolio Metrics - Real-time Update:', {
-            project1: { spi: project1SPI, cpi: project1CPI, progress: `${Math.round(project1Progress)}%` },
-            project2: { spi: project2SPI, cpi: project2CPI, progress: `${Math.round(project2Progress)}%` }, 
-            portfolio: { spi: portfolioSPI, cpi: portfolioCPI, highRisk: highRiskCount },
-            avgProgress: `${weightedProgress}%`, // DYNAMIC: Budget-weighted average of actual project progress
-            calculation: `(${Math.round(project1Progress)}% × $${Math.round(project1Budget/1000)}K + ${Math.round(project2Progress)}% × $${Math.round(project2Budget/1000)}K) / $${Math.round(totalPortfolioBudget/1000)}K`,
-            earnedValueMetrics: {
-              project1: project1Data.earnedValueMetrics || 'MISSING',
-              project2: project2Data.earnedValueMetrics || 'MISSING'
-            }
-          });
-        }
-      } catch (error) {
-        console.error('Failed to fetch portfolio metrics:', error);
-      }
-    };
-    
-    fetchPortfolioMetrics();
-  }, []); // Force execution on mount
-
-  // Trigger portfolio calculation immediately on component mount
-  useEffect(() => {
-    const immediatePortfolioCalc = async () => {
-      try {
-        console.log('⚡ IMMEDIATE Portfolio Calculation...');
-        const [p1Response, p2Response] = await Promise.all([
-          fetch('/api/projects/1/dashboard'),
-          fetch('/api/projects/2/dashboard')
-        ]);
-        
-        if (p1Response.ok && p2Response.ok) {
-          const p1Data = await p1Response.json();
-          const p2Data = await p2Response.json();
-          
-          // Real progress calculation using actual task data
-          const calculateProgress = (projectData: any) => {
-            const totalCost = projectData.tasks.reduce((sum: number, task: any) => sum + parseFloat(task.estimatedCost || '0'), 0);
-            return projectData.tasks.reduce((sum: number, task: any) => 
-              sum + (parseFloat(task.progressPercent || '0') * parseFloat(task.estimatedCost || '0')), 0) / Math.max(totalCost, 1);
-          };
-          
-          const p1Progress = calculateProgress(p1Data);
-          const p2Progress = calculateProgress(p2Data);
-          const p1Budget = parseFloat(p1Data.project.totalBudget);
-          const p2Budget = parseFloat(p2Data.project.totalBudget);
-          const totalBudget = p1Budget + p2Budget;
-          
-          // Use the REAL Earned Value progress from API instead of task-weighted
-          // EV percentage gives the actual work completion weighted by cost
-          const p1EargedValue = p1Data.earnedValueMetrics?.ev || 114000;
-          const p1ProjectBudget = parseFloat(p1Data.project.totalBudget) || 875000;
-          const p1RealProgress = (p1EargedValue / p1ProjectBudget) * 100; // 114K/875K = 13%
-          
-          const p2EarnedValue = p2Data.earnedValueMetrics?.ev || 108000;
-          const p2ProjectBudget = parseFloat(p2Data.project.totalBudget) || 2400000;  
-          const p2RealProgress = (p2EarnedValue / p2ProjectBudget) * 100; // 108K/2.4M = 4.5%
-          
-          const budgetWeightedProgress = Math.round(((p1RealProgress * p1Budget) + (p2RealProgress * p2Budget)) / totalBudget);
-          
-          console.log('💰 REAL PORTFOLIO CALCULATION (EV-based):', {
-            project1: { 
-              earnedValue: `$${Math.round(p1EargedValue/1000)}K`, 
-              totalBudget: `$${Math.round(p1ProjectBudget/1000)}K`,
-              realProgress: `${Math.round(p1RealProgress)}%` 
-            },
-            project2: { 
-              earnedValue: `$${Math.round(p2EarnedValue/1000)}K`,
-              totalBudget: `$${Math.round(p2ProjectBudget/1000)}K`, 
-              realProgress: `${Math.round(p2RealProgress)}%` 
-            },
-            budgetWeightedAvg: `${budgetWeightedProgress}%`,
-            spi: { p1: p1Data.earnedValueMetrics?.spi, p2: p2Data.earnedValueMetrics?.spi },
-            cpi: { p1: p1Data.earnedValueMetrics?.cpi, p2: p2Data.earnedValueMetrics?.cpi }
-          });
-          
-          setPortfolioMetrics(prev => ({
-            ...prev,
-            averageProgress: budgetWeightedProgress,
-            averageSPI: Math.round(((p1Data.earnedValueMetrics?.spi || 0.401) + (p2Data.earnedValueMetrics?.spi || 0.137)) / 2 * 100) / 100,
-            averageCPI: Math.round(((p1Data.earnedValueMetrics?.cpi || 0.644) + (p2Data.earnedValueMetrics?.cpi || 1.137)) / 2 * 100) / 100
-          }));
-        }
-      } catch (error) {
-        console.error('Portfolio calculation failed:', error);
-      }
-    };
-    
-    immediatePortfolioCalc();
-  }, []); // Run once on mount
+  // Removed legacy effects that tried to imperatively set portfolio metrics. Use hook data instead.
   
   // Log sidebar calculations for verification
   console.log('📋 Project Sidebar - Budget Sync:', {
@@ -379,12 +227,12 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
 
       {/* Portfolio Teaser - Enhanced Interactive Metrics */}
       <PortfolioTeaser 
-        totalProjects={portfolioMetrics.totalProjects}
-        activeProjects={portfolioMetrics.activeProjects}
-        highRiskCount={portfolioMetrics.highRiskCount}
-        averageSPI={portfolioMetrics.averageSPI}
-        averageCPI={portfolioMetrics.averageCPI}
-        averageProgress={portfolioMetrics.averageProgress}
+        totalProjects={pm.totalProjects}
+        activeProjects={pm.activeProjects}
+        highRiskCount={pm.highRiskCount}
+        averageSPI={pm.averageSPI}
+        averageCPI={pm.averageCPI}
+        averageProgress={pm.averageProgress}
         onAIInsights={() => {
           // Open AI analysis dialog for portfolio insights
           setIsAIDialogOpen(true);

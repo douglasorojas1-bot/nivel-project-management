@@ -19,7 +19,7 @@ export function ProjectHeader({ project, onAddTask }: ProjectHeaderProps) {
           <div className="mt-1 flex flex-col sm:flex-row sm:flex-wrap sm:space-x-6">
             <div className="mt-2 flex items-center text-sm text-hierarchy-secondary">
               <CalendarDays className="mr-2 h-4 w-4" />
-              <span>{formatDateRange(project.startDate, project.endDate)}</span>
+              <span>{formatDateRange(project.startDate.toString(), project.endDate.toString())}</span>
             </div>
             {project.location && (
               <div className="mt-2 flex items-center text-sm text-hierarchy-secondary">

@@ -75,7 +75,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
       const progress = parseInt(formData.progressPercent);
       
       // Update progress
-      updateTaskProgressMutation.mutate({ taskId, progress }, {
+      updateTaskProgressMutation.mutate({ taskId, progressPercent: progress, projectId: selectedTask.projectId }, {
         onSuccess: () => {
           // Update cost if provided
           if (formData.actualCost) {
@@ -84,17 +84,12 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           }
           
           // Create progress update record if notes provided
-          if (formData.notes) {
-            createProgressUpdateMutation.mutate({
-              taskId,
-              updateType: 'progress',
-              notes: formData.notes,
-              metadata: JSON.stringify({
-                progressPercent: progress,
-                actualCost: formData.actualCost || null
-              })
-            });
-          }
+          createProgressUpdateMutation.mutate({
+            taskId,
+            progressPercent: progress,
+            actualCost: formData.actualCost || '0',
+            notes: formData.notes || undefined
+          });
           
           toast({
             title: "Success",

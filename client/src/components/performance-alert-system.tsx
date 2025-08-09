@@ -55,6 +55,26 @@ export function PerformanceAlertSystem({
     });
   }
 
+  // Explicit bands for high/medium (schedule/cost early warnings)
+  if (spi >= 0.8 && spi < 0.9) {
+    alerts.push({
+      id: 'band-schedule-high',
+      type: 'warning',
+      title: `Schedule Risk Band: SPI ${spi.toFixed(2)}`,
+      message: 'Schedule efficiency trending below target. Risk of slippage.',
+      recommendation: 'Re-sequence near-critical tasks and add buffer to upcoming milestones.'
+    });
+  }
+  if (cpi >= 0.8 && cpi < 0.9) {
+    alerts.push({
+      id: 'band-cost-high',
+      type: 'warning',
+      title: `Cost Risk Band: CPI ${cpi.toFixed(2)}`,
+      message: 'Cost efficiency trending below target. Overrun risk increasing.',
+      recommendation: 'Freeze scope creep and run value-engineering on upcoming packages.'
+    });
+  }
+
   // Early Warning System
   if (spi > 0.8 && spi < 0.9) {
     alerts.push({
@@ -132,6 +152,7 @@ export function PerformanceAlertSystem({
               </AlertDescription>
               <div className="text-sm text-muted-foreground font-medium">
                 Recommendation: {alert.recommendation}
+                <span className="ml-2 text-[10px] opacity-80">(Source: Automated analytics)</span>
               </div>
             </div>
           </div>
