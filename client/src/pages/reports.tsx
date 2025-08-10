@@ -30,8 +30,6 @@ import { ReportsAIHub } from "@/components/reports-ai-hub";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 
-
-
 // NEW: Modern Server Cache Architecture
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUIState } from "@/lib/ui-state";
@@ -75,254 +73,161 @@ export default function Reports() {
     refetchInterval: 1000 * 12, // Auto-refresh every 12 seconds (faster sync)
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    enabled: !!selectedProject,
   });
 
-  // removed roleView persistence
-
+  // Combined loading state for better UX
   const isLoading = projectLoading || projectsLoading || baselinesLoading;
   const hasError = projectError || projectsError || baselinesError;
 
-  // Debug log for projects data
-  useEffect(() => {
-    console.log('📋 Reports projects data state:', {
-      projects: projects || [],
-      projectCount: (projects as any)?.length || 0,
-      selectedProject,
-      currentProject: project?.name || 'None',
-      baselines: baselines || [],
-      baselinesCount: baselines?.length || 0,
-      isLoading,
-      hasError,
-      timestamp: new Date()
-    });
-  }, [projects, selectedProject, project, baselines, isLoading, hasError]);
-
-  // Log reports page data synchronization
-  console.log('📊 Reports Page - Data Sync Check:', {
-    projectBudget: parseFloat(project?.totalBudget || '0'),
-    tasksCount: tasks?.length || 0,
-    earnedValueMetrics: earnedValueMetrics
+  // Debug logging
+  console.log('📋 Reports projects data state:', {
+    projects: projects || [],
+    projectsCount: (projects as any)?.length || 0,
+    isLoading: projectsLoading,
+    error: projectsError,
+    timestamp: new Date().toISOString()
   });
 
   // Legacy generateReport function replaced by ReportExportToolbar component
 
   // Export handler function
-  const handleExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline') => {
-    console.log('🚀 Export started:', { format, reportType });
-    setExporting(true);
+  const handleExport = async (format: 'pdf' | 'csv' | 'excel', reportType: 'summary' | 'detailed' | 'executive') => {
     try {
+      setExporting(true);
+      console.log('🚀 Export started:', { format, reportType, timestamp: new Date().toISOString() });
       const exportOptions: ExportOptions = { format, reportType };
 
-      // Build charts to include based on user selection
-      console.log('🔍 DEBUGGING: selectedCharts state:', selectedCharts);
-      const chartsToInclude = [];
-      if (selectedCharts.kpiMetrics) chartsToInclude.push('kpiMetrics');
-      if (selectedCharts.cashFlowForecast) chartsToInclude.push('cashFlowForecast');
-      if (selectedCharts.performanceIntelligence) chartsToInclude.push('performanceIntelligence');
-      if (selectedCharts.ganttChart) chartsToInclude.push('ganttChart');
-      console.log('🔍 DEBUGGING: chartsToInclude built:', chartsToInclude);
-
-      // Capture chart images if format is PDF
-      let chartImages: any = {};
       if (format === 'pdf') {
-        console.log('📸 Starting chart capture process for up to 4 charts...');
+        setShowExportDialog(false);
 
-        // Remember current view state
-        const originalShowPerformanceDashboard = showPerformanceDashboard;
+        let charts: Array<{ id: string; imageData: string; title: string; }> = [];
 
-        // 1. Capture Cash Flow Forecast chart (legacy placement toggles view)
+        if (selectedCharts.kpiMetrics && earnedValueMetrics) {
+          console.log('📊 Capturing KPI metrics...');
+          // Mock KPI data since they're cards, not charts
+          const kpiImage = `data:image/svg+xml;base64,${btoa(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="800" height="400">
+              <rect width="100%" height="100%" fill="#f8fafc"/>
+              <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="24" font-family="Arial">
+                Executive KPI Dashboard
+              </text>
+            </svg>
+          `)}`;
+          charts.push({
+            id: 'kpi-metrics',
+            imageData: kpiImage,
+            title: 'Executive KPI Dashboard'
+          });
+        }
+
         if (selectedCharts.cashFlowForecast) {
-          console.log('📊 [1/4] Capturing Cash Flow Forecast chart...');
-          if (showPerformanceDashboard) {
-            setShowPerformanceDashboard(false);
-            await new Promise(resolve => setTimeout(resolve, 800));
-          }
-          await new Promise(resolve => setTimeout(resolve, 400));
+          console.log('💰 Capturing cash flow chart...');
           const cashFlowImage = await exportService.captureChartAsImage('cash-flow-forecast-chart');
-          if (cashFlowImage) {
-            chartImages.cashFlowForecast = cashFlowImage;
-            console.log('✅ Cash Flow Forecast chart captured successfully');
-          } else {
-            console.log('❌ Failed to capture Cash Flow Forecast chart');
-          }
+          charts.push({
+            id: 'cash-flow-forecast',
+            imageData: cashFlowImage,
+            title: 'Cash Flow Forecast'
+          });
         }
 
-        // 2. Capture Performance Trends chart (from Trends tab)
-        if (selectedCharts.performanceIntelligence) {
-          console.log('📈 [2/4] Capturing Performance Trends chart...');
-
-          // Switch to Performance Intelligence view
-          if (!showPerformanceDashboard) {
-            console.log('🔄 Switching to Performance Intelligence view...');
-            setShowPerformanceDashboard(true);
-            await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
+        if (selectedCharts.performanceIntelligence && baselines && baselines.length > 0) {
+          console.log('📈 Capturing performance intelligence charts...');
+          
+          // Get chart images from ConsolidatedCharts component
+          try {
+            const trendsImage = await exportService.captureChartAsImage('performance-intelligence-trends-chart');
+            charts.push({
+              id: 'performance-trends',
+              imageData: trendsImage,
+              title: 'Performance Intelligence - Trends Analysis'
+            });
+          } catch (error) {
+            console.warn('Failed to capture trends chart:', error);
           }
-
-          // Extra wait for the component to fully load
-          console.log('⏳ Waiting for Performance Intelligence to load...');
-          await new Promise(resolve => setTimeout(resolve, 500));
-
-          // Click Trends tab
-          console.log('🎯 Clicking Trends tab...');
-          const trendsTab = document.querySelector('[value="trends"]') as HTMLElement;
-          if (trendsTab) {
-            console.log('✅ Found trends tab, clicking...');
-            trendsTab.click();
-            await new Promise(resolve => setTimeout(resolve, 800));
-          } else {
-            console.log('⚠️ Trends tab not found, trying alternative selectors...');
-            // Try alternative selectors
-            const trendsTabAlt = document.querySelector('[data-state="inactive"][value="trends"]') as HTMLElement;
-            if (trendsTabAlt) {
-              console.log('✅ Found trends tab with alternative selector, clicking...');
-              trendsTabAlt.click();
-              await new Promise(resolve => setTimeout(resolve, 800));
-            } else {
-              console.log('❌ Trends tab still not found, trying all tabs...');
-              // Try clicking any tab to see if we can find the pattern
-              const allTabs = document.querySelectorAll('[value]');
-              console.log(`🔍 Found ${allTabs.length} tabs with value attributes:`, Array.from(allTabs).map(tab => ({ value: tab.getAttribute('value'), text: tab.textContent })));
-            }
-          }
-
-          // Debug: Check what's in the trends container
-          console.log('🔍 DEBUGGING: Checking trends elements...');
-          const trendsContainer = document.getElementById('performance-intelligence-trends-chart');
-          if (trendsContainer) {
-            const rechartsSvgs = trendsContainer.querySelectorAll('svg');
-            const hasChartData = trendsContainer.textContent?.includes('Trend data coming') ? false : true;
-            console.log(`🔍 Trends container found with ${rechartsSvgs.length} SVG elements`);
-            console.log(`🔍 Has actual chart data: ${hasChartData}`);
-            console.log(`🔍 Container content preview: "${trendsContainer.textContent?.substring(0, 100)}..."`);
-          } else {
-            console.log('❌ Trends container not found in DOM');
-          }
-
-          const trendsImage = await exportService.captureChartAsImage('performance-intelligence-trends-chart');
-          if (trendsImage) {
-            chartImages.performanceTrends = trendsImage;
-            console.log('✅ Performance Trends chart captured successfully');
-          } else {
-            console.log('❌ Failed to capture Performance Trends chart');
-          }
-        }
-
-        // 3. Capture Performance Forecasting (from Forecasting tab)  
-        if (selectedCharts.performanceIntelligence) {
-          console.log('🔮 [3/4] Capturing Performance Forecasting...');
-
-          // Make sure we're in Performance Intelligence view
-          if (!showPerformanceDashboard) {
-            console.log('🔄 Ensuring Performance Intelligence view...');
-            setShowPerformanceDashboard(true);
-            await new Promise(resolve => setTimeout(resolve, 800));
-          }
-
-          // Click Forecasting tab
-          console.log('🎯 Clicking Forecasting tab...');
-          const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement;
-          if (forecastingTab) {
-            forecastingTab.click();
-            await new Promise(resolve => setTimeout(resolve, 800));
-          } else {
-            console.log('⚠️ Forecasting tab not found, trying alternative selector...');
-            // Try alternative selectors
-            const forecastingTabAlt = document.querySelector('[data-state="inactive"][value="forecasting"]') as HTMLElement;
-            if (forecastingTabAlt) {
-              forecastingTabAlt.click();
-              await new Promise(resolve => setTimeout(resolve, 800));
-            } else {
-              console.log('❌ Forecasting tab still not found');
-            }
-          }
-
-          // Debug: Check what elements exist in forecasting tab
-          console.log('🔍 DEBUGGING: Checking forecasting elements...');
-          const forecastingContainer = document.getElementById('performance-intelligence-forecasting-chart');
-          const trajectoryContainer = document.getElementById('performance-intelligence-forecasting-trajectory-chart');
-          console.log(`🔍 Forecasting container found: ${!!forecastingContainer}`);
-          console.log(`🔍 Trajectory container found: ${!!trajectoryContainer}`);
-
-          // Try to capture the main forecasting section
-          const forecastingImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart');
-          if (forecastingImage) {
-            chartImages.performanceForecasting = forecastingImage;
-            console.log('✅ Performance Forecasting captured successfully');
-          } else {
-            console.log('❌ Failed to capture Performance Forecasting, trying trajectory chart...');
-            // Fallback: try to capture just the trajectory chart
-            const trajectoryImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-trajectory-chart');
-            if (trajectoryImage) {
-              chartImages.performanceForecasting = trajectoryImage;
-              console.log('✅ Performance Forecasting trajectory captured as fallback');
-            } else {
-              console.log('❌ Failed to capture both forecasting containers');
-            }
-          }
-        }
-
-        // 4. Capture Gantt Chart from Schedule page by programmatically navigating there
-        if (selectedCharts.ganttChart) {
-          console.log('📅 [4/4] Capturing Gantt Chart from Schedule page...');
 
           try {
-            // Programmatically navigate to schedule page and open Gantt dialog
-            const ganttImage = await exportService.captureGanttFromSchedulePage(selectedProject.toString());
-            if (ganttImage) {
-              chartImages.ganttChart = ganttImage;
-              console.log('✅ Gantt Chart captured successfully');
-            } else {
-              console.log('❌ Failed to capture Gantt Chart');
-            }
+            const forecastingImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart');
+            charts.push({
+              id: 'performance-forecasting',
+              imageData: forecastingImage,
+              title: 'Performance Intelligence - Forecasting Analysis'
+            });
+
+            // Also try to capture the trajectory chart if it exists
+            const trajectoryImage = await exportService.captureChartAsImage('performance-intelligence-forecasting-trajectory-chart');
+            charts.push({
+              id: 'performance-trajectory',
+              imageData: trajectoryImage,
+              title: 'Performance Intelligence - Trajectory Analysis'
+            });
           } catch (error) {
-            console.error('Error capturing Gantt chart:', error);
-            console.log('❌ Failed to capture Gantt Chart due to error');
+            console.warn('Failed to capture forecasting charts:', error);
           }
         }
 
-        // Restore original view state
-        if (originalShowPerformanceDashboard !== showPerformanceDashboard) {
-          setShowPerformanceDashboard(originalShowPerformanceDashboard);
-          await new Promise(resolve => setTimeout(resolve, 100));
+        if (selectedCharts.ganttChart) {
+          console.log('📅 Capturing Gantt chart...');
+          try {
+            const ganttImage = await exportService.captureChartAsImage('gantt-chart');
+            charts.push({
+              id: 'gantt-chart',
+              imageData: ganttImage,
+              title: 'Project Timeline - Gantt Chart'
+            });
+          } catch (error) {
+            console.warn('Gantt chart not available for capture:', error);
+          }
         }
 
-        console.log(`📋 Chart capture complete. Captured ${Object.keys(chartImages).length} charts:`, Object.keys(chartImages));
-        console.log('📊 Chart images summary:', {
-          cashFlowForecast: !!chartImages.cashFlowForecast,
-          performanceTrends: !!chartImages.performanceTrends,
-          performanceForecasting: !!chartImages.performanceForecasting,
-          ganttChart: !!chartImages.ganttChart
+        console.log('📄 Generating PDF report with charts:', charts.map(c => c.title));
+
+        const result = await exportService.exportReportPDF({
+          projectName: project?.name || 'Unknown Project',
+          reportType,
+          data: {
+            project: project || {},
+            tasks: tasks || [],
+            earnedValueMetrics: earnedValueMetrics || {},
+            baselines: baselines || []
+          },
+          charts,
+          selectedCharts
         });
+
+        if (result.success) {
+          toast({
+            title: "Export Successful",
+            description: `PDF report has been exported successfully.`,
+          });
+        } else {
+          throw new Error(result.error || 'Export failed');
+        }
+      } else {
+        const result = await exportService.exportReport(
+          project || {},
+          tasks || [],
+          earnedValueMetrics || {},
+          baselines || [],
+          exportOptions
+        );
+
+        if (result.success) {
+          toast({
+            title: "Export Successful",
+            description: `${format.toUpperCase()} report has been exported successfully.`,
+          });
+        } else {
+          throw new Error(result.error || 'Export failed');
+        }
       }
 
-      console.log('🚀 About to call exportReport with:', {
-        chartsToInclude: chartsToInclude,
-        chartImagesKeys: Object.keys(chartImages),
-        chartImagesSizes: Object.fromEntries(Object.entries(chartImages).map(([key, value]) => [key, value && typeof value === 'string' ? `${Math.round(value.length / 1024)}KB` : 'null']))
-      });
+      console.log('✅ Export completed successfully:', { format, reportType });
 
-      await exportService.exportReport({
-        project: project!,
-        tasks: tasks || [],
-        earnedValueMetrics: earnedValueMetrics,
-        reportDate: new Date().toISOString(),
-        reportType: reportType,
-        chartsToInclude: chartsToInclude,
-        showPerformanceDashboard: showPerformanceDashboard,
-        chartImages: chartImages
-      }, exportOptions);
-
-      toast({
-        title: "Export Successful",
-        description: `Report exported as ${format.toUpperCase()}`,
-      });
-      setShowExportDialog(false);
     } catch (error) {
-      console.error('Export error:', error);
+      console.error('❌ Export failed:', error);
       toast({
         title: "Export Failed",
-        description: error instanceof Error ? error.message : "Unable to generate report. Please try again.",
+        description: `Failed to export ${format.toUpperCase()} report: ${error}`,
         variant: "destructive"
       });
     } finally {
@@ -330,182 +235,29 @@ export default function Reports() {
     }
   };
 
-  // AI Analysis functions
-  const runReportsAnalysis = async (): Promise<string> => {
-    if (!project || !tasks) {
-      throw new Error('Project data not available');
-    }
+  console.log('📊 Reports Page - Data Sync Check:', {
+    selectedProject,
+    hasProject: !!project,
+    hasTasks: !!(tasks && tasks.length > 0),
+    hasEarnedValue: !!earnedValueMetrics,
+    hasBaselines: !!(baselines && baselines.length > 0),
+    isLoading,
+    hasError: !!hasError,
+    timestamp: new Date().toISOString()
+  });
 
-    // Clean and prepare project data
-    const cleanProject = {
-      ...project,
-      name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || '0',
-      budget: project.totalBudget || '0',
-      startDate: project.startDate,
-      endDate: project.endDate,
-      location: project.location || 'Unknown Location',
-      description: project.description || 'No description available'
-    };
-
-    // Clean and prepare tasks data
-    const cleanTasks = tasks.map(task => ({
-      ...task,
-      progressPercent: task.progressPercent || 0,
-      progress: task.progressPercent || 0,
-      estimatedCost: task.estimatedCost || '0',
-      actualCost: task.actualCost || '0',
-      status: task.status || 'scheduled',
-      dependencies: task.dependencies || ''
-    }));
-
-    const response = await fetch('/api/ai/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        project: cleanProject,
-        tasks: cleanTasks,
-        pageType: 'reports',
-        currentPage: 'reports'
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('Reports analysis failed');
-    }
-
-    const data = await response.json();
-    return data.analysis || 'Reports analysis completed successfully';
-  };
-
-  const runCompleteAppAnalysis = async (): Promise<string> => {
-    if (!project || !tasks) {
-      throw new Error('Project data not available');
-    }
-
-    // Clean and prepare project data
-    const cleanProject = {
-      ...project,
-      name: project.name || 'Unknown Project',
-      totalBudget: project.totalBudget || '0',
-      budget: project.totalBudget || '0',
-      startDate: project.startDate,
-      endDate: project.endDate,
-      location: project.location || 'Unknown Location',
-      description: project.description || 'No description available'
-    };
-
-    // Clean and prepare tasks data
-    const cleanTasks = tasks.map(task => ({
-      ...task,
-      progressPercent: task.progressPercent || 0,
-      progress: task.progressPercent || 0,
-      estimatedCost: task.estimatedCost || '0',
-      actualCost: task.actualCost || '0',
-      status: task.status || 'scheduled',
-      dependencies: task.dependencies || ''
-    }));
-
-    const response = await fetch('/api/ai/validate-complete-application', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        project: cleanProject,
-        tasks: cleanTasks,
-        currentPage: 'reports'
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('Complete application analysis failed');
-    }
-
-    const data = await response.json();
-    return data.analysis || 'Complete analysis completed successfully';
-  };
-
-  // Handler to open KPI card explanation dialogs
-  const handleKPICardClick = (cardType: 'status' | 'progress' | 'budget' | 'schedule') => {
-    setSelectedKPICard(cardType);
-    setShowKPIDialog(true);
-  };
-
-  const handleAIHubAnalysis = async (type: 'variance' | 'recovery' | 'forecast' | 'executive') => {
-    try {
-      if (!baselines || baselines.length === 0) {
-        toast({
-          title: "No Baselines",
-          description: "Create a baseline first to enable AI analysis.",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      const baseline = baselines.find((b: any) => b.isActive) || baselines[0];
-
-      switch(type) {
-        case 'variance':
-          const varianceResponse = await fetch('/api/ai/analyze-variance', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              projectId: selectedProject,
-              scheduleVariance: baseline.scheduleVariance || 0,
-              costVariance: baseline.costVariance || 0,
-              spi: baseline.spi || 1,
-              cpi: baseline.cpi || 1
-            })
-          });
-          const varianceData = await varianceResponse.json();
-          toast({
-            title: "Variance Analysis Complete",
-            description: "Check the AI insights section for detailed analysis."
-          });
-          break;
-
-        case 'recovery':
-          toast({
-            title: "Recovery Plan Generation",
-            description: "Generating strategic recovery recommendations..."
-          });
-          break;
-
-        case 'forecast':
-          toast({
-            title: "Predictive Forecast",
-            description: "Analyzing trends and generating projections..."
-          });
-          break;
-
-        case 'executive':
-          await runReportsAnalysis();
-          break;
-      }
-    } catch (error) {
-      toast({
-        title: "Analysis Error",
-        description: "Failed to generate AI analysis. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  // Early error handling
   if (hasError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-96 text-center">
+        <Card className="w-full max-w-lg mx-auto">
           <CardHeader>
             <CardTitle className="text-destructive">Error Loading Reports</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground mb-4">
-              There was an error loading the reports data. Please try refreshing the page.
+              There was an error loading the report data. Please try refreshing the page.
             </p>
-            <Button 
-              onClick={() => window.location.reload()}
-              className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
-            >
+            <Button onClick={() => window.location.reload()}>
               Refresh Page
             </Button>
           </CardContent>
@@ -515,54 +267,41 @@ export default function Reports() {
   }
 
   if (isLoading) {
-    return <SkeletonLoader />;
-  }
-
-  if (!project) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-96 text-center">
-          <CardHeader>
-            <CardTitle>No Project Found</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">No project data available</p>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center">
+                <Link href="/">
+                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
+                </Link>
+                <Navigation />
+              </div>
+              <div className="flex items-center space-x-4">
+                <ThemeToggle />
+                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                  <span className="text-primary-foreground text-sm font-medium">JD</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+          <div className="space-y-6">
+            <SkeletonLoader className="h-12 w-3/4" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <SkeletonLoader className="h-24" />
+              <SkeletonLoader className="h-24" />
+              <SkeletonLoader className="h-24" />
+              <SkeletonLoader className="h-24" />
+            </div>
+            <SkeletonLoader className="h-96" />
+          </div>
+        </main>
       </div>
     );
-  }
-
-  // Define risk level based on metrics for the Risk Level card
-  const spi = earnedValueMetrics?.schedulePerformanceIndex || 1;
-  const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
-  const scheduleVariance = earnedValueMetrics?.scheduleVariance || 0;
-  const costVariance = earnedValueMetrics?.costVariance || 0;
-  const totalBudget = parseFloat(project?.totalBudget || '875000');
-  const earnedValue = earnedValueMetrics?.earnedValue || 0;
-  const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-  const currentDate = new Date();
-  const overdueTasks = tasks?.filter(task => {
-    const endDate = new Date(task.endDate);
-    return endDate < currentDate && (task.progressPercent || 0) < 100;
-  }).length || 0;
-  const avgTaskProgress = tasks?.length > 0 ? 
-    tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
-  const completedTasks = tasks?.filter(task => (task.progressPercent || 0) >= 100).length || 0;
-  const totalTasks = tasks?.length || 0;
-
-  let riskLevel = { level: 'LOW', indicators: [] as string[] };
-  if ((spi < 0.8 || cpi < 0.8)) {
-    riskLevel = { level: 'CRITICAL', indicators: [] };
-    if (spi < 0.8) riskLevel.indicators.push(`Schedule: ${(spi * 100).toFixed(0)}%`);
-    if (cpi < 0.8) riskLevel.indicators.push(`Cost: ${(cpi * 100).toFixed(0)}%`);
-    if (overdueTasks > 0) riskLevel.indicators.push(`${overdueTasks} overdue`);
-  } else if ((spi < 0.95 || cpi < 0.95)) {
-    riskLevel = { level: 'HIGH', indicators: [] };
-    if (spi < 0.95) riskLevel.indicators.push(`Schedule trending down (${(spi * 100).toFixed(0)}%)`);
-    if (cpi < 0.95) riskLevel.indicators.push(`Cost concerns (${(cpi * 100).toFixed(0)}%)`);
-  } else {
-    riskLevel = { level: 'LOW', indicators: [`Schedule: ${(spi * 100).toFixed(0)}%`, `Cost: ${(cpi * 100).toFixed(0)}%`] };
   }
 
   return (
@@ -643,7 +382,6 @@ export default function Reports() {
               <DropdownMenuSeparator />
 
               <DropdownMenuItem onClick={() => {
-                console.log('📄 PDF Report option clicked');
                 setShowExportDialog(true);
               }}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
@@ -667,150 +405,7 @@ export default function Reports() {
 
         </div>
 
-        {/* AI Analysis Hub - Enhanced Design */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-          <div className="p-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <Bot className="h-5 w-5 text-green-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">AI Analysis Hub</h3>
-                  <p className="text-sm text-gray-600">Intelligent insights and automated reporting</p>
-                </div>
-              </div>
-              <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">
-                AI Powered
-              </span>
-            </div>
-          </div>
-          <div className="p-4">
-            <ReportsAIHub 
-              onAnalyze={handleAIHubAnalysis}
-              projectName={project?.name || 'Unknown Project'}
-            />
-          </div>
-        </div>
-
-        {/* Executive KPI Dashboard - Enhanced Visual Design */}
-        {project && earnedValueMetrics ? (
-          <div className="mb-8">
-            {/* Header Section */}
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-gray-900">Executive Performance Dashboard</h3>
-                  <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">
-                    Real-time Metrics
-                  </span>
-                </div>
-                <div className="w-full h-px bg-gray-200 mb-4"></div>
-
-                {/* KPI Cards Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {/* Schedule Performance - Blue Accent */}
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => handleKPICardClick('schedule')}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
-                      <span className="text-xs bg-blue-100 px-2 py-1 rounded-full text-blue-700 font-medium">
-                        SPI: {spi.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
-                      {spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : 
-                       scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}
-                    </div>
-                  </div>
-
-                  {/* Cost Performance - Teal Accent */}
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => handleKPICardClick('budget')}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600">Cost Performance</span>
-                      <span className="text-xs bg-teal-100 px-2 py-1 rounded-full text-teal-700 font-medium">
-                        CPI: {cpi.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
-                      {cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under budget` : 
-                       costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over budget` : 'on budget'}
-                    </div>
-                  </div>
-
-                  {/* Project Progress - Purple Accent */}
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-violet-500 p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => handleKPICardClick('progress')}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600">Project Progress</span>
-                    </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
-                      {earnedValuePercentage}% Complete
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      EV: ${earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}
-                    </div>
-                  </div>
-
-                  {/* Risk Level - Conditional Color */}
-                  <div 
-                    className={`bg-white border border-gray-200 border-l-4 ${
-                      riskLevel.level === 'CRITICAL' ? 'border-l-red-500' :
-                      riskLevel.level === 'HIGH' ? 'border-l-orange-500' :
-                      'border-l-green-500'
-                    } p-4 rounded-lg shadow-sm min-h-[6rem] flex flex-col cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105`}
-                    onClick={() => handleKPICardClick('status')}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600">Risk Level</span>
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                        riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' :
-                        riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-700' :
-                        'bg-green-100 text-green-700'
-                      }`}>
-                        {riskLevel.level}
-                      </span>
-                    </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
-                      {riskLevel.level}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {riskLevel.indicators.join(' • ')}
-                    </div>
-                  </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mb-8">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
-              <div className="p-8 text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <p className="text-gray-600">Loading performance metrics...</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Main Report Sections */}
-
-        {/* Chart View Toggle - Enhanced Design */}
-
-        {/* Enhanced Chart Display Section */}
-
+        {/* Cash Flow Forecast */}
         {!showPerformanceDashboard ? (
           <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
             <div className="p-4 border-b border-gray-200">
@@ -859,7 +454,6 @@ export default function Reports() {
                   <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">
                     Automated analytics
                   </span>
-                
                 </div>
               </div>
             </div>
@@ -877,20 +471,15 @@ export default function Reports() {
                   tasks={tasks as any}
                   onRefresh={refetchBaselines}
                   onOpenWhatIf={() => console.log('Opening What-If Analysis')}
-                  onCardClick={handleKPICardClick}
+                  onCardClick={() => {}}
                 />
               </div>
             </div>
           </div>
         )}
 
-
-
         {/* Export Dialog */}
-        <Dialog open={showExportDialog} onOpenChange={(open) => {
-          console.log('🔍 Export dialog state change:', { open, showExportDialog, timestamp: new Date().toISOString() });
-          setShowExportDialog(open);
-        }}>
+        <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -908,7 +497,6 @@ export default function Reports() {
                       id="kpi-metrics" 
                       checked={selectedCharts.kpiMetrics}
                       onCheckedChange={(checked) => {
-                        console.log('📊 KPI Metrics checkbox changed:', checked);
                         setSelectedCharts(prev => ({ ...prev, kpiMetrics: checked as boolean }));
                       }}
                     />
@@ -920,7 +508,6 @@ export default function Reports() {
                       id="cash-flow" 
                       checked={selectedCharts.cashFlowForecast}
                       onCheckedChange={(checked) => {
-                        console.log('💰 Cash Flow checkbox changed:', checked);
                         setSelectedCharts(prev => ({ ...prev, cashFlowForecast: checked as boolean }));
                       }}
                     />
@@ -932,7 +519,6 @@ export default function Reports() {
                       id="performance" 
                       checked={selectedCharts.performanceIntelligence}
                       onCheckedChange={(checked) => {
-                        console.log('📈 Performance Intelligence checkbox changed:', checked);
                         setSelectedCharts(prev => ({ ...prev, performanceIntelligence: checked as boolean }));
                       }}
                     />
@@ -944,7 +530,6 @@ export default function Reports() {
                       id="gantt" 
                       checked={selectedCharts.ganttChart}
                       onCheckedChange={(checked) => {
-                        console.log('📅 Gantt Chart checkbox changed:', checked);
                         setSelectedCharts(prev => ({ ...prev, ganttChart: checked as boolean }));
                       }}
                     />
@@ -958,7 +543,6 @@ export default function Reports() {
               <Button 
                 variant="outline" 
                 onClick={() => {
-                  console.log('❌ Cancel button clicked');
                   setShowExportDialog(false);
                 }}
                 className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm"
@@ -967,7 +551,6 @@ export default function Reports() {
               </Button>
               <Button 
                 onClick={() => {
-                  console.log('🚀 Export PDF button clicked');
                   handleExport('pdf', 'executive');
                 }}
                 disabled={exporting}
