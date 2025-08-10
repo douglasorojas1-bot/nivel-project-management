@@ -24,8 +24,8 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Navigation } from '@/components/ui/navigation';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
+import Navigation from '@/components/navigation';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export function Reports() {
   const [selectedProject, setSelectedProject] = useState(1);
@@ -163,7 +163,7 @@ export function Reports() {
                       {earnedValuePercentage}% Complete
                     </div>
                     <div className="text-xs text-gray-500">
-                      EV: {earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}
+                      EV: {earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {(project as any)?.totalBudget ? parseInt((project as any).totalBudget).toLocaleString() : '0'}
                     </div>
                   </div>
 
