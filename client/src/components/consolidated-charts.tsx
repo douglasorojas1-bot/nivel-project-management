@@ -1133,8 +1133,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
                     </div>
+                  </div>
                     {roleView === 'pm' && (
-                      <div className="flex justify-between items-start">
+                      <div>
+                        <div className="flex justify-between items-start">
                         <span className="text-green-700 text-sm">Budget Variance at Completion:</span>
                         <div className="text-right">
                           <div className={`font-bold ${
@@ -1179,41 +1181,42 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           </div>
                         </div>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-green-700 text-sm">Cost Efficiency:</span>
-                        <span className={`font-bold text-right ${
-                          (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.95 ? 'text-green-600' : 
-                          (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
-                        }`}>
-                          {Math.round(((earnedValueMetrics?.costPerformanceIndex || selected.cpi) * 100))}%
-                        </span>
-                      </div>
-                      {roleView === 'pm' && (
-                      <div className="bg-green-50 p-2 rounded text-xs text-green-800">
-                        <strong>Forecast:</strong> {(() => {
-                          const SPI = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
-                          const CPI = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
-                          const AC = earnedValueMetrics?.actualCost || 0;
-                          const EV = earnedValueMetrics?.earnedValue || 0;
-                          const BAC = currentProject.totalBudget || 0;
-                          const eacCPI = CPI > 0 ? AC + (BAC - EV) / CPI : AC + (BAC - EV);
-                          // Compute SPI(t)
-                          const PD = projectedCompletion.originalDuration || 0;
-                          const now = new Date();
-                          const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                          const ES = PD * ((BAC || 0) > 0 ? Math.max(0, Math.min(1, (EV) / (BAC || 1))) : 0);
-                          const SPI_t = AT > 0 ? ES / AT : 1;
-                          const eacTS = (CPI > 0 && SPI_t > 0) ? AC + (BAC - EV) / (CPI * SPI_t) : eacCPI;
-                          const useTimeCost = Math.abs((earnedValueMetrics?.schedulePerformanceIndex || selected.spi) - 1) > 0.1;
-                          const eac = useTimeCost ? eacTS : eacCPI;
-                          const vac = BAC - eac;
-                          if (vac < 0) return 'Significant overrun projected. Tighten controls and re-baseline if needed.';
-                          if (vac < BAC * 0.05) return 'Near budget limit. Monitor CPI drivers and defer non-critical spend.';
-                          return 'On track relative to BAC under current CPI.';
-                        })()}
-                      </div>
-                      )}
-                      <div className="text-xs text-gray-700 border-t pt-2 mt-2">
+                      <div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-green-700 text-sm">Cost Efficiency:</span>
+                          <span className={`font-bold text-right ${
+                            (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.95 ? 'text-green-600' : 
+                            (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
+                          }`}>
+                            {Math.round(((earnedValueMetrics?.costPerformanceIndex || selected.cpi) * 100))}%
+                          </span>
+                        </div>
+                        {roleView === 'pm' && (
+                          <div className="bg-green-50 p-2 rounded text-xs text-green-800">
+                            <strong>Forecast:</strong> {(() => {
+                              const SPI = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
+                              const CPI = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
+                              const AC = earnedValueMetrics?.actualCost || 0;
+                              const EV = earnedValueMetrics?.earnedValue || 0;
+                              const BAC = currentProject.totalBudget || 0;
+                              const eacCPI = CPI > 0 ? AC + (BAC - EV) / CPI : AC + (BAC - EV);
+                              // Compute SPI(t)
+                              const PD = projectedCompletion.originalDuration || 0;
+                              const now = new Date();
+                              const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
+                              const ES = PD * ((BAC || 0) > 0 ? Math.max(0, Math.min(1, (EV) / (BAC || 1))) : 0);
+                              const SPI_t = AT > 0 ? ES / AT : 1;
+                              const eacTS = (CPI > 0 && SPI_t > 0) ? AC + (BAC - EV) / (CPI * SPI_t) : eacCPI;
+                              const useTimeCost = Math.abs((earnedValueMetrics?.schedulePerformanceIndex || selected.spi) - 1) > 0.1;
+                              const eac = useTimeCost ? eacTS : eacCPI;
+                              const vac = BAC - eac;
+                              if (vac < 0) return 'Significant overrun projected. Tighten controls and re-baseline if needed.';
+                              if (vac < BAC * 0.05) return 'Near budget limit. Monitor CPI drivers and defer non-critical spend.';
+                              return 'On track relative to BAC under current CPI.';
+                            })()}
+                          </div>
+                        )}
+                        <div className="text-xs text-gray-700 border-t pt-2 mt-2">
                         {(() => {
                           const AC = earnedValueMetrics?.actualCost || 0;
                           const EV = earnedValueMetrics?.earnedValue || 0;
@@ -1226,8 +1229,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           return over 
                             ? `You’ll need an extra $${Math.round(amt/1000)}k—consider a scope review or contingency draw.`
                             : `Tracking under by $${Math.round(vac/1000)}k—maintain controls; evaluate opportunities.`;
-                        })()}
-                    </div>
+                          })()}
+                        </div>
+                      </div>
                     </div>
                   )}
                   </CardContent>
