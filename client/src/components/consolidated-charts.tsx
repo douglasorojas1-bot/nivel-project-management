@@ -175,30 +175,44 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     // PMI/AACE International Risk Assessment Standards
     const combinedIndex = (spi + cpi) / 2;
     
+    // Identify risk factors
+    const factors: string[] = [];
+    if (spi < 0.90) factors.push('Schedule delay');
+    if (cpi < 0.90) factors.push('Cost overrun');
+    if (spi < 0.80 && cpi < 0.80) factors.push('Critical variance');
+    
     // AACE recommended thresholds for construction projects
     if (combinedIndex < 0.80) return { 
       level: 'CRITICAL', 
       color: 'text-red-600', 
       bgColor: 'bg-red-100',
-      description: 'Immediate intervention required per AACE guidelines'
+      description: 'Immediate intervention required per AACE guidelines',
+      factors: factors.length > 0 ? factors : ['Performance below critical threshold'],
+      mitigation: 'Executive escalation required'
     };
     if (combinedIndex < 0.90) return { 
       level: 'HIGH', 
       color: 'text-orange-600', 
       bgColor: 'bg-orange-100',
-      description: 'Attention required, implement corrective measures'
+      description: 'Attention required, implement corrective measures',
+      factors: factors.length > 0 ? factors : ['Performance below target'],
+      mitigation: 'Implement recovery plan'
     };
     if (combinedIndex < 0.95) return { 
       level: 'MEDIUM', 
       color: 'text-yellow-600', 
       bgColor: 'bg-yellow-100',
-      description: 'Monitor closely, minor adjustments needed'
+      description: 'Monitor closely, minor adjustments needed',
+      factors: factors.length > 0 ? factors : ['Minor variances detected'],
+      mitigation: 'Continue monitoring'
     };
     return { 
       level: 'LOW', 
       color: 'text-green-600', 
       bgColor: 'bg-green-100',
-      description: 'Excellent performance, maintain current practices'
+      description: 'Excellent performance, maintain current practices',
+      factors: ['On track'],
+      mitigation: 'Maintain current approach'
     };
   };
 
@@ -1033,7 +1047,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 {/* Budget Forecasting - Dynamic based on selected baseline */}
                 <Card 
                   className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => setDialogState({ open: true, cardType: 'budget' })}
+                  onClick={() => setForecastExplanationDialog('budget')}
                 >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -1162,7 +1176,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         <span className="text-red-700 text-sm">Risk Factors:</span>
                         <div className="text-right">
                           <div className="text-xs text-gray-600">
-                            {riskLevel.factors.join(', ')}
+                            {riskLevel.factors ? riskLevel.factors.join(', ') : 'No factors identified'}
                           </div>
                         </div>
                       </div>
