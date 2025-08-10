@@ -241,8 +241,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               {(() => {
                 const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
                 return `${monthsElapsed.toFixed(1)} months`;
-              })()
-              }
+              })()}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -284,8 +283,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 const remaining = Math.max(0, totalBudget - currentActual);
                 const remainingPercent = totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(0) : '0';
                 return `${remainingPercent}% left`;
-              })()
-              }
+              })()}
             </span>
           </div>
           <div className="flex items-center gap-2">

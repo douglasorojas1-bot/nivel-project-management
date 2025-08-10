@@ -1133,8 +1133,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
                     </div>
+                  </div>
                     {roleView === 'pm' && (
-                      <div className="flex justify-between items-start">
+                      <>
+                        <div className="flex justify-between items-start">
                         <span className="text-green-700 text-sm">Budget Variance at Completion:</span>
                         <div className="text-right">
                           <div className={`font-bold ${
@@ -1227,9 +1229,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             ? `You’ll need an extra $${Math.round(amt/1000)}k—consider a scope review or contingency draw.`
                             : `Tracking under by $${Math.round(vac/1000)}k—maintain controls; evaluate opportunities.`;
                         })()}
-                    </div>
-                    </div>
-                  )}
+                        </div>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
 
