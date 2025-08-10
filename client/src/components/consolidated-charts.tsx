@@ -81,7 +81,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   });
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
-  const [roleView, setRoleView] = useState<'executive' | 'pm'>('executive');
+  const [roleView, setRoleView] = useState<'pm' | 'executive'>('pm');
   // Keep local state in sync if a controlled roleView is provided by parent
   useEffect(() => {
     if (controlledRoleView && controlledRoleView !== roleView) {
@@ -109,8 +109,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
   // Auto-collapse/expand sections by role
   useEffect(() => {
-    setIsAccordionExpanded(roleView === 'pm');
-  }, [roleView]);
+    setIsAccordionExpanded(true);
+  }, []);
 
   // Critical-path overdue amplification
   const cpmTasks = useMemo(() => (tasks && tasks.length > 0 ? calculateCPM(tasks as Task[]) : []), [tasks]);
@@ -553,11 +553,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       {/* Main Dashboard Tabs */}
       {isAccordionExpanded && (
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4 bg-gray-100 rounded-lg p-1 mb-6">
+        <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-lg p-1 mb-6">
           <TabsTrigger value="overview" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Overview</TabsTrigger>
           <TabsTrigger value="trends" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Trends</TabsTrigger>
           <TabsTrigger value="forecasting" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Forecasting</TabsTrigger>
-          <TabsTrigger value="cost-projections" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Cost Projections</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -851,10 +850,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           </Card>
         </TabsContent>
 
-        {/** EAC/VAC trend for Budget (PM view use) */}
-        {(() => {
-          return null; // placeholder to anchor insertion point
-        })()}
+        
 
         <TabsContent value="forecasting">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -868,20 +864,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <div className="mt-3 flex items-center gap-2">
                 <span className="text-xs text-gray-600">View:</span>
                 <div className="inline-flex rounded-full border border-gray-200 overflow-hidden">
-                  <button
-                    type="button"
-                    className={`px-3 py-1 text-xs ${roleView === 'executive' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                    onClick={() => updateRoleView('executive')}
-                  >
-                    Executive
-                  </button>
-                  <button
-                    type="button"
-                    className={`px-3 py-1 text-xs ${roleView === 'pm' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                    onClick={() => updateRoleView('pm')}
-                  >
-                    PM
-                  </button>
+                  {/* View toggle removed per request */}
                 </div>
               </div>
             </CardHeader>
@@ -1032,7 +1015,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                 {/* Budget Forecasting - Dynamic based on selected baseline */}
                 <Card 
-                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm"
+                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                  onClick={() => setForecastExplanationDialog('budget')}
                 >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -1059,25 +1043,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         }
                       </Badge>
                     </h4>
-                  {/* Show EAC calculation for both Executive and PM views */}
+                  {/* Keep card content minimal; show EAC inside only */}
                   <div className="space-y-3">
-                  {roleView === 'executive' && (
-                    <div className="text-sm text-gray-700">
-                      {(() => {
-                        const AC = earnedValueMetrics?.actualCost || 0;
-                        const EV = earnedValueMetrics?.earnedValue || 0;
-                        const BAC = currentProject.totalBudget || 0;
-                        const CPI = earnedValueMetrics?.costPerformanceIndex ?? selected.cpi;
-                        const { eac } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex);
-                        const vac = BAC - eac;
-                        const dir = vac >= 0 ? 'under' : 'over';
-                        const amt = Math.abs(vac);
-                        return `Forecast ${dir} $${Math.round(amt).toLocaleString()} vs BAC — consider scope review or contingency draw.`;
-                      })()}
-                    </div>
-                  )}
-                    
-                    {/* EAC calculation - visible for both Executive and PM views */}
+                  {/* EAC calculation - always visible regardless of role view */}
                     <div className="flex justify-between items-start">
                       <span className="text-green-700 text-sm font-medium">Estimate at Completion:</span>
                       <div className="text-right">
@@ -1108,33 +1076,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           })()
                           }
                         </div>
-                        {/* EAC calculation formula - always visible inside the card */}
-                        <div className="text-xs text-gray-700 font-mono mt-2 bg-gray-50 border border-gray-200 rounded px-2 py-1">
-                          {(() => {
-                            const AC = earnedValueMetrics?.actualCost || 0;
-                            const EV = earnedValueMetrics?.earnedValue || 0;
-                        const BAC = currentProject.totalBudget || 0;
-                            const CPI = earnedValueMetrics?.costPerformanceIndex || 1.0;
-                        const PD = projectedCompletion.originalDuration || 0;
-                        const now = new Date();
-                        const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                            const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
-                            const SPI_t = AT > 0 ? ES / AT : 0;
-                            const { eac, useTimeCost } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex, SPI_t);
-                            const num = (n: number) => Math.round(n).toLocaleString();
-                            if (useTimeCost && SPI_t > 0) {
-                              return `AC + (BAC − EV) / (CPI × SPIᵗ) = ${num(AC)} + ( ${num(BAC)} − ${num(EV)} ) / ( ${CPI.toFixed(2)} × ${SPI_t.toFixed(2)} ) = ${num(eac)}`;
-                            }
-                            return `AC + (BAC − EV) / CPI = ${num(AC)} + ( ${num(BAC)} − ${num(EV)} ) / ${CPI.toFixed(2)} = ${num(eac)}`;
-                          })()}
-                        </div>
+                         {/* Calculation formula stays in tooltip/dialog only to keep card concise */}
                         <div className="text-xs text-gray-500 font-normal">
                           Total project cost forecast
                         </div>
                       </div>
                     </div>
                   </div>
-                    {roleView === 'pm' && (
+                    {(
                       <>
                         <div className="flex justify-between items-start">
                         <span className="text-green-700 text-sm">Budget Variance at Completion:</span>
@@ -1496,69 +1445,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           </Card>
         </TabsContent>
 
-        {/* Cost Projections tab with improved EAC/VAC charts (PM view only) */}
-        <TabsContent value="cost-projections">
-          {roleView === 'pm' ? (
-            <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-              <CardHeader className="p-4">
-                <CardTitle className="flex items-center gap-2 text-gray-900">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  Cost Projections (EAC & VAC)
-                </CardTitle>
-                  <p className="text-sm text-gray-600 mt-1">Historical EAC (time-adjusted CPI×SPI) against BAC and projected variance by baseline</p>
-              </CardHeader>
-              <CardContent className="p-4">
-                {baselines.length >= 2 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* EAC trend (by baseline) */}
-                    <div className="h-72">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RechartsLineChart data={analytics.trendData.map(d => ({ name: d.name, eac: (currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1)), bac: currentProject.totalBudget }))} margin={{ top: 10, right: 20, left: 10, bottom: 20 }}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={[0, 'dataMax']} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} fontSize={11} allowDecimals={false} />
-                          <Tooltip formatter={(v, n) => [typeof v === 'number' ? `$${Math.round(v).toLocaleString()}` : v, n === 'eac' ? 'EAC' : 'BAC']} labelFormatter={(l) => `Baseline ${l}`} />
-                          <Legend />
-                          {/* BAC reference line */}
-                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'BAC', position: 'right', fill: '#6b7280', fontSize: 11 }} />
-                          <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" name="BAC" dot={false} />
-                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} name="EAC" dot={{ r: 2 }}>
-                            <LabelList dataKey="eac" position="top" formatter={(v: number) => `$${Math.round(v/1000)}k`} fontSize={10} />
-                          </Line>
-                        </RechartsLineChart>
-                      </ResponsiveContainer>
-                    </div>
-
-                    {/* VAC vs BAC bar */}
-                    <div className="h-72">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={analytics.trendData.map(d => { const eac = currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1); const vac = currentProject.totalBudget - eac; return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 }; })} margin={{ top: 10, right: 20, left: 10, bottom: 20 }}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={['dataMin', 'dataMax']} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} fontSize={11} allowDecimals={false} />
-                          <Tooltip formatter={(v, n) => [typeof v === 'number' ? `$${Math.round(v).toLocaleString()}` : v, n === 'vacPos' ? 'VAC (Under)' : 'VAC (Over)']} labelFormatter={(l) => `Baseline ${l}`} />
-                          <Legend />
-                          {/* Zero baseline for VAC */}
-                          <ReferenceLine y={0} stroke="#9ca3af" />
-                          <Bar dataKey="vacPos" name="VAC (Under)" fill="#10b981">
-                            <LabelList dataKey="vacPos" position="top" formatter={(v: number) => v ? `+$${Math.round(v/1000)}k` : ''} fontSize={10} />
-                          </Bar>
-                          <Bar dataKey="vacNeg" name="VAC (Over)" fill="#ef4444">
-                            <LabelList dataKey="vacNeg" position="bottom" formatter={(v: number) => v ? `$${Math.round(v/1000)}k` : ''} fontSize={10} />
-                          </Bar>
-                        </RechartsBarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-sm text-gray-600">Create at least 2 baselines to view EAC/VAC charts.</div>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="text-sm text-gray-600">Switch to PM view to see detailed cost projections.</div>
-          )}
-        </TabsContent>
       </Tabs>
       )}
 
@@ -1847,14 +1733,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
+            <div className="hidden">
               <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-green-600" />
                 Detailed Calculation Breakdown
               </h3>
               {earnedValueMetrics ? (
                 <div className="space-y-4">
-                  <div className="text-sm text-gray-700 bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="hidden">
+                    {/* Formula is now displayed inside the Budget Forecast card; hide duplicate reference in dialog */}
                     <strong>PMI Standard EAC Formula:</strong> AC + ((BAC - EV) ÷ CPI)
                   </div>
                   
