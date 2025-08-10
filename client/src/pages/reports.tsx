@@ -13,14 +13,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { 
-  Download, TrendingUp, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2 
+  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2 
 } from 'lucide-react';
 
 import Navigation from '@/components/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
-import { CashFlowSkeleton } from '@/components/ui/component-skeletons';
-import { CashFlowForecast } from '@/components/cash-flow-forecast';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
 import { ReportsAIHub } from '@/components/reports-ai-hub';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
@@ -32,7 +30,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export default function Reports() {
   const [selectedProject, setSelectedProject] = useState<number>(1);
-  const [showPerformanceDashboard, setShowPerformanceDashboard] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [selectedCharts, setSelectedCharts] = useState({
@@ -88,19 +85,11 @@ export default function Reports() {
 
       const chartImages: Record<string, string> = {};
       if (format === 'pdf') {
-        // Try to capture cash flow if visible
-        const original = showPerformanceDashboard;
-        if (!showPerformanceDashboard) {
+        // Capture cash flow chart from Performance Intelligence Dashboard
+        if (selectedCharts.cashFlowForecast) {
           await new Promise(r => setTimeout(r, 300));
           const img = await exportService.captureChartAsImage('cash-flow-forecast-chart');
           if (img) chartImages['cashFlowForecast'] = img;
-        } else {
-          setShowPerformanceDashboard(false);
-          await new Promise(r => setTimeout(r, 600));
-          const img = await exportService.captureChartAsImage('cash-flow-forecast-chart');
-          if (img) chartImages['cashFlowForecast'] = img;
-          setShowPerformanceDashboard(original);
-          await new Promise(r => setTimeout(r, 200));
         }
       }
 
@@ -111,7 +100,6 @@ export default function Reports() {
         reportDate: new Date().toISOString(),
         reportType,
         chartsToInclude,
-        showPerformanceDashboard,
         chartImages
       }, exportOptions);
 
@@ -301,76 +289,15 @@ export default function Reports() {
           </div>
         </div>
 
-        {/* Chart View Toggle */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-          <div className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gray-100 rounded-lg"><Activity className="h-5 w-5 text-gray-600" /></div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Chart View</h3>
-                  <p className="text-sm text-gray-600">Switch between different analytical views</p>
-                </div>
-              </div>
-              <Button variant="outline" className="rounded-full px-6 py-2 bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 border" onClick={() => setShowPerformanceDashboard(!showPerformanceDashboard)}>
-                {showPerformanceDashboard ? <TrendingUp className="w-4 h-4 mr-2" /> : <Activity className="w-4 h-4 mr-2" />}
-                {showPerformanceDashboard ? 'Cash Flow View' : 'Performance View'}
-              </Button>
-            </div>
-          </div>
+        {/* Performance Intelligence Dashboard */}
+        <div id="performance-intelligence-chart">
+          <ConsolidatedCharts baselines={baselines || []} currentProject={{
+            ...project,
+            totalBudget: parseFloat(project?.totalBudget || '0'),
+            startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
+            endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
+          } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks as any} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />
         </div>
-
-        {/* Cash Flow or Performance Intelligence */}
-        {!showPerformanceDashboard ? (
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-            <div className="p-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 rounded-lg"><TrendingUp className="h-5 w-5 text-blue-600" /></div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Cash Flow Forecast</h3>
-                    <p className="text-sm text-gray-600">Executive cash flow analysis with real-time budget tracking</p>
-                  </div>
-                </div>
-                <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">Live Data</span>
-              </div>
-            </div>
-            <div className="p-4">
-              <Suspense fallback={<CashFlowSkeleton />}>
-                <div id="cash-flow-forecast-chart">
-                  <CashFlowForecast tasks={tasks || []} projectStartDate={project?.startDate || new Date()} projectEndDate={project?.endDate || new Date()} projectBudget={parseFloat(project?.totalBudget || '0')} />
-                </div>
-              </Suspense>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-            <div className="p-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-100 rounded-lg"><Activity className="h-5 w-5 text-purple-600" /></div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Performance Intelligence Dashboard</h3>
-                    <p className="text-sm text-gray-600">Advanced analytics with trends and forecasting insights</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">Automated analytics</span>
-                </div>
-              </div>
-            </div>
-            <div className="p-4">
-              <div id="performance-intelligence-chart">
-                <ConsolidatedCharts baselines={baselines || []} currentProject={{
-                  ...project,
-                  totalBudget: parseFloat(project?.totalBudget || '0'),
-                  startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
-                  endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
-                } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks as any} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Export Dialog */}
         <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>

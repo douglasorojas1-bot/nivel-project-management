@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import type { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,11 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from "@/hooks/use-toast";
+import { CashFlowSkeleton } from '@/components/ui/component-skeletons';
+import { CashFlowForecast } from '@/components/cash-flow-forecast';
 import { 
   AlertTriangle, Target, Calendar, DollarSign, 
   Activity, LineChart, CheckCircle2,
   ArrowUp, ArrowDown, Minus, Loader2,
-  ChevronDown, ChevronUp, Flag, X, BarChart3
+  Flag, X, BarChart3
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList, BarChart as RechartsBarChart, Bar } from 'recharts';
@@ -52,7 +54,7 @@ interface ConsolidatedChartsProps {
 
 export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetrics, tasks = [], onRefresh, onOpenWhatIf, onCardClick }: ConsolidatedChartsProps) {
   const [selectedBaseline, setSelectedBaseline] = useState<string>('');
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState('cash-flow');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
 
   // Reports-only contextual banners to avoid misleading zeros
@@ -68,7 +70,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   })();
   const noDataYet = hasStarted && ev === 0 && ac === 0 && Math.round(overallProgress) === 0;
   const insufficientBaselines = (baselines?.length || 0) < 2;
-  const [isAccordionExpanded, setIsAccordionExpanded] = useState<boolean>(true);
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
   const [roleView, setRoleView] = useState<'executive' | 'pm'>('executive');
@@ -520,44 +521,39 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         )}
       </div>
 
-      {/* Executive Summary Header */}
-      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-        <CardHeader className="cursor-pointer p-4" onClick={() => setIsAccordionExpanded(!isAccordionExpanded)}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Activity className="h-6 w-6 text-blue-600" />
-              <div>
-                <CardTitle className="text-2xl text-gray-900 flex items-center gap-2">
-                  Performance Intelligence Dashboard
-                  {isAccordionExpanded ? <ChevronUp className="h-5 w-5 ml-2 text-gray-600" /> : <ChevronDown className="h-5 w-5 ml-2 text-gray-600" />}
-                </CardTitle>
-                <p className="mt-1 text-gray-600 text-sm">
-                  On Track <span className="text-gray-400 text-xs">(SPI {selected.spi.toFixed(2)})</span> • Over Budget <span className="text-gray-400 text-xs">(CPI {selected.cpi.toFixed(2)})</span>
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Badge className={`px-3 py-1 rounded-full text-sm font-medium ${
-                riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-800' :
-                riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-800' :
-                'bg-green-100 text-green-800'
-              }`}>
-                {riskLevel.level} RISK
-              </Badge>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
       {/* Main Dashboard Tabs */}
-      {isAccordionExpanded && (
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4 bg-gray-100 rounded-lg p-1 mb-6">
-          <TabsTrigger value="overview" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Overview</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 bg-gray-100 rounded-lg p-1 mb-6">
+          <TabsTrigger value="cash-flow" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Cash Flow</TabsTrigger>
+          <TabsTrigger value="overview" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Performance Overview</TabsTrigger>
           <TabsTrigger value="trends" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Trends</TabsTrigger>
           <TabsTrigger value="forecasting" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Forecasting</TabsTrigger>
           <TabsTrigger value="cost-projections" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600">Cost Projections</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="cash-flow">
+          <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+            <CardHeader className="p-4">
+              <CardTitle className="flex items-center gap-2 text-gray-900">
+                <DollarSign className="h-5 w-5 text-green-600" />
+                Cash Flow Forecast
+              </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">Executive cash flow analysis with real-time budget tracking</p>
+            </CardHeader>
+            <CardContent className="p-4">
+              <Suspense fallback={<CashFlowSkeleton />}>
+                <div id="cash-flow-forecast-chart">
+                  <CashFlowForecast 
+                    tasks={tasks || []} 
+                    projectStartDate={currentProject?.startDate || new Date()} 
+                    projectEndDate={currentProject?.endDate || new Date()} 
+                    projectBudget={parseFloat(currentProject?.totalBudget || '0')} 
+                  />
+                </div>
+              </Suspense>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="overview">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -1363,7 +1359,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </Card>
         </TabsContent>
       </Tabs>
-      )}
 
       {/* Forecast Explanation Dialogs */}
       <Dialog open={forecastExplanationDialog === 'timeline'} onOpenChange={() => setForecastExplanationDialog(null)}>
