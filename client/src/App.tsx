@@ -15,6 +15,7 @@ import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import Permissions from "@/pages/permissions";
 import NotFound from "@/pages/not-found";
+import LayoutSketches from "@/pages/layout-sketches";
 
 function Router() {
   return (
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/projects" component={Projects} />
       <Route path="/schedule/:id?" component={Schedule} />
       <Route path="/reports/:id?" component={Reports} />
+      <Route path="/sketches" component={LayoutSketches} />
       <Route path="/permissions" component={Permissions} />
       <Route path="/project/:id" component={Dashboard} />
       <Route component={NotFound} />

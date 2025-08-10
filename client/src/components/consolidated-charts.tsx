@@ -48,11 +48,9 @@ interface ConsolidatedChartsProps {
   onRefresh: () => void;
   onOpenWhatIf: () => void;
   onCardClick?: (cardType: 'status' | 'progress' | 'budget' | 'schedule') => void;
-  roleView?: 'executive' | 'pm';
-  onRoleViewChange?: (view: 'executive' | 'pm') => void;
 }
 
-export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetrics, tasks = [], onRefresh, onOpenWhatIf, onCardClick, roleView: controlledRoleView, onRoleViewChange }: ConsolidatedChartsProps) {
+export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetrics, tasks = [], onRefresh, onOpenWhatIf, onCardClick }: ConsolidatedChartsProps) {
   const [selectedBaseline, setSelectedBaseline] = useState<string>('');
   const [activeTab, setActiveTab] = useState('overview');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
@@ -70,47 +68,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   })();
   const noDataYet = hasStarted && ev === 0 && ac === 0 && Math.round(overallProgress) === 0;
   const insufficientBaselines = (baselines?.length || 0) < 2;
-  const [isAccordionExpanded, setIsAccordionExpanded] = useState<boolean>(() => {
-    try {
-      const savedRole = typeof window !== 'undefined' ? window.localStorage.getItem('reportsRoleView') : null;
-      // Default: Executive view collapsed, PM view expanded
-      return savedRole === 'pm';
-    } catch {
-      return false;
-    }
-  });
+  const [isAccordionExpanded, setIsAccordionExpanded] = useState<boolean>(true);
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
   const [roleView, setRoleView] = useState<'executive' | 'pm'>('executive');
-  // Keep local state in sync if a controlled roleView is provided by parent
-  useEffect(() => {
-    if (controlledRoleView && controlledRoleView !== roleView) {
-      setRoleView(controlledRoleView);
-    }
-  }, [controlledRoleView]);
-  const updateRoleView = (view: 'executive' | 'pm') => {
-    setRoleView(view);
-    try {
-      if (typeof window !== 'undefined') window.localStorage.setItem('reportsRoleView', view);
-    } catch {}
-    if (onRoleViewChange) onRoleViewChange(view);
-  };
-  useEffect(() => {
-    try {
-      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('reportsRoleView') : null;
-      if (saved === 'executive' || saved === 'pm') setRoleView(saved);
-    } catch {}
-  }, []);
-  useEffect(() => {
-    try {
-      if (typeof window !== 'undefined') window.localStorage.setItem('reportsRoleView', roleView);
-    } catch {}
-  }, [roleView]);
 
-  // Auto-collapse/expand sections by role
-  useEffect(() => {
-    setIsAccordionExpanded(roleView === 'pm');
-  }, [roleView]);
+  // Keep dashboard sections visible by default (decoupled from role)
 
   // Critical-path overdue amplification
   const cpmTasks = useMemo(() => (tasks && tasks.length > 0 ? calculateCPM(tasks as Task[]) : []), [tasks]);
@@ -123,6 +86,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   // Helper function to format currency to whole dollars
   const formatCurrencyWhole = (amount: number) => {
     return Math.round(amount).toLocaleString();
+  };
+  // Compact currency for charts ($6.06M, $484k)
+  const formatCurrencyCompact = (value: number): string => {
+    if (value === null || value === undefined || !isFinite(value)) return '$0';
+    const sign = value < 0 ? '-' : '';
+    const abs = Math.abs(value);
+    if (abs >= 1_000_000_000) return `${sign}$${(abs / 1_000_000_000).toFixed(2)}B`;
+    if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+    if (abs >= 1_000) return `${sign}$${Math.round(abs / 1000)}k`;
+    return `${sign}$${Math.round(abs)}`;
   };
 
   // Set initial baseline
@@ -483,7 +456,19 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       performanceScore: (latestSPI + latestCPI) / 2 * 100,
       confidenceBands: { spi: spiBand, cpi: cpiBand }
     };
-  }, [baselinesKey, selectedBaseline, currentProject]);
+  }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics]);
+
+  // Unified budget forecast numbers used across cards/badges
+  const budgetForecast = useMemo(() => {
+    const AC = earnedValueMetrics?.actualCost || 0;
+    const EV = earnedValueMetrics?.earnedValue || 0;
+    const BAC = currentProject?.totalBudget || 0;
+    const CPI = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
+    const { eac } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex);
+    const vac = BAC - eac;
+    const costEfficiency = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
+    return { eac, vac, costEfficiency };
+  }, [earnedValueMetrics, currentProject, analytics?.selected]);
 
   if (!analytics) {
     return (
@@ -879,25 +864,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </CardTitle>
               <p className="text-sm text-gray-600 mt-1">Project schedule & budget if today's performance trend continues</p>
               <p className="text-xs text-gray-500 mt-1">Note: Projection starts from selected baseline ({analytics?.selected?.name}) and assumes trend slope continues</p>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="text-xs text-gray-600">View:</span>
-                <div className="inline-flex rounded-full border border-gray-200 overflow-hidden">
-                  <button
-                    type="button"
-                    className={`px-3 py-1 text-xs ${roleView === 'executive' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                    onClick={() => updateRoleView('executive')}
-                  >
-                    Executive
-                  </button>
-                  <button
-                    type="button"
-                    className={`px-3 py-1 text-xs ${roleView === 'pm' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                    onClick={() => updateRoleView('pm')}
-                  >
-                    PM
-                  </button>
-                </div>
-              </div>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
 
@@ -925,8 +891,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
               {/* Detailed Timeline, Budget & Risk Cards - ULTRA-DYNAMIC based on selected baseline */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                {/* Timeline Forecasting - Dynamic based on selected baseline */}
-                {baselines.length >= 2 ? (
+                    {/* Timeline Forecasting - Dynamic based on selected baseline */}
+                    {baselines.length >= 2 ? (
                 <Card 
                   className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
                   onClick={() => setForecastExplanationDialog('timeline')}
@@ -941,21 +907,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                          projectedCompletion.delayDays < 0 ? `${projectedCompletion.delayDays} days` : 'On Time'}
                       </Badge>
                     </h4>
-                    {/* Executive one-line so-what */}
-                    {roleView === 'executive' && (
-                      <div className="text-sm text-gray-700">
-                        {(() => {
-                          const pe = projectedCompletion.projectedEnd;
-                          const month = pe.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                          const q = Math.floor(pe.getMonth() / 3) + 1;
-                          const d = projectedCompletion.delayDays;
-                          const action = d > 60 ? 'Action: expedite critical path; consider rebaseline if >60 days.' : 'Action: expedite critical path.';
-                          return `Projected finish ${month} (Q${q}) — delay ${d > 0 ? '+' : ''}${d} days. ${action}`;
-                        })()}
-                      </div>
-                    )}
-                    {roleView === 'pm' && (
-                    <div className="space-y-3">
+                        {/* Outside summary content */}
+                        <div className="space-y-3">
                       <div className="flex justify-between items-start">
                         <span className="text-blue-700 text-sm font-medium">Projected Finish:</span>
                         <div className="text-right">
@@ -1001,19 +954,17 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           })()}
                         </div>
                       </div>
-                      {roleView === 'pm' && (
-                      <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
-                        <strong>Forecast:</strong> {selected.spi < 0.8 ? 
-                          'Critical schedule delays projected. Immediate corrective action required.' : 
-                          selected.spi < 0.95 ? 
-                          'Schedule performance shows warning signs. Monitor closely.' :
-                          'Schedule performance is on track or ahead of plan.'
-                        }
-                        <div className="mt-1 text-xs text-blue-700 opacity-80">
-                          Source: Automated analytics (PMI EVM + Earned Schedule)
-                      </div>
-                    </div>
-                      )}
+                          <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
+                            <strong>Forecast:</strong> {selected.spi < 0.8 ? 
+                              'Critical schedule delays projected. Immediate corrective action required.' : 
+                              selected.spi < 0.95 ? 
+                              'Schedule performance shows warning signs. Monitor closely.' :
+                              'Schedule performance is on track or ahead of plan.'
+                            }
+                            <div className="mt-1 text-xs text-blue-700 opacity-80">
+                              Source: Automated analytics (PMI EVM + Earned Schedule)
+                            </div>
+                          </div>
                       <div className="text-xs text-gray-700 border-t pt-2 mt-2">
                         {(() => {
                           const pe = projectedCompletion.projectedEnd;
@@ -1025,8 +976,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           return pushText;
                         })()}
                       </div>
-                    </div>
-                    )}
+                        </div>
                   </CardContent>
                 </Card>
                 ) : (
@@ -1054,24 +1004,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <DollarSign className="h-4 w-4 text-green-600" />
                       Budget Forecast
                       <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 ml-auto">
-                        {(() => {
-                          if (earnedValueMetrics) {
-                            const { eac } = computeAdaptiveEAC(
-                              earnedValueMetrics.actualCost || 0,
-                              earnedValueMetrics.earnedValue || 0,
-                              currentProject.totalBudget,
-                              earnedValueMetrics.costPerformanceIndex || 1.0,
-                              earnedValueMetrics.schedulePerformanceIndex
-                            );
-                            const vac = currentProject.totalBudget - eac;
-                            return vac > 0 ? `$${Math.round(vac/1000)}k under` : `$${Math.round(Math.abs(vac)/1000)}k over`;
-                          } else {
-                            const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                            const vac = currentProject.totalBudget - eac;
-                            return vac > 0 ? `$${Math.round(vac/1000)}k under` : `$${Math.round(Math.abs(vac)/1000)}k over`;
-                          }
-                        })()
-                        }
+                        {budgetForecast.vac >= 0 ? `$${Math.round(budgetForecast.vac/1000)}k under` : `$${Math.round(Math.abs(budgetForecast.vac)/1000)}k over`}
                       </Badge>
                     </h4>
                     {/* Budget Performance Overview */}
@@ -1092,31 +1025,42 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
 
+                      {/* Key outcome numbers shown outside the dialog */}
                       <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600">Estimate at Completion:</span>
+                        <span className="text-sm text-gray-600">Budget Variance at Completion:</span>
                         <div className="text-right">
-                          <div className="font-bold">
-                            ${(() => {
-                              if (earnedValueMetrics) {
-                                const { eac } = computeAdaptiveEAC(
-                                  earnedValueMetrics.actualCost || 0,
-                                  earnedValueMetrics.earnedValue || 0,
-                                  currentProject.totalBudget,
-                                  earnedValueMetrics.costPerformanceIndex || 1.0,
-                                  earnedValueMetrics.schedulePerformanceIndex
-                                );
-                                return formatCurrencyWhole(eac);
-                              } else {
-                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                                return formatCurrencyWhole(eac);
-                              }
-                            })()}
+                          <div className={`font-bold ${budgetForecast.vac >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {`${budgetForecast.vac >= 0 ? '' : '-'}$${Math.round(Math.abs(budgetForecast.vac)/1000)}k`}
                           </div>
-                          <div className="text-xs text-gray-500">
-                            vs ${formatCurrencyWhole(currentProject.totalBudget)} budget
-                          </div>
+                          <div className="text-xs text-gray-500">vs ${formatCurrencyWhole(currentProject.totalBudget)} budget</div>
                         </div>
                       </div>
+
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Cost Efficiency:</span>
+                        <span className={`font-bold ${budgetForecast.costEfficiency >= 0.95 ? 'text-green-600' : budgetForecast.costEfficiency >= 0.8 ? 'text-orange-600' : 'text-red-600'}`}>
+                          {Math.round(budgetForecast.costEfficiency * 100)}%
+                        </span>
+                      </div>
+
+                      {(() => {
+                        const vac = budgetForecast.vac;
+                        const overrun = vac < 0;
+                        const absK = Math.round(Math.abs(vac) / 1000);
+                        const severity = (Math.abs(vac) / ((currentProject.totalBudget || 1))) > 0.05; // 5% threshold
+                        return (
+                          <>
+                            <div className={`mt-2 p-2 rounded text-xs ${overrun ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`}>
+                              <strong>Forecast:</strong> {overrun ? (severity ? 'Significant overrun projected. Tighten controls and re-baseline if needed.' : 'Overrun projected. Increase cost controls and review scope.') : 'Underrun projected. Maintain efficiencies and consider reinvestment opportunities.'}
+                            </div>
+                            {overrun && (
+                              <div className="text-xs text-gray-600 mt-2">
+                                You’ll need an extra ${absK}k—consider a scope review or contingency draw.
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
 
                       <div className="text-xs text-blue-600 mt-2">
                         Click for detailed analysis →
@@ -1145,7 +1089,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {riskLevel.level}
                       </Badge>
                     </h4>
-                    {roleView === 'executive' && (
+                    {false && (
                       <div className="text-sm text-gray-700">
                         {(() => {
                           const spi = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) || 0;
@@ -1156,7 +1100,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         })()}
                       </div>
                     )}
-                    {roleView === 'pm' && (
+                    {true && (
                     <div className="space-y-3">
                       <div className="flex justify-between items-start">
                         <span className="text-red-700 text-sm font-medium">Success Probability:</span>
@@ -1203,8 +1147,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 )}
               </div>
 
-              {/* Forecast Chart (PM view only) */}
-              {roleView === 'pm' && analytics.forecast.forecastData && analytics.forecast.forecastData.length > 0 && (
+              {/* Forecast Chart */}
+              {analytics.forecast.forecastData && analytics.forecast.forecastData.length > 0 && (
                 <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={analytics.forecast.forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
@@ -1347,56 +1291,67 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           </Card>
         </TabsContent>
 
-        {/* Cost Projections tab with improved EAC/VAC charts (PM view only) */}
+        {/* Cost Projections tab with improved EAC/VAC charts */}
         <TabsContent value="cost-projections">
-          {roleView === 'pm' ? (
-            <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+          <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
               <CardHeader className="p-4">
                 <CardTitle className="flex items-center gap-2 text-gray-900">
                   <DollarSign className="h-5 w-5 text-green-600" />
                   Cost Projections (EAC & VAC)
                 </CardTitle>
-                  <p className="text-sm text-gray-600 mt-1">Historical EAC (time-adjusted CPI×SPI) against BAC and projected variance by baseline</p>
+                  <p className="text-sm text-gray-600 mt-1">Projected cost vs budget across snapshots; over/under shown below</p>
               </CardHeader>
               <CardContent className="p-4">
                 {baselines.length >= 2 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* EAC trend (by baseline) */}
+                  <div className="grid grid-cols-1 gap-6">
+                    {/* EAC vs Budget */}
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsLineChart data={analytics.trendData.map(d => ({ name: d.name, eac: (currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1)), bac: currentProject.totalBudget }))} margin={{ top: 10, right: 20, left: 10, bottom: 20 }}>
+                        <RechartsLineChart data={analytics.trendData.map(d => ({ name: d.name, eac: (currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1)), bac: currentProject.totalBudget }))} margin={{ top: 20, right: 24, left: 12, bottom: 28 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={[0, 'dataMax']} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} fontSize={11} allowDecimals={false} />
-                          <Tooltip formatter={(v, n) => [typeof v === 'number' ? `$${Math.round(v).toLocaleString()}` : v, n === 'eac' ? 'EAC' : 'BAC']} labelFormatter={(l) => `Baseline ${l}`} />
-                          <Legend />
+                          <YAxis domain={[0, 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} fontSize={11} allowDecimals={false} />
+                          <Tooltip formatter={(value: any, name: any) => {
+                            const label = typeof name === 'string'
+                              ? (name.toUpperCase() === 'EAC' ? 'Projected Cost'
+                                : name.toUpperCase() === 'BAC' ? 'Budget'
+                                : name)
+                              : String(name);
+                            return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
+                          }} labelFormatter={(l) => `Snapshot ${l}`} />
+                          <Legend wrapperStyle={{ fontSize: 12 }} />
                           {/* BAC reference line */}
                           <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'BAC', position: 'right', fill: '#6b7280', fontSize: 11 }} />
+                          {/* Current EAC reference line (live) */}
+                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'EAC', position: 'right', fill: '#0ea5e9', fontSize: 11 }} />
+                          {/* Slim legend note */}
+                          <text x="96%" y={12} textAnchor="end" fontSize={11} fill="#6b7280">Tip: Projected vs Budget</text>
                           <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" name="BAC" dot={false} />
-                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} name="EAC" dot={{ r: 2 }}>
-                            <LabelList dataKey="eac" position="top" formatter={(v: number) => `$${Math.round(v/1000)}k`} fontSize={10} />
-                          </Line>
+                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} name="EAC" dot={false} />
                         </RechartsLineChart>
                       </ResponsiveContainer>
                     </div>
 
-                    {/* VAC vs BAC bar */}
+                    {/* Over / Under Budget */}
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={analytics.trendData.map(d => { const eac = currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1); const vac = currentProject.totalBudget - eac; return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 }; })} margin={{ top: 10, right: 20, left: 10, bottom: 20 }}>
+                        <RechartsBarChart data={analytics.trendData.map(d => { const eac = currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1); const vac = currentProject.totalBudget - eac; return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 }; })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }} barCategoryGap="25%" barGap={2}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={['dataMin', 'dataMax']} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} fontSize={11} allowDecimals={false} />
-                          <Tooltip formatter={(v, n) => [typeof v === 'number' ? `$${Math.round(v).toLocaleString()}` : v, n === 'vacPos' ? 'VAC (Under)' : 'VAC (Over)']} labelFormatter={(l) => `Baseline ${l}`} />
-                          <Legend />
-                          {/* Zero baseline for VAC */}
+                          <YAxis domain={['dataMin - 50000', 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} fontSize={11} allowDecimals={false} />
+                          <Tooltip formatter={(value: any, name: any) => {
+                            const label = typeof name === 'string'
+                              ? (name.toLowerCase().includes('under') ? 'Under Budget'
+                                : name.toLowerCase().includes('over') ? 'Over Budget'
+                                : name)
+                              : String(name);
+                            return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
+                          }} labelFormatter={(l) => `Snapshot ${l}`} />
+                          <Legend wrapperStyle={{ fontSize: 12 }} />
+                          {/* Zero baseline for over/under */}
                           <ReferenceLine y={0} stroke="#9ca3af" />
-                          <Bar dataKey="vacPos" name="VAC (Under)" fill="#10b981">
-                            <LabelList dataKey="vacPos" position="top" formatter={(v: number) => v ? `+$${Math.round(v/1000)}k` : ''} fontSize={10} />
-                          </Bar>
-                          <Bar dataKey="vacNeg" name="VAC (Over)" fill="#ef4444">
-                            <LabelList dataKey="vacNeg" position="bottom" formatter={(v: number) => v ? `$${Math.round(v/1000)}k` : ''} fontSize={10} />
-                          </Bar>
+                          <Bar dataKey="vacPos" name="VAC (Under)" fill="#10b981" />
+                          <Bar dataKey="vacNeg" name="VAC (Over)" fill="#ef4444" />
                         </RechartsBarChart>
                       </ResponsiveContainer>
                     </div>
@@ -1406,9 +1361,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 )}
               </CardContent>
             </Card>
-          ) : (
-            <div className="text-sm text-gray-600">Switch to PM view to see detailed cost projections.</div>
-          )}
         </TabsContent>
       </Tabs>
       )}
@@ -1640,55 +1592,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </div>
                 <div className="flex justify-between">
                   <span>Estimate at Completion (EAC):</span>
-                  <span className="font-medium">${(() => {
-                    if (earnedValueMetrics) {
-                      // PMI Standard EAC = AC + ((BAC - EV) / CPI)
-                      const actualCost = earnedValueMetrics.actualCost || 0;
-                      const earnedValue = earnedValueMetrics.earnedValue || 0;
-                      const budgetAtCompletion = currentProject.totalBudget;
-                      const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                      const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                      return (eac / 1000000).toFixed(2);
-                    } else {
-                      // Fallback: Use baseline simplified calculation
-                      return ((currentProject.totalBudget / Math.max(selected.cpi, 0.1)) / 1000000).toFixed(2);
-                    }
-                  })()}M</span>
+                  <span className="font-medium">${(budgetForecast.eac / 1_000_000).toFixed(2)}M</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Budget Variance at Completion:</span>
-                  <span className={`font-bold ${
-                    (() => {
-                      if (earnedValueMetrics) {
-                        const actualCost = earnedValueMetrics.actualCost || 0;
-                        const earnedValue = earnedValueMetrics.earnedValue || 0;
-                        const budgetAtCompletion = currentProject.totalBudget;
-                        const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                        const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                        const vac = budgetAtCompletion - eac;
-                        return vac > 0 ? 'text-green-600' : 'text-red-600';
-                      } else {
-                        const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                        const vac = currentProject.totalBudget - eac;
-                        return vac > 0 ? 'text-green-600' : 'text-red-600';
-                      }
-                    })()
-                  }`}>
-                    {(() => {
-                      if (earnedValueMetrics) {
-                        const actualCost = earnedValueMetrics.actualCost || 0;
-                        const earnedValue = earnedValueMetrics.earnedValue || 0;
-                        const budgetAtCompletion = currentProject.totalBudget;
-                        const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                        const eac = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                        const vac = budgetAtCompletion - eac;
-                        return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                      } else {
-                        const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                        const vac = currentProject.totalBudget - eac;
-                        return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                      }
-                    })()}
+                  <span className={`font-bold ${budgetForecast.vac >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {`${budgetForecast.vac >= 0 ? '+' : ''}${(budgetForecast.vac / 1000).toFixed(0)}k`}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1748,7 +1657,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + ${formatCurrencyWhole(((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex) || 0)}
                       </div>
                       <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
-                        EAC = ${formatCurrencyWhole((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) || 0)} = ${((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) / 1000000)?.toFixed(2) || '0'}M
+                        EAC ≈ ${formatCurrencyWhole(budgetForecast.eac)} = ${(budgetForecast.eac / 1_000_000).toFixed(2)}M
                       </div>
                     </div>
                   </div>
@@ -1762,10 +1671,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: VAC = BAC - EAC</div>
                       <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
-                        VAC = ${formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole((earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex)) || 0)}
+                        VAC = ${formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole(budgetForecast.eac)}
                       </div>
                       <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
-                        VAC = ${formatCurrencyWhole((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) || 0)} = ${((currentProject.totalBudget - (earnedValueMetrics.actualCost + ((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex))) / 1000)?.toFixed(0) || '0'}k
+                        VAC = ${formatCurrencyWhole(budgetForecast.vac)} = ${((budgetForecast.vac) / 1000).toFixed(0)}k
                       </div>
                     </div>
                   </div>

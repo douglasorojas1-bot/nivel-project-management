@@ -44,14 +44,6 @@ export default function Reports() {
   const [showPerformanceDashboard, setShowPerformanceDashboard] = useState(false);
   const [showExportOptions, setShowExportOptions] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [roleView, setRoleView] = useState<'executive' | 'pm'>(() => {
-    try {
-      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('reportsRoleView') : null;
-      return saved === 'pm' || saved === 'executive' ? (saved as 'executive' | 'pm') : 'executive';
-    } catch {
-      return 'executive';
-    }
-  });
   const [selectedCharts, setSelectedCharts] = useState({
     kpiMetrics: true,
     cashFlowForecast: true,
@@ -86,12 +78,7 @@ export default function Reports() {
     enabled: !!selectedProject,
   });
 
-  // Persist roleView selection
-  useEffect(() => {
-    try {
-      if (typeof window !== 'undefined') window.localStorage.setItem('reportsRoleView', roleView);
-    } catch {}
-  }, [roleView]);
+  // removed roleView persistence
 
   const isLoading = projectLoading || projectsLoading || baselinesLoading;
   const hasError = projectError || projectsError || baselinesError;
@@ -144,35 +131,14 @@ export default function Reports() {
         // Remember current view state
         const originalShowPerformanceDashboard = showPerformanceDashboard;
 
-        // 1. Capture Cash Flow Forecast chart
+        // 1. Capture Cash Flow Forecast chart (legacy placement toggles view)
         if (selectedCharts.cashFlowForecast) {
           console.log('📊 [1/4] Capturing Cash Flow Forecast chart...');
-
-          // Switch to Cash Flow view if not already visible
           if (showPerformanceDashboard) {
-            console.log('🔄 Switching to Cash Flow view...');
             setShowPerformanceDashboard(false);
-            await new Promise(resolve => setTimeout(resolve, 800)); // Increased wait time
+            await new Promise(resolve => setTimeout(resolve, 800));
           }
-
-          // Extra wait to ensure Suspense component has loaded
-          console.log('⏳ Waiting for Cash Flow chart to fully load...');
-          await new Promise(resolve => setTimeout(resolve, 500));
-
-          // Debug: Check if the element exists and what it contains
-          const chartContainer = document.getElementById('cash-flow-forecast-chart');
-          if (chartContainer) {
-            const svgs = chartContainer.querySelectorAll('svg');
-            console.log(`🔍 DEBUGGING: Found ${svgs.length} SVG elements in cash flow container`);
-            console.log(`🔍 DEBUGGING: Container dimensions: ${chartContainer.offsetWidth}x${chartContainer.offsetHeight}`);
-            console.log(`🔍 DEBUGGING: Container visibility: ${window.getComputedStyle(chartContainer).display}`);
-            if (svgs.length > 0) {
-              console.log(`🔍 DEBUGGING: First SVG dimensions: ${svgs[0].getBoundingClientRect().width}x${svgs[0].getBoundingClientRect().height}`);
-            }
-          } else {
-            console.log('🔍 DEBUGGING: cash-flow-forecast-chart container not found!');
-          }
-
+          await new Promise(resolve => setTimeout(resolve, 400));
           const cashFlowImage = await exportService.captureChartAsImage('cash-flow-forecast-chart');
           if (cashFlowImage) {
             chartImages.cashFlowForecast = cashFlowImage;
@@ -825,7 +791,6 @@ export default function Reports() {
                       {riskLevel.indicators.join(' • ')}
                     </div>
                   </div>
-                </div>
               </div>
             </div>
           </div>
@@ -843,30 +808,6 @@ export default function Reports() {
         {/* Main Report Sections */}
 
         {/* Chart View Toggle - Enhanced Design */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-          <div className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gray-100 rounded-lg">
-                  <BarChart3 className="h-5 w-5 text-gray-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Chart View</h3>
-                  <p className="text-sm text-gray-600">Switch between different analytical views</p>
-                </div>
-              </div>
-              <Button 
-                variant="outline" 
-                size="default" 
-                className="rounded-full px-6 py-2 bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 border font-medium shadow-sm transition-all duration-200 hover:scale-105" 
-                onClick={() => setShowPerformanceDashboard(!showPerformanceDashboard)}
-              >
-                {showPerformanceDashboard ? <TrendingUp className="w-4 h-4 mr-2" /> : <Activity className="w-4 h-4 mr-2" />}
-                {showPerformanceDashboard ? 'Cash Flow View' : 'Performance View'}
-              </Button>
-            </div>
-          </div>
-        </div>
 
         {/* Enhanced Chart Display Section */}
 
@@ -920,25 +861,7 @@ export default function Reports() {
                   <span className="text-xs bg-purple-100 px-3 py-1 rounded-full text-purple-700 font-medium">
                     Automated analytics
                   </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-600">View:</span>
-                    <div className="inline-flex rounded-full border border-gray-200 overflow-hidden">
-                      <button
-                        type="button"
-                        className={`px-3 py-1 text-xs ${roleView === 'executive' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                        onClick={() => setRoleView('executive')}
-                      >
-                        Executive
-                      </button>
-                      <button
-                        type="button"
-                        className={`px-3 py-1 text-xs ${roleView === 'pm' ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}`}
-                        onClick={() => setRoleView('pm')}
-                      >
-                        PM
-                      </button>
-                    </div>
-                  </div>
+                
                 </div>
               </div>
             </div>
@@ -957,8 +880,6 @@ export default function Reports() {
                   onRefresh={refetchBaselines}
                   onOpenWhatIf={() => console.log('Opening What-If Analysis')}
                   onCardClick={handleKPICardClick}
-                  roleView={roleView}
-                  onRoleViewChange={setRoleView}
                 />
               </div>
             </div>
