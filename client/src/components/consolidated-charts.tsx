@@ -1032,7 +1032,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                 {/* Budget Forecasting - Dynamic based on selected baseline */}
                 <Card 
-                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm"
+                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => setDialogState({ open: true, cardType: 'budget' })}
                 >
                   <CardContent className="p-4">
                     <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -1059,181 +1060,54 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         }
                       </Badge>
                     </h4>
-                  {/* Show EAC calculation for both Executive and PM views */}
-                  <div className="space-y-3">
-                  {roleView === 'executive' && (
-                    <div className="text-sm text-gray-700">
-                      {(() => {
-                        const AC = earnedValueMetrics?.actualCost || 0;
-                        const EV = earnedValueMetrics?.earnedValue || 0;
-                        const BAC = currentProject.totalBudget || 0;
-                        const CPI = earnedValueMetrics?.costPerformanceIndex ?? selected.cpi;
-                        const { eac } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex);
-                        const vac = BAC - eac;
-                        const dir = vac >= 0 ? 'under' : 'over';
-                        const amt = Math.abs(vac);
-                        return `Forecast ${dir} $${Math.round(amt).toLocaleString()} vs BAC — consider scope review or contingency draw.`;
-                      })()}
-                    </div>
-                  )}
-                    
-                    {/* EAC calculation - visible for both Executive and PM views */}
-                    <div className="flex justify-between items-start">
-                      <span className="text-green-700 text-sm font-medium">Estimate at Completion:</span>
-                      <div className="text-right">
-                        <div className="font-bold text-gray-900">
-                          ${(() => {
-                            if (earnedValueMetrics) {
-                              // PMI Standard EAC = AC + ((BAC - EV) / CPI)
-                              const actualCost = earnedValueMetrics.actualCost || 0;
-                              const earnedValue = earnedValueMetrics.earnedValue || 0;
-                              const budgetAtCompletion = currentProject.totalBudget;
-                              const cpi = earnedValueMetrics.costPerformanceIndex || 1.0;
-                              // Compute SPI(t)
-                              const PD = projectedCompletion.originalDuration || 0;
-                              const now = new Date();
-                              const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                              const ES = PD * ((budgetAtCompletion || 0) > 0 ? Math.max(0, Math.min(1, (earnedValue) / (budgetAtCompletion || 1))) : 0);
-                              const spiT = AT > 0 ? ES / AT : 1;
-                              const useTimeCost = Math.abs((earnedValueMetrics?.schedulePerformanceIndex || 1) - 1) > 0.1;
-                              const eacCPI = actualCost + ((budgetAtCompletion - earnedValue) / Math.max(cpi, 0.1));
-                              const eacTS = (cpi > 0 && spiT > 0) ? actualCost + ((budgetAtCompletion - earnedValue) / (cpi * spiT)) : eacCPI;
-                              const eac = useTimeCost ? eacTS : eacCPI;
-                              return formatCurrencyWhole(eac);
-                            } else {
-                              // Fallback: Use baseline simplified calculation
-                              const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                              return formatCurrencyWhole(eac);
-                            }
-                          })()
-                          }
-                        </div>
-                        {/* EAC calculation formula - always visible inside the card */}
-                        <div className="text-xs text-gray-700 font-mono mt-2 bg-gray-50 border border-gray-200 rounded px-2 py-1">
-                          {(() => {
-                            const AC = earnedValueMetrics?.actualCost || 0;
-                            const EV = earnedValueMetrics?.earnedValue || 0;
-                        const BAC = currentProject.totalBudget || 0;
-                            const CPI = earnedValueMetrics?.costPerformanceIndex || 1.0;
-                        const PD = projectedCompletion.originalDuration || 0;
-                        const now = new Date();
-                        const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                            const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
-                            const SPI_t = AT > 0 ? ES / AT : 0;
-                            const { eac, useTimeCost } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex, SPI_t);
-                            const num = (n: number) => Math.round(n).toLocaleString();
-                            if (useTimeCost && SPI_t > 0) {
-                              return `AC + (BAC − EV) / (CPI × SPIᵗ) = ${num(AC)} + ( ${num(BAC)} − ${num(EV)} ) / ( ${CPI.toFixed(2)} × ${SPI_t.toFixed(2)} ) = ${num(eac)}`;
-                            }
-                            return `AC + (BAC − EV) / CPI = ${num(AC)} + ( ${num(BAC)} − ${num(EV)} ) / ${CPI.toFixed(2)} = ${num(eac)}`;
-                          })()}
-                        </div>
-                        <div className="text-xs text-gray-500 font-normal">
-                          Total project cost forecast
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                    {roleView === 'pm' && (
-                      <div>
-                        <div className="flex justify-between items-start">
-                        <span className="text-green-700 text-sm">Budget Variance at Completion:</span>
+                    {/* Budget Performance Overview */}
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Cost Performance Index:</span>
                         <div className="text-right">
-                          <div className={`font-bold ${
-                            (() => {
-                          if (earnedValueMetrics) {
-                                const { eac } = computeAdaptiveEAC(
-                                  earnedValueMetrics.actualCost || 0,
-                                  earnedValueMetrics.earnedValue || 0,
-                                  currentProject.totalBudget,
-                                  earnedValueMetrics.costPerformanceIndex || 1.0,
-                                  earnedValueMetrics.schedulePerformanceIndex
-                                );
-                                const vac = currentProject.totalBudget - eac;
-                                return vac > 0 ? 'text-green-600' : 'text-red-600';
-                              } else {
-                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                                const vac = currentProject.totalBudget - eac;
-                                return vac > 0 ? 'text-green-600' : 'text-red-600';
-                              }
-                            })()
-                          }`}>
-                            ${(() => {
-                          if (earnedValueMetrics) {
-                                const { eac } = computeAdaptiveEAC(
-                                  earnedValueMetrics.actualCost || 0,
-                                  earnedValueMetrics.earnedValue || 0,
-                                  currentProject.totalBudget,
-                                  earnedValueMetrics.costPerformanceIndex || 1.0,
-                                  earnedValueMetrics.schedulePerformanceIndex
-                                );
-                                const vac = currentProject.totalBudget - eac;
-                                return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                              } else {
-                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
-                                const vac = currentProject.totalBudget - eac;
-                                return `${vac > 0 ? '+' : ''}${(vac / 1000).toFixed(0)}k`;
-                              }
-                            })()}
+                          <div className="font-bold text-lg">
+                            {(earnedValueMetrics?.costPerformanceIndex || selected.cpi).toFixed(2)}
                           </div>
-                          <div className="text-xs text-gray-500 font-normal">
-                            vs ${(currentProject.totalBudget / 1000000).toFixed(2)}M budget
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-green-700 text-sm">Cost Efficiency:</span>
-                          <span className={`font-bold text-right ${
+                          <div className={`text-xs ${
                             (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.95 ? 'text-green-600' : 
                             (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.8 ? 'text-orange-600' : 'text-red-600'
                           }`}>
-                            {Math.round(((earnedValueMetrics?.costPerformanceIndex || selected.cpi) * 100))}%
-                          </span>
-                        </div>
-                        {roleView === 'pm' && (
-                          <div className="bg-green-50 p-2 rounded text-xs text-green-800">
-                            <strong>Forecast:</strong> {(() => {
-                              const SPI = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
-                              const CPI = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
-                              const AC = earnedValueMetrics?.actualCost || 0;
-                              const EV = earnedValueMetrics?.earnedValue || 0;
-                              const BAC = currentProject.totalBudget || 0;
-                              const eacCPI = CPI > 0 ? AC + (BAC - EV) / CPI : AC + (BAC - EV);
-                              // Compute SPI(t)
-                              const PD = projectedCompletion.originalDuration || 0;
-                              const now = new Date();
-                              const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                              const ES = PD * ((BAC || 0) > 0 ? Math.max(0, Math.min(1, (EV) / (BAC || 1))) : 0);
-                              const SPI_t = AT > 0 ? ES / AT : 1;
-                              const eacTS = (CPI > 0 && SPI_t > 0) ? AC + (BAC - EV) / (CPI * SPI_t) : eacCPI;
-                              const useTimeCost = Math.abs((earnedValueMetrics?.schedulePerformanceIndex || selected.spi) - 1) > 0.1;
-                              const eac = useTimeCost ? eacTS : eacCPI;
-                              const vac = BAC - eac;
-                              if (vac < 0) return 'Significant overrun projected. Tighten controls and re-baseline if needed.';
-                              if (vac < BAC * 0.05) return 'Near budget limit. Monitor CPI drivers and defer non-critical spend.';
-                              return 'On track relative to BAC under current CPI.';
-                            })()}
+                            {(earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.95 ? 'Good' : 
+                             (earnedValueMetrics?.costPerformanceIndex || selected.cpi) >= 0.8 ? 'Warning' : 'Critical'}
                           </div>
-                        )}
-                        <div className="text-xs text-gray-700 border-t pt-2 mt-2">
-                        {(() => {
-                          const AC = earnedValueMetrics?.actualCost || 0;
-                          const EV = earnedValueMetrics?.earnedValue || 0;
-                          const BAC = currentProject.totalBudget || 0;
-                          const CPI = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
-                          const { eac } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex);
-                          const vac = BAC - eac;
-                          const over = vac < 0;
-                          const amt = Math.abs(vac);
-                          return over 
-                            ? `You’ll need an extra $${Math.round(amt/1000)}k—consider a scope review or contingency draw.`
-                            : `Tracking under by $${Math.round(vac/1000)}k—maintain controls; evaluate opportunities.`;
-                          })()}
                         </div>
                       </div>
+
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Estimate at Completion:</span>
+                        <div className="text-right">
+                          <div className="font-bold">
+                            ${(() => {
+                              if (earnedValueMetrics) {
+                                const { eac } = computeAdaptiveEAC(
+                                  earnedValueMetrics.actualCost || 0,
+                                  earnedValueMetrics.earnedValue || 0,
+                                  currentProject.totalBudget,
+                                  earnedValueMetrics.costPerformanceIndex || 1.0,
+                                  earnedValueMetrics.schedulePerformanceIndex
+                                );
+                                return formatCurrencyWhole(eac);
+                              } else {
+                                const eac = currentProject.totalBudget / Math.max(selected.cpi, 0.1);
+                                return formatCurrencyWhole(eac);
+                              }
+                            })()}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            vs ${formatCurrencyWhole(currentProject.totalBudget)} budget
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-xs text-blue-600 mt-2">
+                        Click for detailed analysis →
+                      </div>
                     </div>
-                  )}
                   </CardContent>
                 </Card>
 
@@ -1257,7 +1131,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {riskLevel.level}
                       </Badge>
                     </h4>
-                    {/* Executive one-line so-what */}
                     {roleView === 'executive' && (
                       <div className="text-sm text-gray-700">
                         {(() => {
@@ -1288,52 +1161,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <div className="flex justify-between items-start">
                         <span className="text-red-700 text-sm">Risk Factors:</span>
                         <div className="text-right">
-                          <div className="font-bold text-gray-900 text-xs">
-                            {(() => {
-                              const spi = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
-                              const cpi = earnedValueMetrics?.costPerformanceIndex || selected.cpi;
-                              return spi < 0.8 && cpi < 0.8 ? 'Schedule + Budget' : 
-                                     spi < 0.8 ? 'Schedule Delays' :
-                                     cpi < 0.8 ? 'Cost Overruns' : 'Performance Issues';
-                            })()
-                            }
-                          </div>
-                          <div className="text-xs text-gray-500 font-normal">
-                            Primary risk areas identified
+                          <div className="text-xs text-gray-600">
+                            {riskLevel.factors.join(', ')}
                           </div>
                         </div>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-red-700 text-sm">Action Required:</span>
-                        <div className={`font-bold text-right text-xs ${
-                          riskLevel.level === 'CRITICAL' ? 'text-red-600' :
-                          riskLevel.level === 'HIGH' ? 'text-orange-600' :
-                          riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
-                          'text-green-600'
-                        }`}>
-                          {riskLevel.level === 'CRITICAL' ? 'Immediate' :
-                           riskLevel.level === 'HIGH' ? 'Urgent' :
-                           riskLevel.level === 'MEDIUM' ? 'Monitor' : 'None'}
-                        </div>
+                      <div className="text-xs text-blue-600 mt-2">
+                        Click for mitigation strategies →
                       </div>
-                      <div className={`p-2 rounded text-xs ${
-                        riskLevel.level === 'CRITICAL' ? 'bg-red-50 text-red-800' :
-                        riskLevel.level === 'HIGH' ? 'bg-orange-50 text-orange-800' :
-                        riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 text-yellow-800' :
-                        'bg-green-50 text-green-800'
-                      }`}>
-                        <strong>Recommendation:</strong> {riskLevel.level === 'CRITICAL' ? 
-                          'Implement recovery plan immediately. Consider resource reallocation and scope adjustments.' : 
-                          riskLevel.level === 'HIGH' ? 
-                          'Develop mitigation strategies. Increase monitoring frequency and stakeholder communication.' :
-                          riskLevel.level === 'MEDIUM' ?
-                          'Continue monitoring performance indicators. Prepare contingency plans.' :
-                          'Project performance is healthy. Maintain current practices.'
-                        }
-                        <div className="mt-1 text-xs text-red-700 opacity-80">
-                          Source: Automated analytics (PMI EVM + Earned Schedule)
-                      </div>
-                    </div>
                     </div>
                     )}
                   </CardContent>
