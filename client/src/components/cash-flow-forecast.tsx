@@ -746,9 +746,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             </div>
 
             {/* What This Means (separate box) */}
-            <div className="bg-gray-100 border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold text-gray-900 mb-2">What This Means</h3>
-              <div className="text-xs space-y-2 text-gray-800">
+            <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+              <h3 className="font-semibold text-teal-900 mb-2">What This Means</h3>
+              <div className="text-xs space-y-2 text-teal-900">
                 {(() => {
                   const util = totalBudget > 0 ? (currentActual / totalBudget) * 100 : 0;
                   const remaining = Math.max(0, totalBudget - currentActual);
@@ -765,7 +765,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
 
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-gray-600" />
+                <BarChart3 className="h-5 w-5 text-teal-600" />
                 Detailed Calculation Breakdown
               </h3>
               <div className="space-y-4">
