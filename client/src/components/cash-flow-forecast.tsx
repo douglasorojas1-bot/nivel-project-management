@@ -724,7 +724,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-gray-600" />
+              <TrendingUp className="h-5 w-5 text-teal-600" />
               Budget Utilization - Detailed Analysis
             </DialogTitle>
           </DialogHeader>
@@ -815,7 +815,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-gray-600" />
+              <DollarSign className="h-5 w-5 text-purple-600" />
               Remaining Budget - Detailed Analysis
             </DialogTitle>
           </DialogHeader>

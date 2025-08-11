@@ -256,7 +256,11 @@ export default function Reports() {
             </div>
             <div className="w-full h-px bg-gray-200 mb-4" />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem]">
+              <div 
+                className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('schedule')}
+                title="Click for detailed schedule analysis"
+              >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
                   <span className="text-xs bg-blue-100 px-2 py-1 rounded-full text-blue-700 font-medium">SPI: {spi.toFixed(2)}</span>
@@ -264,7 +268,11 @@ export default function Reports() {
                 <div className="text-lg font-bold text-gray-900 mb-1">{spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}</div>
                 <div className="text-xs text-gray-500">{scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}</div>
               </div>
-              <div className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem]">
+              <div 
+                className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('budget')}
+                title="Click for detailed budget analysis"
+              >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Cost Performance</span>
                   <span className="text-xs bg-teal-100 px-2 py-1 rounded-full text-teal-700 font-medium">CPI: {cpi.toFixed(2)}</span>
@@ -272,12 +280,20 @@ export default function Reports() {
                 <div className="text-lg font-bold text-gray-900 mb-1">{cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}</div>
                 <div className="text-xs text-gray-500">{costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under budget` : costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over budget` : 'on budget'}</div>
               </div>
-              <div className="bg-white border border-gray-200 border-l-4 border-l-violet-500 p-4 rounded-lg shadow-sm min-h-[6rem]">
+              <div 
+                className="bg-white border border-gray-200 border-l-4 border-l-violet-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                onClick={() => handleKPICardClick('progress')}
+                title="Click for detailed progress analysis"
+              >
                 <div className="flex items-center justify-between mb-2"><span className="text-sm font-medium text-gray-600">Project Progress</span></div>
                 <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% Complete</div>
                 <div className="text-xs text-gray-500">EV: ${earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}</div>
               </div>
-              <div className={`bg-white border border-gray-200 border-l-4 ${riskLevel.level === 'CRITICAL' ? 'border-l-red-500' : riskLevel.level === 'HIGH' ? 'border-l-orange-500' : 'border-l-green-500'} p-4 rounded-lg shadow-sm min-h-[6rem]`}>
+              <div 
+                className={`bg-white border border-gray-200 border-l-4 ${riskLevel.level === 'CRITICAL' ? 'border-l-red-500' : riskLevel.level === 'HIGH' ? 'border-l-orange-500' : 'border-l-green-500'} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
+                onClick={() => handleKPICardClick('status')}
+                title="Click for detailed status analysis"
+              >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Risk Level</span>
                   <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' : riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>{riskLevel.level}</span>
