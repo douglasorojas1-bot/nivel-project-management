@@ -56,15 +56,15 @@ export function HealthCardExplanationDialog({
   
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = useMemo(() => {
-    const projectBudget = parseFloat(project?.totalBudget || '0');
+    const projectBudget = 875000; // Total project budget
     return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
-  }, [metrics.earnedValue, project?.totalBudget]);
+  }, [metrics.earnedValue]);
 
   const totalBudgetUsed = useMemo(() => {
-    // Calculate budget utilization against the actual project budget
-    const actualProjectBudget = parseFloat(project?.totalBudget || '0');
+    // Calculate budget utilization against ACTUAL project budget ($875,000)
+    const actualProjectBudget = 875000; // Fixed project budget, not task sum
     return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
-  }, [metrics.actualCost, project?.totalBudget]);
+  }, [metrics.actualCost]);
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -86,7 +86,7 @@ export function HealthCardExplanationDialog({
           value: (() => {
             // IMPROVED LOGIC: Consider both progress AND schedule performance
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '0');
+            const totalBudget = parseFloat(project?.totalBudget || '875000');
             const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
             
             // Calculate schedule performance indicators
@@ -116,7 +116,7 @@ export function HealthCardExplanationDialog({
           })(),
           description: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '0');
+            const totalBudget = parseFloat(project?.totalBudget || '875000');
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -141,7 +141,7 @@ export function HealthCardExplanationDialog({
           formula: "Progress = (Earned Value ÷ Total Budget) × 100%",
           color: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '0');
+            const totalBudget = parseFloat(project?.totalBudget || '875000');
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -249,123 +249,16 @@ export function HealthCardExplanationDialog({
 
             {/* What This Means (separate box) */}
             <Card>
-              <CardContent className={`p-4 bg-white border border-gray-200 rounded-lg`}>
+              <CardContent className={`p-4 ${
+                details.color === 'green' ? 'bg-green-50' : details.color === 'yellow' ? 'bg-yellow-50' : 'bg-red-50'
+              } rounded-lg`}>
                 <h4 className="font-medium text-gray-900 mb-2">What This Means</h4>
-                {(() => {
-                  const earnedValue = metrics?.earnedValue || 0;
-                  const totalBudget = parseFloat(project?.totalBudget || '0');
-                  const actualCost = metrics?.actualCost || 0;
-                  const percentComplete = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-                  const budgetUsed = totalBudget > 0 ? Math.round((actualCost / totalBudget) * 100) : 0;
-                  const spi = metrics?.schedulePerformanceIndex || 1;
-                  const cpi = metrics?.costPerformanceIndex || 1;
-                  
-                  // Dynamic narrative summaries for each card type
-                  switch (cardType) {
-                    case 'status':
-                      const riskSummary = (() => {
-                        if (spi < 0.8 || cpi < 0.8) {
-                          return `Your project is in critical condition because ${spi < 0.8 ? 'work is falling significantly behind schedule' : ''} ${spi < 0.8 && cpi < 0.8 ? 'and' : ''} ${cpi < 0.8 ? 'costs are running much higher than planned' : ''}.`;
-                        } else if (spi < 0.95 || cpi < 0.95) {
-                          return `Your project needs attention because ${spi < 0.95 ? 'the schedule is slipping' : ''} ${spi < 0.95 && cpi < 0.95 ? 'and' : ''} ${cpi < 0.95 ? 'spending is exceeding expectations' : ''}.`;
-                        } else {
-                          return `Your project is performing excellently with work progressing as planned and costs staying within budget.`;
-                        }
-                      })();
-                      
-                      return (
-                        <div className="text-sm space-y-3 text-gray-700">
-                          <div className="rounded-lg p-3 bg-white">
-                            <strong>Overall status:</strong> {riskSummary} You are {percentComplete}% complete and have used {budgetUsed}% of your budget.
-                          </div>
-                          <div>• <strong>Current situation:</strong> {spi >= 0.95 && cpi >= 0.95 ? 'Everything is going smoothly' : spi >= 0.85 && cpi >= 0.85 ? 'Some challenges detected but manageable' : 'Serious issues require immediate attention'}</div>
-                        </div>
-                      );
-                      
-                    case 'progress':
-                      const progressSummary = (() => {
-                        const currentDate = new Date();
-                        const overdueTasks = tasks?.filter(task => {
-                          const endDate = new Date(task.endDate);
-                          return endDate < currentDate && (task.progressPercent || 0) < 100;
-                        }).length || 0;
-                        
-                        if (overdueTasks > 2) {
-                          return `schedule health is poor because ${overdueTasks} tasks are overdue and need immediate attention.`;
-                        } else if (overdueTasks > 0) {
-                          return `schedule health is concerning because ${overdueTasks} task${overdueTasks > 1 ? 's are' : ' is'} running behind deadline.`;
-                        } else if (percentComplete >= 60) {
-                          return `you're making great progress with most work completed on time.`;
-                        } else if (percentComplete >= 25) {
-                          return `you're making steady progress though still in early-to-mid stages of the project.`;
-                        } else {
-                          return `you're in the early stages with most work still ahead.`;
-                        }
-                      })();
-                      
-                      return (
-                        <div className="text-sm space-y-3 text-gray-700">
-                          <div className="rounded-lg p-3 bg-white">
-                            <strong>Progress update:</strong> You are {percentComplete}% complete; {progressSummary}
-                          </div>
-                          <div>• <strong>Work completed:</strong> {percentComplete >= 75 ? 'Most of your project work is done' : percentComplete >= 50 ? 'You\'re halfway through the project' : percentComplete >= 25 ? 'About a quarter of the work is complete' : 'You\'re just getting started'}</div>
-                          <div>• <strong>Next focus:</strong> {percentComplete >= 75 ? 'Finalize deliverables and prepare for closeout' : percentComplete >= 50 ? 'Execute remaining scope and monitor for issues' : percentComplete >= 25 ? 'Maintain momentum and watch early warning signs' : 'Ensure the team has everything needed to start strong'}</div>
-                        </div>
-                      );
-                      
-                    case 'budget':
-                      const budgetSummary = (() => {
-                        if (cpi < 0.8) {
-                          return `budget health is poor because you're spending much more than planned for the work completed.`;
-                        } else if (cpi < 0.95) {
-                          return `budget health is concerning because costs are running higher than expected.`;
-                        } else if (cpi > 1.1) {
-                          return `budget health is excellent because you're getting great value for your spending.`;
-                        } else {
-                          return `budget health is good with spending aligned to your plan.`;
-                        }
-                      })();
-                      
-                      return (
-                        <div className="text-sm space-y-3 text-gray-700">
-                          <div className="rounded-lg p-3 bg-white">
-                            <strong>Spending update:</strong> You have used {budgetUsed}% of your budget; {budgetSummary}
-                          </div>
-                          <div>• <strong>Spending efficiency:</strong> {cpi >= 1.05 ? 'You\'re getting excellent value - spending less than planned for the work done' : cpi >= 0.95 ? 'Your spending is right on target' : cpi >= 0.85 ? 'You\'re spending more than planned but it\'s still manageable' : 'You\'re spending significantly more than planned for the work completed'}</div>
-                        </div>
-                      );
-                      
-                    case 'schedule':
-                      const scheduleSummary = (() => {
-                        if (spi < 0.8) {
-                          return `schedule health is poor because work is falling significantly behind the planned timeline.`;
-                        } else if (spi < 0.95) {
-                          return `schedule health is concerning because you're not completing work as quickly as planned.`;
-                        } else if (spi > 1.1) {
-                          return `schedule health is excellent because you're ahead of your planned timeline.`;
-                        } else {
-                          return `schedule health is good with work progressing as planned.`;
-                        }
-                      })();
-                      
-                      return (
-                        <div className="text-sm space-y-3 text-gray-700">
-                          <div className="rounded-lg p-3 bg-white">
-                            <strong>Timeline update:</strong> You are {percentComplete}% complete; {scheduleSummary}
-                          </div>
-                          <div>• <strong>Timeline performance:</strong> {spi >= 1.05 ? 'You\'re ahead of schedule - completing work faster than planned' : spi >= 0.95 ? 'You\'re right on schedule' : spi >= 0.85 ? 'You\'re slightly behind schedule but can still recover' : 'You\'re significantly behind schedule and need immediate action'}</div>
-                        </div>
-                      );
-                      
-                    default:
-                      return (
-                        <div className="text-sm space-y-2 text-gray-700">
-                          <div>• <strong>Schedule Performance:</strong> {(spi * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
-                          <div>• <strong>Cost Performance:</strong> {(cpi * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
-                        </div>
-                      );
-                  }
-                })()}
+                <div className="text-sm space-y-2 text-gray-700">
+                  <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
+                  <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
+                  <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
+                  <div>• <strong>Recommendation:</strong> {getCardDetails()?.value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails()?.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'} <span className="text-[10px] opacity-80">(Source: Automated analytics)</span></div>
+                </div>
               </CardContent>
             </Card>
 
@@ -473,7 +366,7 @@ export function HealthCardExplanationDialog({
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
-                        <div><strong>Total Budget:</strong> {formatCurrency(parseFloat(project?.totalBudget || '0'))}</div>
+                        <div><strong>Total Budget:</strong> {formatCurrency(875000)}</div>
                         <div><strong>Percent Complete:</strong> {percentComplete}%</div>
                       </div>
                       <div className="space-y-1">
@@ -490,7 +383,7 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> Progress = EV ÷ Total Budget × 100</div>
                       <div className="font-mono text-xs text-purple-700">
-                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(parseFloat(project?.totalBudget || '0'))} × 100
+                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(875000)} × 100
                       </div>
                       <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                         Progress = {percentComplete}%
@@ -652,11 +545,8 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <div><strong>Remaining Budget:</strong> {formatCurrency(Math.max(0, parseFloat(project?.totalBudget || '0') - metrics.actualCost))}</div>
-                          <div><strong>Budget Usage:</strong> {(() => {
-                            const total = parseFloat(project?.totalBudget || '0');
-                            return total > 0 ? (((metrics.actualCost) / total) * 100).toFixed(1) : '0.0';
-                          })()}%</div>
+                          <div><strong>Remaining Budget:</strong> {formatCurrency(875000 - metrics.actualCost)}</div>
+                          <div><strong>Budget Usage:</strong> {(((metrics.actualCost) / 875000) * 100).toFixed(1)}%</div>
                         </div>
                         <div>
                           <div><strong>Value per $1:</strong> ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢</div>

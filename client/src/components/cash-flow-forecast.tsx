@@ -661,26 +661,11 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 {(() => {
                   const remaining = Math.max(0, totalBudget - currentActual);
                   const monthsRunway = monthlyBurnRate > 0 ? remaining / monthlyBurnRate : Infinity;
-                  const cpi = evm.costPerformanceIndex;
-                  const spi = evm.schedulePerformanceIndex;
-                  
-                  // Critical project health assessment based on EVM metrics
-                  const isCriticalCost = cpi < 0.8;
-                  const isCriticalSchedule = spi < 0.8;
-                  const isSevereCost = cpi < 0.7;
-                  const isSevereSchedule = spi < 0.5;
-                  
                   return (
                     <>
-                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at current burn rate</div>
-                      <div>• <strong>Project Health:</strong> CPI {cpi.toFixed(2)} • SPI {spi.toFixed(2)} {(isSevereCost || isSevereSchedule) ? '(CRITICAL)' : (isCriticalCost || isCriticalSchedule) ? '(AT RISK)' : ''}</div>
-                      <div>• <strong>Action:</strong> {
-                        (isSevereCost && isSevereSchedule) ? 'URGENT: Immediate intervention required - severe cost overruns and schedule delays' :
-                        isSevereCost ? 'CRITICAL: Major cost overruns detected - implement immediate cost controls' :
-                        isSevereSchedule ? 'CRITICAL: Severe schedule delays - recovery plan needed immediately' :
-                        (isCriticalCost || isCriticalSchedule) ? 'Monitor closely - performance indicators show project stress' :
-                        'Continue monitoring burn rate and project performance'
-                      }</div>
+                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at the current burn rate</div>
+                      <div>• <strong>Remaining Budget:</strong> ${formatCurrencyWhole(remaining)}</div>
+                      <div>• <strong>Action:</strong> {Number.isFinite(monthsRunway) && monthsRunway < 3 ? 'Tight runway — consider pacing spend or scope review' : 'Burn rate looks sustainable for now'}</div>
                     </>
                   );
                 })()}
@@ -761,33 +746,17 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             </div>
 
             {/* What This Means (separate box) */}
-            <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
-              <h3 className="font-semibold text-teal-900 mb-2">What This Means</h3>
-              <div className="text-xs space-y-2 text-teal-900">
+            <div className="bg-gray-100 border border-gray-200 rounded-lg p-4">
+              <h3 className="font-semibold text-gray-900 mb-2">What This Means</h3>
+              <div className="text-xs space-y-2 text-gray-800">
                 {(() => {
                   const util = totalBudget > 0 ? (currentActual / totalBudget) * 100 : 0;
                   const remaining = Math.max(0, totalBudget - currentActual);
-                  const cpi = evm.costPerformanceIndex;
-                  const spi = evm.schedulePerformanceIndex;
-                  
-                  // Critical project health assessment based on EVM metrics
-                  const isCriticalCost = cpi < 0.8;
-                  const isCriticalSchedule = spi < 0.8;
-                  const isSevereCost = cpi < 0.7;
-                  const isSevereSchedule = spi < 0.5;
-                  
                   return (
                     <>
-                      <div>• <strong>Usage:</strong> {util.toFixed(1)}% of budget consumed • <strong>Efficiency:</strong> CPI {cpi.toFixed(2)} {isSevereCost ? '(CRITICAL)' : isCriticalCost ? '(AT RISK)' : ''}</div>
-                      <div>• <strong>Remaining:</strong> ${formatCurrencyWhole(remaining)} ({totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(0) : '0'}%) • <strong>Schedule:</strong> SPI {spi.toFixed(2)} {isSevereSchedule ? '(CRITICAL)' : isCriticalSchedule ? '(AT RISK)' : ''}</div>
-                      <div>• <strong>Action:</strong> {
-                        (isSevereCost && isSevereSchedule) ? 'URGENT: Budget is compromised by severe cost and schedule issues - immediate action required' :
-                        isSevereCost ? 'CRITICAL: Cost performance is severely degraded - every dollar now delivers only $' + cpi.toFixed(2) + ' in value' :
-                        isSevereSchedule ? 'CRITICAL: Schedule performance indicates major delays affecting budget utilization timeline' :
-                        (isCriticalCost || isCriticalSchedule) ? 'Monitor budget closely - project performance issues may impact financial efficiency' :
-                        util >= 80 ? 'Approaching budget limit - maintain spending controls' : 
-                        util >= 50 ? 'Monitor utilization vs. project performance' : 'Budget buffer available'
-                      }</div>
+                      <div>• <strong>Usage:</strong> {util.toFixed(1)}% of budget consumed</div>
+                      <div>• <strong>Remaining:</strong> ${formatCurrencyWhole(remaining)} ({totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(0) : '0'}%)</div>
+                      <div>• <strong>Action:</strong> {util >= 80 ? 'Approaching limit — tighten controls' : util >= 50 ? 'Monitor spend vs. plan' : 'Healthy buffer available'}</div>
                     </>
                   );
                 })()}
@@ -796,7 +765,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
 
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-teal-600" />
+                <BarChart3 className="h-5 w-5 text-gray-600" />
                 Detailed Calculation Breakdown
               </h3>
               <div className="space-y-4">
@@ -875,29 +844,11 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   const remaining = Math.max(0, totalBudget - currentActual);
                   const util = totalBudget > 0 ? (currentActual / totalBudget) * 100 : 0;
                   const monthsRunway = monthlyBurnRate > 0 ? remaining / monthlyBurnRate : Infinity;
-                  const cpi = evm.costPerformanceIndex;
-                  const spi = evm.schedulePerformanceIndex;
-                  const eac = evm.estimateAtCompletion;
-                  const vac = evm.varianceAtCompletion;
-                  
-                  // Critical project health assessment based on EVM metrics
-                  const isCriticalCost = cpi < 0.8;
-                  const isCriticalSchedule = spi < 0.8;
-                  const isSevereCost = cpi < 0.7;
-                  const isSevereSchedule = spi < 0.5;
-                  
                   return (
                     <>
-                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} • <strong>Projected Overrun:</strong> ${formatCurrencyWhole(Math.abs(vac))} {vac > 0 ? '(over budget)' : '(under budget)'}</div>
-                      <div>• <strong>Budget Used:</strong> {util.toFixed(1)}% • <strong>Performance:</strong> CPI {cpi.toFixed(2)} SPI {spi.toFixed(2)} {(isSevereCost || isSevereSchedule) ? '(CRITICAL)' : (isCriticalCost || isCriticalSchedule) ? '(AT RISK)' : ''}</div>
-                      <div>• <strong>Action:</strong> {
-                        (isSevereCost && isSevereSchedule) ? 'URGENT: Remaining budget at extreme risk - project completion cost estimated at $' + formatCurrencyWhole(eac) :
-                        isSevereCost ? 'CRITICAL: Cost overruns consuming remaining budget rapidly - EAC projects $' + formatCurrencyWhole(eac) + ' total cost' :
-                        isSevereSchedule ? 'CRITICAL: Schedule delays threaten budget timeline and remaining funds allocation' :
-                        (isCriticalCost || isCriticalSchedule) ? 'Monitor remaining budget closely - performance issues may impact project completion costs' :
-                        remaining < totalBudget * 0.2 ? 'Low remaining budget - prepare contingency or scope change' : 
-                        remaining < totalBudget * 0.5 ? 'Monitor spend and prioritize remaining work' : 'Adequate budget remaining for project completion'
-                      }</div>
+                      <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at current burn</div>
+                      <div>• <strong>Budget Used:</strong> {util.toFixed(1)}% • <strong>Budget Left:</strong> {totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
+                      <div>• <strong>Action:</strong> {remaining < totalBudget * 0.2 ? 'Critical — prepare contingency or scope change' : remaining < totalBudget * 0.5 ? 'Watch spend and prioritize' : 'On track'}</div>
                     </>
                   );
                 })()}
