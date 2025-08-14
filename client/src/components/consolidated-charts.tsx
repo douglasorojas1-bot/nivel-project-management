@@ -471,6 +471,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     return { eac, vac, costEfficiency };
   }, [earnedValueMetrics, currentProject, analytics?.selected]);
 
+  // Dynamic contingency runway based on live burn rate and remaining budget
+  const contingencyRunway = useMemo(() => {
+    const totalBudget = Number(currentProject?.totalBudget || 0);
+    const actualCost = Number(earnedValueMetrics?.actualCost || 0);
+    const remainingBudget = Math.max(0, totalBudget - actualCost);
+
+    const projectStartDate = new Date(currentProject?.startDate || new Date());
+    const monthsElapsed = Math.max(
+      1,
+      (new Date().getTime() - projectStartDate.getTime()) / (1000 * 60 * 60 * 24 * 30.44)
+    );
+    const monthlyBurnRate = actualCost / monthsElapsed;
+    const runwayMonths = monthlyBurnRate > 0 ? remainingBudget / monthlyBurnRate : Infinity;
+
+    return { totalBudget, actualCost, remainingBudget, monthlyBurnRate, runwayMonths };
+  }, [currentProject?.totalBudget, currentProject?.startDate, earnedValueMetrics?.actualCost]);
+
   if (!analytics) {
     return (
       <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -710,7 +727,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <div className="text-xs text-gray-500">
                         {selected.isActive ? 'Current reference point' : 'Archived snapshot'}
                       </div>
-                    </div>
+                      </div>
+                      <div className="mt-3 bg-white border border-red-200 rounded p-3 text-sm">
+                        <div className="font-semibold mb-1">Guardrails</div>
+                        <ul className="list-disc ml-5">
+                          <li>Avoid exceeding total budget by 10% (cap: ${Math.round((currentProject.totalBudget || 0) * 1.10).toLocaleString()})</li>
+                          <li>Prevent schedule delays beyond 30 days</li>
+                        </ul>
+                      </div>
                   </div>
                 </CardContent>
               </Card>
@@ -961,7 +985,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               Source: Automated analytics (PMI EVM + Earned Schedule)
                             </div>
                           </div>
-                      <div className="text-xs text-gray-700 border-t pt-2 mt-2">
+                       <div className="text-xs text-gray-700 border-t pt-2 mt-2">
                         {(() => {
                           const pe = projectedCompletion.projectedEnd;
                           const month = pe.toLocaleDateString('en-US', { month: 'long' });
@@ -971,7 +995,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           const pushText = delay > 0 ? `This delay pushes completion into Q${quarter} ${year}—plan for handover in ${month}.` : `Completion projected in Q${quarter} ${year}.`;
                           return pushText;
                         })()}
-                      </div>
+                       </div>
+                       <div className="mt-3 bg-blue-50 border border-blue-200 rounded p-3 text-sm">
+                         <div className="font-semibold mb-2 text-blue-900">📋 Recommended Actions</div>
+                         <ul className="list-disc ml-5 text-blue-800 space-y-1">
+                           <li>{projectedCompletion.delayDays > 30 ? 'Escalate schedule compression (crash/fast‑track critical path)' : projectedCompletion.delayDays > 0 ? 'Rebalance resources on near‑critical tasks to recover slippage' : 'Maintain cadence; monitor for emerging delays'}</li>
+                           <li>Lock baseline alignment for impacted milestones; update stakeholders</li>
+                         </ul>
+                       </div>
                         </div>
                   </CardContent>
                 </Card>
@@ -1051,16 +1082,25 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             </div>
                             {overrun && (
                               <div className="text-xs text-gray-600 mt-2">
-                                You’ll need an extra ${absK}k—consider a scope review or contingency draw.
+                                You'll need an extra ${absK}k—consider a scope review or contingency draw.
                               </div>
                             )}
                           </>
                         );
                       })()}
 
-                      <div className="text-xs text-blue-600 mt-2">
+                       <div className="text-xs text-blue-600 mt-2">
                         Click for detailed analysis →
                       </div>
+                       <div className="mt-3 bg-green-50 border border-green-200 rounded p-3 text-sm">
+                         <div className="font-semibold mb-2 text-green-900">💼 Recommended Actions</div>
+                         <ul className="list-disc ml-5 text-green-800 space-y-1">
+                           <li>{budgetForecast.vac < 0 ? 'Initiate cost containment on high‑variance work packages' : 'Sustain current cost controls and track efficiencies'}</li>
+                           <li>Re‑estimate remaining work; align EAC with recent CPI trend</li>
+                         </ul>
+                         <div className="mt-3 font-semibold text-green-900">🛡️ Contingency Runway</div>
+                         <div className="text-green-800">Remaining budget: ${Math.round(contingencyRunway.remainingBudget).toLocaleString()} • Burn rate: ${Math.round(contingencyRunway.monthlyBurnRate).toLocaleString()}/mo • Runway: {Number.isFinite(contingencyRunway.runwayMonths) ? `${contingencyRunway.runwayMonths.toFixed(1)} months` : 'N/A'}</div>
+                       </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -1122,6 +1162,25 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </div>
                       <div className="text-xs text-blue-600 mt-2">
                         Click for mitigation strategies →
+                      </div>
+
+                      <div className="mt-3 bg-red-50 border border-red-200 rounded p-3 text-sm">
+                        <div className="font-semibold mb-2 text-red-900">⚡ Recommended Actions</div>
+                        <ul className="list-disc ml-5 text-red-800 space-y-1">
+                          <li>{riskLevel.level === 'CRITICAL' ? 'Implement Recovery Plan: Immediate executive intervention required' : 
+                              riskLevel.level === 'HIGH' ? 'Develop Mitigation Strategies: Proactive risk management needed' :
+                              riskLevel.level === 'MEDIUM' ? 'Continue Monitoring: Watch for performance deterioration' :
+                              'Maintain Current Practices: Project performance is healthy'}</li>
+                          <li>{riskLevel.level === 'CRITICAL' ? 'Escalate to senior stakeholders and project sponsors' :
+                              riskLevel.level === 'HIGH' ? 'Increase monitoring frequency and stakeholder communication' :
+                              riskLevel.level === 'MEDIUM' ? 'Maintain regular performance reviews and status updates' :
+                              'Continue current risk management and monitoring'}</li>
+                        </ul>
+                        <div className="mt-3 font-semibold text-red-900">🚧 Guardrails</div>
+                        <ul className="list-disc ml-5 text-sm text-red-800 space-y-1">
+                          <li>Avoid exceeding total budget by 10% (cap: ${Math.round((currentProject.totalBudget || 0) * 1.10).toLocaleString()})</li>
+                          <li>Prevent schedule delays beyond 30 days</li>
+                        </ul>
                       </div>
                     </div>
                     )}
@@ -1516,35 +1575,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               )}
             </div>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h3 className="font-semibold mb-2 text-blue-900">
-                Recommended Actions
-              </h3>
-              <div className="text-sm space-y-1 text-blue-800">
-                {selected.spi < 0.8 ? (
-                  <>
-                    <p>• <strong>Immediate Action Required:</strong> Schedule recovery plan needed</p>
-                    <p>• Consider resource reallocation or scope adjustments</p>
-                    <p>• Implement fast-tracking or crashing techniques</p>
-                    <p>• Increase monitoring frequency to daily/weekly</p>
-                  </>
-                ) : selected.spi < 0.95 ? (
-                  <>
-                    <p>• <strong>Monitor Closely:</strong> Warning signs detected</p>
-                    <p>• Review critical path activities for bottlenecks</p>
-                    <p>• Consider preventive measures to avoid further delays</p>
-                    <p>• Prepare contingency plans</p>
-                  </>
-                ) : (
-                  <>
-                    <p>• <strong>Maintain Current Pace:</strong> Schedule performance is healthy</p>
-                    <p>• Continue current project management practices</p>
-                    <p>• Monitor for any changes in performance trends</p>
-                    <p>• Document successful practices for future projects</p>
-                  </>
-                )}
-              </div>
-            </div>
+            {/* Recommended Actions removed - now appear inside Timeline Forecast card */}
           </div>
         </DialogContent>
       </Dialog>
@@ -1696,50 +1727,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               )}
             </div>
 
-            <div className={`border rounded-lg p-4 ${
-              selected.cpi < 0.8 ? 'bg-red-50 border-red-200' :
-              selected.cpi < 0.95 ? 'bg-orange-50 border-orange-200' :
-              'bg-green-50 border-green-200'
-            }`}>
-              <h3 className={`font-semibold mb-2 ${
-                selected.cpi < 0.8 ? 'text-red-900' :
-                selected.cpi < 0.95 ? 'text-orange-900' :
-                'text-green-900'
-              }`}>
-                Recommended Actions
-              </h3>
-              <div className={`text-sm space-y-1 ${
-                selected.cpi < 0.8 ? 'text-red-800' :
-                selected.cpi < 0.95 ? 'text-orange-800' :
-                'text-green-800'
-              }`}>
-                {selected.cpi < 0.8 ? (
-                  <>
-                    <p>• <strong>Critical Cost Control:</strong> Immediate intervention required</p>
-                    <p>• Review all expenditures and identify cost reduction opportunities</p>
-                    <p>• Consider value engineering or scope optimization</p>
-                    <p>• Implement strict change control processes</p>
-                    <p>• Daily cost monitoring and weekly budget reviews</p>
-                  </>
-                ) : selected.cpi < 0.95 ? (
-                  <>
-                    <p>• <strong>Enhanced Monitoring:</strong> Cost efficiency declining</p>
-                    <p>• Review spending patterns and identify trends</p>
-                    <p>• Implement preventive cost control measures</p>
-                    <p>• Negotiate better rates with vendors/contractors</p>
-                    <p>• Weekly budget variance analysis</p>
-                  </>
-                ) : (
-                  <>
-                    <p>• <strong>Maintain Efficiency:</strong> Cost performance is healthy</p>
-                    <p>• Continue current cost management practices</p>
-                    <p>• Monitor for any changes in cost trends</p>
-                    <p>• Document successful cost control methods</p>
-                    <p>• Regular budget performance reviews</p>
-                  </>
-                )}
-              </div>
-            </div>
+            {/* Recommended Actions removed - now appear inside Budget Forecast card */}
           </div>
         </DialogContent>
       </Dialog>
@@ -1753,6 +1741,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
+            {/* Removed outer duplicated recommendations; per-card recommendations are shown inside each card */}
+            {/*
             <div className={`border rounded-lg p-4 ${
               riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
               riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
@@ -1772,7 +1762,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   <span className={`${
                     riskLevel.level === 'CRITICAL' ? 'text-red-700' :
                     riskLevel.level === 'HIGH' ? 'text-orange-700' :
-                    riskLevel.level === 'MEDIUM' ? 'text-yellow-700' :
+                    riskLevel.level === 'MEDIUM' ? 'text-orange-700' :
                     'text-green-700'
                   }`}>
                     Success Probability:
@@ -1799,7 +1789,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </div>
               </div>
             </div>
+            */}
 
+            {/* Risk Factor Analysis */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-gray-900 mb-3">Risk Factor Analysis</h3>
               <div className="space-y-3">
@@ -1843,158 +1835,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-orange-600" />
-                Detailed Risk Calculation Breakdown
-              </h3>
-              {earnedValueMetrics ? (
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-700 bg-orange-50 border border-orange-200 rounded-lg p-3">
-                    <strong>Risk Assessment Basis:</strong> PMI EVM metrics with explicit SPI/CPI bands, overdue tasks, and critical-path impact
-                  </div>
-                  
-                  {/* Step 1: Input Values */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                      Current Performance Values
-                    </h4>
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="space-y-1">
-                        <div><strong>SPI (Schedule):</strong> {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>CPI (Cost):</strong> {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Schedule Efficiency:</strong> {(earnedValueMetrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div><strong>Cost Efficiency:</strong> {(earnedValueMetrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                        <div><strong>Combined Index:</strong> {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
-                      </div>
-                    </div>
-                  </div>
+            {/* Detailed Risk Calculation Breakdown */}
 
-                  {/* Step 2: Performance Indicators (PMI) */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                      Key Performance Indicators
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">PMI Indicators:</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">SPI = EV ÷ PV → {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || 'N/A'}</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">CPI = EV ÷ AC → {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || 'N/A'}</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">Bands: SPI/CPI ≥ 0.95 (Healthy), 0.80–0.94 (At Risk), &lt; 0.80 (Critical)</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">Signals: Overdue tasks and critical-path float amplify severity</div>
-                    </div>
-                  </div>
-
-                  {/* Step 3: Risk Level Assessment */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                      Risk Level Assessment
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">AACE International Risk Thresholds:</div>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="bg-red-50 border border-red-200 p-3 rounded-lg">
-                          <strong>CRITICAL:</strong> Combined Index &lt; 0.80<br/>
-                          <span className="text-red-600">Immediate intervention required</span>
-                        </div>
-                        <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg">
-                          <strong>HIGH:</strong> 0.80 - 0.90<br/>
-                          <span className="text-orange-600">Attention required</span>
-                        </div>
-                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
-                          <strong>MEDIUM:</strong> 0.90 - 0.95<br/>
-                          <span className="text-yellow-600">Monitor closely</span>
-                        </div>
-                        <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
-                          <strong>LOW:</strong> &gt; 0.95<br/>
-                          <span className="text-green-600">Excellent performance</span>
-                        </div>
-                      </div>
-                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 font-mono text-sm font-bold text-orange-900">
-                        Current Combined Index: {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {riskLevel.level} RISK
-                      </div>
-                    </div>
-                  </div>
-
-                  
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">!</span>
-                      Using Baseline Data (Limited Accuracy)
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
-                      <div><strong>Indicators:</strong> SPI {selected.spi?.toFixed(2) || 'N/A'}, CPI {selected.cpi?.toFixed(2) || 'N/A'}; overdue and critical-path considered</div>
-                      <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className={`border rounded-lg p-4 ${
-              riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
-              riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
-              riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200' :
-              'bg-green-50 border-green-200'
-            }`}>
-              <h3 className={`font-semibold mb-2 ${
-                riskLevel.level === 'CRITICAL' ? 'text-red-900' :
-                riskLevel.level === 'HIGH' ? 'text-orange-900' :
-                riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
-                'text-green-900'
-              }`}>
-                Strategic Recommendations
-              </h3>
-              <div className={`text-sm space-y-1 ${
-                riskLevel.level === 'CRITICAL' ? 'text-red-800' :
-                riskLevel.level === 'HIGH' ? 'text-orange-800' :
-                riskLevel.level === 'MEDIUM' ? 'text-yellow-800' :
-                'text-green-800'
-              }`}>
-                {riskLevel.level === 'CRITICAL' ? (
-                  <>
-                    <p>• <strong>Implement Recovery Plan:</strong> Immediate executive intervention required</p>
-                    <p>• Consider resource reallocation and scope adjustments</p>
-                    <p>• Escalate to senior stakeholders and project sponsors</p>
-                    <p>• Daily monitoring and weekly steering committee reviews</p>
-                    <p>• Prepare contingency plans and alternative approaches</p>
-                  </>
-                ) : riskLevel.level === 'HIGH' ? (
-                  <>
-                    <p>• <strong>Develop Mitigation Strategies:</strong> Proactive risk management needed</p>
-                    <p>• Increase monitoring frequency and stakeholder communication</p>
-                    <p>• Review critical path and identify acceleration opportunities</p>
-                    <p>• Implement cost control measures and budget reviews</p>
-                    <p>• Prepare corrective action plans</p>
-                  </>
-                ) : riskLevel.level === 'MEDIUM' ? (
-                  <>
-                    <p>• <strong>Continue Monitoring:</strong> Watch for performance deterioration</p>
-                    <p>• Maintain regular performance reviews and status updates</p>
-                    <p>• Prepare contingency plans for potential issues</p>
-                    <p>• Review processes for efficiency improvements</p>
-                    <p>• Document lessons learned for risk prevention</p>
-                  </>
-                ) : (
-                  <>
-                    <p>• <strong>Maintain Current Practices:</strong> Project performance is healthy</p>
-                    <p>• Continue current risk management and monitoring</p>
-                    <p>• Focus on maintaining performance levels</p>
-                    <p>• Document successful practices for future projects</p>
-                    <p>• Regular performance reviews and stakeholder updates</p>
-                  </>
-                )}
-              </div>
-            </div>
+            {/* Strategic Recommendations removed - all recommendations now appear inside individual forecast cards */}
           </div>
         </DialogContent>
       </Dialog>
