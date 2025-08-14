@@ -1,791 +1,99 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .line-clamp-2 {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-}
-
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222.2 84% 4.9%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 222.2 84% 4.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
-  --radius: 0.5rem;
-  --chart-1: 12 76% 61%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
-
-  /* Enhanced semantic color system */
-  --surface: 0 0% 100%;           /* Elevated surfaces */
-  --surface-elevated: 0 0% 98%;   /* Cards, modals */
-  --surface-hover: 210 40% 94%;   /* Hover states */
-  --surface-active: 210 40% 92%;  /* Active states */
-
-  --text-primary: 222.2 84% 4.9%;    /* Primary text */
-  --text-secondary: 215.4 16.3% 46.9%; /* Secondary text */
-  --text-muted: 215.4 16.3% 56.9%;     /* Muted text */
-  --text-placeholder: 215.4 16.3% 66.9%; /* Placeholder text */
-
-  /* Functional colors */
-  --success: 142 76% 36%;          /* #22C55E - Success green */
-  --warning: 38 92% 50%;           /* #F59E0B - Warning amber */
-  --error: 0 84% 60%;              /* #EF4444 - Error red */
-  --info: 217 91% 60%;             /* #3B82F6 - Info blue */
-
-  /* Shadow system */
-  --shadow-soft: 220 43% 11% / 0.1;      /* Subtle shadows */
-  --shadow-medium: 220 43% 11% / 0.15;   /* Standard shadows */
-  --shadow-strong: 220 43% 11% / 0.25;   /* Pronounced shadows */
-
-  /* Sidebar colors */
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 5.3% 26.1%;
-  --sidebar-primary: 240 5.9% 10%;
-  --sidebar-primary-foreground: 0 0% 98%;
-  --sidebar-accent: 240 4.8% 95.9%;
-  --sidebar-accent-foreground: 240 5.9% 10%;
-  --sidebar-border: 220 13% 91%;
-  --sidebar-ring: 217.2 91.2% 59.8%;
+  /* Dark mode color palette */
+  --background: 210 11% 98%; /* #F5F7FA */
+  --foreground: 215 25% 27%; /* #3A4A5C */
+  --primary: 221 83% 53%; /* #2563EB */
+  --primary-foreground: 210 40% 98%; /* #F8FAFC */
+  --secondary: 214 32% 91%; /* #E2E8F0 */
+  --secondary-foreground: 215 25% 27%; /* #3A4A5C */
+  --muted: 214 32% 91%; /* #E2E8F0 */
+  --muted-foreground: 215 16% 47%; /* #64748B */
+  --accent: 214 32% 91%; /* #E2E8F0 */
+  --accent-foreground: 215 25% 27%; /* #3A4A5C */
+  --destructive: 0 84% 60%; /* #EF4444 */
+  --destructive-foreground: 210 40% 98%; /* #F8FAFC */
+  --border: 214 32% 91%; /* #E2E8F0 */
+  --input: 214 32% 91%; /* #E2E8F0 */
+  --ring: 221 83% 53%; /* #2563EB */
+  --chart-1: 12 76% 61%; /* #E19D56 */
+  --chart-2: 173 58% 39%; /* #4EAAA0 */
+  --chart-3: 197 37% 24%; /* #2B5A87 */
+  --chart-4: 43 74% 66%; /* #E5C14C */
+  --chart-5: 27 87% 67%; /* #E67E22 */
 }
 
 .dark {
-  /* Asana-inspired Dark Mode - Dark gray canvas with lighter surfaces */
-  --background: 218 6% 8.5%;     /* #151618 - Dark gray canvas */
-  --foreground: 0 0% 98%;        /* #FAFAFA - High contrast white text */
-  --muted: 218 6% 15%;           /* Muted backgrounds */
-  --muted-foreground: 0 0% 65%;  /* #A6A6A6 - Secondary text */
-  --popover: 218 6% 12.5%;       /* #202123 - Slightly lighter surfaces */
-  --popover-foreground: 0 0% 98%; /* High contrast white text */
-  --card: 218 6% 12.5%;          /* #202123 - Slightly lighter surfaces */
-  --card-foreground: 0 0% 98%;   /* High contrast white text */
-  --border: 218 6% 18%;          /* #2D2E31 - Subtle borders defining surfaces */
-  --input: 218 6% 12.5%;         /* Input background matches card */
-  --primary: 207 90% 54%;        /* Keep vibrant blue primary */
-  --primary-foreground: 0 0% 100%;
-  --secondary: 218 6% 15%;       /* Secondary surfaces */
-  --secondary-foreground: 0 0% 98%; /* High contrast white text */
-  --accent: 218 6% 15%;          /* Accent surfaces */
-  --accent-foreground: 0 0% 98%; /* High contrast white text */
-  --destructive: 0 84% 60%;      /* Functional red for errors */
-  --destructive-foreground: 0 0% 100%;
-  --ring: 0 0% 40%;              /* Focus rings */
-  --radius: 0.5rem;
+  /* Dark mode - Asana/GitHub inspired with better contrast */
+  --background: 224 15% 8%; /* #101419 */
+  --foreground: 213 31% 91%; /* #E2E8F0 */
+  --primary: 217 91% 60%; /* #3B82F6 */
+  --primary-foreground: 210 40% 98%; /* #F8FAFC */
+  --secondary: 215 28% 17%; /* #1E293B */
+  --secondary-foreground: 210 40% 98%; /* #F8FAFC */
+  --muted: 215 28% 17%; /* #1E293B */
+  --muted-foreground: 215 20% 65%; /* #94A3B8 */
+  --accent: 215 28% 17%; /* #1E293B */
+  --accent-foreground: 210 40% 98%; /* #F8FAFC */
+  --destructive: 0 63% 31%; /* #7F1D1D */
+  --destructive-foreground: 210 40% 98%; /* #F8FAFC */
+  --border: 215 28% 17%; /* #1E293B */
+  --input: 215 28% 17%; /* #1E293B */
+  --ring: 216 12% 84%; /* #CBD5E1 */
+  --chart-1: 220 70% 50%; /* #3B82F6 */
+  --chart-2: 160 60% 45%; /* #10B981 */
+  --chart-3: 30 80% 55%; /* #F59E0B */
+  --chart-4: 280 65% 60%; /* #A855F7 */
+  --chart-5: 340 75% 55%; /* #EF4444 */
+}
 
-  /* Functional status colors for Asana-inspired theme */
-  --success: 123 47% 55%;        /* #4CAF50 - Green status indicator */
-  --warning: 36 100% 60%;        /* #FF9800 - Orange status indicator */
-  --error: 4 90% 65%;            /* #F44336 - Red status indicator */
-  --surface: 218 6% 12.5%;       /* #202123 - Surface matches cards */
+* {
+  border-color: hsl(var(--border));
+}
 
-  /* Enhanced depth and elevation system */
-  --primary-light: 207 90% 61%;
-  --primary-dark: 207 90% 47%;
-  --surface-elevated: 218 6% 16%; /* Elevated surface (lighter) */
-  --surface-hover: 218 6% 20%;   /* Hover state */
-  --surface-active: 218 6% 24%;  /* Active state */
-
-  /* Enhanced shadow system for premium dark mode depth */
-  --shadow-soft: 0 0% 0% / 0.3;    /* Soft shadows for subtle elevation */
-  --shadow-medium: 0 0% 0% / 0.4;  /* Medium shadows for cards */
-  --shadow-strong: 0 0% 0% / 0.5;  /* Strong shadows for elevated elements */
-  --shadow-premium: 0 0% 0% / 0.6; /* Premium shadows for maximum depth */
-
-  /* Text color hierarchy for optimal readability */
-  --text-primary: 0 0% 98%;      /* #FAFAFA - High contrast main text */
-  --text-secondary: 0 0% 85%;    /* #D9D9D9 - Secondary text */
-  --text-muted: 0 0% 65%;        /* #A6A6A6 - Muted text */
-  --text-placeholder: 0 0% 55%;  /* #8C8C8C - Placeholder text */
-
-  /* Chart colors optimized for Asana-inspired dark mode */
-  --chart-1: 220 70% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-feature-settings: "rlig" 1, "calt" 1;
 }
 
 @layer base {
   * {
     @apply border-border;
-    box-sizing: border-box;
   }
-
   body {
-    @apply font-sans antialiased text-foreground;
-    font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    margin: 0;
-    padding: 0;
-    /* Professional gradient background - light mode */
-    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
-    min-height: 100vh;
-    /* Enhanced typography for professional dashboards */
-    font-feature-settings: 'tnum', 'kern', 'liga';
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-background text-foreground;
   }
-
-  /* Dark mode body background - Asana-inspired canvas */
-  .dark body {
-    background: hsl(var(--background)); /* #151618 - Dark gray canvas */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold;
   }
 }
 
-@layer utilities {
-  .text-success {
-    color: hsl(var(--success));
-  }
-  .text-warning {
-    color: hsl(var(--warning));
-  }
-  .text-error {
-    color: hsl(var(--error));
-  }
-
-  /* WCAG AA compliant contrast improvement */
-  .text-gray-444 {
-    color: #444444;
-  }
-
-  /* Override all problematic gray text colors for WCAG AA compliance */
-  .text-gray-400 {
-    color: #444444 !important;
-  }
-
-  .text-gray-500 {
-    color: #444444 !important;
-  }
-
-  .text-gray-600 {
-    color: #444444 !important;
-  }
-  .bg-success {
-    background-color: hsl(var(--success));
-  }
-  .bg-warning {
-    background-color: hsl(var(--warning));
-  }
-  .bg-error {
-    background-color: hsl(var(--error));
-  }
-  .bg-surface {
-    background-color: hsl(var(--surface));
-  }
-
-  /* Enhanced UX utility classes */
-  .bg-surface-elevated {
-    background-color: hsl(var(--surface-elevated));
-  }
-
-  /* Professional Typography Classes */
-  .font-executive {
-    font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
-  }
-
-  .font-data {
-    font-family: 'Roboto', 'Inter', monospace;
-    font-weight: 500;
-    font-feature-settings: 'tnum';
-    letter-spacing: 0.05em;
-  }
-
-  .font-heading {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.05em;
-    line-height: 1.1;
-  }
-
-  .font-body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    font-weight: 400;
-    letter-spacing: 0.01em;
-    line-height: 1.5;
-  }
-
-  .font-ui {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    line-height: 1.4;
-  }
-
-  /* Enhanced Depth Styling System for Asana-inspired dark mode */
-  .card-depth {
-    @apply bg-card border-border shadow-md;
-    border-width: 1px;
-    border-style: solid;
-  }
-
-  .btn-primary-depth {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90 focus:ring-2 focus:ring-primary/50;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  }
-
-  .btn-secondary-depth {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  }
-
-  .input-depth {
-    @apply bg-input border-border focus:border-primary/50 focus:ring-2 focus:ring-primary/20;
-    border-width: 1px;
-    border-style: solid;
-  }
-
-  .list-item-depth {
-    @apply bg-card hover:bg-muted/50 border-b border-border;
-    transition: background-color 0.2s ease;
-  }
-
-  /* Text hierarchy classes for Asana-inspired design */
-  .text-hierarchy-primary {
-    @apply text-foreground;
-    font-weight: 600;
-  }
-
-  .text-hierarchy-secondary {
-    @apply text-muted-foreground;
-    font-weight: 500;
-  }
-
-  .text-hierarchy-muted {
-    @apply text-muted-foreground;
-    font-weight: 400;
-    opacity: 0.8;
-  }
-
-  /* Semantic color utility classes for Asana-inspired theme */
-  .text-success {
-    color: hsl(var(--success));
-  }
-
-  .text-warning {
-    color: hsl(var(--warning));
-  }
-
-  .text-error {
-    color: hsl(var(--error));
-  }
-
-  .bg-success {
-    background-color: hsl(var(--success));
-  }
-
-  .bg-warning {
-    background-color: hsl(var(--warning));
-  }
-
-  .bg-error {
-    background-color: hsl(var(--error));
-  }
-
-  .bg-success\/10 {
-    background-color: hsl(var(--success) / 0.1);
-  }
-
-  .bg-warning\/10 {
-    background-color: hsl(var(--warning) / 0.1);
-  }
-
-  .bg-error\/10 {
-    background-color: hsl(var(--error) / 0.1);
-  }
-
-  .bg-primary\/10 {
-    background-color: hsl(var(--primary) / 0.1);
-  }
-
-  .border-success\/20 {
-    border-color: hsl(var(--success) / 0.2);
-  }
-
-  .border-warning\/20 {
-    border-color: hsl(var(--warning) / 0.2);
-  }
-
-  .border-error\/20 {
-    border-color: hsl(var(--error) / 0.2);
-  }
-
-  .border-primary\/20 {
-    border-color: hsl(var(--primary) / 0.2);
-  }
-
-  .font-ui {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    line-height: 1.4;
-  }
-
-  /* Professional shadow system with proper dark mode support */
-  .shadow-soft {
-    box-shadow: 0 1px 3px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
-  }
-
-  .shadow-medium {
-    box-shadow: 0 4px 6px -1px hsla(var(--shadow-medium)), 0 2px 4px -1px hsla(var(--shadow-medium));
-  }
-
-  .shadow-strong {
-    box-shadow: 0 8px 16px -4px hsla(var(--shadow-strong)), 0 4px 8px -2px hsla(var(--shadow-strong));
-  }
-
-  /* Enhanced card elevation for dark mode */
-  .card-elevated {
-    background-color: hsl(var(--surface-elevated));
-    box-shadow: 0 2px 8px -2px hsla(var(--shadow-medium)), 0 4px 16px -4px hsla(var(--shadow-strong));
-    border: 1px solid hsl(var(--border));
-  }
-
-  /* Enhanced hover states for dark mode */
-  .card-hover:hover {
-    background-color: hsl(var(--surface-hover));
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px -2px hsla(var(--shadow-medium)), 0 8px 24px -4px hsla(var(--shadow-strong));
-    transition: all 0.2s ease-in-out;
-  }
-
-  /* Form element enhancements for dark mode */
-  .form-input-dark {
-    background-color: hsl(var(--input));
-    border: 1px solid hsl(var(--border));
-    color: hsl(var(--text-primary));
-  }
-
-  .form-input-dark:focus {
-    border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 2px hsla(var(--primary), 0.2);
-  }
-
-  .form-input-dark::placeholder {
-    color: hsl(var(--text-placeholder));
-  }
-
-  /* Enhanced button styles for dark mode */
-  .btn-secondary-dark {
-    background-color: hsl(var(--secondary));
-    border: 1px solid hsl(var(--border));
-    color: hsl(var(--text-primary));
-  }
-
-  .btn-secondary-dark:hover {
-    background-color: hsl(var(--surface-hover));
-    border-color: hsl(var(--accent));
-  }
-
-  /* Progress bar enhancements for dark mode */
-  .progress-track-dark {
-    background-color: hsl(var(--muted));
-  }
-
-  /* Navigation link enhancements for dark mode */
-  .nav-link-dark {
-    color: hsl(var(--text-secondary));
-  }
-
-  .nav-link-dark:hover {
-    color: hsl(var(--text-primary));
-    background-color: hsl(var(--surface-hover));
-  }
-
-  .nav-link-dark.active {
-    color: hsl(var(--primary));
-    background-color: hsl(var(--surface-active));
-  }
-
-  .shadow-strong {
-    box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
-  }
-
-  /* Task Grid Row Status Colors */
-  .row-green {
-    background-color: rgba(34, 197, 94, 0.08) !important;
-    border-left: 3px solid #22c55e;
-  }
-
-  .row-red {
-    background-color: rgba(239, 68, 68, 0.08) !important;
-    border-left: 3px solid #ef4444;
-  }
-
-  .row-blue {
-    background-color: rgba(59, 130, 246, 0.08) !important;
-    border-left: 3px solid #3b82f6;
-  }
-
-  .row-gray {
-    background-color: rgba(107, 114, 128, 0.05) !important;
-    border-left: 3px solid #6b7280;
-  }
-
-  /* Smooth transitions for row color changes */
-  .task-grid-row {
-    transition: background-color 200ms ease-in-out, border-left-color 200ms ease-in-out;
-  }
-
-  /* Enhanced inline editing styles */
-  .inline-edit-cell {
-    position: relative;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: background-color 150ms ease;
-  }
-
-  .inline-edit-cell:hover {
-    background-color: rgba(59, 130, 246, 0.05);
-  }
-
-  .inline-edit-cell.editing {
-    background-color: rgba(59, 130, 246, 0.1);
-    border: 1px solid #3b82f6;
-  }
-
-  .inline-edit-input {
-    border: none;
-    background: transparent;
-    outline: none;
-    width: 100%;
-    font-family: inherit;
-    font-size: inherit;
-    padding: 2px 4px;
-  }
-
-  /* Locked column styles */
-  .locked-column {
-    background-color: #f8fafc;
-    cursor: default;
-  }
-
-  .locked-column:hover {
-    background-color: #f8fafc !important;
-  }
-
-  .shadow-premium {
-    box-shadow: 0 8px 16px 0 hsla(var(--shadow-premium)), 0 16px 32px 0 hsla(var(--shadow-strong));
-  }
-
-  /* Enhanced hover states */
-  .hover-lift {
-    transition: all 0.2s ease-in-out;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px -8px hsla(var(--shadow-medium));
-  }
-
-  /* Improved button styles */
-  .btn-primary-enhanced {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-dark)) 100%);
-    border: none;
-    transition: all 0.3s ease;
-  }
-
-  .btn-primary-enhanced:hover {
-    background: linear-gradient(135deg, hsl(var(--primary-light)) 0%, hsl(var(--primary)) 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px hsla(var(--primary) / 0.3);
-  }
-
-  /* Professional card styling */
-  .dashboard-card {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-shadow: 0 2px 8px 0 hsla(var(--shadow-soft));
-    border: 1px solid hsl(var(--border));
-    transition: all 0.2s ease-in-out;
-  }
-
-  .dashboard-card:hover {
-    box-shadow: 0 4px 12px 0 hsla(var(--shadow-medium));
-    transform: translateY(-1px);
-  }
-
-  /* Improved focus states for accessibility */
-  .focus-ring {
-    outline: 2px solid hsl(var(--primary));
-    outline-offset: 2px;
-  }
-
-  /* Premium Dark Mode Enhancements */
-
-  /* Enhanced button depth and interactivity */
-  .btn-primary-depth {
-    background-color: hsl(var(--primary));
-    border: 1px solid hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
-    transform: translateY(0);
-    transition: all 0.2s ease-in-out;
-  }
-
-  .btn-primary-depth:hover {
-    background-color: hsl(var(--primary) / 0.9);
-    box-shadow: 0 4px 8px 0 hsla(var(--shadow-medium)), 0 2px 4px 0 hsla(var(--shadow-medium));
-    transform: translateY(-1px);
-  }
-
-  .btn-secondary-depth {
-    background-color: hsl(var(--secondary));
-    border: 1px solid hsl(var(--border));
-    color: hsl(var(--secondary-foreground));
-    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
-    transform: translateY(0);
-    transition: all 0.2s ease-in-out;
-  }
-
-  .btn-secondary-depth:hover {
-    background-color: hsl(var(--surface-hover));
-    border-color: hsl(var(--border));
-    box-shadow: 0 4px 8px 0 hsla(var(--shadow-medium)), 0 2px 4px 0 hsla(var(--shadow-medium));
-    transform: translateY(-1px);
-  }
-
-  /* Enhanced input depth and interactivity */
-  .input-depth {
-    background-color: hsl(var(--input));
-    border: 1px solid hsl(var(--border));
-    color: hsl(var(--foreground));
-    box-shadow: inset 0 1px 2px 0 hsla(var(--shadow-soft));
-    transition: all 0.2s ease-in-out;
-  }
-
-  .input-depth:focus {
-    border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 2px hsla(var(--primary) / 0.2), inset 0 1px 2px 0 hsla(var(--shadow-soft));
-  }
-
-  .input-depth::placeholder {
-    color: hsl(var(--muted-foreground));
-  }
-
-  /* Enhanced card depth system */
-  .card-depth {
-    background-color: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
-    box-shadow: 0 4px 10px 0 hsla(var(--shadow-medium)), 0 8px 20px 0 hsla(var(--shadow-soft));
-    transition: all 0.2s ease-in-out;
-  }
-
-  .card-depth:hover {
-    box-shadow: 0 6px 12px 0 hsla(var(--shadow-strong)), 0 12px 24px 0 hsla(var(--shadow-medium));
-    transform: translateY(-1px);
-  }
-
-  /* Enhanced list item depth */
-  .list-item-depth {
-    background-color: hsl(var(--surface-elevated));
-    border-bottom: 1px solid hsl(var(--border) / 0.1);
-    transition: all 0.2s ease-in-out;
-  }
-
-  .list-item-depth:hover {
-    background-color: hsl(var(--surface-hover));
-    border-color: hsl(var(--border) / 0.2);
-  }
-
-  /* Enhanced progress bar depth */
-  .progress-track-depth {
-    background-color: hsl(var(--muted));
-    border-radius: 4px;
-    box-shadow: inset 0 1px 2px 0 hsla(var(--shadow-soft));
-  }
-
-  /* Premium scrollbar styling for dark mode */
-  .scrollbar-dark {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted)) hsl(var(--background));
-  }
-
-  .scrollbar-dark::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  .scrollbar-dark::-webkit-scrollbar-track {
-    background: hsl(var(--background));
-  }
-
-  .scrollbar-dark::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted));
-    border-radius: 4px;
-    border: 2px solid hsl(var(--background));
-  }
-
-  .scrollbar-dark::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground));
-  }
-
-  /* Enhanced text hierarchy for better readability */
-  .text-hierarchy-primary {
-    color: hsl(var(--foreground));
-    font-weight: 600;
-  }
-
-  .text-hierarchy-secondary {
-    color: hsl(var(--muted-foreground));
-    font-weight: 500;
-  }
-
-  .text-hierarchy-tertiary {
-    color: hsl(var(--muted-foreground) / 0.7);
-    font-weight: 400;
-  }
-}
-
-/* Dashboard Layout Classes */
 @layer components {
-  .dashboard-container {
-    /* Main container with centered content and max width */
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 20px;
+  .metric-card {
+    @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm;
   }
-
-  .dashboard-grid {
-    /* Two-column grid: 3fr (wider left) 1fr (narrower right) - optimized for card spacing */
-    display: grid;
-    grid-template-columns: 3fr 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
+  
+  .status-indicator {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
-
-  .dashboard-left-column {
-    /* Left column styling */
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+  
+  .status-completed {
+    @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300;
   }
-
-  .dashboard-right-column {
-    /* Right column styling with strategic alignment */
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    /* Ensure first two cards (Risk Alerts + Project Summary) align with Earned Value Analysis height */
-    align-items: stretch;
+  
+  .status-active {
+    @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300;
   }
-
-  .dashboard-card {
-    /* Enhanced card styling matching the prototype requirements */
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e0e0e0;
+  
+  .status-at-risk {
+    @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300;
   }
-
-  .dashboard-card .card-header {
-    padding: 20px 20px 0 20px;
-  }
-
-  .dashboard-card .card-content {
-    padding: 20px;
-  }
-
-
-
-  /* Responsive adjustments */
-  @media (max-width: 1024px) {
-    .dashboard-grid {
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    .dashboard-container {
-      padding: 16px;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .dashboard-container {
-      padding: 12px;
-    }
-
-    .card {
-      padding: 16px;
-    }
+  
+  .status-pending {
+    @apply bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300;
   }
 }
-
-/* Custom override for task detail drawer overlay */
-.task-detail-drawer .bg-black\/80 {
-  background: transparent !important;
-}
-
-/* NAVY THEME ACTIVE STATE CONSISTENCY - OUTLINE ONLY */
-  .text-blue-600 {
-    color: #001F3F !important; /* Navy blue for active text */
-  }
-
-  .border-blue-600 {
-    border-color: #001F3F !important; /* Navy blue outline for selected buttons */
-  }
-
-  .text-blue-700 {
-    color: #001F3F !important; /* Navy blue for text */
-  }
-
-  .border-blue-200 {
-    border-color: #001F3F !important; /* Navy blue outline for light variants */
-  }
-
-  .border-blue-300 {
-    border-color: #001F3F !important; /* Navy blue outline for medium variants */
-  }
-
-  /* Keep backgrounds neutral for gray buttons, only add navy outline when selected */
-  .bg-blue-50 {
-    background-color: transparent !important; /* No background change */
-  }
-
-  .bg-blue-100 {
-    background-color: transparent !important; /* No background change */
-  }
-
-  .bg-blue-600 {
-    background-color: transparent !important; /* No background change for gray buttons */
-  }
-
-  .hover\:bg-blue-700:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important; /* Very subtle navy tint on hover */
-  }
-
-  /* Selected gray button styling - navy outline only */
-  .selected-gray-button {
-    border: 2px solid #001F3F !important;
-    color: #001F3F !important;
-    background-color: transparent !important;
-  }
-
-  .selected-gray-button:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important;
-  }
