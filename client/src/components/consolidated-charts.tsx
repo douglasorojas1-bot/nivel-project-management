@@ -996,9 +996,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           return pushText;
                         })()}
                        </div>
-                       <div className="mt-3 bg-blue-50 border border-blue-200 rounded p-3 text-sm">
-                         <div className="font-semibold mb-2 text-blue-900">📋 Recommended Actions</div>
-                         <ul className="list-disc ml-5 text-blue-800 space-y-1">
+                       <div className="mt-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3 text-sm">
+                         <div className="font-semibold mb-2 text-blue-900 dark:text-blue-300">📋 Recommended Actions</div>
+                         <ul className="list-disc ml-5 text-blue-800 dark:text-blue-300 space-y-1">
                            <li>{projectedCompletion.delayDays > 30 ? 'Escalate schedule compression (crash/fast‑track critical path)' : projectedCompletion.delayDays > 0 ? 'Rebalance resources on near‑critical tasks to recover slippage' : 'Maintain cadence; monitor for emerging delays'}</li>
                            <li>Lock baseline alignment for impacted milestones; update stakeholders</li>
                          </ul>
@@ -1092,14 +1092,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                        <div className="text-xs text-blue-600 mt-2">
                         Click for detailed analysis →
                       </div>
-                       <div className="mt-3 bg-green-50 border border-green-200 rounded p-3 text-sm">
-                         <div className="font-semibold mb-2 text-green-900">💼 Recommended Actions</div>
-                         <ul className="list-disc ml-5 text-green-800 space-y-1">
+                       <div className="mt-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded p-3 text-sm">
+                         <div className="font-semibold mb-2 text-green-900 dark:text-green-300">💼 Recommended Actions</div>
+                         <ul className="list-disc ml-5 text-green-800 dark:text-green-300 space-y-1">
                            <li>{budgetForecast.vac < 0 ? 'Initiate cost containment on high‑variance work packages' : 'Sustain current cost controls and track efficiencies'}</li>
                            <li>Re‑estimate remaining work; align EAC with recent CPI trend</li>
                          </ul>
-                         <div className="mt-3 font-semibold text-green-900">🛡️ Contingency Runway</div>
-                         <div className="text-green-800">Remaining budget: ${Math.round(contingencyRunway.remainingBudget).toLocaleString()} • Burn rate: ${Math.round(contingencyRunway.monthlyBurnRate).toLocaleString()}/mo • Runway: {Number.isFinite(contingencyRunway.runwayMonths) ? `${contingencyRunway.runwayMonths.toFixed(1)} months` : 'N/A'}</div>
+                         <div className="mt-3 font-semibold text-green-900 dark:text-green-300">🛡️ Contingency Runway</div>
+                         <div className="text-green-800 dark:text-green-300">Remaining budget: ${Math.round(contingencyRunway.remainingBudget).toLocaleString()} • Burn rate: ${Math.round(contingencyRunway.monthlyBurnRate).toLocaleString()}/mo • Runway: {Number.isFinite(contingencyRunway.runwayMonths) ? `${contingencyRunway.runwayMonths.toFixed(1)} months` : 'N/A'}</div>
                        </div>
                     </div>
                   </CardContent>
@@ -1164,9 +1164,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         Click for mitigation strategies →
                       </div>
 
-                      <div className="mt-3 bg-red-50 border border-red-200 rounded p-3 text-sm">
-                        <div className="font-semibold mb-2 text-red-900">⚡ Recommended Actions</div>
-                        <ul className="list-disc ml-5 text-red-800 space-y-1">
+                      <div className="mt-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded p-3 text-sm">
+                        <div className="font-semibold mb-2 text-red-900 dark:text-red-300">⚡ Recommended Actions</div>
+                        <ul className="list-disc ml-5 text-red-800 dark:text-red-300 space-y-1">
                           <li>{riskLevel.level === 'CRITICAL' ? 'Implement Recovery Plan: Immediate executive intervention required' : 
                               riskLevel.level === 'HIGH' ? 'Develop Mitigation Strategies: Proactive risk management needed' :
                               riskLevel.level === 'MEDIUM' ? 'Continue Monitoring: Watch for performance deterioration' :
@@ -1176,8 +1176,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               riskLevel.level === 'MEDIUM' ? 'Maintain regular performance reviews and status updates' :
                               'Continue current risk management and monitoring'}</li>
                         </ul>
-                        <div className="mt-3 font-semibold text-red-900">🚧 Guardrails</div>
-                        <ul className="list-disc ml-5 text-sm text-red-800 space-y-1">
+                        <div className="mt-3 font-semibold text-red-900 dark:text-red-300">🚧 Guardrails</div>
+                        <ul className="list-disc ml-5 text-sm text-red-800 dark:text-red-300 space-y-1">
                           <li>Avoid exceeding total budget by 10% (cap: ${Math.round((currentProject.totalBudget || 0) * 1.10).toLocaleString()})</li>
                           <li>Prevent schedule delays beyond 30 days</li>
                         </ul>
