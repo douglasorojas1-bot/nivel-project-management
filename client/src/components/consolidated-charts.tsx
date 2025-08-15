@@ -1295,7 +1295,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   <DollarSign className="h-5 w-5 text-green-600" />
                   Cost Projections (EAC & VAC)
                 </CardTitle>
-                  <p className="text-sm text-gray-600 mt-1">Projected cost vs budget across snapshots; over/under shown below</p>
+                  <p className="text-sm text-gray-600 mt-1">PMI standard EAC analysis across snapshots (matches Budget Forecast card) - trend analysis of cost projections</p>
               </CardHeader>
               <CardContent className="p-4">
                 {baselines.length >= 2 ? (
@@ -1303,7 +1303,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     {/* EAC vs Budget */}
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsLineChart data={analytics.trendData.map(d => ({ name: d.name, eac: (currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1)), bac: currentProject.totalBudget }))} margin={{ top: 20, right: 24, left: 12, bottom: 28 }}>
+                        <RechartsLineChart data={analytics.trendData.map(d => {
+                          // Use PMI standard EAC calculation to match Budget Forecast card
+                          const AC = d.actualCost || 0;
+                          const EV = d.earnedValue || 0;
+                          const BAC = currentProject.totalBudget;
+                          const CPI = d.cpi || 1.0;
+                          const eac = AC + ((BAC - EV) / Math.max(CPI, 0.1));
+                          return { name: d.name, eac, bac: currentProject.totalBudget };
+                        })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
                           <YAxis domain={[0, 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} fontSize={11} allowDecimals={false} />
@@ -1331,7 +1339,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     {/* Over / Under Budget */}
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={analytics.trendData.map(d => { const eac = currentProject.totalBudget / Math.max((d.cpi || 1) * Math.max(d.spi || 1, 0.1), 0.1); const vac = currentProject.totalBudget - eac; return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 }; })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }} barCategoryGap="25%" barGap={2}>
+                        <RechartsBarChart data={analytics.trendData.map(d => {
+                          // Use PMI standard EAC calculation to match Budget Forecast card
+                          const AC = d.actualCost || 0;
+                          const EV = d.earnedValue || 0;
+                          const BAC = currentProject.totalBudget;
+                          const CPI = d.cpi || 1.0;
+                          const eac = AC + ((BAC - EV) / Math.max(CPI, 0.1));
+                          const vac = currentProject.totalBudget - eac;
+                          return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 };
+                        })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }} barCategoryGap="25%" barGap={2}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
                           <YAxis domain={['dataMin - 50000', 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} fontSize={11} allowDecimals={false} />
