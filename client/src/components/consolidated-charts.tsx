@@ -1304,13 +1304,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart data={analytics.trendData.map(d => {
-                          // Use PMI standard EAC calculation to match Budget Forecast card
-                          const AC = d.actualCost || 0;
-                          const EV = d.earnedValue || 0;
-                          const BAC = currentProject.totalBudget;
+                          // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
+                          const BAC = currentProject.totalBudget || 875000;
+                          const EV = (d.progress / 100) * BAC; // EV = Progress% × BAC
                           const CPI = d.cpi || 1.0;
-                          const eac = AC + ((BAC - EV) / Math.max(CPI, 0.1));
-                          return { name: d.name, eac, bac: currentProject.totalBudget };
+                          // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
+                          const CV = (d.costVariance || 0) * 1000; // Convert back from thousands
+                          const AC = EV - CV; // AC = EV - CV
+                          const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
+                          return { name: d.name, eac, bac: BAC };
                         })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
@@ -1340,12 +1342,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={analytics.trendData.map(d => {
-                          // Use PMI standard EAC calculation to match Budget Forecast card
-                          const AC = d.actualCost || 0;
-                          const EV = d.earnedValue || 0;
-                          const BAC = currentProject.totalBudget;
+                          // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
+                          const BAC = currentProject.totalBudget || 875000;
+                          const EV = (d.progress / 100) * BAC; // EV = Progress% × BAC
                           const CPI = d.cpi || 1.0;
-                          const eac = AC + ((BAC - EV) / Math.max(CPI, 0.1));
+                          // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
+                          const CV = (d.costVariance || 0) * 1000; // Convert back from thousands
+                          const AC = EV - CV; // AC = EV - CV
+                          const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
                           const vac = currentProject.totalBudget - eac;
                           return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 };
                         })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }} barCategoryGap="25%" barGap={2}>
