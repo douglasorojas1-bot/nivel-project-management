@@ -1580,6 +1580,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-gray-900 mb-3">Budget Forecast Analysis</h3>
+              <div className="text-xs text-blue-700 bg-blue-50 p-2 rounded border-l-4 border-blue-400 mb-3">
+                <strong>Note:</strong> This EAC calculation may differ from Cash Flow charts, which use S-Curve construction methodology. Both approaches are now shown in the Cash Flow tab for comparison.
+              </div>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span>Original Budget:</span>

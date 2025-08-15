@@ -18,6 +18,7 @@ interface CashFlowDataPoint {
   date: string;
   plannedCumulative: number;
   actualCumulative: number;
+  eacProjection: number; // EAC-based projection line to match budget forecast card
   month: string;
   monthlyPlanned: number;
   monthlyActual: number;
@@ -35,6 +36,16 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
 
   // Compute EVM metrics once for dynamic forecasting
   const evm = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
+
+  // Calculate EAC using same method as Budget Forecast card for consistency
+  const eacForecast = useMemo(() => {
+    const AC = evm.actualCost || 0;
+    const EV = evm.earnedValue || 0;
+    const BAC = projectBudget || 875000;
+    const CPI = evm.costPerformanceIndex || 1.0;
+    // PMI Standard: EAC = AC + ((BAC - EV) / CPI)
+    return AC + ((BAC - EV) / Math.max(CPI, 0.1));
+  }, [evm, projectBudget]);
 
   // Helper function to format currency to whole dollars
   const formatCurrencyWhole = (amount: number) => {
@@ -59,6 +70,27 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
       let plannedCumulative = 0;
       let actualCumulative = 0;
       
+      // Calculate EAC-based projection for this time point
+      let eacProjection = 0;
+      if (pointDate <= currentDate) {
+        // For past/current data points, use actual cumulative cost
+        tasks.forEach(task => {
+          const taskStart = new Date(task.startDate);
+          if (taskStart <= pointDate) {
+            eacProjection += parseFloat(task.actualCost ?? '0');
+          }
+        });
+      } else {
+        // For future data points, use EAC linear projection
+        const projectStart = new Date(projectStartDate);
+        const projectEnd = new Date(projectEndDate);
+        const totalProjectDuration = projectEnd.getTime() - projectStart.getTime();
+        const elapsedToPoint = pointDate.getTime() - projectStart.getTime();
+        const progressToPoint = Math.min(Math.max(elapsedToPoint / totalProjectDuration, 0), 1);
+        
+        eacProjection = eacForecast * progressToPoint;
+      }
+
       // Calculate cumulative planned and actual costs up to this point
       tasks.forEach(task => {
         const taskStart = new Date(task.startDate);
@@ -131,6 +163,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         date: pointDate.toISOString().split('T')[0],
         plannedCumulative: Math.round(plannedCumulative),
         actualCumulative: Math.round(actualCumulative),
+        eacProjection: Math.round(eacProjection),
         month: monthLabel,
         monthlyPlanned,
         monthlyActual,
@@ -305,8 +338,12 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             Cash Flow Forecast
           </h3>
           <p className="text-sm text-gray-600">
-            Executive cash flow analysis - Real-time budget tracking with enhanced variance detection for strategic decision making
+            Executive cash flow analysis - Comparing S-Curve construction methodology with EAC budget forecast (matches Budget Forecast card)
           </p>
+          <div className="mt-2 text-xs text-gray-500 bg-blue-50 p-2 rounded border">
+            <span className="font-medium text-blue-700">Chart Legend:</span> S-Curve (blue dashed) uses construction-specific spending patterns. 
+            Budget Forecast (purple dashed) uses PMI standard EAC calculation matching the Budget Forecast card: <span className="font-mono">${Math.round(eacForecast/1000)}k projected</span>
+          </div>
         </div>
         <div>
           {/* Enhanced Chart with Variance Analysis */}
@@ -378,11 +415,13 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   formatter={(value: number, name: string, props) => {
                     const dataPoint = props.payload;
                     if (name === 'plannedCumulative') {
-                      return [formatCurrency(value), 'Planned Spend'];
+                      return [formatCurrency(value), 'Planned Spend (S-Curve)'];
                     } else if (name === 'actualCumulative') {
                       const delta = dataPoint.variance;
                       const deltaText = delta < 0 ? `(${formatCurrency(Math.abs(delta))} under)` : `(+${formatCurrency(delta)} over)`;
                       return [formatCurrency(value), `Actual Spend ${deltaText}`];
+                    } else if (name === 'eacProjection') {
+                      return [formatCurrency(value), 'Budget Forecast (EAC)'];
                     }
                     return [formatCurrency(value), name];
                   }}
@@ -441,7 +480,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   stroke="#3B82F6" 
                   strokeWidth={2}
                   strokeOpacity={0.7}
-                  name="Planned Spend"
+                  name="Planned (S-Curve)"
                   strokeDasharray="6 3"
                   dot={{ 
                     fill: "#3B82F6", 
@@ -452,6 +491,30 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   activeDot={{ 
                     r: 6, 
                     fill: "#3B82F6", 
+                    strokeWidth: 2,
+                    stroke: "white",
+                    fillOpacity: 0.9
+                  }}
+                />
+                
+                {/* EAC Forecast Line - Matches Budget Forecast Card */}
+                <Line 
+                  type="monotone" 
+                  dataKey="eacProjection" 
+                  stroke="#8B5CF6" 
+                  strokeWidth={2}
+                  strokeOpacity={0.8}
+                  name="Budget Forecast (EAC)"
+                  strokeDasharray="4 6"
+                  dot={{ 
+                    fill: "#8B5CF6", 
+                    strokeWidth: 1, 
+                    r: 2,
+                    fillOpacity: 0.8 
+                  }}
+                  activeDot={{ 
+                    r: 5, 
+                    fill: "#8B5CF6", 
                     strokeWidth: 2,
                     stroke: "white",
                     fillOpacity: 0.9
