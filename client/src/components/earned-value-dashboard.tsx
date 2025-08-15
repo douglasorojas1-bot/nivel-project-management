@@ -58,7 +58,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     const averageTaskProgress = tasks.length > 0 ? taskProgressSum / tasks.length : 0;
     
     // For AC: Calculate spending rate based on actual costs
-    const totalProjectBudget = parseFloat(project?.totalBudget || '875000');
+    const totalProjectBudget = project ? parseFloat(project.totalBudget) : 875000;
     const actualCostProgress = totalProjectBudget > 0 ? (metrics.actualCost / totalProjectBudget) * 100 : 0;
     
     return {

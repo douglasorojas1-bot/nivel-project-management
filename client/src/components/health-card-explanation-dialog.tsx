@@ -56,15 +56,15 @@ export function HealthCardExplanationDialog({
   
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = useMemo(() => {
-    const projectBudget = 875000; // Total project budget
+    const projectBudget = project ? parseFloat(project.totalBudget) : 875000; // Use dynamic project budget
     return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
-  }, [metrics.earnedValue]);
+  }, [metrics.earnedValue, project]);
 
   const totalBudgetUsed = useMemo(() => {
-    // Calculate budget utilization against ACTUAL project budget ($875,000)
-    const actualProjectBudget = 875000; // Fixed project budget, not task sum
+    // Calculate budget utilization against dynamic project budget
+    const actualProjectBudget = project ? parseFloat(project.totalBudget) : 875000; // Use dynamic project budget
     return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
-  }, [metrics.actualCost]);
+  }, [metrics.actualCost, project]);
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -86,7 +86,7 @@ export function HealthCardExplanationDialog({
           value: (() => {
             // IMPROVED LOGIC: Consider both progress AND schedule performance
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '875000');
+            const totalBudget = project ? parseFloat(project.totalBudget) : 875000;
             const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
             
             // Calculate schedule performance indicators
@@ -116,7 +116,7 @@ export function HealthCardExplanationDialog({
           })(),
           description: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '875000');
+            const totalBudget = project ? parseFloat(project.totalBudget) : 875000;
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -141,7 +141,7 @@ export function HealthCardExplanationDialog({
           formula: "Progress = (Earned Value ÷ Total Budget) × 100%",
           color: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = parseFloat(project?.totalBudget || '875000');
+            const totalBudget = project ? parseFloat(project.totalBudget) : 875000;
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -366,7 +366,7 @@ export function HealthCardExplanationDialog({
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
-                        <div><strong>Total Budget:</strong> {formatCurrency(875000)}</div>
+                        <div><strong>Total Budget:</strong> {formatCurrency(project ? parseFloat(project.totalBudget) : 875000)}</div>
                         <div><strong>Percent Complete:</strong> {percentComplete}%</div>
                       </div>
                       <div className="space-y-1">
@@ -383,7 +383,7 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> Progress = EV ÷ Total Budget × 100</div>
                       <div className="font-mono text-xs text-purple-700">
-                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(875000)} × 100
+                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(project ? parseFloat(project.totalBudget) : 875000)} × 100
                       </div>
                       <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                         Progress = {percentComplete}%
@@ -545,8 +545,8 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <div><strong>Remaining Budget:</strong> {formatCurrency(875000 - metrics.actualCost)}</div>
-                          <div><strong>Budget Usage:</strong> {(((metrics.actualCost) / 875000) * 100).toFixed(1)}%</div>
+                          <div><strong>Remaining Budget:</strong> {formatCurrency((project ? parseFloat(project.totalBudget) : 875000) - metrics.actualCost)}</div>
+                          <div><strong>Budget Usage:</strong> {(((metrics.actualCost) / (project ? parseFloat(project.totalBudget) : 875000)) * 100).toFixed(1)}%</div>
                         </div>
                         <div>
                           <div><strong>Value per $1:</strong> ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢</div>
