@@ -57,7 +57,7 @@ export default function Reports() {
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(r => r.json()),
     staleTime: 5_000,
-    refetchInterval: 12_000,
+    refetchInterval: 10_000,
     enabled: !!selectedProject,
   });
 
@@ -140,9 +140,11 @@ export default function Reports() {
   const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
 
+  // Standardized risk assessment using combined index (AACE/PMI style bands) with existing 3-level labels
   const riskLevel = (() => {
-    if (spi < 0.8 || cpi < 0.8) return { level: 'CRITICAL', indicators: [] as string[] };
-    if (spi < 0.95 || cpi < 0.95) return { level: 'HIGH', indicators: [] as string[] };
+    const combinedIndex = (spi + cpi) / 2;
+    if (combinedIndex < 0.80) return { level: 'CRITICAL', indicators: [] as string[] };
+    if (combinedIndex < 0.95) return { level: 'HIGH', indicators: [] as string[] };
     return { level: 'LOW', indicators: [] as string[] };
   })();
 
