@@ -2223,29 +2223,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 <PanelLeftOpen className="w-3 h-3" />
               </Button>
             </div>
-            {/* Compact Controls (above charts) */}
-            <div className="flex flex-wrap items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
-                <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
-                <div className="relative">
-                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search tasks..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                  />
-                </div>
-              </div>
-            </div>
+            {/* Compact controls moved to header above; intentionally not duplicated here */}
             <div className="h-[420px]">
               <SplitGanttView />
             </div>
@@ -2702,29 +2680,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <PanelLeftOpen className="w-3 h-3" />
               </Button>
             </div>
-            {/* Compact Controls (above charts) */}
-            <div className="flex flex-wrap items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
-                <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
-                <div className="relative">
-                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search tasks..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                  />
-                </div>
-              </div>
-            </div>
+            {/* Compact controls moved to header above; intentionally not duplicated here */}
+            
             <div className="h-[420px]">
               <GanttViewContent />
             </div>
@@ -2745,29 +2702,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <PanelLeftClose className="w-3 h-3" />
               </Button>
             </div>
-            {/* Compact Controls (above charts) */}
-            <div className="flex flex-wrap items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
-                <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
-                <div className="relative">
-                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search tasks..."
-                    value={splitSearchTerm}
-                    onChange={(e) => setSplitSearchTerm(e.target.value)}
-                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                  />
-                </div>
-              </div>
-            </div>
+            {/* Compact controls moved to header above; intentionally not duplicated here */}
             <div className="max-h-[calc(100vh-520px)] overflow-auto">
               <GridViewContent />
             </div>
