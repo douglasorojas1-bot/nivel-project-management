@@ -837,6 +837,7 @@ export default function Reports() {
                     projectStartDate={project?.startDate || new Date()}
                     projectEndDate={project?.endDate || new Date()}
                     projectBudget={parseFloat(project?.totalBudget || '0')}
+                    earnedValueMetrics={earnedValueMetrics as any}
                   />
                 </div>
               </Suspense>

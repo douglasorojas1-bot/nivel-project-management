@@ -18,8 +18,17 @@ export function useProjectData(projectId: number) {
   const project: Project | undefined = (data as any)?.project;
   const tasks: Task[] = (data as any)?.tasks || [];
 
-  // Calculate centralized metrics that all components will use
-  const earnedValueMetrics = tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
+  // Prefer server-calculated metrics, fallback to client only if unavailable
+  const serverMetrics = (data as any)?.earnedValueMetrics;
+  const earnedValueMetrics = serverMetrics ? {
+    plannedValue: serverMetrics.pv,
+    earnedValue: serverMetrics.ev,
+    actualCost: serverMetrics.ac,
+    scheduleVariance: serverMetrics.sv,
+    costVariance: serverMetrics.cv,
+    schedulePerformanceIndex: serverMetrics.spi,
+    costPerformanceIndex: serverMetrics.cpi,
+  } : (tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null);
   const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
 
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)

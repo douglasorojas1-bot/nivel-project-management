@@ -12,6 +12,15 @@ interface CashFlowForecastProps {
   projectStartDate: Date | string;
   projectEndDate: Date | string;
   projectBudget?: number;
+  earnedValueMetrics?: {
+    plannedValue: number;
+    earnedValue: number;
+    actualCost: number;
+    scheduleVariance: number;
+    costVariance: number;
+    schedulePerformanceIndex: number;
+    costPerformanceIndex: number;
+  } | null;
 }
 
 interface CashFlowDataPoint {
@@ -27,15 +36,17 @@ interface CashFlowDataPoint {
   monthlyVariancePercent?: number; // (monthlyVariance ÷ monthlyPlanned) × 100
 }
 
-export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, projectBudget }: CashFlowForecastProps) {
+export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, projectBudget, earnedValueMetrics }: CashFlowForecastProps) {
   // Use unified project data passed as props for synchronized updates across the entire application
   
   // State for managing explanation dialogs and monthly chart visibility
   const [explanationDialog, setExplanationDialog] = useState<'burnRate' | 'utilization' | 'remaining' | null>(null);
   const [showMonthlyChart, setShowMonthlyChart] = useState(false);
 
-  // Compute EVM metrics once for dynamic forecasting
-  const evm = useMemo(() => calculateCompleteEarnedValueMetrics(tasks), [tasks]);
+  // Prefer server-provided EVM metrics; fallback to local calculation
+  const evm = useMemo(() => {
+    return earnedValueMetrics ?? calculateCompleteEarnedValueMetrics(tasks);
+  }, [earnedValueMetrics, tasks]);
 
   // Calculate EAC using same method as Budget Forecast card for consistency
   const eacForecast = useMemo(() => {

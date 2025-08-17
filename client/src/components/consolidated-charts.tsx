@@ -499,6 +499,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   }
 
   const { selected, trendData, projectedCompletion, riskLevel, performanceScore } = analytics;
+  // Use live server metrics for recommendations when available; fallback to selected baseline
+  const liveSPI = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) as number;
+  const liveCPI = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) as number;
 
   return (
     <div className="space-y-6">
@@ -548,6 +551,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     projectStartDate={currentProject?.startDate || new Date()} 
                     projectEndDate={currentProject?.endDate || new Date()} 
                     projectBudget={parseFloat(currentProject?.totalBudget || '0')} 
+                    earnedValueMetrics={earnedValueMetrics as any}
                   />
                 </div>
               </Suspense>
@@ -951,9 +955,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
                           <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
-                            <strong>Forecast:</strong> {selected.spi < 0.8 ? 
+                            <strong>Forecast:</strong> {liveSPI < 0.8 ? 
                               'Critical schedule delays projected. Immediate corrective action required.' : 
-                              selected.spi < 0.95 ? 
+                              liveSPI < 0.95 ? 
                               'Schedule performance shows warning signs. Monitor closely.' :
                               'Schedule performance is on track or ahead of plan.'
                             }
@@ -961,6 +965,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               Source: Automated analytics (PMI EVM + Earned Schedule)
                             </div>
                           </div>
+                      <div className="text-xs text-blue-700 mt-1">
+                        {(() => {
+                          const delay = projectedCompletion.delayDays || 0;
+                          if (delay > 30) return 'Avoid delays beyond 30 days';
+                          if (liveSPI < 0.9) return 'Prevent schedule slippage (SPI < 0.90)';
+                          return 'Maintain on‑plan schedule';
+                        })()}
+                      </div>
                       <div className="text-xs text-gray-700 border-t pt-2 mt-2">
                         {(() => {
                           const pe = projectedCompletion.projectedEnd;
@@ -1038,6 +1050,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           {Math.round(budgetForecast.costEfficiency * 100)}%
                         </span>
                       </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Runway:</span>
+                        <span className="font-medium">
+                          {(() => {
+                            const BAC = currentProject.totalBudget || 0;
+                            const AC = earnedValueMetrics?.actualCost || 0;
+                            const remaining = Math.max(0, BAC - AC);
+                            const start = new Date(currentProject.startDate);
+                            const monthsElapsed = Math.max(1, (new Date().getTime() - start.getTime()) / (1000 * 60 * 60 * 24 * 30.44));
+                            const burn = monthsElapsed > 0 ? AC / monthsElapsed : 0;
+                            if (remaining <= 0) return 'Exceeded — tighten controls';
+                            if (burn <= 0) return 'N/A';
+                            const runwayMonths = remaining / burn;
+                            return `${runwayMonths.toFixed(1)} months`;
+                          })()}
+                        </span>
+                      </div>
 
                       {(() => {
                         const vac = budgetForecast.vac;
@@ -1051,7 +1080,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             </div>
                             {overrun && (
                               <div className="text-xs text-gray-600 mt-2">
-                                You’ll need an extra ${absK}k—consider a scope review or contingency draw.
+                                You'll need an extra ${absK}k—consider a scope review or contingency draw.
                               </div>
                             )}
                           </>
@@ -1117,6 +1146,24 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         <div className="text-right">
                           <div className="text-xs text-gray-600">
                             {riskLevel.factors ? riskLevel.factors.join(', ') : 'No factors identified'}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-start">
+                        <span className="text-red-700 text-sm">Inversion:</span>
+                        <div className="text-right">
+                          <div className="text-xs text-gray-600">
+                            {(() => {
+                              const BAC = currentProject.totalBudget || 0;
+                              const vac = budgetForecast.vac || 0;
+                              const vacRatio = BAC > 0 ? (vac / BAC) : 0;
+                              if (vacRatio <= -0.10) return 'Avoid >10% over budget';
+                              const delay = projectedCompletion.delayDays || 0;
+                              if (delay > 30) return 'Prevent delays beyond 30 days';
+                              if (liveCPI < 0.9) return 'Avoid cost efficiency < 0.90';
+                              if (liveSPI < 0.9) return 'Avoid schedule efficiency < 0.90';
+                              return 'Maintain current performance bands';
+                            })()}
                           </div>
                         </div>
                       </div>
@@ -1542,14 +1589,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 Recommended Actions
               </h3>
               <div className="text-sm space-y-1 text-blue-800">
-                {selected.spi < 0.8 ? (
+                {liveSPI < 0.8 ? (
                   <>
                     <p>• <strong>Immediate Action Required:</strong> Schedule recovery plan needed</p>
                     <p>• Consider resource reallocation or scope adjustments</p>
                     <p>• Implement fast-tracking or crashing techniques</p>
                     <p>• Increase monitoring frequency to daily/weekly</p>
                   </>
-                ) : selected.spi < 0.95 ? (
+                ) : liveSPI < 0.95 ? (
                   <>
                     <p>• <strong>Monitor Closely:</strong> Warning signs detected</p>
                     <p>• Review critical path activities for bottlenecks</p>
@@ -1726,18 +1773,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               'bg-green-50 border-green-200'
             }`}>
               <h3 className={`font-semibold mb-2 ${
-                selected.cpi < 0.8 ? 'text-red-900' :
-                selected.cpi < 0.95 ? 'text-orange-900' :
+                liveCPI < 0.8 ? 'text-red-900' :
+                liveCPI < 0.95 ? 'text-orange-900' :
                 'text-green-900'
               }`}>
                 Recommended Actions
               </h3>
               <div className={`text-sm space-y-1 ${
-                selected.cpi < 0.8 ? 'text-red-800' :
-                selected.cpi < 0.95 ? 'text-orange-800' :
+                liveCPI < 0.8 ? 'text-red-800' :
+                liveCPI < 0.95 ? 'text-orange-800' :
                 'text-green-800'
               }`}>
-                {selected.cpi < 0.8 ? (
+                {liveCPI < 0.8 ? (
                   <>
                     <p>• <strong>Critical Cost Control:</strong> Immediate intervention required</p>
                     <p>• Review all expenditures and identify cost reduction opportunities</p>
@@ -1745,7 +1792,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <p>• Implement strict change control processes</p>
                     <p>• Daily cost monitoring and weekly budget reviews</p>
                   </>
-                ) : selected.cpi < 0.95 ? (
+                ) : liveCPI < 0.95 ? (
                   <>
                     <p>• <strong>Enhanced Monitoring:</strong> Cost efficiency declining</p>
                     <p>• Review spending patterns and identify trends</p>
