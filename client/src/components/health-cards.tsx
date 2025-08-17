@@ -28,7 +28,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   
   // Use project data from unified source
   const projectEndDate = project?.endDate || new Date();
-  const totalProjectBudget = project ? parseFloat(project.totalBudget) : 875000;
+  const totalProjectBudget = project ? parseFloat(project.totalBudget) : 0;
 
   // Calculate remaining time and status based on unified data
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);

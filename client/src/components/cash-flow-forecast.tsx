@@ -41,7 +41,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   const eacForecast = useMemo(() => {
     const AC = evm.actualCost || 0;
     const EV = evm.earnedValue || 0;
-    const BAC = projectBudget || 875000;
+    const BAC = projectBudget || 0;
     const CPI = evm.costPerformanceIndex || 1.0;
     // PMI Standard: EAC = AC + ((BAC - EV) / CPI)
     return AC + ((BAC - EV) / Math.max(CPI, 0.1));
@@ -205,9 +205,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   
   // Cash flow data generated for current date calculations
   
-  // Use project's official budget ($875,000) consistently
+  // Use project's official budget consistently
   const totalBudget = useMemo(() => 
-    projectBudget || 875000, // Always use actual project budget, not task sum
+    projectBudget || 0, // Always use actual project budget, not task sum
     [projectBudget]
   );
 

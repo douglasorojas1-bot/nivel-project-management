@@ -293,7 +293,7 @@ function calculateTrend(current: number, previous: number): MetricTrend {
   };
 }
 
-export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1, projectBudget: number = 875000): EarnedValueMetricsWithTrends {
+export function calculateEarnedValueWithTrends(tasks: Task[], projectId: number = 1, projectBudget: number = 0): EarnedValueMetricsWithTrends {
   const metrics = calculateCompleteEarnedValueMetrics(tasks);
   
   // Calculate industry-standard Percent Complete using actual project budget

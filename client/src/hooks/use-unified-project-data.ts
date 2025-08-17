@@ -109,8 +109,8 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   }, [data]); // Only depend on data since tasks is derived from data
 
   const earnedValueMetricsWithTrends = useMemo(() => {
-    return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
-  }, [tasks, projectId]);
+    return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId, (project?.totalBudget ? parseFloat(project.totalBudget) : 0)) : null;
+  }, [tasks, projectId, project?.totalBudget]);
 
   const cpmTasks = useMemo(() => {
     return tasks.length > 0 ? calculateCPM(tasks) : [];
@@ -118,7 +118,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
 
   // Calculate industry-standard metrics with memoization
   const actualProjectBudget = useMemo(() => {
-    return project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
+    return project?.totalBudget ? parseFloat(project.totalBudget) : 0;
   }, [project?.totalBudget]);
 
   const totalActualCost = useMemo(() => {

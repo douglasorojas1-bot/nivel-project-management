@@ -1305,7 +1305,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart data={analytics.trendData.map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = currentProject.totalBudget || 875000;
+                          const BAC = currentProject.totalBudget || 0;
                           const EV = (d.progress / 100) * BAC; // EV = Progress% × BAC
                           const CPI = d.cpi || 1.0;
                           // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
@@ -1343,7 +1343,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={analytics.trendData.map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = currentProject.totalBudget || 875000;
+                          const BAC = currentProject.totalBudget || 0;
                           const EV = (d.progress / 100) * BAC; // EV = Progress% × BAC
                           const CPI = d.cpi || 1.0;
                           // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV

@@ -24,14 +24,14 @@ export function useProjectData(projectId: number) {
 
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = tasks.length > 0 && earnedValueMetrics ? (() => {
-    const totalProjectBudget = 875000; // Total project budget
+    const totalProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 0;
     return totalProjectBudget > 0 ? Math.round((earnedValueMetrics.earnedValue / totalProjectBudget) * 100) : 0;
   })() : 0;
 
   // Calculate budget utilization using ACTUAL project budget
   const taskSumBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
   const totalActualCost = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-  const actualProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 875000;
+  const actualProjectBudget = project?.totalBudget ? parseFloat(project.totalBudget) : 0;
   const budgetUtilization = actualProjectBudget > 0 ? (totalActualCost / actualProjectBudget) * 100 : 0;
 
   // Calculate project timeline progress

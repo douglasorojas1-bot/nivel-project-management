@@ -538,7 +538,7 @@ export default function Reports() {
   const cpi = earnedValueMetrics?.costPerformanceIndex || 1;
   const scheduleVariance = earnedValueMetrics?.scheduleVariance || 0;
   const costVariance = earnedValueMetrics?.costVariance || 0;
-  const totalBudget = parseFloat(project?.totalBudget || '875000');
+  const totalBudget = parseFloat(project?.totalBudget || '0');
   const earnedValue = earnedValueMetrics?.earnedValue || 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
   const currentDate = new Date();
