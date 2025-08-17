@@ -956,10 +956,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </div>
                           <div className="bg-blue-50 p-2 rounded text-xs text-blue-800">
                             <strong>Forecast:</strong> {liveSPI < 0.8 ? 
-                              'Critical schedule delays projected. Immediate corrective action required.' : 
+                              'Urgent — significant schedule delay expected. Take action now.' : 
                               liveSPI < 0.95 ? 
-                              'Schedule performance shows warning signs. Monitor closely.' :
-                              'Schedule performance is on track or ahead of plan.'
+                              'Warning — schedule is slipping. Monitor closely.' :
+                              'On track — schedule looks good.'
                             }
                             <div className="mt-1 text-xs text-blue-700 opacity-80">
                               Source: Automated analytics (PMI EVM + Earned Schedule)
@@ -1076,7 +1076,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         return (
                           <>
                             <div className={`mt-2 p-2 rounded text-xs ${overrun ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`}>
-                              <strong>Forecast:</strong> {overrun ? (severity ? 'Significant overrun projected. Tighten controls and re-baseline if needed.' : 'Overrun projected. Increase cost controls and review scope.') : 'Underrun projected. Maintain efficiencies and consider reinvestment opportunities.'}
+                              <strong>Forecast:</strong> {overrun ? (severity ? 'Significant overrun likely — tighten controls and re-baseline if needed.' : 'Overrun likely — increase cost controls and review scope.') : 'Underrun likely — maintain efficiencies and consider reinvestment.'}
                             </div>
                             {overrun && (
                               <div className="text-xs text-gray-600 mt-2">
@@ -1150,7 +1150,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
                       <div className="flex justify-between items-start">
-                        <span className="text-red-700 text-sm">Inversion:</span>
+                        <span className="text-red-700 text-sm">Priority Guardrail:</span>
                         <div className="text-right">
                           <div className="text-xs text-gray-600">
                             {(() => {
@@ -1648,9 +1648,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-gray-900 mb-3">Budget Forecast Analysis</h3>
-              <div className="text-xs text-blue-700 bg-blue-50 p-2 rounded border-l-4 border-blue-400 mb-3">
-                <strong>Note:</strong> This EAC calculation may differ from Cash Flow charts, which use S-Curve construction methodology. Both approaches are now shown in the Cash Flow tab for comparison.
-              </div>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span>Original Budget:</span>
