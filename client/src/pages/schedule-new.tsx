@@ -684,6 +684,28 @@ export default function SchedulePage() {
             ))}
           </div>
 
+          {/* Toolbar outside and above the card - only for Gantt tab */}
+          {activeView === 'gantt' && (
+            <div className="mb-4">
+              <ScheduleToolbar
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+                clearFilters={clearFilters}
+                hasActiveFilters={hasActiveFilters}
+                syncScroll={syncScroll}
+                setSyncScroll={setSyncScroll}
+                layout={layout}
+                setLayout={setLayout}
+              />
+            </div>
+          )}
+
           {/* View Switcher and Content */}
           <Card className="bg-card">
             {/* View tabs */}
@@ -706,27 +728,9 @@ export default function SchedulePage() {
             </div>
 
             <CardContent className="p-6">
-              {/* Gantt tab with toolbar above the chart */}
+              {/* Gantt tab content */}
               {activeView === 'gantt' && (
                 <div className="space-y-4">
-                  {/* Toolbar positioned above the Gantt chart */}
-                  <ScheduleToolbar
-                    searchTerm={searchTerm}
-                    setSearchTerm={setSearchTerm}
-                    statusFilter={statusFilter}
-                    setStatusFilter={setStatusFilter}
-                    startDate={startDate}
-                    setStartDate={setStartDate}
-                    endDate={endDate}
-                    setEndDate={setEndDate}
-                    clearFilters={clearFilters}
-                    hasActiveFilters={hasActiveFilters}
-                    syncScroll={syncScroll}
-                    setSyncScroll={setSyncScroll}
-                    layout={layout}
-                    setLayout={setLayout}
-                  />
-
                   {/* Vertical split logic (Gantt above Grid) */}
                   {(layout === 'split' || layout === 'gantt-only') && (
                     <GanttSection
