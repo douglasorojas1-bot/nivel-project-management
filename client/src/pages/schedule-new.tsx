@@ -683,12 +683,9 @@ export default function SchedulePage() {
             </div>
 
             <CardContent className="p-6">
-              {/* For CPM/Timeline/Grid tabs, render as-is */}
-              {activeView !== "gantt" && viewComponents[activeView]}
-
-              {/* For Gantt tab, show toolbar once + vertical layout */}
-              {activeView === "gantt" && (
-                <div className="space-y-4">
+              {/* Tabs that use shared toolbar + vertical layout */}
+              {(['gantt','grid'] as const).includes(activeView) ? (
+                <div className="space-y-4" data-testid="schedule-toolbar">
                   <ScheduleToolbar
                     searchTerm={searchTerm}
                     setSearchTerm={setSearchTerm}
@@ -706,21 +703,32 @@ export default function SchedulePage() {
                     setLayout={setLayout}
                   />
 
-                  {/* Vertical split logic */}
-                  {(layout === "split" || layout === "gantt-only") && (
-                    <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                  {/* Vertical split logic (Gantt above Grid) */}
+                  {(layout === 'split' || layout === 'gantt-only') && (
+                    <GanttSection
+                      tasks={filteredTasks}
+                      project={project}
+                      earnedValueMetrics={earnedValueMetrics}
+                    />
                   )}
-                  {(layout === "split" || layout === "grid-only") && (
+                  {(layout === 'split' || layout === 'grid-only') && (
                     <Card className="bg-card">
                       <CardHeader className="pb-3">
                         <CardTitle className="text-lg">Task Grid</CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <GridView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                        <GridView
+                          tasks={filteredTasks}
+                          project={project}
+                          earnedValueMetrics={earnedValueMetrics}
+                        />
                       </CardContent>
                     </Card>
                   )}
                 </div>
+              ) : (
+                // Single-only views (Timeline / Network Diagram)
+                <>{viewComponents[activeView]}</>
               )}
             </CardContent>
           </Card>
