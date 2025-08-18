@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
@@ -3584,28 +3584,135 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         </div>
       </div>
 
-      {/* Toolbar - positioned above all chart sections */}
-      <div className="bg-background p-4 rounded-lg border border-border mb-4">
-        <div className="flex flex-wrap items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
-            <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-            <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-            <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-            <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
+      {/* Enhanced Toolbar - matching the provided design */}
+      <div className="mb-6 space-y-4">
+        {/* Filter Buttons Row */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button 
+            size="sm" 
+            variant={activeFilters.length ? "outline" : "default"} 
+            onClick={() => setActiveFilters([])}
+            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+          >
+            <Check className="w-4 h-4 mr-1" />
+            All Tasks
+          </Button>
+          <Button 
+            size="sm" 
+            variant={activeFilters.includes('at-risk') ? "default" : "outline"} 
+            onClick={() => applyQuickFilter('at-risk')}
+            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+          >
+            <AlertTriangle className="w-4 h-4 mr-1" />
+            At-Risk
+          </Button>
+          <Button 
+            size="sm" 
+            variant={activeFilters.includes('overdue') ? "default" : "outline"} 
+            onClick={() => applyQuickFilter('overdue')}
+            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+          >
+            <Clock className="w-4 h-4 mr-1" />
+            Overdue
+          </Button>
+          <Button 
+            size="sm" 
+            variant={activeFilters.includes('active') ? "default" : "outline"} 
+            onClick={() => applyQuickFilter('active')}
+            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+          >
+            <Zap className="w-4 h-4 mr-1" />
+            Active
+          </Button>
+          <Button 
+            size="sm" 
+            variant={activeFilters.includes('completed') ? "default" : "outline"} 
+            onClick={() => applyQuickFilter('completed')}
+            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+          >
+            <CheckCircle2 className="w-4 h-4 mr-1" />
+            Completed
+          </Button>
+        </div>
+
+        {/* Search and Controls Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
             <div className="relative">
-              <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search tasks..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground min-w-[16rem]"
+                className="pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-md bg-white text-foreground min-w-[12rem]"
               />
             </div>
+            
+            {/* Date Range Filters */}
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                placeholder="mm/dd/yyyy"
+                value={dateRangeFilter.start}
+                onChange={(e) => setDateRangeFilter(prev => ({ ...prev, start: e.target.value }))}
+                className="px-3 py-2 text-sm border border-gray-300 rounded-md bg-white"
+              />
+              <input
+                type="date"
+                placeholder="mm/dd/yyyy"
+                value={dateRangeFilter.end}
+                onChange={(e) => setDateRangeFilter(prev => ({ ...prev, end: e.target.value }))}
+                className="px-3 py-2 text-sm border border-gray-300 rounded-md bg-white"
+              />
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => setDateRangeFilter({ start: '', end: '' })}
+                className="bg-white border-gray-300"
+              >
+                Clear All
+              </Button>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600">Sync Scroll</span>
+                <Button
+                  size="sm"
+                  variant={syncScroll ? "default" : "outline"}
+                  onClick={() => setSyncScroll(!syncScroll)}
+                  className="bg-white border-gray-300"
+                >
+                  {syncScroll ? 'On' : 'Off'}
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          {/* View Mode Controls */}
+          <div className="flex items-center gap-2">
+            <Button 
+              size="sm" 
+              variant="outline" 
+              onClick={() => setShowColumnSettings(true)}
+              className="bg-white border-gray-300"
+            >
+              <Settings className="w-4 h-4 mr-1" />
+              Columns
+            </Button>
+            <div className="flex items-center gap-1 text-sm text-gray-600">
+              View Mode:
+            </div>
+            <Button size="sm" variant="outline" className="bg-white border-gray-300">
+              <Grid3X3 className="w-4 h-4 mr-1" />
+              Grid Only
+            </Button>
+            <Button size="sm" variant="default" className="bg-blue-600 text-white">
+              <LayoutGrid className="w-4 h-4 mr-1" />
+              Split View
+            </Button>
+            <Button size="sm" variant="outline" className="bg-white border-gray-300">
+              <BarChart3 className="w-4 h-4 mr-1" />
+              Gantt Only
+            </Button>
           </div>
         </div>
       </div>
