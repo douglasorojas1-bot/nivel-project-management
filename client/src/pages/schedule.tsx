@@ -3920,26 +3920,26 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-full bg-gradient-to-br from-indigo-50 via-white to-cyan-50">
+    <div className="h-full bg-gray-50">
       {/* Calendar Header */}
       {!headerless && (
-        <div className="p-6 border-b border-indigo-200 bg-white shadow-lg">
+        <div className="p-6 border-b border-gray-200 bg-white">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              Project Schedule
+            <h3 className="text-xl font-semibold text-gray-900">
+              Schedule Overview
             </h3>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-4">
               {/* View Mode Buttons */}
-              <div className="flex rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 p-1 shadow-lg">
+              <div className="flex rounded-md border border-gray-300 bg-white shadow-sm">
                 {(['month', 'week', 'day'] as const).map((view) => (
                   <button
                     key={view}
                     onClick={() => setCalendarView(view)}
-                    className={`px-6 py-3 text-sm font-bold capitalize transition-all duration-300 rounded-lg ${
+                    className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
                       calendarView === view
-                        ? 'bg-white text-indigo-600 shadow-md transform scale-105' 
-                        : 'text-white/90 hover:text-white hover:bg-white/20'
-                    }`}
+                        ? 'bg-navy-600 text-white border-navy-600' 
+                        : 'text-gray-700 hover:bg-gray-50 border-gray-300'
+                    } ${view === 'month' ? 'rounded-l-md border-r-0' : view === 'day' ? 'rounded-r-md border-l-0' : 'border-l-0 border-r-0'} border`}
                   >
                     {view}
                   </button>
@@ -3952,12 +3952,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigateDate('prev')}
-              className="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
             >
-              ← Previous
+              <ChevronLeft className="w-5 h-5 text-gray-600" />
             </button>
             
-            <h4 className="text-2xl font-bold text-slate-800 px-6 py-2 bg-white/80 rounded-lg shadow-sm">
+            <h4 className="text-xl font-semibold text-gray-900">
               {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
               {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
@@ -3965,9 +3965,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             <button
               onClick={() => navigateDate('next')}
-              className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
             >
-              Next →
+              <ChevronRight className="w-5 h-5 text-gray-600" />
             </button>
           </div>
         </div>
@@ -3978,16 +3978,16 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         {calendarView === 'month' && (
           <div className="h-full">
             {/* Week Headers */}
-            <div className="grid grid-cols-7 gap-2 mb-4">
+            <div className="grid grid-cols-7 gap-px mb-1 bg-gray-200 rounded-md overflow-hidden">
               {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day => (
-                <div key={day} className="p-4 text-center text-sm font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg shadow-md">
+                <div key={day} className="p-3 text-center text-sm font-semibold text-gray-700 bg-gray-50">
                   {day.slice(0, 3)}
                 </div>
               ))}
             </div>
             
             {/* Calendar Days */}
-            <div className="grid grid-cols-7 gap-2 h-full">
+            <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-md overflow-hidden h-full">
               {dates.map(date => {
                 const dayTasks = getTasksForDate(date);
                 const milestones = getMilestonesForDate(date);
@@ -3997,22 +3997,19 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                 return (
                   <div 
                     key={date.toISOString()} 
-                    className={`min-h-[140px] p-4 rounded-xl shadow-lg border-2 transition-all duration-200 hover:scale-105 hover:shadow-xl ${
-                      !isCurrentMonth ? 'bg-slate-100 text-slate-400 border-slate-200' : 'bg-white border-slate-200'
-                    } ${isToday ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-orange-300 shadow-orange-200/50' : ''}`}
+                    className={`min-h-[130px] p-3 ${
+                      !isCurrentMonth ? 'bg-gray-50 text-gray-400' : 'bg-white'
+                    } ${isToday ? 'bg-blue-50 ring-2 ring-inset ring-navy-600' : ''}`}
                   >
-                    <div className={`text-lg font-bold mb-3 ${
-                      isToday ? 'text-orange-600' : 
-                      isCurrentMonth ? 'text-slate-800' : 'text-slate-400'
-                    }`}>
+                    <div className={`text-sm font-semibold mb-2 ${isToday ? 'text-navy-700' : isCurrentMonth ? 'text-gray-900' : 'text-gray-400'}`}>
                       {formatCalendarDate(date)}
                     </div>
                     
                     {/* Milestones */}
                     {milestones.map(milestone => (
-                      <div key={milestone.id} className="mb-2">
-                        <div className="text-xs bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-1.5 rounded-full font-bold shadow-md">
-                          ★ {milestone.name}
+                      <div key={milestone.id} className="mb-1">
+                        <div className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded border border-amber-200 font-medium">
+                          {milestone.name}
                         </div>
                       </div>
                     ))}
@@ -4021,13 +4018,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     {dayTasks.slice(0, 2).map(task => {
                       const status = calculateTaskStatus(task, new Date());
                       return (
-                        <div key={task.id} className="mb-2">
+                        <div key={task.id} className="mb-1">
                           <div 
-                            className={`text-xs px-3 py-1.5 rounded-lg font-bold shadow-md ${
-                              status === 'complete' ? 'bg-gradient-to-r from-emerald-400 to-green-500 text-white' :
-                              status === 'active' ? 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white' :
-                              status === 'at-risk' ? 'bg-gradient-to-r from-red-400 to-pink-500 text-white' :
-                              'bg-gradient-to-r from-slate-300 to-gray-400 text-white'
+                            className={`text-xs px-2 py-1 rounded border truncate font-medium ${
+                              status === 'complete' ? 'bg-green-50 text-green-800 border-green-200' :
+                              status === 'active' ? 'bg-blue-50 text-blue-800 border-blue-200' :
+                              status === 'at-risk' ? 'bg-red-50 text-red-800 border-red-200' :
+                              'bg-gray-50 text-gray-700 border-gray-200'
                             }`}
                             title={task.name}
                           >
@@ -4038,8 +4035,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     })}
                     
                     {dayTasks.length > 2 && (
-                      <div className="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-1 rounded-lg">
-                        +{dayTasks.length - 2} more tasks
+                      <div className="text-xs text-gray-500 font-medium">
+                        +{dayTasks.length - 2} more
                       </div>
                     )}
                   </div>
@@ -4051,27 +4048,23 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
         {calendarView === 'week' && (
           <div className="h-full">
-            <div className="grid grid-cols-7 gap-4 h-full">
+            <div className="grid grid-cols-7 gap-1 bg-gray-200 rounded-md overflow-hidden h-full">
               {dates.map(date => {
                 const dayTasks = getTasksForDate(date);
                 const milestones = getMilestonesForDate(date);
                 const isToday = date.toDateString() === new Date().toDateString();
                 
                 return (
-                  <div key={date.toISOString()} className={`rounded-xl shadow-lg border-2 p-5 transition-all duration-200 hover:scale-105 hover:shadow-xl ${
-                    isToday ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-orange-300 shadow-orange-200/50' : 'bg-white border-slate-200'
-                  }`}>
-                    <div className={`text-lg font-bold mb-4 text-center pb-3 border-b-2 ${
-                      isToday ? 'text-orange-600 border-orange-300' : 'text-slate-800 border-slate-200'
-                    }`}>
+                  <div key={date.toISOString()} className={`p-4 bg-white ${isToday ? 'bg-blue-50 ring-2 ring-inset ring-navy-600' : ''}`}>
+                    <div className={`text-sm font-semibold mb-4 text-center border-b border-gray-200 pb-2 ${isToday ? 'text-navy-700' : 'text-gray-900'}`}>
                       {formatCalendarDate(date)}
                     </div>
                     
                     {/* Milestones */}
                     {milestones.map(milestone => (
-                      <div key={milestone.id} className="mb-3">
-                        <div className="text-xs bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-2 rounded-full font-bold shadow-md">
-                          ★ {milestone.name}
+                      <div key={milestone.id} className="mb-2">
+                        <div className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded border border-amber-200 font-medium">
+                          {milestone.name}
                         </div>
                       </div>
                     ))}
@@ -4080,13 +4073,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     {dayTasks.map(task => {
                       const status = calculateTaskStatus(task, new Date());
                       return (
-                        <div key={task.id} className="mb-3">
+                        <div key={task.id} className="mb-2">
                           <div 
-                            className={`text-xs px-3 py-2 rounded-lg font-bold shadow-md ${
-                              status === 'complete' ? 'bg-gradient-to-r from-emerald-400 to-green-500 text-white' :
-                              status === 'active' ? 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white' :
-                              status === 'at-risk' ? 'bg-gradient-to-r from-red-400 to-pink-500 text-white' :
-                              'bg-gradient-to-r from-slate-300 to-gray-400 text-white'
+                            className={`text-xs px-2 py-1 rounded border font-medium ${
+                              status === 'complete' ? 'bg-green-50 text-green-800 border-green-200' :
+                              status === 'active' ? 'bg-blue-50 text-blue-800 border-blue-200' :
+                              status === 'at-risk' ? 'bg-red-50 text-red-800 border-red-200' :
+                              'bg-gray-50 text-gray-700 border-gray-200'
                             }`}
                             title={task.name}
                           >
@@ -4104,21 +4097,21 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
         {calendarView === 'day' && (
           <div className="h-full">
-            <div className="bg-gradient-to-br from-white to-indigo-50 border-2 border-indigo-200 rounded-xl p-8 h-full shadow-xl">
-              <div className="space-y-8">
+            <div className="bg-white border border-gray-200 rounded-md p-6 h-full shadow-sm">
+              <div className="space-y-6">
                 {/* Milestones Section */}
                 {getMilestonesForDate(currentDate).length > 0 && (
-                  <div className="bg-gradient-to-r from-yellow-50 to-orange-50 p-6 rounded-xl border-2 border-yellow-200 shadow-lg">
-                    <h5 className="text-lg font-bold text-yellow-800 mb-4 border-b-2 border-yellow-300 pb-3">
-                      ⭐ Key Milestones
+                  <div>
+                    <h5 className="text-sm font-semibold text-gray-900 mb-3 flex items-center border-b border-gray-200 pb-2">
+                      Key Milestones
                     </h5>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {getMilestonesForDate(currentDate).map(milestone => (
-                        <div key={milestone.id} className="bg-gradient-to-r from-yellow-100 to-orange-100 p-5 rounded-lg border-2 border-yellow-300 shadow-md hover:shadow-lg transition-shadow">
+                        <div key={milestone.id} className="flex items-center bg-amber-50 p-4 rounded-md border border-amber-200">
                           <div className="flex-1">
-                            <div className="text-lg font-bold text-yellow-900">{milestone.name}</div>
-                            <div className="text-sm font-semibold text-yellow-700 mt-2">Due: {new Date(milestone.endDate).toLocaleDateString()}</div>
-                            <div className="text-sm font-semibold text-yellow-700">Budget: ${parseFloat(milestone.estimatedCost?.toString() || '0').toLocaleString()}</div>
+                            <div className="font-semibold text-gray-900">{milestone.name}</div>
+                            <div className="text-sm text-gray-600 mt-1">Due: {new Date(milestone.endDate).toLocaleDateString()}</div>
+                            <div className="text-sm text-gray-600">Budget: ${parseFloat(milestone.estimatedCost?.toString() || '0').toLocaleString()}</div>
                           </div>
                         </div>
                       ))}
@@ -4128,41 +4121,41 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
                 {/* Tasks Section */}
                 {getTasksForDate(currentDate).length > 0 && (
-                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border-2 border-blue-200 shadow-lg">
-                    <h5 className="text-lg font-bold text-blue-800 mb-4 border-b-2 border-blue-300 pb-3">
-                      🔧 Active Tasks ({getTasksForDate(currentDate).length})
+                  <div>
+                    <h5 className="text-sm font-semibold text-gray-900 mb-3 flex items-center border-b border-gray-200 pb-2">
+                      Active Tasks ({getTasksForDate(currentDate).length})
                     </h5>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {getTasksForDate(currentDate).map(task => {
                         const status = calculateTaskStatus(task, new Date());
                         return (
-                          <div key={task.id} className="bg-white p-5 rounded-xl border-2 border-slate-200 shadow-md hover:shadow-lg transition-all hover:scale-105">
-                            <div className="flex items-start space-x-4">
-                              <div 
-                                className={`w-6 h-6 rounded-full shadow-md ${
-                                  status === 'complete' ? 'bg-gradient-to-r from-emerald-400 to-green-500' :
-                                  status === 'active' ? 'bg-gradient-to-r from-blue-400 to-indigo-500' :
-                                  status === 'at-risk' ? 'bg-gradient-to-r from-red-400 to-pink-500' :
-                                  'bg-gradient-to-r from-slate-300 to-gray-400'
-                                }`}
-                              />
-                              <div className="flex-1">
-                                <div className="text-lg font-bold text-slate-900">{task.name}</div>
-                                <div className="text-sm font-semibold text-slate-600 mt-2">
-                                  {new Date(task.startDate).toLocaleDateString()} - {new Date(task.endDate).toLocaleDateString()}
-                                  <span className="ml-4 px-3 py-1 bg-slate-100 rounded-full">{task.progressPercent || 0}% complete</span>
-                                  <span className="ml-4 px-3 py-1 bg-green-100 text-green-700 rounded-full">${parseFloat(task.estimatedCost?.toString() || '0').toLocaleString()}</span>
-                                </div>
-                                <div className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold mt-3 shadow-md ${
-                                  status === 'complete' ? 'bg-gradient-to-r from-emerald-400 to-green-500 text-white' :
-                                  status === 'active' ? 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white' :
-                                  status === 'at-risk' ? 'bg-gradient-to-r from-red-400 to-pink-500 text-white' :
-                                  'bg-gradient-to-r from-slate-300 to-gray-400 text-white'
-                                }`}>
-                                  {status === 'at-risk' ? '⚠️ At Risk' : 
-                                   status === 'complete' ? '✅ Complete' :
-                                   status === 'active' ? '🔄 In Progress' : '⏳ Pending'}
-                                </div>
+                          <div key={task.id} className="flex items-center p-4 rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-colors">
+                            <div 
+                              className={`w-3 h-3 rounded-full mr-4 ${
+                                status === 'complete' ? 'bg-green-500' :
+                                status === 'active' ? 'bg-blue-500' :
+                                status === 'at-risk' ? 'bg-red-500' :
+                                'bg-gray-400'
+                              }`}
+                            />
+                            <div className="flex-1">
+                              <div className="font-semibold text-gray-900">{task.name}</div>
+                              <div className="text-sm text-gray-600 mt-1">
+                                {new Date(task.startDate).toLocaleDateString()} - {new Date(task.endDate).toLocaleDateString()}
+                                <span className="ml-3">•</span>
+                                <span className="ml-3">{task.progressPercent || 0}% complete</span>
+                                <span className="ml-3">•</span>
+                                <span className="ml-3">${parseFloat(task.estimatedCost?.toString() || '0').toLocaleString()}</span>
+                              </div>
+                              <div className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium mt-2 ${
+                                status === 'complete' ? 'bg-green-100 text-green-800' :
+                                status === 'active' ? 'bg-blue-100 text-blue-800' :
+                                status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {status === 'at-risk' ? 'At Risk' : 
+                                 status === 'complete' ? 'Complete' :
+                                 status === 'active' ? 'In Progress' : 'Pending'}
                               </div>
                             </div>
                           </div>
@@ -4173,10 +4166,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                 )}
 
                 {getTasksForDate(currentDate).length === 0 && getMilestonesForDate(currentDate).length === 0 && (
-                  <div className="text-center py-16 bg-gradient-to-br from-slate-50 to-blue-50 rounded-xl border-2 border-slate-200">
-                    <div className="text-6xl mb-4">📅</div>
-                    <h6 className="text-2xl font-bold text-slate-700 mb-3">No Schedule Items</h6>
-                    <p className="text-lg text-slate-600">This day is free - no tasks or milestones scheduled</p>
+                  <div className="text-center py-12 text-gray-500">
+                    <h6 className="text-lg font-medium text-gray-600 mb-2">No Schedule Items</h6>
+                    <p className="text-sm">No tasks or milestones are scheduled for this date</p>
                   </div>
                 )}
               </div>
