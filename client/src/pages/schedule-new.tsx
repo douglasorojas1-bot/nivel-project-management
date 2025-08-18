@@ -684,90 +684,92 @@ export default function SchedulePage() {
             ))}
           </div>
 
-          {/* Toolbar outside and above the card - only for Gantt tab */}
-          {activeView === 'gantt' && (
-            <div className="mb-4">
-              <ScheduleToolbar
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                statusFilter={statusFilter}
-                setStatusFilter={setStatusFilter}
-                startDate={startDate}
-                setStartDate={setStartDate}
-                endDate={endDate}
-                setEndDate={setEndDate}
-                clearFilters={clearFilters}
-                hasActiveFilters={hasActiveFilters}
-                syncScroll={syncScroll}
-                setSyncScroll={setSyncScroll}
-                layout={layout}
-                setLayout={setLayout}
-              />
-            </div>
-          )}
+          <div className="space-y-4">
+            {/* Toolbar for Gantt tab only - completely outside any cards */}
+            {activeView === 'gantt' && (
+              <div className="bg-background p-4 rounded-lg border border-border">
+                <ScheduleToolbar
+                  searchTerm={searchTerm}
+                  setSearchTerm={setSearchTerm}
+                  statusFilter={statusFilter}
+                  setStatusFilter={setStatusFilter}
+                  startDate={startDate}
+                  setStartDate={setStartDate}
+                  endDate={endDate}
+                  setEndDate={setEndDate}
+                  clearFilters={clearFilters}
+                  hasActiveFilters={hasActiveFilters}
+                  syncScroll={syncScroll}
+                  setSyncScroll={setSyncScroll}
+                  layout={layout}
+                  setLayout={setLayout}
+                />
+              </div>
+            )}
 
-          {/* View Switcher and Content */}
-          <Card className="bg-card">
-            {/* View tabs */}
-            <div className="px-6 border-b">
-              <nav className="-mb-px flex space-x-6">
-                {(['gantt', 'cmp', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
-                      activeView === view
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                    }`}
-                  >
-                    {view === 'cmp' ? 'Network Diagram' : view}
-                  </button>
-                ))}
-              </nav>
-            </div>
+            {/* View Switcher and Content */}
+            <Card className="bg-card">
+              {/* View tabs */}
+              <div className="px-6 border-b">
+                <nav className="-mb-px flex space-x-6">
+                  {(['gantt', 'cmp', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                      {view === 'cmp' ? 'Network Diagram' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
 
-            <CardContent className="p-6">
-              {/* Gantt tab content */}
-              {activeView === 'gantt' && (
-                <div className="space-y-4">
-                  {/* Vertical split logic (Gantt above Grid) */}
-                  {(layout === 'split' || layout === 'gantt-only') && (
-                    <GanttSection
-                      tasks={filteredTasks}
-                      project={project}
-                      earnedValueMetrics={earnedValueMetrics}
-                      scrollRef={ganttRef}
-                      onScroll={handleSync('gantt')}
-                    />
-                  )}
-                  {(layout === 'split' || layout === 'grid-only') && (
-                    <Card className="bg-card">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-lg">Task Grid</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div
-                          ref={gridRef}
-                          onScroll={handleSync('grid')}
-                          className="overflow-x-auto"
-                        >
-                          <GridView
-                            tasks={filteredTasks}
-                            project={project}
-                            earnedValueMetrics={earnedValueMetrics}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              )}
-              
-              {/* Other tabs without toolbar */}
-              {activeView !== 'gantt' && viewComponents[activeView]}
-            </CardContent>
-          </Card>
+              <CardContent className="p-6">
+                {/* Gantt tab content */}
+                {activeView === 'gantt' && (
+                  <div className="space-y-4">
+                    {/* Vertical split logic (Gantt above Grid) */}
+                    {(layout === 'split' || layout === 'gantt-only') && (
+                      <GanttSection
+                        tasks={filteredTasks}
+                        project={project}
+                        earnedValueMetrics={earnedValueMetrics}
+                        scrollRef={ganttRef}
+                        onScroll={handleSync('gantt')}
+                      />
+                    )}
+                    {(layout === 'split' || layout === 'grid-only') && (
+                      <Card className="bg-card">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-lg">Task Grid</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div
+                            ref={gridRef}
+                            onScroll={handleSync('grid')}
+                            className="overflow-x-auto"
+                          >
+                            <GridView
+                              tasks={filteredTasks}
+                              project={project}
+                              earnedValueMetrics={earnedValueMetrics}
+                            />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                )}
+                
+                {/* Other tabs without toolbar */}
+                {activeView !== 'gantt' && viewComponents[activeView]}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </main>
 
