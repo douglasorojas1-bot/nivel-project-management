@@ -3749,7 +3749,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <PanelLeftOpen className="w-3 h-3" />
               </Button>
             </div>
-            <div className="h-[280px]">
+            <div className="h-[340px]">
               <GanttViewContent />
             </div>
           </div>
