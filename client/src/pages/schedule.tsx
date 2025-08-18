@@ -2834,7 +2834,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   });
   const [isGridCollapsed, setIsGridCollapsed] = useState(() => {
     const saved = localStorage.getItem('split3-grid-collapsed');
-    return saved === 'true';
+    return saved === 'true' ? false : false; // Force grid to be visible by default
   });
   const [isGanttCollapsed, setIsGanttCollapsed] = useState(() => {
     const saved = localStorage.getItem('split3-gantt-collapsed');
