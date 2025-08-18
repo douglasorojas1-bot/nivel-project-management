@@ -55,6 +55,7 @@
   --warning: 38 92% 50%;           /* #F59E0B - Warning amber */
   --error: 0 84% 60%;              /* #EF4444 - Error red */
   --info: 217 91% 60%;             /* #3B82F6 - Info blue */
+  --navy: 210 100% 20%;            /* Navy blue for professional design */
 
   /* Shadow system */
   --shadow-soft: 220 43% 11% / 0.1;      /* Subtle shadows */
