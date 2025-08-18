@@ -30,7 +30,7 @@ import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVarian
 
 
 // Define the types for our views and props
-type ScheduleView = 'timeline2' | 'split3';
+type ScheduleView = 'timeline2' | 'split3' | 'calendar';
 
 interface ViewProps {
   tasks: Task[];
@@ -3389,6 +3389,351 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       </div>
     </div>
   );
+
+  // Calendar View Component
+  const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
+    const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
+    const [currentDate, setCurrentDate] = useState(new Date());
+    
+    // Helper functions for calendar calculations
+    const getCalendarDates = () => {
+      const now = new Date();
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      
+      if (calendarView === 'month') {
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const firstDisplayDay = new Date(firstDay);
+        firstDisplayDay.setDate(firstDisplayDay.getDate() - firstDay.getDay());
+        
+        const dates = [];
+        for (let i = 0; i < 42; i++) { // 6 weeks
+          const date = new Date(firstDisplayDay);
+          date.setDate(date.getDate() + i);
+          dates.push(date);
+        }
+        return { dates, firstDay, lastDay };
+      } else if (calendarView === 'week') {
+        const firstDay = new Date(currentDate);
+        firstDay.setDate(currentDate.getDate() - currentDate.getDay());
+        const dates = [];
+        for (let i = 0; i < 7; i++) {
+          const date = new Date(firstDay);
+          date.setDate(date.getDate() + i);
+          dates.push(date);
+        }
+        return { dates, firstDay, lastDay: dates[6] };
+      } else { // day
+        return { dates: [currentDate], firstDay: currentDate, lastDay: currentDate };
+      }
+    };
+
+    const { dates, firstDay, lastDay } = getCalendarDates();
+
+    // Get tasks for date range
+    const getTasksForDate = (date: Date) => {
+      return tasks.filter(task => {
+        const taskStart = new Date(task.startDate);
+        const taskEnd = new Date(task.endDate);
+        const dateStart = new Date(date);
+        dateStart.setHours(0, 0, 0, 0);
+        const dateEnd = new Date(date);
+        dateEnd.setHours(23, 59, 59, 999);
+        
+        return (taskStart <= dateEnd && taskEnd >= dateStart);
+      });
+    };
+
+    // Get milestones (high-cost tasks or completion tasks)
+    const getMilestonesForDate = (date: Date) => {
+      return tasks.filter(task => {
+        const taskEnd = new Date(task.endDate);
+        const dateStart = new Date(date);
+        dateStart.setHours(0, 0, 0, 0);
+        const dateEnd = new Date(date);
+        dateEnd.setHours(23, 59, 59, 999);
+        
+        const isMilestone = task.name.toLowerCase().includes('milestone') || 
+                           task.name.toLowerCase().includes('complete') ||
+                           parseFloat(task.estimatedCost?.toString() || '0') > 50000;
+        
+        return isMilestone && (taskEnd >= dateStart && taskEnd <= dateEnd);
+      });
+    };
+
+    const formatCalendarDate = (date: Date) => {
+      if (calendarView === 'month') {
+        return date.getDate().toString();
+      } else if (calendarView === 'week') {
+        return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      } else {
+        return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      }
+    };
+
+    const navigateDate = (direction: 'prev' | 'next') => {
+      const newDate = new Date(currentDate);
+      if (calendarView === 'month') {
+        newDate.setMonth(newDate.getMonth() + (direction === 'next' ? 1 : -1));
+      } else if (calendarView === 'week') {
+        newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
+      } else {
+        newDate.setDate(newDate.getDate() + (direction === 'next' ? 1 : -1));
+      }
+      setCurrentDate(newDate);
+    };
+
+    return (
+      <div className="h-full bg-white">
+        {/* Calendar Header */}
+        {!headerless && (
+          <div className="p-4 border-b border-gray-200 bg-gray-50">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Project Calendar</h3>
+              <div className="flex items-center space-x-4">
+                {/* View Mode Buttons */}
+                <div className="flex rounded-lg border border-gray-300 bg-white">
+                  {(['month', 'week', 'day'] as const).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setCalendarView(view)}
+                      className={`px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                        calendarView === view
+                          ? 'bg-blue-600 text-white' 
+                          : 'text-gray-700 hover:bg-gray-50'
+                      } ${view === 'month' ? 'rounded-l-lg' : view === 'day' ? 'rounded-r-lg' : ''}`}
+                    >
+                      {view}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Navigation */}
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => navigateDate('prev')}
+                className="p-2 hover:bg-gray-200 rounded-lg"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              
+              <h4 className="text-xl font-semibold text-gray-900">
+                {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </h4>
+              
+              <button
+                onClick={() => navigateDate('next')}
+                className="p-2 hover:bg-gray-200 rounded-lg"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Calendar Grid */}
+        <div className="flex-1 p-4">
+          {calendarView === 'month' && (
+            <div className="h-full">
+              {/* Week Headers */}
+              <div className="grid grid-cols-7 gap-1 mb-2">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                  <div key={day} className="p-2 text-center text-sm font-medium text-gray-600">
+                    {day}
+                  </div>
+                ))}
+              </div>
+              
+              {/* Calendar Days */}
+              <div className="grid grid-cols-7 gap-1 h-full">
+                {dates.map(date => {
+                  const dayTasks = getTasksForDate(date);
+                  const milestones = getMilestonesForDate(date);
+                  const isCurrentMonth = date.getMonth() === currentDate.getMonth();
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  
+                  return (
+                    <div 
+                      key={date.toISOString()} 
+                      className={`min-h-[120px] p-2 border border-gray-200 rounded-lg ${
+                        !isCurrentMonth ? 'bg-gray-50 text-gray-400' : 'bg-white'
+                      } ${isToday ? 'ring-2 ring-blue-500' : ''}`}
+                    >
+                      <div className={`text-sm font-medium mb-2 ${isToday ? 'text-blue-600' : ''}`}>
+                        {formatCalendarDate(date)}
+                      </div>
+                      
+                      {/* Milestones as pins */}
+                      {milestones.map(milestone => (
+                        <div key={milestone.id} className="mb-1">
+                          <div className="flex items-center text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
+                            <Target className="w-3 h-3 mr-1" />
+                            <span className="truncate">{milestone.name}</span>
+                          </div>
+                        </div>
+                      ))}
+                      
+                      {/* Tasks as bars */}
+                      {dayTasks.slice(0, 3).map(task => {
+                        const status = calculateTaskStatus(task, new Date());
+                        return (
+                          <div key={task.id} className="mb-1">
+                            <div 
+                              className={`text-xs px-2 py-1 rounded text-white truncate ${
+                                status === 'complete' ? 'bg-green-500' :
+                                status === 'active' ? 'bg-blue-500' :
+                                status === 'at-risk' ? 'bg-red-500' :
+                                'bg-gray-400'
+                              }`}
+                              title={task.name}
+                            >
+                              {task.name}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      
+                      {dayTasks.length > 3 && (
+                        <div className="text-xs text-gray-500">
+                          +{dayTasks.length - 3} more
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {calendarView === 'week' && (
+            <div className="h-full">
+              <div className="grid grid-cols-7 gap-2 h-full">
+                {dates.map(date => {
+                  const dayTasks = getTasksForDate(date);
+                  const milestones = getMilestonesForDate(date);
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  
+                  return (
+                    <div key={date.toISOString()} className={`p-3 border border-gray-200 rounded-lg bg-white ${isToday ? 'ring-2 ring-blue-500' : ''}`}>
+                      <div className={`text-sm font-medium mb-3 ${isToday ? 'text-blue-600' : 'text-gray-900'}`}>
+                        {formatCalendarDate(date)}
+                      </div>
+                      
+                      {/* Milestones */}
+                      {milestones.map(milestone => (
+                        <div key={milestone.id} className="mb-2">
+                          <div className="flex items-center text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
+                            <Target className="w-3 h-3 mr-1" />
+                            <span className="truncate">{milestone.name}</span>
+                          </div>
+                        </div>
+                      ))}
+                      
+                      {/* Tasks */}
+                      {dayTasks.map(task => {
+                        const status = calculateTaskStatus(task, new Date());
+                        return (
+                          <div key={task.id} className="mb-2">
+                            <div 
+                              className={`text-xs px-2 py-1 rounded text-white ${
+                                status === 'complete' ? 'bg-green-500' :
+                                status === 'active' ? 'bg-blue-500' :
+                                status === 'at-risk' ? 'bg-red-500' :
+                                'bg-gray-400'
+                              }`}
+                              title={task.name}
+                            >
+                              {task.name}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {calendarView === 'day' && (
+            <div className="h-full">
+              <div className="bg-white border border-gray-200 rounded-lg p-4 h-full">
+                <div className="space-y-4">
+                  {/* Milestones Section */}
+                  {getMilestonesForDate(currentDate).length > 0 && (
+                    <div>
+                      <h5 className="text-sm font-medium text-gray-900 mb-2 flex items-center">
+                        <Target className="w-4 h-4 mr-2 text-yellow-600" />
+                        Milestones
+                      </h5>
+                      <div className="space-y-2">
+                        {getMilestonesForDate(currentDate).map(milestone => (
+                          <div key={milestone.id} className="flex items-center bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                            <Target className="w-4 h-4 mr-3 text-yellow-600" />
+                            <div>
+                              <div className="font-medium text-gray-900">{milestone.name}</div>
+                              <div className="text-sm text-gray-600">Due: {new Date(milestone.endDate).toLocaleDateString()}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tasks Section */}
+                  {getTasksForDate(currentDate).length > 0 && (
+                    <div>
+                      <h5 className="text-sm font-medium text-gray-900 mb-2 flex items-center">
+                        <CheckSquare className="w-4 h-4 mr-2 text-blue-600" />
+                        Tasks ({getTasksForDate(currentDate).length})
+                      </h5>
+                      <div className="space-y-2">
+                        {getTasksForDate(currentDate).map(task => {
+                          const status = calculateTaskStatus(task, new Date());
+                          return (
+                            <div key={task.id} className="flex items-center p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50">
+                              <div 
+                                className={`w-4 h-4 rounded mr-3 ${
+                                  status === 'complete' ? 'bg-green-500' :
+                                  status === 'active' ? 'bg-blue-500' :
+                                  status === 'at-risk' ? 'bg-red-500' :
+                                  'bg-gray-400'
+                                }`}
+                              />
+                              <div className="flex-1">
+                                <div className="font-medium text-gray-900">{task.name}</div>
+                                <div className="text-sm text-gray-600">
+                                  {new Date(task.startDate).toLocaleDateString()} - {new Date(task.endDate).toLocaleDateString()}
+                                  <span className="ml-2">•</span>
+                                  <span className="ml-2">{task.progressPercent || 0}% complete</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {getTasksForDate(currentDate).length === 0 && getMilestonesForDate(currentDate).length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                      <p>No tasks or milestones scheduled for this day</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
   return (
     <div className="h-full space-y-4">
 
@@ -5298,7 +5643,7 @@ export default function Schedule() {
           <Card className="bg-card">
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['timeline2', 'split3'] as ScheduleView[]).map((view) => (
+                {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -5318,6 +5663,7 @@ export default function Schedule() {
             <CardContent className="p-6">
               {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
               {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+              {activeView === 'calendar' && <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
             </CardContent>
           </Card>
         </div>
