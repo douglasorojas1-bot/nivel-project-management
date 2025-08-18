@@ -2784,8 +2784,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   <input
                     type="text"
                     placeholder="Search tasks..."
-                    value={splitSearchTerm}
-                    onChange={(e) => setSplitSearchTerm(e.target.value)}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
                   />
                 </div>
@@ -3701,15 +3701,45 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <div className="flex items-center gap-1 text-sm text-gray-600">
               View Mode:
             </div>
-            <Button size="sm" variant="outline" className="bg-white border-gray-300">
+            <Button 
+              size="sm" 
+              variant={isGanttCollapsed && !isGridCollapsed ? "default" : "outline"} 
+              onClick={() => {
+                setIsGanttCollapsed(true);
+                setIsGridCollapsed(false);
+                localStorage.setItem('split3-gantt-collapsed', 'true');
+                localStorage.setItem('split3-grid-collapsed', 'false');
+              }}
+              className={isGanttCollapsed && !isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
+            >
               <Grid3X3 className="w-4 h-4 mr-1" />
               Grid Only
             </Button>
-            <Button size="sm" variant="default" className="bg-blue-600 text-white">
+            <Button 
+              size="sm" 
+              variant={!isGanttCollapsed && !isGridCollapsed ? "default" : "outline"} 
+              onClick={() => {
+                setIsGanttCollapsed(false);
+                setIsGridCollapsed(false);
+                localStorage.setItem('split3-gantt-collapsed', 'false');
+                localStorage.setItem('split3-grid-collapsed', 'false');
+              }}
+              className={!isGanttCollapsed && !isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
+            >
               <LayoutGrid className="w-4 h-4 mr-1" />
               Split View
             </Button>
-            <Button size="sm" variant="outline" className="bg-white border-gray-300">
+            <Button 
+              size="sm" 
+              variant={!isGanttCollapsed && isGridCollapsed ? "default" : "outline"} 
+              onClick={() => {
+                setIsGanttCollapsed(false);
+                setIsGridCollapsed(true);
+                localStorage.setItem('split3-gantt-collapsed', 'false');
+                localStorage.setItem('split3-grid-collapsed', 'true');
+              }}
+              className={!isGanttCollapsed && isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
+            >
               <BarChart3 className="w-4 h-4 mr-1" />
               Gantt Only
             </Button>
