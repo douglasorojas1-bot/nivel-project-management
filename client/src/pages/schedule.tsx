@@ -3934,7 +3934,11 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     const isMiddleDay = currentDay > taskStart && currentDay < taskEnd;
     const isSingleDay = taskStart.getTime() === taskEnd.getTime();
     
-    return { isFirstDay, isLastDay, isMiddleDay, isSingleDay };
+    // Check if this is the start of a new week for this task
+    const isStartOfWeek = currentDay.getDay() === 0; // Sunday
+    const isFirstDayOfWeek = isStartOfWeek && (isMiddleDay || isLastDay);
+    
+    return { isFirstDay, isLastDay, isMiddleDay, isSingleDay, isFirstDayOfWeek };
   };
 
   return (
@@ -4035,10 +4039,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     {/* Task bars that span duration */}
                     {dayTasks.slice(0, 3).map(task => {
                       const status = calculateTaskStatus(task, new Date());
-                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay } = getTaskBarInfo(task, date);
+                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay, isFirstDayOfWeek } = getTaskBarInfo(task, date);
                       
                       // Only render if task intersects with this day
                       if (!isFirstDay && !isLastDay && !isMiddleDay && !isSingleDay) return null;
+                      
+                      // Show task name on first day or first day of week
+                      const showTaskName = isFirstDay || isSingleDay || isFirstDayOfWeek;
                       
                       return (
                         <div key={task.id} className="mb-1">
@@ -4050,16 +4057,16 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                               'bg-gray-100 text-gray-700 border-gray-300'
                             } ${
                               isSingleDay ? 'rounded px-2' :
-                              isFirstDay ? 'rounded-l border-r-0 pl-2' :
+                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border-r-0 pl-2' :
                               isLastDay ? 'rounded-r border-l-0 pr-2' :
                               isMiddleDay ? 'border-l-0 border-r-0' : ''
                             }`}
                             title={task.name}
                           >
-                            {(isFirstDay || isSingleDay) && (
+                            {showTaskName && (
                               <span className="truncate text-xs">{task.name}</span>
                             )}
-                            {(isMiddleDay || (isLastDay && !isFirstDay)) && (
+                            {!showTaskName && (
                               <div className="w-full h-1 opacity-60"></div>
                             )}
                           </div>
@@ -4105,9 +4112,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     {/* Task bars for week view */}
                     {dayTasks.map(task => {
                       const status = calculateTaskStatus(task, new Date());
-                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay } = getTaskBarInfo(task, date);
+                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay, isFirstDayOfWeek } = getTaskBarInfo(task, date);
                       
                       if (!isFirstDay && !isLastDay && !isMiddleDay && !isSingleDay) return null;
+                      
+                      // Show task name on first day or first day of week
+                      const showTaskName = isFirstDay || isSingleDay || isFirstDayOfWeek;
                       
                       return (
                         <div key={task.id} className="mb-2">
@@ -4119,16 +4129,16 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                               'bg-gray-100 text-gray-700 border-gray-300'
                             } ${
                               isSingleDay ? 'rounded px-2' :
-                              isFirstDay ? 'rounded-l border-r-0 pl-2' :
+                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border-r-0 pl-2' :
                               isLastDay ? 'rounded-r border-l-0 pr-2' :
                               isMiddleDay ? 'border-l-0 border-r-0' : ''
                             }`}
                             title={task.name}
                           >
-                            {(isFirstDay || isSingleDay) && (
+                            {showTaskName && (
                               <span className="truncate text-xs">{task.name}</span>
                             )}
-                            {(isMiddleDay || (isLastDay && !isFirstDay)) && (
+                            {!showTaskName && (
                               <div className="w-full h-1 opacity-60"></div>
                             )}
                           </div>
