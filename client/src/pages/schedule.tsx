@@ -3717,20 +3717,6 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             </Button>
             <Button 
               size="sm" 
-              variant={!isGanttCollapsed && !isGridCollapsed ? "default" : "outline"} 
-              onClick={() => {
-                setIsGanttCollapsed(false);
-                setIsGridCollapsed(false);
-                localStorage.setItem('split3-gantt-collapsed', 'false');
-                localStorage.setItem('split3-grid-collapsed', 'false');
-              }}
-              className={!isGanttCollapsed && !isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
-            >
-              <LayoutGrid className="w-4 h-4 mr-1" />
-              Split View
-            </Button>
-            <Button 
-              size="sm" 
               variant={!isGanttCollapsed && isGridCollapsed ? "default" : "outline"} 
               onClick={() => {
                 setIsGanttCollapsed(false);
@@ -3789,6 +3775,47 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           </div>
         )}
       </div>
+
+      {/* Column Settings Dialog */}
+      <Dialog open={showColumnSettings} onOpenChange={setShowColumnSettings}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Column Settings</DialogTitle>
+            <DialogDescription>
+              Choose which columns to display in the task grid.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {allColumns.map((column) => (
+              <div key={column.key} className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id={column.key}
+                  checked={visibleColumns.has(column.key)}
+                  onChange={() => toggleColumnVisibility(column.key)}
+                  disabled={column.key === "name"}
+                  className="rounded border-gray-300"
+                />
+                <label
+                  htmlFor={column.key}
+                  className={`text-sm ${column.key === "name" ? "text-gray-400" : "text-gray-700"}`}
+                >
+                  {column.label}
+                  {column.key === "name" && " (Required)"}
+                </label>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button variant="outline" onClick={() => setShowColumnSettings(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setShowColumnSettings(false)}>
+              Apply
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
