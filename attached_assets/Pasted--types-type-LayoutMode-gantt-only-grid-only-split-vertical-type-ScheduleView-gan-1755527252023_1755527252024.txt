@@ -1,0 +1,134 @@
+// types
+type LayoutMode = 'gantt-only' | 'grid-only' | 'split-vertical';
+type ScheduleView = 'gantt' | 'grid' | 'timeline' | 'cmp';
+
+// 1) ONE toolbar for all schedule controls
+function ScheduleToolbar(props: {
+  layout: LayoutMode;
+  setLayout: (v: LayoutMode) => void;
+  onFilterChange: (k: string, v: any) => void;
+  filters: Record<string, any>;
+}) {
+  const { layout, setLayout, filters, onFilterChange } = props;
+
+  return (
+    <div className="w-full px-6 py-4 border-b bg-card sticky top-0 z-10">
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Example filters (replace with your real ones) */}
+        <div className="flex gap-2">
+          <button className="btn" onClick={() => onFilterChange('status', 'all')}>All Tasks</button>
+          <button className="btn" onClick={() => onFilterChange('status', 'at-risk')}>At-Risk</button>
+          <button className="btn" onClick={() => onFilterChange('status', 'overdue')}>Overdue</button>
+          <button className="btn" onClick={() => onFilterChange('status', 'active')}>Active</button>
+          <button className="btn" onClick={() => onFilterChange('status', 'completed')}>Completed</button>
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
+          {/* View-mode switcher that used to sit above Split View */}
+          <span className="text-sm text-muted-foreground mr-1">View Mode:</span>
+          <button
+            className={`btn ${layout === 'grid-only' ? 'btn-primary' : ''}`}
+            onClick={() => setLayout('grid-only')}
+          >
+            Grid Only
+          </button>
+          <button
+            className={`btn ${layout === 'split-vertical' ? 'btn-primary' : ''}`}
+            onClick={() => setLayout('split-vertical')}
+          >
+            Split View
+          </button>
+          <button
+            className={`btn ${layout === 'gantt-only' ? 'btn-primary' : ''}`}
+            onClick={() => setLayout('gantt-only')}
+          >
+            Gantt Only
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 2) Small wrappers that can suppress any internal toolbars in the child views
+function GanttSection(props: any) {
+  return <GanttView {...props} hideToolbar />; // <-- use this prop inside GanttView to not render its buttons
+}
+function GridSection(props: any) {
+  return <GridView {...props} hideToolbar />;  // <-- same
+}
+
+// 3) Your schedule card with tabs + one toolbar + vertical layout
+export default function ScheduleCard({ tasks, project, earnedValueMetrics }: any) {
+  const [activeView, setActiveView] = React.useState<ScheduleView>('gantt');
+  const [layout, setLayout] = React.useState<LayoutMode>('split-vertical');
+  const [filters, setFilters] = React.useState<Record<string, any>>({ status: 'all' });
+
+  const onFilterChange = (k: string, v: any) => setFilters((f) => ({ ...f, [k]: v }));
+
+  // If user switches to Timeline or CMP, we ignore layout and show that view only.
+  const isSingleOnlyView = activeView === 'timeline' || activeView === 'cmp';
+
+  return (
+    <Card className="bg-card">
+      {/* View tabs (what you had) */}
+      <div className="px-6 border-b">
+        <nav className="-mb-px flex space-x-6">
+          {(['gantt', 'cmp', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+            <button
+              key={view}
+              onClick={() => setActiveView(view)}
+              className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm capitalize transition-colors ${
+                activeView === view
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+              }`}
+            >
+              {view === 'cmp' ? 'Network Diagram' : view}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* ONE shared toolbar that always sits above the content (what you want restored) */}
+      {!isSingleOnlyView && (
+        <ScheduleToolbar
+          layout={layout}
+          setLayout={setLayout}
+          filters={filters}
+          onFilterChange={onFilterChange}
+        />
+      )}
+
+      <CardContent className="p-6">
+        {/* Single-only views (timeline/cmp) ignore the layout switcher */}
+        {isSingleOnlyView && (
+          <>
+            {activeView === 'timeline' && (
+              <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+            )}
+            {activeView === 'cmp' && (
+              <CmpView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+            )}
+          </>
+        )}
+
+        {/* Gantt/Grid views follow the layout switcher */}
+        {!isSingleOnlyView && layout === 'gantt-only' && (
+          <GanttSection tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+        )}
+
+        {!isSingleOnlyView && layout === 'grid-only' && (
+          <GridSection tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+        )}
+
+        {!isSingleOnlyView && layout === 'split-vertical' && (
+          <div className="grid grid-rows-[minmax(320px,1fr)_minmax(320px,1fr)] gap-6">
+            <GanttSection tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+            <GridSection tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

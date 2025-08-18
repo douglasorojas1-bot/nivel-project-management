@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useParams } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
@@ -6,13 +6,26 @@ import Navigation from "@/components/navigation";
 import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Calendar,
+  Clock,
+  DollarSign,
+  Search,
+} from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery } from "@tanstack/react-query";
@@ -21,293 +34,245 @@ import { formatDate } from "@/lib/date-utils";
 import { Link } from "wouter";
 
 // Define the types for our views and props
-type ScheduleView = 'gantt' | 'cpm' | 'grid' | 'timeline';
+type ScheduleView = "gantt" | "cmp" | "grid" | "timeline";
+type LayoutMode = "gantt-only" | "grid-only" | "split-vertical";
 
 interface ViewProps {
   tasks: Task[];
   project: Project;
   earnedValueMetrics: any;
+  hideToolbar?: boolean;
 }
 
 // ============================================================================
-// Child View Components
+// Unified Schedule Toolbar Component (Your Solution)
 // ============================================================================
 
-// CPM Network Diagram View
-const CpmView: React.FC<ViewProps> = ({ tasks }) => (
-  <div>
-    <NetworkDiagramCustom tasks={tasks} />
-  </div>
-);
-
-// Enhanced Split View with Gantt Chart above Task Grid
-const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
-  // State management for filters and view modes
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "overdue">("all");
-  const [viewMode, setViewMode] = useState<"split" | "grid-only" | "gantt-only">("split");
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
-  const [syncScroll, setSyncScroll] = useState(true);
-
-  // Calculate filtered tasks
-  const filteredTasks = useMemo(() => {
-    const today = new Date();
-    return tasks.filter(task => {
-      const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           task.description?.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      const currentStatus = calculateTaskStatus(task, today);
-      let matchesStatus = statusFilter === "all";
-      
-      if (!matchesStatus) {
-        if (statusFilter === "overdue") {
-          const taskEndDate = new Date(task.endDate);
-          matchesStatus = today > taskEndDate && (task.progressPercent || 0) < 100;
-        } else {
-          matchesStatus = currentStatus === statusFilter;
-        }
-      }
-      
-      let matchesDateRange = true;
-      if (startDate) {
-        matchesDateRange = matchesDateRange && new Date(task.startDate) >= new Date(startDate);
-      }
-      if (endDate) {
-        matchesDateRange = matchesDateRange && new Date(task.endDate) <= new Date(endDate);
-      }
-      
-      return matchesSearch && matchesStatus && matchesDateRange;
-    });
-  }, [tasks, searchTerm, statusFilter, startDate, endDate]);
-
-  const clearFilters = () => {
-    setSearchTerm("");
-    setStatusFilter("all");
-    setStartDate("");
-    setEndDate("");
-  };
-
-  const hasActiveFilters = statusFilter !== "all" || searchTerm !== "" || startDate !== "" || endDate !== "";
-
+const ScheduleToolbar: React.FC<{
+  layout: LayoutMode;
+  setLayout: (v: LayoutMode) => void;
+  onFilterChange: (k: string, v: any) => void;
+  filters: Record<string, any>;
+}> = ({ layout, setLayout, filters, onFilterChange }) => {
   return (
-    <div className="space-y-4">
-      {/* Button Section - Status Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(['all', 'at-risk', 'overdue', 'active', 'completed'] as const).map((status) => (
-          <Button
-            key={status}
-            variant={statusFilter === status ? "default" : "outline"}
-            size="sm"
-            onClick={() => setStatusFilter(status)}
-            className={`${statusFilter === status ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-          >
-            {status === 'all' ? 'All Tasks' : 
-             status === 'at-risk' ? 'At-Risk' : 
-             status === 'overdue' ? 'Overdue' :
-             status.charAt(0).toUpperCase() + status.slice(1)}
-          </Button>
-        ))}
-      </div>
-
-      {/* Search and Date Filter Controls */}
+    <div className="w-full px-6 py-4 border-b bg-card sticky top-0 z-10">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-64">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input
-            placeholder="Search tasks..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
+        {/* Status Filter Buttons */}
+        <div className="flex gap-2">
+          <Button
+            variant={filters.status === 'all' ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange('status', 'all')}
+          >
+            All Tasks
+          </Button>
+          <Button
+            variant={filters.status === 'at-risk' ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange('status', 'at-risk')}
+          >
+            At-Risk
+          </Button>
+          <Button
+            variant={filters.status === 'overdue' ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange('status', 'overdue')}
+          >
+            Overdue
+          </Button>
+          <Button
+            variant={filters.status === 'active' ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange('status', 'active')}
+          >
+            Active
+          </Button>
+          <Button
+            variant={filters.status === 'completed' ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange('status', 'completed')}
+          >
+            Completed
+          </Button>
         </div>
-        
+
+        {/* Search and Date Filters */}
         <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <Input
+              placeholder="Search tasks..."
+              value={filters.search || ""}
+              onChange={(e) => onFilterChange('search', e.target.value)}
+              className="pl-10 w-64"
+            />
+          </div>
           <Input
             type="date"
-            placeholder="Start Date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            value={filters.startDate || ""}
+            onChange={(e) => onFilterChange('startDate', e.target.value)}
             className="w-36"
           />
           <span className="text-muted-foreground">to</span>
           <Input
             type="date"
-            placeholder="End Date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            value={filters.endDate || ""}
+            onChange={(e) => onFilterChange('endDate', e.target.value)}
             className="w-36"
           />
-        </div>
-
-        {hasActiveFilters && (
-          <Button variant="outline" size="sm" onClick={clearFilters}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => onFilterChange('clear', true)}
+          >
             Clear All
           </Button>
-        )}
+        </div>
 
-        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          <span>Sync Scroll</span>
+        {/* Layout Mode Controls - Your Fix Solution */}
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">View Mode:</span>
           <Button
-            variant="ghost" 
+            variant={layout === 'grid-only' ? "default" : "outline"}
             size="sm"
-            onClick={() => setSyncScroll(!syncScroll)}
-            className={`p-1 ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
+            onClick={() => setLayout('grid-only')}
           >
-            {syncScroll ? 'On' : 'Off'}
+            Grid Only
+          </Button>
+          <Button
+            variant={layout === 'split-vertical' ? "default" : "outline"}
+            size="sm"
+            onClick={() => setLayout('split-vertical')}
+          >
+            Split View
+          </Button>
+          <Button
+            variant={layout === 'gantt-only' ? "default" : "outline"}
+            size="sm"
+            onClick={() => setLayout('gantt-only')}
+          >
+            Gantt Only
           </Button>
         </div>
       </div>
+    </div>
+  );
+};
 
-      {/* View Mode Controls */}
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-muted-foreground">View Mode:</span>
-        
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs"
-          >
-            Columns
-          </Button>
-          
-          {(['grid-only', 'split', 'gantt-only'] as const).map((mode) => (
-            <Button
-              key={mode}
-              variant={viewMode === mode ? "default" : "outline"}
-              size="sm"
-              onClick={() => setViewMode(mode)}
-              className={`text-xs ${viewMode === mode ? 'bg-primary text-primary-foreground' : ''}`}
-            >
-              {mode === 'grid-only' ? 'Grid Only' :
-               mode === 'split' ? 'Split View' :
-               'Gantt Only'}
-            </Button>
-          ))}
-        </div>
-      </div>
+// ============================================================================
+// Child View Components (Your Solution - hideToolbar)
+// ============================================================================
 
-      {/* Main Content Area - Vertical Split Layout */}
-      <div className="space-y-4">
-        {/* Gantt Chart Section */}
-        {(viewMode === 'split' || viewMode === 'gantt-only') && (
-          <Card className="bg-card">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">Gantt Chart</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
-                {/* Gantt Chart Implementation */}
-                <div className="p-4">
-                  <div className="space-y-2">
-                    {filteredTasks.map(task => {
-                      const projectStart = new Date(project.startDate);
-                      const projectEnd = new Date(project.endDate);
-                      const taskStart = new Date(task.startDate);
-                      const taskEnd = new Date(task.endDate);
-                      const projectRange = projectEnd.getTime() - projectStart.getTime();
-                      const left = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
-                      const width = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
-                      
-                      return (
-                        <div key={task.id} className="flex items-center gap-4 h-8">
-                          <div className="w-48 text-sm font-medium truncate">{task.name}</div>
-                          <div className="flex-1 relative h-6 bg-muted rounded">
-                            <div 
-                              className="absolute h-full bg-primary rounded"
-                              style={{ left: `${left}%`, width: `${width}%` }}
-                            >
-                              <div 
-                                className="h-full bg-primary/80 rounded"
-                                style={{ width: `${task.progressPercent || 0}%` }}
-                              />
-                            </div>
-                          </div>
-                          <div className="w-16 text-xs text-muted-foreground text-right">
-                            {task.progressPercent || 0}%
-                          </div>
-                        </div>
-                      );
-                    })}
+// CPM Network Diagram View
+const CmpView: React.FC<ViewProps> = ({ tasks }) => (
+  <div>
+    <NetworkDiagramCustom tasks={tasks} />
+  </div>
+);
+
+// Simple Gantt Chart View Section (Your Solution)
+const GanttSection: React.FC<ViewProps> = ({ tasks, project, hideToolbar = false }) => {
+  return (
+    <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
+      <div className="p-4">
+        <div className="space-y-2">
+          {tasks.map(task => {
+            const projectStart = new Date(project.startDate);
+            const projectEnd = new Date(project.endDate);
+            const taskStart = new Date(task.startDate);
+            const taskEnd = new Date(task.endDate);
+            const projectRange = projectEnd.getTime() - projectStart.getTime();
+            const left = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
+            const width = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
+            
+            return (
+              <div key={task.id} className="flex items-center gap-4 h-8">
+                <div className="w-48 text-sm font-medium truncate">{task.name}</div>
+                <div className="flex-1 relative h-6 bg-muted rounded">
+                  <div 
+                    className="absolute h-full bg-primary rounded"
+                    style={{ left: `${left}%`, width: `${width}%` }}
+                  >
+                    <div 
+                      className="h-full bg-primary/80 rounded"
+                      style={{ width: `${task.progressPercent || 0}%` }}
+                    />
                   </div>
                 </div>
+                <div className="w-16 text-xs text-muted-foreground text-right">
+                  {task.progressPercent || 0}%
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Task Grid Section */}
-        {(viewMode === 'split' || viewMode === 'grid-only') && (
-          <Card className="bg-card">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">Task Grid</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-medium">Task Name</th>
-                      <th className="text-left py-3 px-4 font-medium">Start Date</th>
-                      <th className="text-left py-3 px-4 font-medium">End Date</th>
-                      <th className="text-left py-3 px-4 font-medium">Duration (Days)</th>
-                      <th className="text-left py-3 px-4 font-medium">Progress %</th>
-                      <th className="text-left py-3 px-4 font-medium">Status</th>
-                      <th className="text-left py-3 px-4 font-medium">Est. Cost</th>
-                      <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTasks.map(task => {
-                      const taskStart = new Date(task.startDate);
-                      const taskEnd = new Date(task.endDate);
-                      const durationDays = Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24));
-                      
-                      return (
-                        <tr key={task.id} className="border-b hover:bg-muted/50">
-                          <td className="py-3 px-4 font-medium">{task.name}</td>
-                          <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
-                          <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
-                          <td className="py-3 px-4 text-muted-foreground">{durationDays}</td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center space-x-2">
-                              <div className="w-16 h-2 bg-slate-200 rounded">
-                                <div 
-                                  className="h-full bg-primary rounded"
-                                  style={{ width: `${task.progressPercent || 0}%` }}
-                                />
-                              </div>
-                              <span className="text-xs">{task.progressPercent || 0}%</span>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            {(() => {
-                              const taskStatus = calculateTaskStatus(task, new Date());
-                              return (
-                                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                  taskStatus === 'complete' ? 'bg-green-100 text-green-800' :
-                                  taskStatus === 'active' ? 'bg-blue-100 text-blue-800' :
-                                  taskStatus === 'at-risk' ? 'bg-red-100 text-red-800' :
-                                  'bg-gray-100 text-gray-800'
-                                }`}>
-                                  {taskStatus}
-                                </span>
-                              );
-                            })()}
-                          </td>
-                          <td className="py-3 px-4 text-muted-foreground">${task.estimatedCost || 0}</td>
-                          <td className="py-3 px-4 text-muted-foreground">${task.actualCost || 0}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+            );
+          })}
+        </div>
       </div>
+    </div>
+  );
+};
+
+// Task Grid Section (Your Solution)
+const GridSection: React.FC<ViewProps> = ({ tasks, project, hideToolbar = false }) => {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b">
+            <th className="text-left py-3 px-4 font-medium">Task Name</th>
+            <th className="text-left py-3 px-4 font-medium">Start Date</th>
+            <th className="text-left py-3 px-4 font-medium">End Date</th>
+            <th className="text-left py-3 px-4 font-medium">Duration (Days)</th>
+            <th className="text-left py-3 px-4 font-medium">Progress %</th>
+            <th className="text-left py-3 px-4 font-medium">Status</th>
+            <th className="text-left py-3 px-4 font-medium">Est. Cost</th>
+            <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map(task => {
+            const taskStart = new Date(task.startDate);
+            const taskEnd = new Date(task.endDate);
+            const durationDays = Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24));
+            
+            return (
+              <tr key={task.id} className="border-b hover:bg-muted/50">
+                <td className="py-3 px-4 font-medium">{task.name}</td>
+                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
+                <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
+                <td className="py-3 px-4 text-muted-foreground">{durationDays}</td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-16 h-2 bg-slate-200 rounded">
+                      <div 
+                        className="h-full bg-primary rounded"
+                        style={{ width: `${task.progressPercent || 0}%` }}
+                      />
+                    </div>
+                    <span className="text-xs">{task.progressPercent || 0}%</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4">
+                  {(() => {
+                    const taskStatus = calculateTaskStatus(task, new Date());
+                    return (
+                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                        taskStatus === 'complete' ? 'bg-green-100 text-green-800' :
+                        taskStatus === 'active' ? 'bg-blue-100 text-blue-800' :
+                        taskStatus === 'at-risk' ? 'bg-red-100 text-red-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {taskStatus}
+                      </span>
+                    );
+                  })()}
+                </td>
+                <td className="py-3 px-4 text-muted-foreground">${task.estimatedCost || 0}</td>
+                <td className="py-3 px-4 text-muted-foreground">${task.actualCost || 0}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 };
@@ -402,7 +367,7 @@ const GridView: React.FC<ViewProps> = ({ tasks }) => (
 );
 
 // ============================================================================
-// Main Schedule Page Component
+// Main Schedule Page Component (Your Solution)
 // ============================================================================
 
 export default function SchedulePage() {
@@ -411,6 +376,23 @@ export default function SchedulePage() {
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
   const [activeView, setActiveView] = useState<ScheduleView>('gantt');
   const [showAIDialog, setShowAIDialog] = useState(false);
+  
+  // Your Solution: Layout and Filter State
+  const [layout, setLayout] = useState<LayoutMode>('split-vertical');
+  const [filters, setFilters] = useState<Record<string, any>>({ 
+    status: 'all',
+    search: '',
+    startDate: '',
+    endDate: ''
+  });
+
+  const onFilterChange = (k: string, v: any) => {
+    if (k === 'clear') {
+      setFilters({ status: 'all', search: '', startDate: '', endDate: '' });
+    } else {
+      setFilters((f) => ({ ...f, [k]: v }));
+    }
+  };
 
   // Fetch all projects for the dropdown
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
@@ -448,6 +430,40 @@ export default function SchedulePage() {
 
     return { criticalPathLength, totalFloat, parallelActivities, riskScore };
   }, [tasks]);
+
+  // Filter tasks based on filters
+  const filteredTasks = useMemo(() => {
+    if (!tasks) return [];
+    
+    const today = new Date();
+    return tasks.filter(task => {
+      const matchesSearch = !filters.search || 
+        task.name.toLowerCase().includes(filters.search.toLowerCase()) ||
+        task.description?.toLowerCase().includes(filters.search.toLowerCase());
+      
+      const currentStatus = calculateTaskStatus(task, today);
+      let matchesStatus = filters.status === 'all';
+      
+      if (!matchesStatus) {
+        if (filters.status === 'overdue') {
+          const taskEndDate = new Date(task.endDate);
+          matchesStatus = today > taskEndDate && (task.progressPercent || 0) < 100;
+        } else {
+          matchesStatus = currentStatus === filters.status;
+        }
+      }
+      
+      let matchesDateRange = true;
+      if (filters.startDate) {
+        matchesDateRange = matchesDateRange && new Date(task.startDate) >= new Date(filters.startDate);
+      }
+      if (filters.endDate) {
+        matchesDateRange = matchesDateRange && new Date(task.endDate) <= new Date(filters.endDate);
+      }
+      
+      return matchesSearch && matchesStatus && matchesDateRange;
+    });
+  }, [tasks, filters]);
 
   // AI Analysis functions
   const runScheduleAnalysis = async (): Promise<string> => {
@@ -527,12 +543,8 @@ export default function SchedulePage() {
     { title: "Risk Score", value: `${scheduleMetrics.riskScore.toFixed(1)}/10` },
   ];
 
-  const viewComponents: Record<ScheduleView, React.ReactNode> = {
-    timeline: <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
-    grid: <GridView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
-    gantt: <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
-    cpm: <CpmView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
-  };
+  // Your Solution: If user switches to Timeline or CPM, ignore layout and show that view only
+  const isSingleOnlyView = activeView === 'timeline' || activeView === 'cmp';
 
   return (
     <div className="min-h-screen bg-background">
@@ -609,11 +621,12 @@ export default function SchedulePage() {
             ))}
           </div>
 
-          {/* View Switcher and Content */}
+          {/* View Switcher and Content - Your Solution */}
           <Card className="bg-card">
+            {/* View tabs */}
             <div className="px-6 border-b">
               <nav className="-mb-px flex space-x-6">
-                {(['gantt', 'cpm', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
+                {(['gantt', 'cmp', 'grid', 'timeline'] as ScheduleView[]).map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
@@ -623,14 +636,50 @@ export default function SchedulePage() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'cpm' ? 'Network Diagram' : view}
+                    {view === 'cmp' ? 'Network Diagram' : view}
                   </button>
                 ))}
               </nav>
             </div>
-            
+
+            {/* ONE shared toolbar that always sits above the content (Your Fix) */}
+            {!isSingleOnlyView && (
+              <ScheduleToolbar
+                layout={layout}
+                setLayout={setLayout}
+                filters={filters}
+                onFilterChange={onFilterChange}
+              />
+            )}
+
             <CardContent className="p-6">
-              {viewComponents[activeView]}
+              {/* Single-only views (timeline/cmp) ignore the layout switcher */}
+              {isSingleOnlyView && (
+                <>
+                  {activeView === 'timeline' && (
+                    <TimelineView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                  )}
+                  {activeView === 'cmp' && (
+                    <CmpView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                  )}
+                </>
+              )}
+
+              {/* Gantt/Grid views follow the layout switcher (Your Fix) */}
+              {!isSingleOnlyView && layout === 'gantt-only' && (
+                <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
+              )}
+
+              {!isSingleOnlyView && layout === 'grid-only' && (
+                <GridSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
+              )}
+
+              {!isSingleOnlyView && layout === 'split-vertical' && (
+                <div className="grid grid-rows-[minmax(320px,1fr)_minmax(320px,1fr)] gap-6">
+                  <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
+                  <GridSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
