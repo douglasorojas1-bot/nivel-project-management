@@ -3920,26 +3920,36 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-full bg-white">
+    <div className="h-full bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Calendar Header */}
       {!headerless && (
-        <div className="p-6 border-b border-gray-200 bg-white">
+        <div className="p-6 border-b border-slate-200 bg-white/90 backdrop-blur-sm shadow-sm">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">Schedule Overview</h3>
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-600 rounded-lg">
+                <Calendar className="w-5 h-5 text-white" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900">Project Schedule</h3>
+            </div>
             <div className="flex items-center space-x-4">
               {/* View Mode Buttons */}
-              <div className="flex rounded-md border border-gray-300 bg-white shadow-sm">
-                {(['month', 'week', 'day'] as const).map((view) => (
+              <div className="flex rounded-lg border border-slate-300 bg-white shadow-sm overflow-hidden">
+                {([
+                  { key: 'month', icon: Calendar, label: 'Month' },
+                  { key: 'week', icon: CalendarDays, label: 'Week' },
+                  { key: 'day', icon: Clock, label: 'Day' }
+                ] as const).map((view, index) => (
                   <button
-                    key={view}
-                    onClick={() => setCalendarView(view)}
-                    className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
-                      calendarView === view
-                        ? 'bg-slate-700 text-white border-slate-700' 
-                        : 'text-gray-700 hover:bg-gray-50 border-gray-300'
-                    } ${view === 'month' ? 'rounded-l-md border-r-0' : view === 'day' ? 'rounded-r-md border-l-0' : 'border-l-0 border-r-0'} border`}
+                    key={view.key}
+                    onClick={() => setCalendarView(view.key)}
+                    className={`px-4 py-2.5 text-sm font-semibold transition-all duration-200 flex items-center space-x-2 ${
+                      calendarView === view.key
+                        ? 'bg-blue-600 text-white shadow-md' 
+                        : 'text-slate-700 hover:bg-slate-50 hover:text-blue-600'
+                    } ${index === 0 ? '' : 'border-l border-slate-200'}`}
                   >
-                    {view}
+                    <view.icon className="w-4 h-4" />
+                    <span>{view.label}</span>
                   </button>
                 ))}
               </div>
@@ -3950,22 +3960,29 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
           <div className="flex items-center justify-between">
             <button
               onClick={() => navigateDate('prev')}
-              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-sm"
             >
-              <ChevronLeft className="w-5 h-5 text-gray-600" />
+              <ChevronLeft className="w-4 h-4 text-slate-600" />
+              <span className="text-sm font-medium text-slate-700">Previous</span>
             </button>
             
-            <h4 className="text-xl font-semibold text-gray-900">
-              {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-              {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-              {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-            </h4>
+            <div className="flex items-center space-x-3">
+              <div className="p-1.5 bg-slate-100 rounded-lg">
+                <CalendarDays className="w-5 h-5 text-slate-600" />
+              </div>
+              <h4 className="text-xl font-bold text-slate-900">
+                {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </h4>
+            </div>
             
             <button
               onClick={() => navigateDate('next')}
-              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-sm"
             >
-              <ChevronRight className="w-5 h-5 text-gray-600" />
+              <span className="text-sm font-medium text-slate-700">Next</span>
+              <ChevronRight className="w-4 h-4 text-slate-600" />
             </button>
           </div>
         </div>
