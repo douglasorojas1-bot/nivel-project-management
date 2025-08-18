@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { useParams } from "wouter";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
@@ -16,10 +16,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
-import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import {
-  ArrowLeft,
   Bot,
   Calendar,
   Clock,
@@ -112,7 +110,7 @@ function ScheduleToolbar(props: {
 
       {/* Search / Dates / Sync */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-64">
+        <div className="relative flex-1 min-w-[16rem]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
             placeholder="Search tasks..."
@@ -195,17 +193,23 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
 );
 
 // Dumb Gantt Section Renderer (no toolbar/state)
-const GanttSection: React.FC<Pick<ViewProps, "tasks" | "project">> = ({
-  tasks,
-  project,
-}) => {
+const GanttSection: React.FC<
+  Pick<ViewProps, "tasks" | "project" | "earnedValueMetrics"> & {
+    scrollRef?: React.Ref<HTMLDivElement>;
+    onScroll?: React.UIEventHandler<HTMLDivElement>;
+  }
+> = ({ tasks, project, scrollRef, onScroll }) => {
   return (
     <Card className="bg-card">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg">Gantt Chart</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="h-64 border rounded-lg overflow-x-auto overflow-y-hidden bg-muted/20"
+        >
           <div className="p-4">
             <div className="space-y-2">
               {tasks.map((task) => {
@@ -438,6 +442,25 @@ export default function SchedulePage() {
   const hasActiveFilters =
     statusFilter !== "all" || searchTerm || startDate || endDate;
 
+  // Refs and handler for sync scroll functionality
+  const ganttRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  // avoid feedback loop by tagging the other scroller while updating
+  const handleSync = (source: 'gantt' | 'grid') => (e: React.UIEvent<HTMLDivElement>) => {
+    if (!syncScroll) return;
+    const me = e.currentTarget;
+    const other = source === 'gantt' ? gridRef.current : ganttRef.current;
+    if (!other) return;
+    // Private flag for feedback suppression
+    if ((other as any)._syncing) return;
+    (other as any)._syncing = true;
+    other.scrollLeft = me.scrollLeft;
+    requestAnimationFrame(() => {
+      (other as any)._syncing = false;
+    });
+  };
+
   // Fetch all projects for the dropdown
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
@@ -456,13 +479,13 @@ export default function SchedulePage() {
     const cmpTasks = calculateCPM(tasks);
     
     // Critical Path Length - proper CPM calculation
-    const criticalTasks = cmpTasks.filter(t => t.isCritical);
+    const criticalTasks = cmpTasks.filter((t: any) => t.isCritical);
     const criticalPathLength = criticalTasks.length > 0 
-      ? Math.max(...cmpTasks.map(t => t.ef)) - Math.min(...cmpTasks.map(t => t.es))
+      ? Math.max(...cmpTasks.map((t: any) => t.ef)) - Math.min(...cmpTasks.map((t: any) => t.es))
       : 0;
 
     // Total Float
-    const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
+    const totalFloat = cmpTasks.reduce((acc: any, task: any) => acc + task.float, 0);
 
     // Parallel Activities - count of concurrent tasks
     const activeTasks = tasks.filter(t => t.status === 'active' || t.status === 'at-risk');
@@ -684,8 +707,8 @@ export default function SchedulePage() {
 
             <CardContent className="p-6">
               {/* Tabs that use shared toolbar + vertical layout */}
-              {(['gantt','grid'] as const).includes(activeView) ? (
-                <div className="space-y-4" data-testid="schedule-toolbar">
+              {(['gantt','grid'] as const).includes(activeView as 'gantt' | 'grid') ? (
+                <div className="space-y-4 sticky top-0 z-20 bg-card pt-1" data-testid="schedule-toolbar">
                   <ScheduleToolbar
                     searchTerm={searchTerm}
                     setSearchTerm={setSearchTerm}
@@ -709,6 +732,8 @@ export default function SchedulePage() {
                       tasks={filteredTasks}
                       project={project}
                       earnedValueMetrics={earnedValueMetrics}
+                      scrollRef={ganttRef}
+                      onScroll={handleSync('gantt')}
                     />
                   )}
                   {(layout === 'split' || layout === 'grid-only') && (
@@ -717,11 +742,17 @@ export default function SchedulePage() {
                         <CardTitle className="text-lg">Task Grid</CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <GridView
-                          tasks={filteredTasks}
-                          project={project}
-                          earnedValueMetrics={earnedValueMetrics}
-                        />
+                        <div
+                          ref={gridRef}
+                          onScroll={handleSync('grid')}
+                          className="overflow-x-auto"
+                        >
+                          <GridView
+                            tasks={filteredTasks}
+                            project={project}
+                            earnedValueMetrics={earnedValueMetrics}
+                          />
+                        </div>
                       </CardContent>
                     </Card>
                   )}
