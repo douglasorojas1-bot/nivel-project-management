@@ -4009,7 +4009,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar Days */}
-            <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-md overflow-hidden h-full">
+            <div className="grid grid-cols-7 bg-gray-200 rounded-md overflow-hidden h-full">
               {dates.map(date => {
                 const dayTasks = getTasksForDate(date);
                 const milestones = getMilestonesForDate(date);
@@ -4019,7 +4019,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                 return (
                   <div 
                     key={date.toISOString()} 
-                    className={`min-h-[130px] p-3 ${
+                    className={`min-h-[130px] p-3 border-r border-gray-200 last:border-r-0 ${
                       !isCurrentMonth ? 'bg-gray-50 text-gray-400' : 'bg-white'
                     } ${isToday ? 'bg-blue-50 ring-2 ring-inset ring-navy-600' : ''}`}
                   >
@@ -4050,16 +4050,16 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       return (
                         <div key={task.id} className="mb-1">
                           <div 
-                            className={`text-xs py-1 px-1 font-medium min-h-[18px] flex items-center border ${
-                              status === 'complete' ? 'bg-green-100 text-green-800 border-green-300' :
-                              status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300' :
-                              status === 'at-risk' ? 'bg-red-100 text-red-800 border-red-300' :
-                              'bg-gray-100 text-gray-700 border-gray-300'
+                            className={`text-xs py-1 px-1 font-medium min-h-[18px] flex items-center ${
+                              status === 'complete' ? 'bg-green-100 text-green-800' :
+                              status === 'active' ? 'bg-blue-100 text-blue-800' :
+                              status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-700'
                             } ${
-                              isSingleDay ? 'rounded px-2' :
-                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border-r-0 pl-2' :
-                              isLastDay ? 'rounded-r border-l-0 pr-2' :
-                              isMiddleDay ? 'border-l-0 border-r-0' : ''
+                              isSingleDay ? 'rounded border px-2' :
+                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border border-r-0 pl-2' :
+                              isLastDay ? 'rounded-r border border-l-0 pr-2' :
+                              isMiddleDay ? 'border-t border-b' : ''
                             }`}
                             title={task.name}
                           >
@@ -4088,14 +4088,14 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
         {calendarView === 'week' && (
           <div className="h-full">
-            <div className="grid grid-cols-7 gap-1 bg-gray-200 rounded-md overflow-hidden h-full">
+            <div className="grid grid-cols-7 bg-gray-200 rounded-md overflow-hidden h-full">
               {dates.map(date => {
                 const dayTasks = getTasksForDate(date);
                 const milestones = getMilestonesForDate(date);
                 const isToday = date.toDateString() === new Date().toDateString();
                 
                 return (
-                  <div key={date.toISOString()} className={`p-4 bg-white ${isToday ? 'bg-blue-50 ring-2 ring-inset ring-navy-600' : ''}`}>
+                  <div key={date.toISOString()} className={`p-4 bg-white border-r border-gray-200 last:border-r-0 ${isToday ? 'bg-blue-50 ring-2 ring-inset ring-navy-600' : ''}`}>
                     <div className={`text-sm font-semibold mb-4 text-center border-b border-gray-200 pb-2 ${isToday ? 'text-navy-700' : 'text-gray-900'}`}>
                       {formatCalendarDate(date)}
                     </div>
@@ -4122,16 +4122,16 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       return (
                         <div key={task.id} className="mb-2">
                           <div 
-                            className={`text-xs py-1 px-1 font-medium min-h-[16px] flex items-center border ${
-                              status === 'complete' ? 'bg-green-100 text-green-800 border-green-300' :
-                              status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300' :
-                              status === 'at-risk' ? 'bg-red-100 text-red-800 border-red-300' :
-                              'bg-gray-100 text-gray-700 border-gray-300'
+                            className={`text-xs py-1 px-1 font-medium min-h-[16px] flex items-center ${
+                              status === 'complete' ? 'bg-green-100 text-green-800' :
+                              status === 'active' ? 'bg-blue-100 text-blue-800' :
+                              status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-700'
                             } ${
-                              isSingleDay ? 'rounded px-2' :
-                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border-r-0 pl-2' :
-                              isLastDay ? 'rounded-r border-l-0 pr-2' :
-                              isMiddleDay ? 'border-l-0 border-r-0' : ''
+                              isSingleDay ? 'rounded border px-2' :
+                              isFirstDay || isFirstDayOfWeek ? 'rounded-l border border-r-0 pl-2' :
+                              isLastDay ? 'rounded-r border border-l-0 pr-2' :
+                              isMiddleDay ? 'border-t border-b' : ''
                             }`}
                             title={task.name}
                           >
