@@ -706,9 +706,10 @@ export default function SchedulePage() {
             </div>
 
             <CardContent className="p-6">
-              {/* Tabs that use shared toolbar + vertical layout */}
-              {(['gantt','grid'] as const).includes(activeView as 'gantt' | 'grid') ? (
-                <div className="space-y-4 sticky top-0 z-20 bg-card pt-1" data-testid="schedule-toolbar">
+              {/* Gantt tab with toolbar above the chart */}
+              {activeView === 'gantt' && (
+                <div className="space-y-4">
+                  {/* Toolbar positioned above the Gantt chart */}
                   <ScheduleToolbar
                     searchTerm={searchTerm}
                     setSearchTerm={setSearchTerm}
@@ -757,10 +758,10 @@ export default function SchedulePage() {
                     </Card>
                   )}
                 </div>
-              ) : (
-                // Single-only views (Timeline / Network Diagram)
-                <>{viewComponents[activeView]}</>
               )}
+              
+              {/* Other tabs without toolbar */}
+              {activeView !== 'gantt' && viewComponents[activeView]}
             </CardContent>
           </Card>
         </div>
