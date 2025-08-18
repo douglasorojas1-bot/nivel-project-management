@@ -3919,6 +3919,24 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     setCurrentDate(newDate);
   };
 
+  const getTaskBarInfo = (task: any, date: Date) => {
+    const taskStart = new Date(task.startDate);
+    const taskEnd = new Date(task.endDate);
+    const currentDay = new Date(date);
+    
+    // Reset time parts for accurate date comparison
+    taskStart.setHours(0, 0, 0, 0);
+    taskEnd.setHours(0, 0, 0, 0);
+    currentDay.setHours(0, 0, 0, 0);
+    
+    const isFirstDay = taskStart.getTime() === currentDay.getTime();
+    const isLastDay = taskEnd.getTime() === currentDay.getTime();
+    const isMiddleDay = currentDay > taskStart && currentDay < taskEnd;
+    const isSingleDay = taskStart.getTime() === taskEnd.getTime();
+    
+    return { isFirstDay, isLastDay, isMiddleDay, isSingleDay };
+  };
+
   return (
     <div className="h-full bg-gray-50">
       {/* Calendar Header */}
@@ -4014,21 +4032,36 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       </div>
                     ))}
                     
-                    {/* Tasks */}
-                    {dayTasks.slice(0, 2).map(task => {
+                    {/* Task bars that span duration */}
+                    {dayTasks.slice(0, 3).map(task => {
                       const status = calculateTaskStatus(task, new Date());
+                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay } = getTaskBarInfo(task, date);
+                      
+                      // Only render if task intersects with this day
+                      if (!isFirstDay && !isLastDay && !isMiddleDay && !isSingleDay) return null;
+                      
                       return (
                         <div key={task.id} className="mb-1">
                           <div 
-                            className={`text-xs px-2 py-1 rounded border truncate font-medium ${
-                              status === 'complete' ? 'bg-green-50 text-green-800 border-green-200' :
-                              status === 'active' ? 'bg-blue-50 text-blue-800 border-blue-200' :
-                              status === 'at-risk' ? 'bg-red-50 text-red-800 border-red-200' :
-                              'bg-gray-50 text-gray-700 border-gray-200'
+                            className={`text-xs py-1 px-1 font-medium min-h-[18px] flex items-center border ${
+                              status === 'complete' ? 'bg-green-100 text-green-800 border-green-300' :
+                              status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+                              status === 'at-risk' ? 'bg-red-100 text-red-800 border-red-300' :
+                              'bg-gray-100 text-gray-700 border-gray-300'
+                            } ${
+                              isSingleDay ? 'rounded px-2' :
+                              isFirstDay ? 'rounded-l border-r-0 pl-2' :
+                              isLastDay ? 'rounded-r border-l-0 pr-2' :
+                              isMiddleDay ? 'border-l-0 border-r-0' : ''
                             }`}
                             title={task.name}
                           >
-                            {task.name}
+                            {(isFirstDay || isSingleDay) && (
+                              <span className="truncate text-xs">{task.name}</span>
+                            )}
+                            {(isMiddleDay || (isLastDay && !isFirstDay)) && (
+                              <div className="w-full h-1 opacity-60"></div>
+                            )}
                           </div>
                         </div>
                       );
@@ -4069,21 +4102,35 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       </div>
                     ))}
                     
-                    {/* Tasks */}
+                    {/* Task bars for week view */}
                     {dayTasks.map(task => {
                       const status = calculateTaskStatus(task, new Date());
+                      const { isFirstDay, isLastDay, isMiddleDay, isSingleDay } = getTaskBarInfo(task, date);
+                      
+                      if (!isFirstDay && !isLastDay && !isMiddleDay && !isSingleDay) return null;
+                      
                       return (
                         <div key={task.id} className="mb-2">
                           <div 
-                            className={`text-xs px-2 py-1 rounded border font-medium ${
-                              status === 'complete' ? 'bg-green-50 text-green-800 border-green-200' :
-                              status === 'active' ? 'bg-blue-50 text-blue-800 border-blue-200' :
-                              status === 'at-risk' ? 'bg-red-50 text-red-800 border-red-200' :
-                              'bg-gray-50 text-gray-700 border-gray-200'
+                            className={`text-xs py-1 px-1 font-medium min-h-[16px] flex items-center border ${
+                              status === 'complete' ? 'bg-green-100 text-green-800 border-green-300' :
+                              status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+                              status === 'at-risk' ? 'bg-red-100 text-red-800 border-red-300' :
+                              'bg-gray-100 text-gray-700 border-gray-300'
+                            } ${
+                              isSingleDay ? 'rounded px-2' :
+                              isFirstDay ? 'rounded-l border-r-0 pl-2' :
+                              isLastDay ? 'rounded-r border-l-0 pr-2' :
+                              isMiddleDay ? 'border-l-0 border-r-0' : ''
                             }`}
                             title={task.name}
                           >
-                            {task.name}
+                            {(isFirstDay || isSingleDay) && (
+                              <span className="truncate text-xs">{task.name}</span>
+                            )}
+                            {(isMiddleDay || (isLastDay && !isFirstDay)) && (
+                              <div className="w-full h-1 opacity-60"></div>
+                            )}
                           </div>
                         </div>
                       );
