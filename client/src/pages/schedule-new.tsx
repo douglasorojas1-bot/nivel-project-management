@@ -7,10 +7,12 @@ import { Task, Project } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { calculateTaskStatus } from "@/lib/task-status";
 import { NetworkDiagramCustom } from "@/components/network-diagram-custom";
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Calendar, Clock, DollarSign } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { useQuery } from "@tanstack/react-query";
@@ -38,21 +40,274 @@ const CpmView: React.FC<ViewProps> = ({ tasks }) => (
   </div>
 );
 
-// Advanced Gantt Chart View
+// Enhanced Split View with Gantt Chart above Task Grid
 const GanttView: React.FC<ViewProps> = ({ tasks, project }) => {
-  const [ganttOpen, setGanttOpen] = useState(false);
-  
+  // State management for filters and view modes
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "overdue">("all");
+  const [viewMode, setViewMode] = useState<"split" | "grid-only" | "gantt-only">("split");
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+  const [syncScroll, setSyncScroll] = useState(true);
+
+  // Calculate filtered tasks
+  const filteredTasks = useMemo(() => {
+    const today = new Date();
+    return tasks.filter(task => {
+      const matchesSearch = task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           task.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const currentStatus = calculateTaskStatus(task, today);
+      let matchesStatus = statusFilter === "all";
+      
+      if (!matchesStatus) {
+        if (statusFilter === "overdue") {
+          const taskEndDate = new Date(task.endDate);
+          matchesStatus = today > taskEndDate && (task.progressPercent || 0) < 100;
+        } else {
+          matchesStatus = currentStatus === statusFilter;
+        }
+      }
+      
+      let matchesDateRange = true;
+      if (startDate) {
+        matchesDateRange = matchesDateRange && new Date(task.startDate) >= new Date(startDate);
+      }
+      if (endDate) {
+        matchesDateRange = matchesDateRange && new Date(task.endDate) <= new Date(endDate);
+      }
+      
+      return matchesSearch && matchesStatus && matchesDateRange;
+    });
+  }, [tasks, searchTerm, statusFilter, startDate, endDate]);
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setStartDate("");
+    setEndDate("");
+  };
+
+  const hasActiveFilters = statusFilter !== "all" || searchTerm !== "" || startDate !== "" || endDate !== "";
+
   return (
-    <div>
-      <Button onClick={() => setGanttOpen(true)} className="mb-4">
-        Open Gantt Chart
-      </Button>
-      <GanttChartDetailed 
-        tasks={tasks} 
-        projectId={project.id}
-        open={ganttOpen}
-        onOpenChange={setGanttOpen}
-      />
+    <div className="space-y-4">
+      {/* Button Section - Status Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(['all', 'at-risk', 'overdue', 'active', 'completed'] as const).map((status) => (
+          <Button
+            key={status}
+            variant={statusFilter === status ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter(status)}
+            className={`${statusFilter === status ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+          >
+            {status === 'all' ? 'All Tasks' : 
+             status === 'at-risk' ? 'At-Risk' : 
+             status === 'overdue' ? 'Overdue' :
+             status.charAt(0).toUpperCase() + status.slice(1)}
+          </Button>
+        ))}
+      </div>
+
+      {/* Search and Date Filter Controls */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-64">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Search tasks..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Input
+            type="date"
+            placeholder="Start Date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="w-36"
+          />
+          <span className="text-muted-foreground">to</span>
+          <Input
+            type="date"
+            placeholder="End Date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="w-36"
+          />
+        </div>
+
+        {hasActiveFilters && (
+          <Button variant="outline" size="sm" onClick={clearFilters}>
+            Clear All
+          </Button>
+        )}
+
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span>Sync Scroll</span>
+          <Button
+            variant="ghost" 
+            size="sm"
+            onClick={() => setSyncScroll(!syncScroll)}
+            className={`p-1 ${syncScroll ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            {syncScroll ? 'On' : 'Off'}
+          </Button>
+        </div>
+      </div>
+
+      {/* View Mode Controls */}
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-medium text-muted-foreground">View Mode:</span>
+        
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs"
+          >
+            Columns
+          </Button>
+          
+          {(['grid-only', 'split', 'gantt-only'] as const).map((mode) => (
+            <Button
+              key={mode}
+              variant={viewMode === mode ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode(mode)}
+              className={`text-xs ${viewMode === mode ? 'bg-primary text-primary-foreground' : ''}`}
+            >
+              {mode === 'grid-only' ? 'Grid Only' :
+               mode === 'split' ? 'Split View' :
+               'Gantt Only'}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Content Area - Vertical Split Layout */}
+      <div className="space-y-4">
+        {/* Gantt Chart Section */}
+        {(viewMode === 'split' || viewMode === 'gantt-only') && (
+          <Card className="bg-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Gantt Chart</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
+                {/* Gantt Chart Implementation */}
+                <div className="p-4">
+                  <div className="space-y-2">
+                    {filteredTasks.map(task => {
+                      const projectStart = new Date(project.startDate);
+                      const projectEnd = new Date(project.endDate);
+                      const taskStart = new Date(task.startDate);
+                      const taskEnd = new Date(task.endDate);
+                      const projectRange = projectEnd.getTime() - projectStart.getTime();
+                      const left = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
+                      const width = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
+                      
+                      return (
+                        <div key={task.id} className="flex items-center gap-4 h-8">
+                          <div className="w-48 text-sm font-medium truncate">{task.name}</div>
+                          <div className="flex-1 relative h-6 bg-muted rounded">
+                            <div 
+                              className="absolute h-full bg-primary rounded"
+                              style={{ left: `${left}%`, width: `${width}%` }}
+                            >
+                              <div 
+                                className="h-full bg-primary/80 rounded"
+                                style={{ width: `${task.progressPercent || 0}%` }}
+                              />
+                            </div>
+                          </div>
+                          <div className="w-16 text-xs text-muted-foreground text-right">
+                            {task.progressPercent || 0}%
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Task Grid Section */}
+        {(viewMode === 'split' || viewMode === 'grid-only') && (
+          <Card className="bg-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Task Grid</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left py-3 px-4 font-medium">Task Name</th>
+                      <th className="text-left py-3 px-4 font-medium">Start Date</th>
+                      <th className="text-left py-3 px-4 font-medium">End Date</th>
+                      <th className="text-left py-3 px-4 font-medium">Duration (Days)</th>
+                      <th className="text-left py-3 px-4 font-medium">Progress %</th>
+                      <th className="text-left py-3 px-4 font-medium">Status</th>
+                      <th className="text-left py-3 px-4 font-medium">Est. Cost</th>
+                      <th className="text-left py-3 px-4 font-medium">Actual Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTasks.map(task => {
+                      const taskStart = new Date(task.startDate);
+                      const taskEnd = new Date(task.endDate);
+                      const durationDays = Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24));
+                      
+                      return (
+                        <tr key={task.id} className="border-b hover:bg-muted/50">
+                          <td className="py-3 px-4 font-medium">{task.name}</td>
+                          <td className="py-3 px-4 text-muted-foreground">{formatDate(task.startDate)}</td>
+                          <td className="py-3 px-4 text-muted-foreground">{formatDate(task.endDate)}</td>
+                          <td className="py-3 px-4 text-muted-foreground">{durationDays}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center space-x-2">
+                              <div className="w-16 h-2 bg-slate-200 rounded">
+                                <div 
+                                  className="h-full bg-primary rounded"
+                                  style={{ width: `${task.progressPercent || 0}%` }}
+                                />
+                              </div>
+                              <span className="text-xs">{task.progressPercent || 0}%</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {(() => {
+                              const taskStatus = calculateTaskStatus(task, new Date());
+                              return (
+                                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                  taskStatus === 'complete' ? 'bg-green-100 text-green-800' :
+                                  taskStatus === 'active' ? 'bg-blue-100 text-blue-800' :
+                                  taskStatus === 'at-risk' ? 'bg-red-100 text-red-800' :
+                                  'bg-gray-100 text-gray-800'
+                                }`}>
+                                  {taskStatus}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          <td className="py-3 px-4 text-muted-foreground">${task.estimatedCost || 0}</td>
+                          <td className="py-3 px-4 text-muted-foreground">${task.actualCost || 0}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 };
