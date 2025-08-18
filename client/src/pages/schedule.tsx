@@ -5653,8 +5653,9 @@ export default function Schedule() {
                         : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                     }`}
                   >
-                    {view === 'split3' ? 'Detail view' : 
-                     view === 'timeline2' ? 'Timeline 2' : view}
+                    {view === 'split3' ? 'Detail View' : 
+                     view === 'timeline2' ? 'Gantt View' :
+                     view === 'calendar' ? 'Calendar' : view}
                   </button>
                 ))}
               </nav>
