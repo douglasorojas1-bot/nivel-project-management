@@ -35,7 +35,7 @@ import { Link } from "wouter";
 
 // Define the types for our views and props
 type ScheduleView = "gantt" | "cmp" | "grid" | "timeline";
-type LayoutMode = "gantt-only" | "grid-only" | "split-vertical";
+type LayoutMode = "grid-only" | "split" | "gantt-only";
 
 interface ViewProps {
   tasks: Task[];
@@ -44,120 +44,144 @@ interface ViewProps {
   hideToolbar?: boolean;
 }
 
-// ============================================================================
-// Unified Schedule Toolbar Component (Your Solution)
+// ============================================================================  
+// Shared Schedule Toolbar Component
 // ============================================================================
 
-const ScheduleToolbar: React.FC<{
+function ScheduleToolbar(props: {
+  searchTerm: string;
+  setSearchTerm: (v: string) => void;
+  statusFilter: "all" | "active" | "completed" | "at-risk" | "overdue";
+  setStatusFilter: (v: any) => void;
+  startDate: string;
+  setStartDate: (v: string) => void;
+  endDate: string;
+  setEndDate: (v: string) => void;
+  clearFilters: () => void;
+  hasActiveFilters: boolean;
+  syncScroll: boolean;
+  setSyncScroll: (v: boolean) => void;
   layout: LayoutMode;
   setLayout: (v: LayoutMode) => void;
-  onFilterChange: (k: string, v: any) => void;
-  filters: Record<string, any>;
-}> = ({ layout, setLayout, filters, onFilterChange }) => {
-  return (
-    <div className="w-full px-6 py-4 border-b bg-card sticky top-0 z-10">
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Status Filter Buttons */}
-        <div className="flex gap-2">
-          <Button
-            variant={filters.status === 'all' ? "default" : "outline"}
-            size="sm"
-            onClick={() => onFilterChange('status', 'all')}
-          >
-            All Tasks
-          </Button>
-          <Button
-            variant={filters.status === 'at-risk' ? "default" : "outline"}
-            size="sm"
-            onClick={() => onFilterChange('status', 'at-risk')}
-          >
-            At-Risk
-          </Button>
-          <Button
-            variant={filters.status === 'overdue' ? "default" : "outline"}
-            size="sm"
-            onClick={() => onFilterChange('status', 'overdue')}
-          >
-            Overdue
-          </Button>
-          <Button
-            variant={filters.status === 'active' ? "default" : "outline"}
-            size="sm"
-            onClick={() => onFilterChange('status', 'active')}
-          >
-            Active
-          </Button>
-          <Button
-            variant={filters.status === 'completed' ? "default" : "outline"}
-            size="sm"
-            onClick={() => onFilterChange('status', 'completed')}
-          >
-            Completed
-          </Button>
-        </div>
+}) {
+  const {
+    searchTerm,
+    setSearchTerm,
+    statusFilter,
+    setStatusFilter,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    clearFilters,
+    hasActiveFilters,
+    syncScroll,
+    setSyncScroll,
+    layout,
+    setLayout,
+  } = props;
 
-        {/* Search and Date Filters */}
+  return (
+    <div className="space-y-4">
+      {/* Status Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["all", "at-risk", "overdue", "active", "completed"] as const).map(
+          (status) => (
+            <Button
+              key={status}
+              variant={statusFilter === status ? "default" : "outline"}
+              size="sm"
+              onClick={() => setStatusFilter(status)}
+              className={
+                statusFilter === status
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-muted"
+              }
+            >
+              {status === "all"
+                ? "All Tasks"
+                : status === "at-risk"
+                ? "At-Risk"
+                : status === "overdue"
+                ? "Overdue"
+                : status.charAt(0).toUpperCase() + status.slice(1)}
+            </Button>
+          ),
+        )}
+      </div>
+
+      {/* Search / Dates / Sync */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Search tasks..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              placeholder="Search tasks..."
-              value={filters.search || ""}
-              onChange={(e) => onFilterChange('search', e.target.value)}
-              className="pl-10 w-64"
-            />
-          </div>
           <Input
             type="date"
-            value={filters.startDate || ""}
-            onChange={(e) => onFilterChange('startDate', e.target.value)}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
             className="w-36"
           />
           <span className="text-muted-foreground">to</span>
           <Input
             type="date"
-            value={filters.endDate || ""}
-            onChange={(e) => onFilterChange('endDate', e.target.value)}
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
             className="w-36"
           />
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => onFilterChange('clear', true)}
-          >
-            Clear All
-          </Button>
         </div>
 
-        {/* Layout Mode Controls - Your Fix Solution */}
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">View Mode:</span>
-          <Button
-            variant={layout === 'grid-only' ? "default" : "outline"}
-            size="sm"
-            onClick={() => setLayout('grid-only')}
-          >
-            Grid Only
+        {hasActiveFilters && (
+          <Button variant="outline" size="sm" onClick={clearFilters}>
+            Clear All
           </Button>
+        )}
+
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span>Sync Scroll</span>
           <Button
-            variant={layout === 'split-vertical' ? "default" : "outline"}
+            variant="ghost"
             size="sm"
-            onClick={() => setLayout('split-vertical')}
+            onClick={() => setSyncScroll(!syncScroll)}
+            className={`p-1 ${syncScroll ? "text-primary" : "text-muted-foreground"}`}
           >
-            Split View
+            {syncScroll ? "On" : "Off"}
           </Button>
-          <Button
-            variant={layout === 'gantt-only' ? "default" : "outline"}
-            size="sm"
-            onClick={() => setLayout('gantt-only')}
-          >
-            Gantt Only
+        </div>
+      </div>
+
+      {/* View Mode (Columns + Grid/Split/Gantt) */}
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-medium text-muted-foreground">
+          View Mode:
+        </span>
+
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" className="text-xs">
+            Columns
           </Button>
+          {(["grid-only", "split", "gantt-only"] as const).map((m) => (
+            <Button
+              key={m}
+              variant={layout === m ? "default" : "outline"}
+              size="sm"
+              onClick={() => setLayout(m)}
+              className={`text-xs ${layout === m ? "bg-primary text-primary-foreground" : ""}`}
+            >
+              {m === "grid-only" ? "Grid Only" : m === "split" ? "Split View" : "Gantt Only"}
+            </Button>
+          ))}
         </div>
       </div>
     </div>
   );
-};
+}
 
 // ============================================================================
 // Child View Components (Your Solution - hideToolbar)
@@ -170,44 +194,62 @@ const CmpView: React.FC<ViewProps> = ({ tasks }) => (
   </div>
 );
 
-// Simple Gantt Chart View Section (Your Solution)
-const GanttSection: React.FC<ViewProps> = ({ tasks, project, hideToolbar = false }) => {
+// Dumb Gantt Section Renderer (no toolbar/state)
+const GanttSection: React.FC<Pick<ViewProps, "tasks" | "project">> = ({
+  tasks,
+  project,
+}) => {
   return (
-    <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
-      <div className="p-4">
-        <div className="space-y-2">
-          {tasks.map(task => {
-            const projectStart = new Date(project.startDate);
-            const projectEnd = new Date(project.endDate);
-            const taskStart = new Date(task.startDate);
-            const taskEnd = new Date(task.endDate);
-            const projectRange = projectEnd.getTime() - projectStart.getTime();
-            const left = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
-            const width = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
-            
-            return (
-              <div key={task.id} className="flex items-center gap-4 h-8">
-                <div className="w-48 text-sm font-medium truncate">{task.name}</div>
-                <div className="flex-1 relative h-6 bg-muted rounded">
-                  <div 
-                    className="absolute h-full bg-primary rounded"
-                    style={{ left: `${left}%`, width: `${width}%` }}
-                  >
-                    <div 
-                      className="h-full bg-primary/80 rounded"
-                      style={{ width: `${task.progressPercent || 0}%` }}
-                    />
+    <Card className="bg-card">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">Gantt Chart</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="h-64 border rounded-lg overflow-auto bg-muted/20">
+          <div className="p-4">
+            <div className="space-y-2">
+              {tasks.map((task) => {
+                const projectStart = new Date(project.startDate);
+                const projectEnd = new Date(project.endDate);
+                const taskStart = new Date(task.startDate);
+                const taskEnd = new Date(task.endDate);
+                const projectRange =
+                  projectEnd.getTime() - projectStart.getTime();
+                const left =
+                  ((taskStart.getTime() - projectStart.getTime()) /
+                    projectRange) *
+                  100;
+                const width =
+                  ((taskEnd.getTime() - taskStart.getTime()) / projectRange) *
+                  100;
+
+                return (
+                  <div key={task.id} className="flex items-center gap-4 h-8">
+                    <div className="w-48 text-sm font-medium truncate">
+                      {task.name}
+                    </div>
+                    <div className="flex-1 relative h-6 bg-muted rounded">
+                      <div
+                        className="absolute h-full bg-primary rounded"
+                        style={{ left: `${left}%`, width: `${width}%` }}
+                      >
+                        <div
+                          className="h-full bg-primary/80 rounded"
+                          style={{ width: `${task.progressPercent || 0}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="w-16 text-xs text-muted-foreground text-right">
+                      {task.progressPercent || 0}%
+                    </div>
                   </div>
-                </div>
-                <div className="w-16 text-xs text-muted-foreground text-right">
-                  {task.progressPercent || 0}%
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -377,22 +419,24 @@ export default function SchedulePage() {
   const [activeView, setActiveView] = useState<ScheduleView>('gantt');
   const [showAIDialog, setShowAIDialog] = useState(false);
   
-  // Your Solution: Layout and Filter State
-  const [layout, setLayout] = useState<LayoutMode>('split-vertical');
-  const [filters, setFilters] = useState<Record<string, any>>({ 
-    status: 'all',
-    search: '',
-    startDate: '',
-    endDate: ''
-  });
+  // Lifted toolbar state
+  const [layout, setLayout] = useState<LayoutMode>("split");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "completed" | "at-risk" | "overdue"
+  >("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [syncScroll, setSyncScroll] = useState(true);
 
-  const onFilterChange = (k: string, v: any) => {
-    if (k === 'clear') {
-      setFilters({ status: 'all', search: '', startDate: '', endDate: '' });
-    } else {
-      setFilters((f) => ({ ...f, [k]: v }));
-    }
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setStartDate("");
+    setEndDate("");
   };
+  const hasActiveFilters =
+    statusFilter !== "all" || searchTerm || startDate || endDate;
 
   // Fetch all projects for the dropdown
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
@@ -431,39 +475,30 @@ export default function SchedulePage() {
     return { criticalPathLength, totalFloat, parallelActivities, riskScore };
   }, [tasks]);
 
-  // Filter tasks based on filters
+  // Filter tasks based on lifted state
   const filteredTasks = useMemo(() => {
     if (!tasks) return [];
-    
     const today = new Date();
-    return tasks.filter(task => {
-      const matchesSearch = !filters.search || 
-        task.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-        task.description?.toLowerCase().includes(filters.search.toLowerCase());
-      
+    return tasks.filter((task) => {
+      const matchesSearch =
+        task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        task.description?.toLowerCase().includes(searchTerm.toLowerCase());
+
       const currentStatus = calculateTaskStatus(task, today);
-      let matchesStatus = filters.status === 'all';
-      
-      if (!matchesStatus) {
-        if (filters.status === 'overdue') {
-          const taskEndDate = new Date(task.endDate);
-          matchesStatus = today > taskEndDate && (task.progressPercent || 0) < 100;
-        } else {
-          matchesStatus = currentStatus === filters.status;
-        }
-      }
-      
+      let matchesStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "overdue"
+          ? today > new Date(task.endDate) && (task.progressPercent || 0) < 100
+          : currentStatus === statusFilter;
+
       let matchesDateRange = true;
-      if (filters.startDate) {
-        matchesDateRange = matchesDateRange && new Date(task.startDate) >= new Date(filters.startDate);
-      }
-      if (filters.endDate) {
-        matchesDateRange = matchesDateRange && new Date(task.endDate) <= new Date(filters.endDate);
-      }
-      
+      if (startDate) matchesDateRange = matchesDateRange && new Date(task.startDate) >= new Date(startDate);
+      if (endDate)   matchesDateRange = matchesDateRange && new Date(task.endDate)   <= new Date(endDate);
+
       return matchesSearch && matchesStatus && matchesDateRange;
     });
-  }, [tasks, filters]);
+  }, [tasks, searchTerm, statusFilter, startDate, endDate]);
 
   // AI Analysis functions
   const runScheduleAnalysis = async (): Promise<string> => {
@@ -543,8 +578,13 @@ export default function SchedulePage() {
     { title: "Risk Score", value: `${scheduleMetrics.riskScore.toFixed(1)}/10` },
   ];
 
-  // Your Solution: If user switches to Timeline or CPM, ignore layout and show that view only
-  const isSingleOnlyView = activeView === 'timeline' || activeView === 'cmp';
+  // Update viewComponents to use filteredTasks for gantt/grid
+  const viewComponents: Record<ScheduleView, React.ReactNode> = {
+    timeline: <TimelineView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
+    grid:     <GridView    tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
+    gantt:    <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
+    cmp:      <CmpView     tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />,
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -621,7 +661,7 @@ export default function SchedulePage() {
             ))}
           </div>
 
-          {/* View Switcher and Content - Your Solution */}
+          {/* View Switcher and Content */}
           <Card className="bg-card">
             {/* View tabs */}
             <div className="px-6 border-b">
@@ -642,42 +682,44 @@ export default function SchedulePage() {
               </nav>
             </div>
 
-            {/* ONE shared toolbar that always sits above the content (Your Fix) */}
-            {!isSingleOnlyView && (
-              <ScheduleToolbar
-                layout={layout}
-                setLayout={setLayout}
-                filters={filters}
-                onFilterChange={onFilterChange}
-              />
-            )}
-
             <CardContent className="p-6">
-              {/* Single-only views (timeline/cmp) ignore the layout switcher */}
-              {isSingleOnlyView && (
-                <>
-                  {activeView === 'timeline' && (
-                    <TimelineView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+              {/* For CPM/Timeline/Grid tabs, render as-is */}
+              {activeView !== "gantt" && viewComponents[activeView]}
+
+              {/* For Gantt tab, show toolbar once + vertical layout */}
+              {activeView === "gantt" && (
+                <div className="space-y-4">
+                  <ScheduleToolbar
+                    searchTerm={searchTerm}
+                    setSearchTerm={setSearchTerm}
+                    statusFilter={statusFilter}
+                    setStatusFilter={setStatusFilter}
+                    startDate={startDate}
+                    setStartDate={setStartDate}
+                    endDate={endDate}
+                    setEndDate={setEndDate}
+                    clearFilters={clearFilters}
+                    hasActiveFilters={hasActiveFilters}
+                    syncScroll={syncScroll}
+                    setSyncScroll={setSyncScroll}
+                    layout={layout}
+                    setLayout={setLayout}
+                  />
+
+                  {/* Vertical split logic */}
+                  {(layout === "split" || layout === "gantt-only") && (
+                    <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
                   )}
-                  {activeView === 'cmp' && (
-                    <CmpView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                  {(layout === "split" || layout === "grid-only") && (
+                    <Card className="bg-card">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-lg">Task Grid</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <GridView tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                      </CardContent>
+                    </Card>
                   )}
-                </>
-              )}
-
-              {/* Gantt/Grid views follow the layout switcher (Your Fix) */}
-              {!isSingleOnlyView && layout === 'gantt-only' && (
-                <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
-              )}
-
-              {!isSingleOnlyView && layout === 'grid-only' && (
-                <GridSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
-              )}
-
-              {!isSingleOnlyView && layout === 'split-vertical' && (
-                <div className="grid grid-rows-[minmax(320px,1fr)_minmax(320px,1fr)] gap-6">
-                  <GanttSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
-                  <GridSection tasks={filteredTasks} project={project} earnedValueMetrics={earnedValueMetrics} hideToolbar />
                 </div>
               )}
             </CardContent>
