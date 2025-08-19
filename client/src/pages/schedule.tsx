@@ -4045,63 +4045,107 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         ))}
                       </div>
                       
-                      {/* Individual task bars for this day to create continuous effect */}
+                      {/* Space reserved for continuous task overlay */}
                       <div className="absolute bottom-2 left-1 right-1 top-12 overflow-hidden">
-                        {tasks.slice(0, 4).filter(task => {
-                          const taskStart = new Date(task.startDate);
-                          const taskEnd = new Date(task.endDate);
-                          const currentDate = new Date(date);
-                          taskStart.setHours(0, 0, 0, 0);
-                          taskEnd.setHours(0, 0, 0, 0);
-                          currentDate.setHours(0, 0, 0, 0);
-                          return currentDate >= taskStart && currentDate <= taskEnd;
-                        }).map((task, taskIndex) => {
-                          const status = calculateTaskStatus(task, new Date());
-                          const taskStart = new Date(task.startDate);
-                          const taskEnd = new Date(task.endDate);
-                          const currentDate = new Date(date);
-                          
-                          taskStart.setHours(0, 0, 0, 0);
-                          taskEnd.setHours(0, 0, 0, 0);
-                          currentDate.setHours(0, 0, 0, 0);
-                          
-                          const isFirstDay = currentDate.getTime() === taskStart.getTime();
-                          const isLastDay = currentDate.getTime() === taskEnd.getTime();
-                          const isSingleDay = taskStart.getTime() === taskEnd.getTime();
-                          
-                          // Check if this is start of week for ongoing tasks
-                          const dayOfWeek = date.getDay();
-                          const isWeekStart = dayOfWeek === 0 && !isFirstDay;
-                          const showTaskName = isFirstDay || isSingleDay || isWeekStart;
-                          
-                          return (
-                            <div
-                              key={task.id}
-                              className={`text-xs py-0.5 px-1 mb-0.5 font-medium flex items-center ${
-                                status === 'complete' ? 'bg-green-100 text-green-800 border border-green-300' :
-                                status === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-300' :
-                                status === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-300' :
-                                'bg-gray-100 text-gray-700 border border-gray-300'
-                              } ${
-                                isSingleDay ? 'rounded' :
-                                isFirstDay ? 'rounded-l border-r-0' :
-                                isLastDay ? 'rounded-r border-l-0' :
-                                'border-l-0 border-r-0'
-                              }`}
-                              style={{ height: '18px' }}
-                              title={task.name}
-                            >
-                              {showTaskName ? (
-                                <span className="truncate">{task.name}</span>
-                              ) : (
-                                <div className="w-full h-1 bg-current opacity-60"></div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        {/* Task bars rendered via overlay */}
                       </div>
                     </div>
                   );
+                })}
+              </div>
+              
+              {/* Continuous Task Bars Overlay - True Google Calendar Style */}
+              <div className="absolute inset-0 pointer-events-none">
+                {tasks.slice(0, 4).map((task, taskIndex) => {
+                  const status = calculateTaskStatus(task, new Date());
+                  const taskStart = new Date(task.startDate);
+                  const taskEnd = new Date(task.endDate);
+                  
+                  taskStart.setHours(0, 0, 0, 0);
+                  taskEnd.setHours(0, 0, 0, 0);
+                  
+                  // Find which days this task spans in the current view
+                  const taskDays: number[] = [];
+                  dates.forEach((date, index) => {
+                    const currentDate = new Date(date);
+                    currentDate.setHours(0, 0, 0, 0);
+                    if (currentDate >= taskStart && currentDate <= taskEnd) {
+                      taskDays.push(index);
+                    }
+                  });
+                  
+                  if (taskDays.length === 0) return null;
+                  
+                  // Group consecutive days by week to create continuous bars
+                  const weekBars: number[][] = [];
+                  let currentWeekBar: number[] = [];
+                  
+                  taskDays.forEach((dayIndex) => {
+                    const weekIndex = Math.floor(dayIndex / 7);
+                    
+                    if (currentWeekBar.length === 0 || Math.floor(currentWeekBar[currentWeekBar.length - 1] / 7) === weekIndex) {
+                      // Same week, add to current bar
+                      currentWeekBar.push(dayIndex);
+                    } else {
+                      // New week, start new bar
+                      weekBars.push(currentWeekBar);
+                      currentWeekBar = [dayIndex];
+                    }
+                  });
+                  
+                  if (currentWeekBar.length > 0) {
+                    weekBars.push(currentWeekBar);
+                  }
+                  
+                  return weekBars.map((weekBar, barIndex) => {
+                    const startDayIndex = weekBar[0];
+                    const endDayIndex = weekBar[weekBar.length - 1];
+                    const weekRow = Math.floor(startDayIndex / 7);
+                    
+                    // Calculate the exact position within the grid
+                    const startCol = startDayIndex % 7;
+                    const endCol = endDayIndex % 7;
+                    
+                    // Each day cell is 1/7 of the total width
+                    const leftPercent = (startCol / 7) * 100;
+                    const rightPercent = ((7 - endCol - 1) / 7) * 100;
+                    const widthPercent = 100 - leftPercent - rightPercent;
+                    
+                    // Position vertically within the week row (128px per row)
+                    const topOffset = weekRow * 128 + 48 + (taskIndex * 22);
+                    
+                    // Show task name at start of task or start of week
+                    const isTaskStart = startDayIndex === taskDays[0];
+                    const isWeekStart = startCol === 0 && !isTaskStart;
+                    const showName = isTaskStart || isWeekStart;
+                    
+                    return (
+                      <div
+                        key={`${task.id}-week-${barIndex}`}
+                        className={`absolute text-xs py-1 px-2 font-medium rounded flex items-center shadow-sm ${
+                          status === 'complete' ? 'bg-green-100 text-green-800 border border-green-300' :
+                          status === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-300' :
+                          status === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-300' :
+                          'bg-gray-100 text-gray-700 border border-gray-300'
+                        }`}
+                        style={{
+                          left: `${leftPercent}%`,
+                          width: `${widthPercent}%`,
+                          top: `${topOffset}px`,
+                          height: '20px',
+                          marginLeft: '4px',
+                          marginRight: '4px'
+                        }}
+                        title={task.name}
+                      >
+                        {showName ? (
+                          <span className="truncate font-medium">{task.name}</span>
+                        ) : (
+                          <div className="w-full h-1 bg-current opacity-70 rounded"></div>
+                        )}
+                      </div>
+                    );
+                  });
                 })}
               </div>
             </div>
