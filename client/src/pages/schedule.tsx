@@ -3914,33 +3914,15 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   }, [calendarView, dates]);
 
   const handleCalendarWheel = useCallback((e: React.WheelEvent) => {
-    // Prevent the page from scrolling
     e.preventDefault();
     e.stopPropagation();
 
-    // Ignore when user is zooming the page
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey) return; // don't hijack zoom
 
-    const now = Date.now();
-
-    // Throttle month switches
-    if (now - lastSwitchAtRef.current < SCROLL_COOLDOWN_MS) return;
-
-    // Normalize deltas: deltaMode 0 = pixel, 1 = line, 2 = page
-    const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1;
-    const deltaY = e.deltaY * factor;
-
-    // Accumulate to handle smooth trackpads
-    wheelDeltaRef.current += deltaY;
-
-    if (Math.abs(wheelDeltaRef.current) >= SCROLL_THRESHOLD) {
-      if (wheelDeltaRef.current > 0) {
-        navigateDate('next');   // scroll down → next month
-      } else {
-        navigateDate('prev');   // scroll up → previous month
-      }
-      wheelDeltaRef.current = 0;
-      lastSwitchAtRef.current = now;
+    if (e.deltaY > 0) {
+      navigateDate('next'); // down → next month
+    } else if (e.deltaY < 0) {
+      navigateDate('prev'); // up → previous month
     }
   }, [navigateDate]);
 
@@ -4077,7 +4059,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - Contained scrolling only */}
       <div
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain"
+        className="flex-1 relative bg-white overflow-hidden overscroll-contain"
         onWheelCapture={handleCalendarWheel}
       >
         {calendarView === 'month' && (
