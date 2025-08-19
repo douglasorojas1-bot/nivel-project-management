@@ -1,0 +1,124 @@
+Got it—sticking to the calendar code. Two issues you’re seeing:
+
+1. **Task bars overlap the date numbers**
+2. **Scrolling the page hides the month header**
+
+Here’s a minimal set of fixes (drop‑in edits) to solve both without rewriting your layout.
+
+---
+
+## 1) Keep bars below (and behind) the date numbers
+
+**Why it happens:** Your bars have `zIndex: 10` and the day number chip has no z-index. Also the bar top offset (35px) is tight against the date chip (≈32–36px tall), so they visually collide.
+
+**Fixes:**
+
+* Give the day number a higher z-index.
+* Lower the bar z-index.
+* Add a slightly larger vertical offset for the first bar row.
+
+```tsx
+// Near the top of CalendarView, add a few layout constants:
+const ROW_HEIGHT = 120;          // matches your minHeight
+const DAY_LABEL_AREA = 48;       // space reserved for the day number chip
+const BAR_HEIGHT = 16;
+const BAR_GAP = 4;               // vertical gap between stacked bars
+
+// ...later, inside the day number element:
+<div className="absolute top-3 left-3 z-20">   {/* <-- add z-20 */}
+
+// ...in the bar style block:
+const topOffset = (weekRow * ROW_HEIGHT) + DAY_LABEL_AREA + (slot * (BAR_HEIGHT + BAR_GAP));
+
+style={{
+  left: `calc(${leftPercent}% + 3px)`,
+  width: `calc(${widthPercent}% - 6px)`,
+  top: `${topOffset}px`,
+  height: `${BAR_HEIGHT}px`,
+  backgroundColor: bgColor,
+  padding: '0 4px',
+  zIndex: 5,                      // <-- lower than day numbers
+  boxShadow: '0 1px 3px rgba(60,64,67,.3)',
+}}
+```
+
+If you want extra safety, you can also add a little top padding to each cell to visually “reserve” the label area:
+
+```tsx
+<div
+  className={`calendar-cell relative ${!isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'} hover:bg-blue-50 transition-colors cursor-pointer`}
+  style={{
+    minHeight: `${ROW_HEIGHT}px`,
+    paddingTop: `${DAY_LABEL_AREA}px`,   // <-- optional visual buffer
+    borderRight: dateIndex % 7 === 6 ? 'none' : '1px solid #dadce0',
+    borderBottom: weekRow === Math.floor((dates.length - 1) / 7) ? 'none' : '1px solid #dadce0',
+  }}
+>
+```
+
+---
+
+## 2) Prevent page scroll from hiding the month header
+
+**Why it happens:** Scroll events bubble and the body scrolls, so your page moves and the month header disappears. Also your header isn’t sticky.
+
+**Fixes:**
+
+* Make the header sticky so it stays visible.
+* Contain scroll chaining on the calendar so wheel/touch doesn’t bubble to the page.
+* Use `onWheelCapture` to reliably intercept wheel events on the container (and keep your month‑switch behavior).
+
+```tsx
+// Calendar header wrapper:
+<div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0"> 
+  {/* ^ add sticky top-0 so the month/week/day header stays visible */}
+  ...
+</div>
+
+// Calendar container wrapper:
+<div
+  className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain"
+  onWheelCapture={handleCalendarScroll}   // <- use capture phase to intercept wheel
+>
+```
+
+And tighten your wheel handling a bit so it never scrolls the page:
+
+```tsx
+const handleCalendarScroll = (e: React.WheelEvent) => {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const scrollAmount = e.deltaY;
+  if (scrollAmount > 0) {
+    navigateDate('next');
+  } else if (scrollAmount < 0) {
+    navigateDate('prev');
+  }
+};
+
+// optional: remove the addEventListener in useEffect, or at least call preventDefault there:
+useEffect(() => {
+  const calendarContainer = document.querySelector('.calendar-container');
+  if (!calendarContainer) return;
+
+  const preventScroll = (evt: WheelEvent) => {
+    evt.preventDefault();
+    evt.stopPropagation();
+  };
+
+  calendarContainer.addEventListener('wheel', preventScroll, { passive: false });
+  return () => calendarContainer.removeEventListener('wheel', preventScroll);
+}, []);
+```
+
+---
+
+### Quick checklist (invert to avoid misses):
+
+* **Don’t** give bars a higher z-index than the date chip → **Do**: day chip `z-20`, bars `zIndex: 5`.
+* **Don’t** park bars at 35px if your chip is \~32–36px tall → **Do**: reserve `DAY_LABEL_AREA = 48`.
+* **Don’t** let wheel events bubble to `body` → **Do**: `overscroll-contain` + `onWheelCapture` + `preventDefault`.
+* **Don’t** let the header scroll away → **Do**: `sticky top-0`.
+
+Apply these small changes and the calendar will (a) keep the month visible, and (b) render bars neatly under the date numbers without overlap.

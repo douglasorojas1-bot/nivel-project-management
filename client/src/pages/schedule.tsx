@@ -3827,6 +3827,12 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
+  // Layout constants for proper positioning
+  const ROW_HEIGHT = 120;          // matches your minHeight
+  const DAY_LABEL_AREA = 48;       // space reserved for the day number chip
+  const BAR_HEIGHT = 16;
+  const BAR_GAP = 4;               // vertical gap between stacked bars
+
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   
@@ -3892,33 +3898,27 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   const handleCalendarScroll = (e: React.WheelEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
     const scrollAmount = e.deltaY;
-    
-    // Simple month navigation on scroll
     if (scrollAmount > 0) {
-      // Scroll down - next month
       navigateDate('next');
-    } else {
-      // Scroll up - previous month
+    } else if (scrollAmount < 0) {
       navigateDate('prev');
     }
   };
 
   // Prevent calendar from triggering page scroll
   useEffect(() => {
-    // Only prevent default scroll behavior when over calendar
     const calendarContainer = document.querySelector('.calendar-container');
-    if (calendarContainer) {
-      const preventScrollPropagation = (e: WheelEvent) => {
-        e.stopPropagation();
-      };
-      
-      calendarContainer.addEventListener('wheel', preventScrollPropagation, { passive: false });
-      
-      return () => {
-        calendarContainer.removeEventListener('wheel', preventScrollPropagation);
-      };
-    }
+    if (!calendarContainer) return;
+
+    const preventScroll = (evt: WheelEvent) => {
+      evt.preventDefault();
+      evt.stopPropagation();
+    };
+
+    calendarContainer.addEventListener('wheel', preventScroll, { passive: false });
+    return () => calendarContainer.removeEventListener('wheel', preventScroll);
   }, []);
 
   // Get tasks for date range
@@ -4000,7 +4000,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     <div className="h-screen bg-white flex flex-col overflow-hidden">
       {/* Calendar Header - Fixed Position */}
       {!headerless && (
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
           <div className="flex items-center justify-between px-6 py-4">
             {/* Left side - Title and Navigation */}
             <div className="flex items-center">
@@ -4047,7 +4047,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       )}
 
       {/* Calendar Container - Contained scrolling only */}
-      <div className="flex-1 bg-white overflow-hidden calendar-container">
+      <div
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain"
+        onWheelCapture={handleCalendarScroll}
+      >
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
             {/* Week day headers - Always visible */}
@@ -4060,10 +4063,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar grid - Month navigation within container */}
-            <div 
-              className="flex-1 relative bg-white overflow-hidden"
-              onWheel={handleCalendarScroll}
-            >
+            <div className="flex-1 relative bg-white overflow-hidden">
               {/* Calendar cells */}
               <div className="grid grid-cols-7 h-full">
                 {dates.map((date, dateIndex) => {
@@ -4079,13 +4079,14 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
-                        minHeight: '120px',
+                        minHeight: `${ROW_HEIGHT}px`,
+                        paddingTop: `${DAY_LABEL_AREA}px`,
                         borderRight: dateIndex % 7 === 6 ? 'none' : '1px solid #dadce0',
                         borderBottom: weekRow === Math.floor((dates.length - 1) / 7) ? 'none' : '1px solid #dadce0'
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
-                      <div className="absolute top-3 left-3">
+                      <div className="absolute top-3 left-3 z-20">
                         {isToday ? (
                           <div className="bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-medium">
                             {formatCalendarDate(date)}
@@ -4211,8 +4212,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       const rightPercent = ((7 - endCol - 1) / 7) * 100;
                       const widthPercent = 100 - leftPercent - rightPercent;
                       
-                      // Google Calendar positioning - 35px below date numbers, 18px height
-                      const topOffset = weekRow * 120 + 35 + (slot * 20);
+                      // Google Calendar positioning using proper constants
+                      const topOffset = (weekRow * ROW_HEIGHT) + DAY_LABEL_AREA + (slot * (BAR_HEIGHT + BAR_GAP));
                       
                       // Show task name appropriately
                       const isTaskStart = startDayIndex === taskDays[0];
@@ -4237,10 +4238,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                             left: `calc(${leftPercent}% + 3px)`,
                             width: `calc(${widthPercent}% - 6px)`,
                             top: `${topOffset}px`,
-                            height: '16px',
+                            height: `${BAR_HEIGHT}px`,
                             backgroundColor: bgColor,
                             padding: '0 4px',
-                            zIndex: 10,
+                            zIndex: 5,
                             boxShadow: '0 1px 3px rgba(60,64,67,.3)',
                             // Google Calendar CSS custom properties
                             '--task-start-day': startCol + 1,
