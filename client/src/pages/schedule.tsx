@@ -3888,34 +3888,18 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, [calendarView, dates]);
 
-  // Handle smooth month navigation when scrolling
+  // Handle month navigation with wheel scrolling - like Google Calendar
   const handleCalendarScroll = (e: React.WheelEvent) => {
-    const container = e.currentTarget;
-    const { scrollTop, scrollHeight, clientHeight } = container;
+    e.preventDefault();
     const scrollAmount = e.deltaY;
     
-    // Check if we're at the boundaries and should navigate months
-    if (scrollAmount > 0 && scrollTop + clientHeight >= scrollHeight - 10) {
-      // Scrolling down at bottom - go to next month
-      e.preventDefault();
+    // Simple month navigation on scroll
+    if (scrollAmount > 0) {
+      // Scroll down - next month
       navigateDate('next');
-      setTimeout(() => {
-        container.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 100);
-    } else if (scrollAmount < 0 && scrollTop <= 10) {
-      // Scrolling up at top - go to previous month
-      e.preventDefault();
-      navigateDate('prev');
-      setTimeout(() => {
-        container.scrollTo({ top: scrollHeight, behavior: 'smooth' });
-      }, 100);
     } else {
-      // Normal scrolling within current month
-      e.preventDefault();
-      container.scrollBy({
-        top: scrollAmount,
-        behavior: 'smooth'
-      });
+      // Scroll up - previous month
+      navigateDate('prev');
     }
   };
 
@@ -4062,44 +4046,43 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar Grid - Google Calendar Style with Seamless Scrolling */}
-            <div className="relative border border-gray-300 rounded-xl overflow-hidden bg-white">
-              <div 
-                className="h-96 overflow-y-scroll scroll-smooth calendar-scroll-container"
-                onWheel={handleCalendarScroll}
-              >
-                <div className="grid grid-cols-7" style={{ minHeight: '768px' }}>
-                  {dates.map((date, dateIndex) => {
-                    const milestones = getMilestonesForDate(date);
-                    const isCurrentMonth = date.getMonth() === currentDate.getMonth();
-                    const isToday = date.toDateString() === new Date().toDateString();
-                    const weekRow = Math.floor(dateIndex / 7);
-                    
-                    return (
-                      <div 
-                        key={date.toISOString()} 
-                        className={`relative h-32 border-r border-b border-gray-300 ${
-                          dateIndex % 7 === 6 ? 'border-r-0' : ''
-                        } ${
-                          weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
-                        } ${
-                          !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
-                        } ${isToday ? 'bg-blue-50' : ''}`}
-                      >
-                        {/* Day number - Google Calendar style with today highlighting */}
-                        <div className={`absolute top-1 left-2 text-sm ${
-                          isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
-                          isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
-                        }`}>
-                          {formatCalendarDate(date)}
-                        </div>
+            <div 
+              className="relative border border-gray-300 rounded-xl overflow-hidden bg-white"
+              onWheel={handleCalendarScroll}
+            >
+              {/* Static Calendar Grid - Shows complete month */}
+              <div className="grid grid-cols-7">
+                {dates.map((date, dateIndex) => {
+                  const milestones = getMilestonesForDate(date);
+                  const isCurrentMonth = date.getMonth() === currentDate.getMonth();
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  const weekRow = Math.floor(dateIndex / 7);
+                  
+                  return (
+                    <div 
+                      key={date.toISOString()} 
+                      className={`relative h-32 border-r border-b border-gray-300 ${
+                        dateIndex % 7 === 6 ? 'border-r-0' : ''
+                      } ${
+                        weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
+                      } ${
+                        !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
+                      } ${isToday ? 'bg-blue-50' : ''}`}
+                    >
+                      {/* Day number - Google Calendar style with today highlighting */}
+                      <div className={`absolute top-1 left-2 text-sm ${
+                        isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
+                        isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
+                      }`}>
+                        {formatCalendarDate(date)}
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
               
-              {/* Continuous Task Bars Overlay - Google Calendar Style with Stacking */}
-              <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: '100%' }}>
+              {/* Static Task Bars Overlay - Google Calendar Style with Stacking */}
+              <div className="absolute inset-0 pointer-events-none">
                 {(() => {
                   // Calculate task positions and stacking
                   const taskPositions = new Map();
