@@ -3823,6 +3823,52 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 };
 
 // ============================================================================
+// Schedule Shell Component for fixed viewport
+// ============================================================================
+
+const ScheduleShell: React.FC<{
+  activeView: ScheduleView;
+  setActiveView: (view: ScheduleView) => void;
+  tasks: any[];
+  project: any;
+  earnedValueMetrics: any;
+  updateTask?: any;
+  openScheduleCardDialog?: any;
+  openDetailCardDialog?: any;
+  openMetricDialog?: any;
+}> = ({ activeView, setActiveView, tasks, project, earnedValueMetrics }) => {
+  return (
+    <div className="h-full grid grid-rows-[auto_1fr] bg-white overflow-hidden">
+      {/* Row 1: Tabs (sticky at panel top) */}
+      <div className="sticky top-0 z-40 bg-white border-b">
+        <div className="px-6 py-3">
+          <nav className="flex space-x-6">
+            {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+              <button
+                key={view}
+                onClick={() => setActiveView(view)}
+                className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  activeView === view
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                }`}
+              >
+                {view === 'split3' ? 'Detail View' : 
+                 view === 'timeline2' ? 'Gantt View' :
+                 view === 'calendar' ? 'Calendar' : view}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      {/* Row 2: Calendar with sticky header and non-scrolling grid */}
+      <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+    </div>
+  );
+};
+
+// ============================================================================
 // Calendar View Component
 // ============================================================================
 
@@ -3836,10 +3882,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
 
-  // Smooth month switching on wheel (Google Calendar style)
-  const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
-  const SCROLL_COOLDOWN_MS = 300;     // avoid rapid-fire month jumps
-
+  // Smooth month switching on wheel (Google Calendar style)  
   const wheelDeltaRef = useRef(0);
   const lastSwitchAtRef = useRef(0);
   
@@ -3913,18 +3956,48 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, [calendarView, dates]);
 
-  const handleCalendarWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  // Updated wheel handling with proper accumulation and cooldown
+  const SCROLL_THRESHOLD = 120;
+  const COOLDOWN = 300;
+  const accumRef = useRef(0);
+  const lastAtRef = useRef(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-    if (e.ctrlKey || e.metaKey) return; // don't hijack zoom
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
 
-    if (e.deltaY > 0) {
-      navigateDate('next'); // down → next month
-    } else if (e.deltaY < 0) {
-      navigateDate('prev'); // up → previous month
-    }
-  }, [navigateDate]);
+    const onWheel = (evt: WheelEvent) => {
+      // Only in month view and only if pointer is over the grid area
+      if (calendarView !== 'month') return;
+      if (!el.contains(evt.target as Node)) return;
+
+      // Stop page scroll and scroll chaining
+      evt.preventDefault();
+      evt.stopPropagation();
+
+      // Don't hijack zoom gestures
+      if (evt.ctrlKey || evt.metaKey) return;
+
+      // Normalize delta
+      const factor = evt.deltaMode === 1 ? 16 : evt.deltaMode === 2 ? 800 : 1;
+      const dy = evt.deltaY * factor;
+
+      const now = Date.now();
+      if (now - lastAtRef.current < COOLDOWN) return;
+
+      accumRef.current += dy;
+      if (Math.abs(accumRef.current) >= SCROLL_THRESHOLD) {
+        navigateDate(accumRef.current > 0 ? 'next' : 'prev');
+        accumRef.current = 0;
+        lastAtRef.current = now;
+      }
+    };
+
+    // Global listener ensures passive:false
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [calendarView, navigateDate]);
 
   // Defensive listener for month view
   useEffect(() => {
@@ -4008,48 +4081,39 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-hidden">
-      {/* Calendar Header - Fixed Position */}
+    <div className="grid grid-rows-[auto_1fr] h-full overflow-hidden">
+      {/* Sticky month header under tabs */}
       {!headerless && (
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
+        <div className="sticky top-0 z-30 bg-white border-b">
           <div className="flex items-center justify-between px-6 py-4">
-            {/* Left side - Title and Navigation */}
-            <div className="flex items-center">
-              <h1 className="text-xl font-normal text-gray-900 mr-8">
-                {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-                {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-normal">
+                {calendarView === 'month' &&
+                  currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                {calendarView === 'week' &&
+                  `Week of ${new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - currentDate.getDay())
+                    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                {calendarView === 'day' &&
+                  currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
               </h1>
-              
-              <div className="flex items-center">
-                <button
-                  onClick={() => navigateDate('prev')}
-                  className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-                >
-                  <ChevronLeft className="w-5 h-5 text-gray-600" />
-                </button>
-                <button
-                  onClick={() => navigateDate('next')}
-                  className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-                >
-                  <ChevronRight className="w-5 h-5 text-gray-600" />
-                </button>
-              </div>
+              <button onClick={() => navigateDate('prev')} className="p-2 hover:bg-gray-100 rounded-md">
+                <ChevronLeft className="w-5 h-5 text-gray-600" />
+              </button>
+              <button onClick={() => navigateDate('next')} className="p-2 hover:bg-gray-100 rounded-md">
+                <ChevronRight className="w-5 h-5 text-gray-600" />
+              </button>
             </div>
 
-            {/* Right side - View selector */}
             <div className="flex border border-gray-300 rounded-md overflow-hidden">
-              {(['month', 'week', 'day'] as const).map((view) => (
+              {(['month','week','day'] as const).map(v => (
                 <button
-                  key={view}
-                  onClick={() => setCalendarView(view)}
-                  className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-                    calendarView === view
-                      ? 'bg-blue-600 text-white' 
-                      : 'text-gray-600 hover:bg-gray-50 bg-white'
+                  key={v}
+                  onClick={() => setCalendarView(v)}
+                  className={`px-3 py-1.5 text-sm font-medium capitalize ${
+                    calendarView === v ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
-                  {view}
+                  {v}
                 </button>
               ))}
             </div>
@@ -4057,10 +4121,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         </div>
       )}
 
-      {/* Calendar Container - Contained scrolling only */}
+      {/* Grid container: no vertical scroll; wheel is intercepted */}
       <div
-        className="flex-1 relative bg-white overflow-hidden overscroll-contain"
-        onWheelCapture={handleCalendarWheel}
+        ref={containerRef}
+        className="relative h-full overflow-hidden overscroll-contain"
       >
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
@@ -5859,6 +5923,8 @@ export default function Schedule() {
       </div>
     );
   }
+  const TOP_OFFSET = 64; // Height of app navbar
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header Navigation */}
@@ -5895,62 +5961,80 @@ export default function Schedule() {
         </div>
       </header>
 
-      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        <div className="space-y-8">
-          {/* Page Header */}
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
-            <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
-            
-            {/* Project Info */}
-            <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
-              <div className="flex items-center">
-                <Calendar className="mr-2 h-4 w-4" />
-                {formatDate(project.startDate)} - {formatDate(project.endDate)}
-              </div>
-              <div className="flex items-center">
-                <DollarSign className="mr-2 h-4 w-4" />
-                {formatCurrency(parseFloat(project.totalBudget))} Total Budget
-              </div>
-              <div className="flex items-center">
-                <Clock className="mr-2 h-4 w-4" />
-                {tasks.length} Tasks
-              </div>
-            </div>
-          </div>
-
-
-
-          {/* View Switcher and Content */}
-          <Card className="bg-card">
-            <div className="px-6 border-b">
-              <nav className="-mb-px flex space-x-6">
-                {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                      activeView === view
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                    }`}
-                  >
-                    {view === 'split3' ? 'Detail View' : 
-                     view === 'timeline2' ? 'Gantt View' :
-                     view === 'calendar' ? 'Calendar' : view}
-                  </button>
-                ))}
-              </nav>
-            </div>
-            
-            <CardContent className="p-6">
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
-              {activeView === 'calendar' && <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-            </CardContent>
-          </Card>
+      {activeView === 'calendar' ? (
+        // Fixed viewport panel for calendar view
+        <div
+          className="fixed inset-x-0 bg-white"
+          style={{ top: TOP_OFFSET, bottom: 0 }}
+        >
+          <ScheduleShell 
+            activeView={activeView}
+            setActiveView={setActiveView}
+            tasks={tasks}
+            project={project}
+            earnedValueMetrics={earnedValueMetrics}
+            updateTask={updateTask}
+            openScheduleCardDialog={openScheduleCardDialog}
+            openDetailCardDialog={openDetailCardDialog}
+            openMetricDialog={openMetricDialog}
+          />
         </div>
-      </main>
+      ) : (
+        // Regular layout for other views
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+          <div className="space-y-8">
+            {/* Page Header */}
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+              <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
+              
+              {/* Project Info */}
+              <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
+                <div className="flex items-center">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                </div>
+                <div className="flex items-center">
+                  <DollarSign className="mr-2 h-4 w-4" />
+                  {formatCurrency(parseFloat(project.totalBudget))} Total Budget
+                </div>
+                <div className="flex items-center">
+                  <Clock className="mr-2 h-4 w-4" />
+                  {tasks.length} Tasks
+                </div>
+              </div>
+            </div>
+
+            {/* View Switcher and Content */}
+            <Card className="bg-card">
+              <div className="px-6 border-b">
+                <nav className="-mb-px flex space-x-6">
+                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                      {view === 'split3' ? 'Detail View' : 
+                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'calendar' ? 'Calendar' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              
+              <CardContent className="p-6">
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
+                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+      )}
 
       {/* AI Analysis Dialog */}
       <AIAnalysisDialog

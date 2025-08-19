@@ -1,0 +1,197 @@
+1) Wrap tabs + calendar in a fixed viewport panel
+
+Use a tiny shell around your current CalendarView. If your top app navbar is ~64px tall, set TOP_OFFSET = 64 (adjust if needed).
+
+// Schedule.tsx (or wherever tabs + CalendarView render)
+const TOP_OFFSET = 64; // px — height of your app navbar
+
+export default function SchedulePage() {
+  return (
+    <div
+      className="fixed inset-x-0 bg-white"
+      style={{ top: TOP_OFFSET, bottom: 0 }}
+    >
+      <ScheduleShell />
+    </div>
+  );
+}
+
+2) Build the shell: sticky Tabs, sticky Month Header, non‑scrolling Grid
+
+This replaces your current outer wrappers in CalendarView. You can keep your inner grid/date logic.
+
+const ScheduleShell: React.FC = () => {
+  return (
+    <div className="h-full grid grid-rows-[auto_auto_1fr] bg-white overflow-hidden">
+      {/* Row 1: Tabs (sticky at panel top) */}
+      <TabsBar />
+
+      {/* Row 2 + 3: Calendar with sticky header and non-scrolling grid */}
+      <CalendarView headerless={false} />
+    </div>
+  );
+};
+
+// Example tabs bar (yours likely already exists)
+// Make sure it is sticky at the top of the fixed panel.
+const TabsBar = () => (
+  <div className="sticky top-0 z-40 bg-white border-b">
+    {/* your tabs here */}
+    <div className="px-6 py-3">
+      <nav className="flex gap-6">
+        {/* ...Gantt View | Detail View | Calendar... */}
+      </nav>
+    </div>
+  </div>
+);
+
+3) Update CalendarView layout (sticky month header, wheel → month)
+
+Only the frame changes; your date math and task rendering stay the same.
+
+const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
+  const [currentDate, setCurrentDate] = useState(() => {
+    const projectStart = new Date(project.startDate || Date.now());
+    const today = new Date();
+    return projectStart > today ? projectStart : today;
+  });
+  const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
+
+  // ... your dates/useMemo code stays the same ...
+
+  // --- WHEEL: change month, never scroll ---
+  const SCROLL_THRESHOLD = 120;    // ~1 mouse notch
+  const COOLDOWN = 300;            // ms
+  const accumRef = useRef(0);
+  const lastAtRef = useRef(0);
+
+  const navigateDate = useCallback((dir: 'prev' | 'next') => {
+    setCurrentDate(d => {
+      const n = new Date(d);
+      if (calendarView === 'month') n.setMonth(n.getMonth() + (dir === 'next' ? 1 : -1));
+      else if (calendarView === 'week') n.setDate(n.getDate() + (dir === 'next' ? 7 : -7));
+      else n.setDate(n.getDate() + (dir === 'next' ? 1 : -1));
+      return n;
+    });
+  }, [calendarView]);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onWheel = (evt: WheelEvent) => {
+      // Only in month view and only if pointer is over the grid area
+      if (calendarView !== 'month') return;
+      if (!el.contains(evt.target as Node)) return;
+
+      // Stop page scroll and scroll chaining
+      evt.preventDefault();
+      evt.stopPropagation();
+
+      // Don't hijack zoom gestures
+      if (evt.ctrlKey || evt.metaKey) return;
+
+      // Normalize delta
+      const factor = evt.deltaMode === 1 ? 16 : evt.deltaMode === 2 ? 800 : 1;
+      const dy = evt.deltaY * factor;
+
+      const now = Date.now();
+      if (now - lastAtRef.current < COOLDOWN) return;
+
+      accumRef.current += dy;
+      if (Math.abs(accumRef.current) >= SCROLL_THRESHOLD) {
+        navigateDate(accumRef.current > 0 ? 'next' : 'prev');
+        accumRef.current = 0;
+        lastAtRef.current = now;
+      }
+    };
+
+    // Global listener ensures passive:false
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [calendarView, navigateDate]);
+
+  // --- RENDER ---
+  return (
+    <div className="grid grid-rows-[auto_1fr] h-full overflow-hidden">
+      {/* Sticky month header under tabs */}
+      {!headerless && (
+        <div className="sticky top-0 z-30 bg-white border-b">
+          <div className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-normal">
+                {calendarView === 'month' &&
+                  currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                {calendarView === 'week' &&
+                  `Week of ${new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - currentDate.getDay())
+                    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                {calendarView === 'day' &&
+                  currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </h1>
+              <button onClick={() => navigateDate('prev')} className="p-2 hover:bg-gray-100 rounded-md">
+                <ChevronLeft className="w-5 h-5 text-gray-600" />
+              </button>
+              <button onClick={() => navigateDate('next')} className="p-2 hover:bg-gray-100 rounded-md">
+                <ChevronRight className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+
+            <div className="flex border border-gray-300 rounded-md overflow-hidden">
+              {(['month','week','day'] as const).map(v => (
+                <button
+                  key={v}
+                  onClick={() => setCalendarView(v)}
+                  className={`px-3 py-1.5 text-sm font-medium capitalize ${
+                    calendarView === v ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Grid container: no vertical scroll; wheel is intercepted */}
+      <div
+        ref={containerRef}
+        className="relative h-full overflow-hidden overscroll-contain"
+      >
+        {/* -- Your month/week/day grid exactly as you had it -- */}
+        {/* IMPORTANT: ensure inner wrappers use `overflow-hidden` (not auto) */}
+        {/* Example for month view wrapper: */}
+        {calendarView === 'month' && (
+          <div className="h-full flex flex-col">
+            <div className="flex-shrink-0 grid grid-cols-7 bg-white border-b">
+              {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
+                <div key={d} className="py-3 px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wide">
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex-1 relative bg-white overflow-hidden">
+              {/* your grid cells + absolutely positioned bars */}
+              {/* (keep your existing code; no vertical scroll here) */}
+            </div>
+          </div>
+        )}
+
+        {calendarView === 'week' && (
+          <div className="h-full overflow-auto"> {/* allow scroll in week/day if you want */}
+            {/* your week view */}
+          </div>
+        )}
+
+        {calendarView === 'day' && (
+          <div className="h-full overflow-auto">
+            {/* your day view */}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
