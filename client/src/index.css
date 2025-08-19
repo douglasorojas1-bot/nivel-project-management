@@ -10,6 +10,16 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+  
+  /* Hide scrollbars for calendar container */
+  .calendar-scroll-container {
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
+  }
+  
+  .calendar-scroll-container::-webkit-scrollbar { 
+    display: none;  /* Safari and Chrome */
+  }
 }
 
 :root {

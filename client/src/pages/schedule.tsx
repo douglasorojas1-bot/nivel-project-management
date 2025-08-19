@@ -3888,6 +3888,37 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, [calendarView, dates]);
 
+  // Handle smooth month navigation when scrolling
+  const handleCalendarScroll = (e: React.WheelEvent) => {
+    const container = e.currentTarget;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    const scrollAmount = e.deltaY;
+    
+    // Check if we're at the boundaries and should navigate months
+    if (scrollAmount > 0 && scrollTop + clientHeight >= scrollHeight - 10) {
+      // Scrolling down at bottom - go to next month
+      e.preventDefault();
+      navigateDate('next');
+      setTimeout(() => {
+        container.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 100);
+    } else if (scrollAmount < 0 && scrollTop <= 10) {
+      // Scrolling up at top - go to previous month
+      e.preventDefault();
+      navigateDate('prev');
+      setTimeout(() => {
+        container.scrollTo({ top: scrollHeight, behavior: 'smooth' });
+      }, 100);
+    } else {
+      // Normal scrolling within current month
+      e.preventDefault();
+      container.scrollBy({
+        top: scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   // Get tasks for date range
   const getTasksForDate = (date: Date) => {
     return tasks.filter(task => {
@@ -4030,10 +4061,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               ))}
             </div>
             
-            {/* Calendar Grid - Google Calendar Style with Scrolling */}
+            {/* Calendar Grid - Google Calendar Style with Seamless Scrolling */}
             <div className="relative border border-gray-300 rounded-xl overflow-hidden bg-white">
-              <div className="h-96 overflow-y-auto scroll-smooth calendar-scroll-container">
-                <div className="grid grid-cols-7">
+              <div 
+                className="h-96 overflow-y-scroll scroll-smooth calendar-scroll-container"
+                onWheel={handleCalendarScroll}
+              >
+                <div className="grid grid-cols-7" style={{ minHeight: '768px' }}>
                   {dates.map((date, dateIndex) => {
                     const milestones = getMilestonesForDate(date);
                     const isCurrentMonth = date.getMonth() === currentDate.getMonth();
