@@ -4040,104 +4040,157 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                 })}
               </div>
               
-              {/* Continuous Task Bars Overlay - Google Calendar Style */}
-              <div className="absolute inset-0 pointer-events-none" style={{ paddingTop: '30px' }}>
-                {tasks.slice(0, 5).map((task, taskIndex) => {
-                  const status = calculateTaskStatus(task, new Date());
-                  const taskStart = new Date(task.startDate);
-                  const taskEnd = new Date(task.endDate);
+              {/* Continuous Task Bars Overlay - Google Calendar Style with Stacking */}
+              <div className="absolute inset-0 pointer-events-none">
+                {(() => {
+                  // Calculate task positions and stacking
+                  const taskPositions = new Map();
+                  const occupiedSlots: { [weekRow: number]: { [slot: number]: { start: number; end: number } } } = {};
                   
-                  taskStart.setHours(0, 0, 0, 0);
-                  taskEnd.setHours(0, 0, 0, 0);
+                  // Sort tasks by start date to ensure consistent stacking
+                  const sortedTasks = tasks.slice(0, 6).sort((a, b) => 
+                    new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+                  );
                   
-                  // Find which days this task spans in the current view
-                  const taskDays: number[] = [];
-                  dates.forEach((date, index) => {
-                    const currentDate = new Date(date);
-                    currentDate.setHours(0, 0, 0, 0);
-                    if (currentDate >= taskStart && currentDate <= taskEnd) {
-                      taskDays.push(index);
-                    }
-                  });
-                  
-                  if (taskDays.length === 0) return null;
-                  
-                  // Group consecutive days by week to create continuous bars
-                  const weekBars: number[][] = [];
-                  let currentWeekBar: number[] = [];
-                  
-                  taskDays.forEach((dayIndex) => {
-                    const weekIndex = Math.floor(dayIndex / 7);
+                  sortedTasks.forEach((task) => {
+                    const status = calculateTaskStatus(task, new Date());
+                    const taskStart = new Date(task.startDate);
+                    const taskEnd = new Date(task.endDate);
                     
-                    if (currentWeekBar.length === 0 || Math.floor(currentWeekBar[currentWeekBar.length - 1] / 7) === weekIndex) {
-                      // Same week, add to current bar
-                      currentWeekBar.push(dayIndex);
-                    } else {
-                      // New week, start new bar
+                    taskStart.setHours(0, 0, 0, 0);
+                    taskEnd.setHours(0, 0, 0, 0);
+                    
+                    // Find which days this task spans in the current view
+                    const taskDays: number[] = [];
+                    dates.forEach((date, index) => {
+                      const currentDate = new Date(date);
+                      currentDate.setHours(0, 0, 0, 0);
+                      if (currentDate >= taskStart && currentDate <= taskEnd) {
+                        taskDays.push(index);
+                      }
+                    });
+                    
+                    if (taskDays.length === 0) return;
+                    
+                    // Group consecutive days by week to create continuous bars
+                    const weekBars: number[][] = [];
+                    let currentWeekBar: number[] = [];
+                    
+                    taskDays.forEach((dayIndex) => {
+                      const weekIndex = Math.floor(dayIndex / 7);
+                      
+                      if (currentWeekBar.length === 0 || Math.floor(currentWeekBar[currentWeekBar.length - 1] / 7) === weekIndex) {
+                        currentWeekBar.push(dayIndex);
+                      } else {
+                        weekBars.push(currentWeekBar);
+                        currentWeekBar = [dayIndex];
+                      }
+                    });
+                    
+                    if (currentWeekBar.length > 0) {
                       weekBars.push(currentWeekBar);
-                      currentWeekBar = [dayIndex];
                     }
+                    
+                    // Store task bars with stacking information
+                    const bars = weekBars.map((weekBar) => {
+                      const startDayIndex = weekBar[0];
+                      const endDayIndex = weekBar[weekBar.length - 1];
+                      const weekRow = Math.floor(startDayIndex / 7);
+                      const startCol = startDayIndex % 7;
+                      const endCol = endDayIndex % 7;
+                      
+                      // Find available slot for this bar
+                      if (!occupiedSlots[weekRow]) {
+                        occupiedSlots[weekRow] = {};
+                      }
+                      
+                      let slot = 0;
+                      while (true) {
+                        let canUseSlot = true;
+                        for (let col = startCol; col <= endCol; col++) {
+                          if (occupiedSlots[weekRow][slot] && 
+                              occupiedSlots[weekRow][slot].start <= col && 
+                              occupiedSlots[weekRow][slot].end >= col) {
+                            canUseSlot = false;
+                            break;
+                          }
+                        }
+                        if (canUseSlot) break;
+                        slot++;
+                      }
+                      
+                      // Mark slot as occupied
+                      occupiedSlots[weekRow][slot] = { start: startCol, end: endCol };
+                      
+                      return {
+                        weekBar,
+                        startDayIndex,
+                        endDayIndex,
+                        weekRow,
+                        startCol,
+                        endCol,
+                        slot,
+                        status,
+                        taskDays
+                      };
+                    });
+                    
+                    taskPositions.set(task.id, { task, bars });
                   });
                   
-                  if (currentWeekBar.length > 0) {
-                    weekBars.push(currentWeekBar);
-                  }
-                  
-                  return weekBars.map((weekBar, barIndex) => {
-                    const startDayIndex = weekBar[0];
-                    const endDayIndex = weekBar[weekBar.length - 1];
-                    const weekRow = Math.floor(startDayIndex / 7);
-                    
-                    // Calculate the exact position within the grid
-                    const startCol = startDayIndex % 7;
-                    const endCol = endDayIndex % 7;
-                    
-                    // Each day cell is 1/7 of the total width
-                    const leftPercent = (startCol / 7) * 100;
-                    const rightPercent = ((7 - endCol - 1) / 7) * 100;
-                    const widthPercent = 100 - leftPercent - rightPercent;
-                    
-                    // Position vertically - each row is 128px tall, position bars below date numbers
-                    const topOffset = weekRow * 128 + (taskIndex * 24) + 5;
-                    
-                    // Show task name at start of task or start of week
-                    const isTaskStart = startDayIndex === taskDays[0];
-                    const isWeekStart = startCol === 0 && !isTaskStart;
-                    const showName = isTaskStart || isWeekStart;
-                    
-                    // Google Calendar colors
-                    const barColors = {
-                      'complete': 'rgb(52, 168, 83)',  // Google green
-                      'active': 'rgb(66, 133, 244)',    // Google blue
-                      'at-risk': 'rgb(234, 67, 53)',    // Google red
-                      'default': 'rgb(95, 99, 104)'     // Google gray
-                    };
-                    
-                    const bgColor = barColors[status] || barColors.default;
-                    
-                    return (
-                      <div
-                        key={`${task.id}-week-${barIndex}`}
-                        className="absolute text-white text-xs font-medium rounded flex items-center overflow-hidden"
-                        style={{
-                          left: `calc(${leftPercent}% + 2px)`,
-                          width: `calc(${widthPercent}% - 4px)`,
-                          top: `${topOffset}px`,
-                          height: '22px',
-                          backgroundColor: bgColor,
-                          padding: '0 8px'
-                        }}
-                        title={task.name}
-                      >
-                        {showName ? (
-                          <span className="truncate text-xs font-medium">{task.name}</span>
-                        ) : (
-                          <div className="w-full"></div>
-                        )}
-                      </div>
-                    );
+                  // Render all task bars
+                  return Array.from(taskPositions.values()).map(({ task, bars }) => {
+                    return bars.map((bar, barIndex) => {
+                      const { startDayIndex, endDayIndex, weekRow, startCol, endCol, slot, status, taskDays } = bar;
+                      
+                      // Calculate position
+                      const leftPercent = (startCol / 7) * 100;
+                      const rightPercent = ((7 - endCol - 1) / 7) * 100;
+                      const widthPercent = 100 - leftPercent - rightPercent;
+                      
+                      // Position vertically - start at 35px to be below date numbers, stack with 24px spacing
+                      const topOffset = weekRow * 128 + 35 + (slot * 24);
+                      
+                      // Show task name at start of task or start of week
+                      const isTaskStart = startDayIndex === taskDays[0];
+                      const isWeekStart = startCol === 0 && !isTaskStart;
+                      const showName = isTaskStart || isWeekStart;
+                      
+                      // Google Calendar colors
+                      const barColors = {
+                        'complete': 'rgb(52, 168, 83)',  // Google green
+                        'active': 'rgb(66, 133, 244)',    // Google blue  
+                        'at-risk': 'rgb(234, 67, 53)',    // Google red
+                        'default': 'rgb(95, 99, 104)'     // Google gray
+                      };
+                      
+                      const bgColor = barColors[status] || barColors.default;
+                      
+                      return (
+                        <div
+                          key={`${task.id}-week-${barIndex}`}
+                          className="absolute text-white text-xs font-medium rounded flex items-center overflow-hidden"
+                          style={{
+                            left: `calc(${leftPercent}% + 2px)`,
+                            width: `calc(${widthPercent}% - 4px)`,
+                            top: `${topOffset}px`,
+                            height: '20px',
+                            backgroundColor: bgColor,
+                            padding: '0 6px',
+                            zIndex: 1
+                          }}
+                          title={task.name}
+                        >
+                          {showName ? (
+                            <span className="truncate text-xs font-medium">{task.name}</span>
+                          ) : (
+                            <div className="w-full"></div>
+                          )}
+                        </div>
+                      );
+                    });
                   });
-                })}
+                })()}
               </div>
             </div>
           </div>
