@@ -3979,15 +3979,37 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-screen bg-gray-50 overflow-hidden">
-      {/* Calendar Header */}
+    <div className="h-screen bg-white overflow-hidden flex flex-col">
+      {/* Calendar Header - Google Calendar Style */}
       {!headerless && (
-        <div className="p-6 border-b border-gray-200 bg-white">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-semibold text-gray-900">
-              Schedule Overview
-            </h3>
-            <div className="flex items-center space-x-4">
+        <div className="flex-shrink-0 border-b border-gray-200 bg-white">
+          <div className="px-6 py-4">
+            {/* Top bar with title and controls */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-4">
+                <h3 className="text-2xl font-normal text-gray-800">
+                  {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                  {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                </h3>
+                
+                {/* Navigation arrows */}
+                <div className="flex items-center space-x-1">
+                  <button
+                    onClick={() => navigateDate('prev')}
+                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-gray-600" />
+                  </button>
+                  <button
+                    onClick={() => navigateDate('next')}
+                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5 text-gray-600" />
+                  </button>
+                </div>
+              </div>
+
               {/* View Mode Buttons */}
               <div className="flex rounded-md border border-gray-300 bg-white shadow-sm">
                 {(['month', 'week', 'day'] as const).map((view) => (
@@ -3996,7 +4018,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     onClick={() => setCalendarView(view)}
                     className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
                       calendarView === view
-                        ? 'bg-navy-600 text-white border-navy-600' 
+                        ? 'bg-blue-600 text-white border-blue-600' 
                         : 'text-gray-700 hover:bg-gray-50 border-gray-300'
                     } ${view === 'month' ? 'rounded-l-md border-r-0' : view === 'day' ? 'rounded-r-md border-l-0' : 'border-l-0 border-r-0'} border`}
                   >
@@ -4005,51 +4027,27 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                 ))}
               </div>
             </div>
-          </div>
 
-          {/* Navigation */}
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => navigateDate('prev')}
-              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-600" />
-            </button>
-            
-            <h4 className="text-xl font-semibold text-gray-900">
-              {calendarView === 'month' && currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-              {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-              {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-            </h4>
-            
-            <button
-              onClick={() => navigateDate('next')}
-              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-            >
-              <ChevronRight className="w-5 h-5 text-gray-600" />
-            </button>
+            {/* Week Headers - Google Calendar Style */}
+            <div className="grid grid-cols-7 border-b border-gray-200">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                <div key={day} className="py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wide">
+                  {day}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Calendar Grid - Centered and Fixed Height */}
-      <div className="flex-1 flex items-center justify-center p-6 overflow-hidden">
+      {/* Calendar Grid - Full Width Google Calendar Layout */}
+      <div className="flex-1 overflow-hidden bg-white">
         {calendarView === 'month' && (
-          <div className="w-full max-w-6xl">
-            {/* Week Headers */}
-            <div className="grid grid-cols-7 gap-px mb-1 bg-gray-200 rounded-md overflow-hidden">
-              {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day => (
-                <div key={day} className="p-3 text-center text-sm font-semibold text-gray-700 bg-gray-50">
-                  {day.slice(0, 3)}
-                </div>
-              ))}
-            </div>
-            
-            {/* Calendar Grid - Google Calendar Style with Seamless Scrolling */}
+          <div className="h-full">
+            {/* Calendar Grid - Google Calendar Style */}
             <div 
-              className="relative border border-gray-300 rounded-xl overflow-hidden bg-white"
+              className="relative h-full bg-white"
               onWheel={handleCalendarScroll}
-              style={{ height: '768px' }}
             >
               {/* Static Calendar Grid - Shows complete month */}
               <div className="grid grid-cols-7 h-full">
@@ -4062,18 +4060,19 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   return (
                     <div 
                       key={date.toISOString()} 
-                      className={`relative h-32 border-r border-b border-gray-300 ${
+                      className={`calendar-cell relative border-r border-b border-gray-200 ${
                         dateIndex % 7 === 6 ? 'border-r-0' : ''
                       } ${
                         weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
                       } ${
                         !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
-                      } ${isToday ? 'bg-blue-50' : ''}`}
+                      } hover:bg-gray-50 transition-colors`}
+                      style={{ minHeight: '120px' }}
                     >
-                      {/* Day number - Google Calendar style with today highlighting */}
-                      <div className={`absolute top-1 left-2 text-sm ${
-                        isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
-                        isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
+                      {/* Day number - Google Calendar style */}
+                      <div className={`absolute top-2 left-3 text-sm ${
+                        isToday ? 'bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center font-medium' :
+                        isCurrentMonth ? 'text-gray-900' : 'text-gray-400'
                       }`}>
                         {formatCalendarDate(date)}
                       </div>
@@ -4190,8 +4189,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       const rightPercent = ((7 - endCol - 1) / 7) * 100;
                       const widthPercent = 100 - leftPercent - rightPercent;
                       
-                      // Position vertically - start at 35px to be below date numbers, stack with 24px spacing
-                      const topOffset = weekRow * 128 + 35 + (slot * 24);
+                      // Position vertically - start at 30px to be below date numbers, stack with 22px spacing
+                      const topOffset = weekRow * 120 + 30 + (slot * 22);
                       
                       // Show task name at start of task or start of week
                       const isTaskStart = startDayIndex === taskDays[0];
