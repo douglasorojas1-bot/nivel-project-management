@@ -4138,10 +4138,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar grid - Month navigation within container */}
-            <div
-              className="flex-1 relative bg-white overflow-hidden overscroll-contain"
-              onWheelCapture={handleCalendarWheel}
-            >
+            <div className="flex-1 relative bg-white overflow-hidden overscroll-contain">
               {/* Calendar cells */}
               <div className="grid grid-cols-7 h-full">
                 {dates.map((date, dateIndex) => {
