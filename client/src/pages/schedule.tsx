@@ -3979,7 +3979,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-full bg-gray-50">
+    <div className="h-screen bg-gray-50 overflow-hidden">
       {/* Calendar Header */}
       {!headerless && (
         <div className="p-6 border-b border-gray-200 bg-white">
@@ -4032,10 +4032,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         </div>
       )}
 
-      {/* Calendar Grid */}
-      <div className="flex-1 p-6">
+      {/* Calendar Grid - Centered and Fixed Height */}
+      <div className="flex-1 flex items-center justify-center p-6 overflow-hidden">
         {calendarView === 'month' && (
-          <div className="h-full">
+          <div className="w-full max-w-6xl">
             {/* Week Headers */}
             <div className="grid grid-cols-7 gap-px mb-1 bg-gray-200 rounded-md overflow-hidden">
               {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day => (
@@ -4049,9 +4049,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             <div 
               className="relative border border-gray-300 rounded-xl overflow-hidden bg-white"
               onWheel={handleCalendarScroll}
+              style={{ height: '768px' }}
             >
               {/* Static Calendar Grid - Shows complete month */}
-              <div className="grid grid-cols-7">
+              <div className="grid grid-cols-7 h-full">
                 {dates.map((date, dateIndex) => {
                   const milestones = getMilestonesForDate(date);
                   const isCurrentMonth = date.getMonth() === currentDate.getMonth();
