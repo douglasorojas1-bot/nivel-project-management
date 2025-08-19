@@ -3930,7 +3930,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       wheelDeltaRef.current = 0;
       lastSwitchAtRef.current = now;
     }
-  }, []);
+  }, [navigateDate]);
 
   // Defensive listener for month view
   useEffect(() => {
