@@ -3866,6 +3866,28 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const { dates, firstDay, lastDay } = getCalendarDates();
 
+  // Auto-scroll to today's date when calendar loads
+  React.useEffect(() => {
+    if (calendarView === 'month') {
+      const todayIndex = dates.findIndex(date => 
+        date.toDateString() === new Date().toDateString()
+      );
+      if (todayIndex >= 0) {
+        const todayWeekRow = Math.floor(todayIndex / 7);
+        const scrollContainer = document.querySelector('.calendar-scroll-container');
+        if (scrollContainer && todayWeekRow > 0) {
+          // Scroll to today's week with smooth animation
+          setTimeout(() => {
+            scrollContainer.scrollTo({
+              top: todayWeekRow * 128 - 128, // Show current week near top
+              behavior: 'smooth'
+            });
+          }, 100);
+        }
+      }
+    }
+  }, [calendarView, dates]);
+
   // Get tasks for date range
   const getTasksForDate = (date: Date) => {
     return tasks.filter(task => {
@@ -4008,40 +4030,42 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               ))}
             </div>
             
-            {/* Calendar Grid - Google Calendar Style */}
-            <div className="relative border border-gray-300 rounded-lg overflow-hidden bg-white">
-              <div className="grid grid-cols-7 h-full">
-                {dates.map((date, dateIndex) => {
-                  const milestones = getMilestonesForDate(date);
-                  const isCurrentMonth = date.getMonth() === currentDate.getMonth();
-                  const isToday = date.toDateString() === new Date().toDateString();
-                  const weekRow = Math.floor(dateIndex / 7);
-                  
-                  return (
-                    <div 
-                      key={date.toISOString()} 
-                      className={`relative h-32 border-r border-b border-gray-300 ${
-                        dateIndex % 7 === 6 ? 'border-r-0' : ''
-                      } ${
-                        weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
-                      } ${
-                        !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
-                      } ${isToday ? 'bg-blue-50' : ''}`}
-                    >
-                      {/* Day number - Google Calendar style */}
-                      <div className={`absolute top-1 left-2 text-sm ${
-                        isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
-                        isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
-                      }`}>
-                        {formatCalendarDate(date)}
+            {/* Calendar Grid - Google Calendar Style with Scrolling */}
+            <div className="relative border border-gray-300 rounded-xl overflow-hidden bg-white">
+              <div className="h-96 overflow-y-auto scroll-smooth calendar-scroll-container">
+                <div className="grid grid-cols-7">
+                  {dates.map((date, dateIndex) => {
+                    const milestones = getMilestonesForDate(date);
+                    const isCurrentMonth = date.getMonth() === currentDate.getMonth();
+                    const isToday = date.toDateString() === new Date().toDateString();
+                    const weekRow = Math.floor(dateIndex / 7);
+                    
+                    return (
+                      <div 
+                        key={date.toISOString()} 
+                        className={`relative h-32 border-r border-b border-gray-300 ${
+                          dateIndex % 7 === 6 ? 'border-r-0' : ''
+                        } ${
+                          weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
+                        } ${
+                          !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
+                        } ${isToday ? 'bg-blue-50' : ''}`}
+                      >
+                        {/* Day number - Google Calendar style with today highlighting */}
+                        <div className={`absolute top-1 left-2 text-sm ${
+                          isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
+                          isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
+                        }`}>
+                          {formatCalendarDate(date)}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
               
               {/* Continuous Task Bars Overlay - Google Calendar Style with Stacking */}
-              <div className="absolute inset-0 pointer-events-none">
+              <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: '100%' }}>
                 {(() => {
                   // Calculate task positions and stacking
                   const taskPositions = new Map();
