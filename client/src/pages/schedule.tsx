@@ -4055,7 +4055,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               </div>
               
               {/* Continuous Task Bars Overlay - Google Calendar Style */}
-              <div className="absolute inset-0 pointer-events-none z-10">
+              <div className="absolute inset-0 pointer-events-none z-30">
                 {tasks.slice(0, 4).map((task, taskIndex) => {
                   const status = calculateTaskStatus(task, new Date());
                   const taskStart = new Date(task.startDate);
@@ -4097,13 +4097,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     const endDayIndex = row[row.length - 1];
                     const weekRow = Math.floor(startDayIndex / 7);
                     
-                    // Calculate position
-                    const cellWidth = 100 / 7; // Each day is 1/7 of the width
-                    const leftPercent = (startDayIndex % 7) * cellWidth;
-                    const widthPercent = (endDayIndex - startDayIndex + 1) * cellWidth;
+                    // Calculate position - each cell is 1/7 of width, height is 128px per row
+                    const cellWidth = 100 / 7;
+                    const leftPercent = (startDayIndex % 7) * cellWidth + 0.5; // Small offset from edge
+                    const widthPercent = (endDayIndex - startDayIndex + 1) * cellWidth - 1; // Account for margins
                     
-                    // Position from top (account for borders and spacing)
-                    const topOffset = weekRow * 128 + 50 + (taskIndex * 20); // 128px per row, 50px offset, 20px per task
+                    // Position from top - 128px per row + offset for content area
+                    const topOffset = weekRow * 128 + 48 + (taskIndex * 22); // Start below milestones
                     
                     // Show task name at start or beginning of week
                     const isTaskStart = startDayIndex === taskDays[0];
@@ -4113,24 +4113,22 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     return (
                       <div
                         key={`${task.id}-row-${rowIndex}`}
-                        className={`absolute text-xs py-0.5 px-2 font-medium rounded flex items-center shadow-sm ${
-                          status === 'complete' ? 'bg-green-100 text-green-800 border border-green-300' :
-                          status === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-300' :
-                          status === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-300' :
-                          'bg-gray-100 text-gray-700 border border-gray-300'
+                        className={`absolute text-xs py-1 px-2 font-medium rounded flex items-center shadow-sm border ${
+                          status === 'complete' ? 'bg-green-100 text-green-800 border-green-300' :
+                          status === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+                          status === 'at-risk' ? 'bg-red-100 text-red-800 border-red-300' :
+                          'bg-gray-100 text-gray-700 border-gray-300'
                         }`}
                         style={{
                           left: `${leftPercent}%`,
                           width: `${widthPercent}%`,
                           top: `${topOffset}px`,
-                          height: '18px',
-                          marginLeft: '4px',
-                          marginRight: '4px'
+                          height: '20px'
                         }}
                         title={task.name}
                       >
                         {showName ? (
-                          <span className="truncate text-xs">{task.name}</span>
+                          <span className="truncate font-medium">{task.name}</span>
                         ) : (
                           <div className="w-full h-1 bg-current opacity-60 rounded"></div>
                         )}
