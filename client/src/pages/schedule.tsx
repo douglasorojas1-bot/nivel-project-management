@@ -3835,6 +3835,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
+
+  // Smooth month switching on wheel (Google Calendar style)
+  const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
+  const SCROLL_COOLDOWN_MS = 300;     // avoid rapid-fire month jumps
+
+  const wheelDeltaRef = useRef(0);
+  const lastSwitchAtRef = useRef(0);
   
   // Helper functions for calendar calculations
   const getCalendarDates = () => {
@@ -3894,32 +3901,54 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, [calendarView, dates]);
 
-  // Handle month navigation with wheel scrolling - prevent ALL page scroll
-  const handleCalendarScroll = (e: React.WheelEvent) => {
+  const handleCalendarWheel = useCallback((e: React.WheelEvent) => {
+    // Prevent the page from scrolling
     e.preventDefault();
     e.stopPropagation();
 
-    const scrollAmount = e.deltaY;
-    if (scrollAmount > 0) {
-      navigateDate('next');
-    } else if (scrollAmount < 0) {
-      navigateDate('prev');
+    // Ignore when user is zooming the page
+    if (e.ctrlKey || e.metaKey) return;
+
+    const now = Date.now();
+
+    // Throttle month switches
+    if (now - lastSwitchAtRef.current < SCROLL_COOLDOWN_MS) return;
+
+    // Normalize deltas: deltaMode 0 = pixel, 1 = line, 2 = page
+    const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1;
+    const deltaY = e.deltaY * factor;
+
+    // Accumulate to handle smooth trackpads
+    wheelDeltaRef.current += deltaY;
+
+    if (Math.abs(wheelDeltaRef.current) >= SCROLL_THRESHOLD) {
+      if (wheelDeltaRef.current > 0) {
+        navigateDate('next');   // scroll down → next month
+      } else {
+        navigateDate('prev');   // scroll up → previous month
+      }
+      wheelDeltaRef.current = 0;
+      lastSwitchAtRef.current = now;
     }
-  };
+  }, []);
 
-  // Prevent calendar from triggering page scroll
+  // Defensive listener for month view
   useEffect(() => {
-    const calendarContainer = document.querySelector('.calendar-container');
-    if (!calendarContainer) return;
+    const el = document.querySelector('.calendar-container');
+    if (!el) return;
 
-    const preventScroll = (evt: WheelEvent) => {
-      evt.preventDefault();
-      evt.stopPropagation();
+    const stop = (evt: Event) => {
+      const wheelEvent = evt as WheelEvent;
+      wheelEvent.preventDefault();
+      wheelEvent.stopPropagation();
     };
 
-    calendarContainer.addEventListener('wheel', preventScroll, { passive: false });
-    return () => calendarContainer.removeEventListener('wheel', preventScroll);
-  }, []);
+    // Only block default if we're in month view (so week/day can scroll normally)
+    if (calendarView === 'month') {
+      el.addEventListener('wheel', stop, { passive: false });
+      return () => el.removeEventListener('wheel', stop);
+    }
+  }, [calendarView]);
 
   // Get tasks for date range
   const getTasksForDate = (date: Date) => {
@@ -4063,7 +4092,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar grid - Month navigation within container */}
-            <div className="flex-1 relative bg-white overflow-hidden">
+            <div
+              className="flex-1 relative bg-white overflow-hidden overscroll-contain"
+              onWheelCapture={handleCalendarWheel}
+            >
               {/* Calendar cells */}
               <div className="grid grid-cols-7 h-full">
                 {dates.map((date, dateIndex) => {

@@ -1,0 +1,86 @@
+1) Add these refs/constants and the scroll handler
+
+Put this near your other hooks in CalendarView:
+
+// Smooth month switching on wheel (Google Calendar style)
+const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
+const SCROLL_COOLDOWN_MS = 300;     // avoid rapid-fire month jumps
+
+const wheelDeltaRef = useRef(0);
+const lastSwitchAtRef = useRef(0);
+
+const handleCalendarWheel = useCallback((e: React.WheelEvent) => {
+  // Prevent the page from scrolling
+  e.preventDefault();
+  e.stopPropagation();
+
+  // Ignore when user is zooming the page
+  if (e.ctrlKey || e.metaKey) return;
+
+  const now = Date.now();
+
+  // Throttle month switches
+  if (now - lastSwitchAtRef.current < SCROLL_COOLDOWN_MS) return;
+
+  // Normalize deltas: deltaMode 0 = pixel, 1 = line, 2 = page
+  const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1;
+  const deltaY = e.deltaY * factor;
+
+  // Accumulate to handle smooth trackpads
+  wheelDeltaRef.current += deltaY;
+
+  if (Math.abs(wheelDeltaRef.current) >= SCROLL_THRESHOLD) {
+    if (wheelDeltaRef.current > 0) {
+      navigateDate('next');   // scroll down → next month
+    } else {
+      navigateDate('prev');   // scroll up → previous month
+    }
+    wheelDeltaRef.current = 0;
+    lastSwitchAtRef.current = now;
+  }
+}, [navigateDate]);
+
+2) Hook it up on the calendar grid container
+
+Replace your current onWheel={handleCalendarScroll} with capture‑phase so we reliably intercept the wheel and contain it:
+
+<div
+  className="flex-1 relative bg-white overflow-hidden overscroll-contain"
+  onWheelCapture={handleCalendarWheel}
+>
+  {/* ...calendar grid... */}
+</div>
+
+
+Keep overscroll-contain (Tailwind) so scroll chaining doesn’t bubble to the page on touchpads.
+
+3) (Optional but recommended) Add a defensive listener
+
+This guarantees non‑passive wheel handling if some browsers ignore React’s preventDefault. You can keep it minimal:
+
+useEffect(() => {
+  const el = document.querySelector('.calendar-container');
+  if (!el) return;
+
+  const stop = (evt: WheelEvent) => {
+    evt.preventDefault();
+    evt.stopPropagation();
+  };
+
+  // Only block default if we’re in month view (so week/day can scroll normally)
+  if (calendarView === 'month') {
+    el.addEventListener('wheel', stop, { passive: false });
+    return () => el.removeEventListener('wheel', stop as any);
+  }
+}, [calendarView]);
+
+
+(Your outer wrapper already has className="calendar-container".)
+
+4) Keep the header visible (sticky)
+
+You already have a header; make it sticky so it never gets hidden:
+
+<div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
+  {/* header */}
+</div>
