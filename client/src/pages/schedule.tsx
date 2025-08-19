@@ -4123,26 +4123,27 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     return (
                       <div
                         key={`${task.id}-week-${barIndex}`}
-                        className={`absolute text-xs py-1 px-2 font-medium rounded flex items-center shadow-sm ${
-                          status === 'complete' ? 'bg-green-100 text-green-800 border border-green-300' :
-                          status === 'active' ? 'bg-blue-100 text-blue-800 border border-blue-300' :
-                          status === 'at-risk' ? 'bg-red-100 text-red-800 border border-red-300' :
-                          'bg-gray-100 text-gray-700 border border-gray-300'
+                        className={`absolute text-xs py-1 px-2 font-medium rounded-md flex items-center ${
+                          status === 'complete' ? 'bg-green-200 text-green-900' :
+                          status === 'active' ? 'bg-blue-200 text-blue-900' :
+                          status === 'at-risk' ? 'bg-red-200 text-red-900' :
+                          'bg-gray-200 text-gray-900'
                         }`}
                         style={{
                           left: `${leftPercent}%`,
                           width: `${widthPercent}%`,
                           top: `${topOffset}px`,
                           height: '20px',
-                          marginLeft: '4px',
-                          marginRight: '4px'
+                          marginLeft: '6px',
+                          marginRight: '6px',
+                          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
                         }}
                         title={task.name}
                       >
                         {showName ? (
-                          <span className="truncate font-medium">{task.name}</span>
+                          <span className="truncate font-medium text-xs">{task.name}</span>
                         ) : (
-                          <div className="w-full h-1 bg-current opacity-70 rounded"></div>
+                          <div className="w-full"></div>
                         )}
                       </div>
                     );
