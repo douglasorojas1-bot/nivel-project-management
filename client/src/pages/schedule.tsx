@@ -4078,7 +4078,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       {/* Calendar Container - Contained scrolling only */}
       <div
         className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain"
-        onWheelCapture={handleCalendarScroll}
+        onWheelCapture={handleCalendarWheel}
       >
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
