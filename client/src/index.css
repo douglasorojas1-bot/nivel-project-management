@@ -20,6 +20,16 @@
   .calendar-scroll-container::-webkit-scrollbar { 
     display: none;  /* Safari and Chrome */
   }
+
+  /* Prevent page scrolling when interacting with calendar */
+  .calendar-no-scroll {
+    overflow: hidden !important;
+  }
+  
+  /* Google Calendar style border color */
+  .google-calendar-border {
+    border-color: #dadce0;
+  }
 }
 
 :root {

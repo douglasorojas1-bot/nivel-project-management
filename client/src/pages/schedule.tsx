@@ -3888,9 +3888,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, [calendarView, dates]);
 
-  // Handle month navigation with wheel scrolling - like Google Calendar
+  // Handle month navigation with wheel scrolling - prevent page scroll
   const handleCalendarScroll = (e: React.WheelEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const scrollAmount = e.deltaY;
     
     // Simple month navigation on scroll
@@ -3979,10 +3980,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      {/* Google Calendar Header */}
+    <div className="h-screen bg-white flex flex-col overflow-hidden">
+      {/* Fixed Google Calendar Header */}
       {!headerless && (
-        <div className="flex-shrink-0 bg-white border-b border-gray-200">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10">
           <div className="flex items-center justify-between px-6 py-4">
             {/* Left side - Title and Navigation */}
             <div className="flex items-center">
@@ -4028,12 +4029,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         </div>
       )}
 
-      {/* Calendar Container - Full viewport width */}
-      <div className="flex-1 bg-white overflow-hidden">
+      {/* Calendar Container - Prevent page scrolling */}
+      <div className="flex-1 bg-white overflow-hidden relative">
         {calendarView === 'month' && (
-          <div className="h-full flex flex-col">
-            {/* Week day headers */}
-            <div className="grid grid-cols-7 bg-white border-b border-gray-200">
+          <div className="absolute inset-0 flex flex-col">
+            {/* Week day headers - Fixed */}
+            <div className="flex-shrink-0 grid grid-cols-7 bg-white border-b border-gray-200">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                 <div key={day} className="py-3 px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wide">
                   {day}
@@ -4041,9 +4042,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               ))}
             </div>
             
-            {/* Calendar grid - Google Calendar style */}
+            {/* Calendar grid - Contains month navigation */}
             <div 
-              className="flex-1 relative bg-white"
+              className="flex-1 relative bg-white overflow-hidden"
               onWheel={handleCalendarScroll}
             >
               {/* Calendar cells */}
