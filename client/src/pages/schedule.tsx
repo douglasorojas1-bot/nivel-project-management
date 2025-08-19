@@ -4009,7 +4009,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             </div>
             
             {/* Calendar Grid - Google Calendar Style */}
-            <div className="relative border border-gray-200 rounded-md overflow-hidden bg-white">
+            <div className="relative border border-gray-300 rounded-lg overflow-hidden bg-white">
               <div className="grid grid-cols-7 h-full">
                 {dates.map((date, dateIndex) => {
                   const milestones = getMilestonesForDate(date);
@@ -4020,43 +4020,29 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   return (
                     <div 
                       key={date.toISOString()} 
-                      className={`relative h-32 border-r border-b border-gray-200 last:border-r-0 ${
+                      className={`relative h-32 border-r border-b border-gray-300 ${
+                        dateIndex % 7 === 6 ? 'border-r-0' : ''
+                      } ${
                         weekRow === Math.floor((dates.length - 1) / 7) ? 'border-b-0' : ''
                       } ${
                         !isCurrentMonth ? 'bg-gray-50' : 'bg-white'
                       } ${isToday ? 'bg-blue-50' : ''}`}
                     >
-                      {/* Day number - positioned at top */}
-                      <div className={`absolute top-2 left-2 z-20 text-sm font-medium ${
-                        isToday ? 'bg-navy-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs' :
-                        isCurrentMonth ? 'text-gray-900' : 'text-gray-400'
+                      {/* Day number - Google Calendar style */}
+                      <div className={`absolute top-1 left-2 text-sm ${
+                        isToday ? 'bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-medium' :
+                        isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
                       }`}>
                         {formatCalendarDate(date)}
-                      </div>
-                      
-                      {/* Milestones - positioned below day number */}
-                      <div className="absolute top-8 left-2 right-2 z-20">
-                        {milestones.map(milestone => (
-                          <div key={milestone.id} className="mb-1">
-                            <div className="text-xs bg-amber-50 text-amber-700 px-1 py-0.5 rounded text-center border border-amber-200">
-                              📌 {milestone.name}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      
-                      {/* Space reserved for continuous task overlay */}
-                      <div className="absolute bottom-2 left-1 right-1 top-12 overflow-hidden">
-                        {/* Task bars rendered via overlay */}
                       </div>
                     </div>
                   );
                 })}
               </div>
               
-              {/* Continuous Task Bars Overlay - True Google Calendar Style */}
-              <div className="absolute inset-0 pointer-events-none">
-                {tasks.slice(0, 4).map((task, taskIndex) => {
+              {/* Continuous Task Bars Overlay - Google Calendar Style */}
+              <div className="absolute inset-0 pointer-events-none" style={{ paddingTop: '30px' }}>
+                {tasks.slice(0, 5).map((task, taskIndex) => {
                   const status = calculateTaskStatus(task, new Date());
                   const taskStart = new Date(task.startDate);
                   const taskEnd = new Date(task.endDate);
@@ -4111,37 +4097,40 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     const rightPercent = ((7 - endCol - 1) / 7) * 100;
                     const widthPercent = 100 - leftPercent - rightPercent;
                     
-                    // Position vertically within the week row (128px per row)
-                    // Start lower to be below date numbers and milestones
-                    const topOffset = weekRow * 128 + 72 + (taskIndex * 22);
+                    // Position vertically - each row is 128px tall, position bars below date numbers
+                    const topOffset = weekRow * 128 + (taskIndex * 24) + 5;
                     
                     // Show task name at start of task or start of week
                     const isTaskStart = startDayIndex === taskDays[0];
                     const isWeekStart = startCol === 0 && !isTaskStart;
                     const showName = isTaskStart || isWeekStart;
                     
+                    // Google Calendar colors
+                    const barColors = {
+                      'complete': 'rgb(52, 168, 83)',  // Google green
+                      'active': 'rgb(66, 133, 244)',    // Google blue
+                      'at-risk': 'rgb(234, 67, 53)',    // Google red
+                      'default': 'rgb(95, 99, 104)'     // Google gray
+                    };
+                    
+                    const bgColor = barColors[status] || barColors.default;
+                    
                     return (
                       <div
                         key={`${task.id}-week-${barIndex}`}
-                        className={`absolute text-xs py-1 px-2 font-medium rounded-md flex items-center ${
-                          status === 'complete' ? 'bg-green-200 text-green-900' :
-                          status === 'active' ? 'bg-blue-200 text-blue-900' :
-                          status === 'at-risk' ? 'bg-red-200 text-red-900' :
-                          'bg-gray-200 text-gray-900'
-                        }`}
+                        className="absolute text-white text-xs font-medium rounded flex items-center overflow-hidden"
                         style={{
-                          left: `${leftPercent}%`,
-                          width: `${widthPercent}%`,
+                          left: `calc(${leftPercent}% + 2px)`,
+                          width: `calc(${widthPercent}% - 4px)`,
                           top: `${topOffset}px`,
-                          height: '20px',
-                          marginLeft: '6px',
-                          marginRight: '6px',
-                          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+                          height: '22px',
+                          backgroundColor: bgColor,
+                          padding: '0 8px'
                         }}
                         title={task.name}
                       >
                         {showName ? (
-                          <span className="truncate font-medium text-xs">{task.name}</span>
+                          <span className="truncate text-xs font-medium">{task.name}</span>
                         ) : (
                           <div className="w-full"></div>
                         )}
