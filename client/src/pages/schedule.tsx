@@ -3904,23 +3904,21 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   };
 
-  // Prevent page scrolling when calendar is mounted
+  // Prevent calendar from triggering page scroll
   useEffect(() => {
-    const preventScroll = (e: WheelEvent) => {
-      e.preventDefault();
-    };
-    
-    // Add listener to body to prevent any scrolling
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    window.addEventListener('wheel', preventScroll, { passive: false });
-    
-    return () => {
-      // Restore scrolling when component unmounts
-      document.body.style.overflow = '';
-      document.documentElement.style.overflow = '';
-      window.removeEventListener('wheel', preventScroll);
-    };
+    // Only prevent default scroll behavior when over calendar
+    const calendarContainer = document.querySelector('.calendar-container');
+    if (calendarContainer) {
+      const preventScrollPropagation = (e: WheelEvent) => {
+        e.stopPropagation();
+      };
+      
+      calendarContainer.addEventListener('wheel', preventScrollPropagation, { passive: false });
+      
+      return () => {
+        calendarContainer.removeEventListener('wheel', preventScrollPropagation);
+      };
+    }
   }, []);
 
   // Get tasks for date range
@@ -3999,10 +3997,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
   };
 
   return (
-    <div className="fixed inset-0 bg-white flex flex-col">
-      {/* Always Visible Header - Google Calendar Style */}
+    <div className="h-screen bg-white flex flex-col overflow-hidden">
+      {/* Calendar Header - Fixed Position */}
       {!headerless && (
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-20 sticky top-0">
+        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10">
           <div className="flex items-center justify-between px-6 py-4">
             {/* Left side - Title and Navigation */}
             <div className="flex items-center">
@@ -4048,8 +4046,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         </div>
       )}
 
-      {/* Calendar Container - Fixed positioning prevents page scroll */}
-      <div className="flex-1 bg-white overflow-hidden">
+      {/* Calendar Container - Contained scrolling only */}
+      <div className="flex-1 bg-white overflow-hidden calendar-container">
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
             {/* Week day headers - Always visible */}
@@ -4061,9 +4059,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               ))}
             </div>
             
-            {/* Calendar grid - Month navigation within fixed container */}
+            {/* Calendar grid - Month navigation within container */}
             <div 
-              className="flex-1 relative bg-white"
+              className="flex-1 relative bg-white overflow-hidden"
               onWheel={handleCalendarScroll}
             >
               {/* Calendar cells */}
