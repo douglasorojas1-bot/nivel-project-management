@@ -4112,7 +4112,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     const widthPercent = 100 - leftPercent - rightPercent;
                     
                     // Position vertically within the week row (128px per row)
-                    const topOffset = weekRow * 128 + 48 + (taskIndex * 22);
+                    // Start lower to be below date numbers and milestones
+                    const topOffset = weekRow * 128 + 72 + (taskIndex * 22);
                     
                     // Show task name at start of task or start of week
                     const isTaskStart = startDayIndex === taskDays[0];
