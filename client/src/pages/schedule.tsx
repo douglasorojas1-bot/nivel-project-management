@@ -3879,6 +3879,18 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const { dates, firstDay, lastDay } = getCalendarDates();
 
+  const navigateDate = (direction: 'prev' | 'next') => {
+    const newDate = new Date(currentDate);
+    if (calendarView === 'month') {
+      newDate.setMonth(newDate.getMonth() + (direction === 'next' ? 1 : -1));
+    } else if (calendarView === 'week') {
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
+    } else {
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? 1 : -1));
+    }
+    setCurrentDate(newDate);
+  };
+
   // Auto-scroll to today's date when calendar loads
   React.useEffect(() => {
     if (calendarView === 'month') {
@@ -3989,18 +4001,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     } else {
       return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     }
-  };
-
-  const navigateDate = (direction: 'prev' | 'next') => {
-    const newDate = new Date(currentDate);
-    if (calendarView === 'month') {
-      newDate.setMonth(newDate.getMonth() + (direction === 'next' ? 1 : -1));
-    } else if (calendarView === 'week') {
-      newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
-    } else {
-      newDate.setDate(newDate.getDate() + (direction === 'next' ? 1 : -1));
-    }
-    setCurrentDate(newDate);
   };
 
   const getTaskBarInfo = (task: any, date: Date) => {
