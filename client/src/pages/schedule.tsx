@@ -62,8 +62,18 @@ const ScheduleShell: React.FC<{
         </div>
       </div>
 
-      {/* Row 2: Calendar with sticky header and non-scrolling grid */}
-      <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+      {/* Row 2: Content based on active view */}
+      <div className="flex-1 overflow-hidden">
+        {activeView === 'calendar' && (
+          <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+        )}
+        {activeView === 'timeline2' && (
+          <GanttView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+        )}
+        {activeView === 'split3' && (
+          <DetailView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+        )}
+      </div>
     </div>
   );
 };
@@ -284,6 +294,238 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
           onFilterChange={handleFilterChange}
           taskCount={taskCount}
         />
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// Gantt View Component
+// ============================================================================
+
+const GanttView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, headerless = false }) => {
+  return (
+    <div className="h-full flex flex-col bg-white">
+      {/* Toolbar - appears ABOVE chart cards for Gantt view */}
+      {!headerless && (
+        <div className="sticky top-0 z-30 bg-white border-b px-6 py-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium">Gantt Chart Timeline</h2>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-600">Total Tasks: {tasks.length}</span>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Chart Cards Area */}
+      <div className="flex-1 p-6 space-y-6 overflow-auto">
+        {/* Project Overview Card */}
+        <Card className="bg-white shadow-sm">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-medium mb-4">Project Timeline Overview</h3>
+            <div className="grid grid-cols-3 gap-4 text-sm">
+              <div>
+                <span className="text-gray-600">Start Date:</span>
+                <div className="font-medium">{formatDate(project.startDate)}</div>
+              </div>
+              <div>
+                <span className="text-gray-600">End Date:</span>
+                <div className="font-medium">{formatDate(project.endDate)}</div>
+              </div>
+              <div>
+                <span className="text-gray-600">Total Budget:</span>
+                <div className="font-medium">{formatCurrency(parseFloat(project.totalBudget))}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tasks Timeline Card */}
+        <Card className="bg-white shadow-sm">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-medium mb-4">Task Timeline</h3>
+            <div className="space-y-3">
+              {tasks.map((task) => {
+                const status = calculateTaskStatus(task, new Date());
+                const statusColors = {
+                  complete: 'bg-green-100 border-green-300',
+                  active: 'bg-blue-100 border-blue-300',
+                  'at-risk': 'bg-red-100 border-red-300',
+                  default: 'bg-gray-100 border-gray-300'
+                };
+                
+                return (
+                  <div key={task.id} className={`p-4 rounded-lg border ${statusColors[status as keyof typeof statusColors] || statusColors.default}`}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium">{task.name}</h4>
+                        <p className="text-sm text-gray-600">
+                          {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-medium">{task.progress}% Complete</div>
+                        <div className="text-sm text-gray-600">{formatCurrency(task.estimatedCost)}</div>
+                      </div>
+                    </div>
+                    <div className="mt-2 bg-gray-200 rounded-full h-2">
+                      <div 
+                        className="bg-blue-600 h-2 rounded-full" 
+                        style={{ width: `${task.progress}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// Detail View Component
+// ============================================================================
+
+const DetailView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, headerless = false }) => {
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  
+  return (
+    <div className="h-full flex bg-white">
+      {/* Task List Panel */}
+      <div className="w-1/2 border-r bg-white flex flex-col">
+        <div className="sticky top-0 z-30 bg-white border-b px-6 py-3">
+          <h2 className="text-lg font-medium">Task Details</h2>
+        </div>
+        
+        <div className="flex-1 overflow-auto">
+          <div className="space-y-2 p-4">
+            {tasks.map((task) => {
+              const status = calculateTaskStatus(task, new Date());
+              const isSelected = selectedTask?.id === task.id;
+              
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => setSelectedTask(task)}
+                  className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                    isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-medium text-gray-900">{task.name}</h3>
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${
+                      status === 'complete' ? 'bg-green-100 text-green-800' :
+                      status === 'active' ? 'bg-blue-100 text-blue-800' :
+                      status === 'at-risk' ? 'bg-red-100 text-red-800' :
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {status}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                  </p>
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-sm text-gray-600">Progress: {task.progress}%</span>
+                    <span className="text-sm font-medium">{formatCurrency(task.estimatedCost)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Detail Panel */}
+      <div className="w-1/2 bg-gray-50 flex flex-col">
+        <div className="sticky top-0 z-30 bg-white border-b px-6 py-3">
+          <h2 className="text-lg font-medium">
+            {selectedTask ? selectedTask.name : 'Select a task to view details'}
+          </h2>
+        </div>
+        
+        <div className="flex-1 overflow-auto p-6">
+          {selectedTask ? (
+            <div className="space-y-6">
+              {/* Task Information */}
+              <Card className="bg-white shadow-sm">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-medium mb-4">Task Information</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Start Date</label>
+                      <div className="text-gray-900">{formatDate(selectedTask.startDate)}</div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">End Date</label>
+                      <div className="text-gray-900">{formatDate(selectedTask.endDate)}</div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Progress</label>
+                      <div className="text-gray-900">{selectedTask.progress}%</div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Estimated Cost</label>
+                      <div className="text-gray-900">{formatCurrency(selectedTask.estimatedCost)}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Progress Visualization */}
+              <Card className="bg-white shadow-sm">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-medium mb-4">Progress Overview</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <span>Completion</span>
+                      <span>{selectedTask.progress}%</span>
+                    </div>
+                    <div className="bg-gray-200 rounded-full h-3">
+                      <div 
+                        className="bg-blue-600 h-3 rounded-full transition-all" 
+                        style={{ width: `${selectedTask.progress}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Dependencies */}
+              <Card className="bg-white shadow-sm">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-medium mb-4">Dependencies</h3>
+                  {selectedTask.dependencies && selectedTask.dependencies.length > 0 ? (
+                    <div className="space-y-2">
+                      {selectedTask.dependencies.map((depId, index) => {
+                        const depTask = tasks.find(t => t.id === depId);
+                        return depTask ? (
+                          <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span className="font-medium">{depTask.name}</span>
+                            <span className="text-sm text-gray-600">{depTask.progress}% complete</span>
+                          </div>
+                        ) : null;
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-gray-600 text-sm">No dependencies</p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center text-gray-500">
+                <div className="text-lg font-medium">Select a Task</div>
+                <p className="text-sm">Click on a task from the left panel to view its details</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
