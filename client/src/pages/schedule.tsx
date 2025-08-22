@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/date-utils";
 import { calculateTaskStatus } from '@/lib/task-status';
 import { CalendarSidebar } from '@/components/calendar-sidebar';
 import { Calendar, DollarSign, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 
 // Define the types for our views and props
 type ScheduleView = 'timeline2' | 'split3' | 'calendar';
@@ -111,6 +112,27 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     setCurrentDate(newDate);
   };
 
+  // Keyboard navigation for convenience
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (isTyping) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateDate('prev');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateDate('next');
+      } else if (e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        setCurrentDate(new Date());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigateDate]);
+
   // Filter tasks based on search and filters
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
@@ -168,12 +190,34 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               <h1 className="text-xl font-normal">
                 {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </h1>
-              <button onClick={() => navigateDate('prev')} className="p-2 hover:bg-gray-100 rounded-md">
+              <button onClick={() => navigateDate('prev')} className="p-2 hover:bg-gray-100 rounded-md" aria-label="Previous month">
                 <ChevronLeft className="w-5 h-5 text-gray-600" />
               </button>
-              <button onClick={() => navigateDate('next')} className="p-2 hover:bg-gray-100 rounded-md">
+              <button onClick={() => navigateDate('next')} className="p-2 hover:bg-gray-100 rounded-md" aria-label="Next month">
                 <ChevronRight className="w-5 h-5 text-gray-600" />
               </button>
+              <button
+                onClick={() => setCurrentDate(new Date())}
+                className="ml-2 px-3 py-1.5 text-sm rounded-md border border-gray-300 hover:bg-gray-50"
+              >
+                Today
+              </button>
+              <label className="ml-2 text-xs text-gray-500" htmlFor="jump-month">Jump to</label>
+              <input
+                id="jump-month"
+                type="month"
+                className="ml-1 px-2 py-1 text-sm border rounded-md"
+                value={`${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`}
+                onChange={(e) => {
+                  const [y, m] = e.target.value.split('-').map(Number);
+                  if (!isNaN(y) && !isNaN(m)) {
+                    const d = new Date(currentDate);
+                    d.setFullYear(y);
+                    d.setMonth(m - 1);
+                    setCurrentDate(d);
+                  }
+                }}
+              />
             </div>
 
             <div className="flex border border-gray-300 rounded-md overflow-hidden">
@@ -201,8 +245,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             <div className="h-full flex flex-col">
               {/* Week day headers */}
               <div className="flex-shrink-0 grid grid-cols-7 bg-white border-b border-gray-200">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                  <div key={day} className="py-3 px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wide">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, idx) => (
+                  <div key={day} className={`py-3 px-4 text-center text-xs font-medium uppercase tracking-wide ${idx === 0 || idx === 6 ? 'text-gray-400' : 'text-gray-500'}`}>
                     {day}
                   </div>
                 ))}
@@ -210,10 +254,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               
               {/* Calendar grid */}
               <div className="flex-1 relative bg-white overflow-hidden">
-                <div className="grid grid-cols-7 h-full">
-                  {dates.map((date, dateIndex) => {
+                <TooltipProvider>
+                  <div className="grid grid-cols-7 h-full">
+                  {dates.map((date) => {
                     const isCurrentMonth = date.getMonth() === currentDate.getMonth();
                     const isToday = date.toDateString() === new Date().toDateString();
+                    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
                     const tasksForDate = getTasksForDate(date);
                     
                     return (
@@ -221,7 +267,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         key={date.toISOString()} 
                         className={`relative ${
                           !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
-                        } hover:bg-blue-50 transition-colors cursor-pointer min-h-[120px] border-r border-b border-gray-200`}
+                        } ${isWeekend ? 'bg-gray-50' : ''} ${!filters.showWeekends && isWeekend ? 'opacity-50 pointer-events-none' : ''} hover:bg-blue-50 transition-colors cursor-pointer min-h-[120px] border-r border-b border-gray-200`}
                       >
                         {/* Day number */}
                         <div className="absolute top-3 left-3 z-20">
@@ -240,7 +286,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
                         {/* Task bars */}
                         <div className="absolute top-12 left-2 right-2 bottom-2 space-y-1">
-                          {tasksForDate.slice(0, 3).map((task, taskIndex) => {
+                          {tasksForDate.slice(0, 3).map((task) => {
                             const status = calculateTaskStatus(task, new Date());
                             const statusColors = {
                               complete: 'bg-green-100 text-green-800 border-green-300',
@@ -250,27 +296,51 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                             };
                             
                             return (
-                              <div
-                                key={task.id}
-                                className={`text-xs px-2 py-1 rounded border truncate ${
-                                  statusColors[status as keyof typeof statusColors] || statusColors.default
-                                }`}
-                                title={task.name}
-                              >
-                                {task.name}
-                              </div>
+                              <Tooltip key={task.id}>
+                                <TooltipTrigger asChild>
+                                  <div
+                                    className={`text-xs px-2 py-1 rounded border truncate ${
+                                      statusColors[status as keyof typeof statusColors] || statusColors.default
+                                    }`}
+                                  >
+                                    {task.name}
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <div className="text-xs">
+                                    <div className="font-medium mb-0.5">{task.name}</div>
+                                    <div>{new Date(task.startDate).toLocaleDateString()} - {new Date(task.endDate).toLocaleDateString()}</div>
+                                    <div>Status: {status}</div>
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
                             );
                           })}
                           {tasksForDate.length > 3 && (
-                            <div className="text-xs text-gray-500 px-2">
-                              +{tasksForDate.length - 3} more
-                            </div>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="text-xs text-gray-500 px-2 underline cursor-pointer">
+                                  +{tasksForDate.length - 3} more
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <div className="max-w-[220px]">
+                                  {tasksForDate.slice(3, 10).map((t) => (
+                                    <div key={t.id} className="text-xs truncate">{t.name}</div>
+                                  ))}
+                                  {tasksForDate.length > 10 && (
+                                    <div className="text-[10px] text-gray-500 mt-1">and more...</div>
+                                  )}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
                           )}
                         </div>
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+                </TooltipProvider>
               </div>
             </div>
           )}
