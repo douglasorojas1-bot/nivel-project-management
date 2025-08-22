@@ -606,72 +606,19 @@ function Schedule() {
         </div>
       </header>
 
-      {activeView === 'calendar' ? (
-        // Fixed viewport panel for calendar view
-        <div
-          className="fixed inset-x-0 bg-white"
-          style={{ top: TOP_OFFSET, bottom: 0 }}
-        >
-          <ScheduleShell 
-            activeView={activeView}
-            setActiveView={setActiveView}
-            tasks={tasks}
-            project={project}
-            earnedValueMetrics={earnedValueMetrics}
-          />
-        </div>
-      ) : (
-        // Regular layout for other views
-        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-          <div className="space-y-8">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
-              <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
-              
-              <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
-                <div className="flex items-center">
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {formatDate(project.startDate)} - {formatDate(project.endDate)}
-                </div>
-                <div className="flex items-center">
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  {formatCurrency(parseFloat(project.totalBudget))} Total Budget
-                </div>
-                <div className="flex items-center">
-                  <Clock className="mr-2 h-4 w-4" />
-                  {tasks.length} Tasks
-                </div>
-              </div>
-            </div>
-
-            <Card className="bg-card">
-              <div className="px-6 border-b">
-                <nav className="-mb-px flex space-x-6">
-                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                    <button
-                      key={view}
-                      onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                        activeView === view
-                          ? 'border-primary text-primary'
-                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                      }`}
-                    >
-                      {view === 'split3' ? 'Detail View' : 
-                       view === 'timeline2' ? 'Gantt View' :
-                       view === 'calendar' ? 'Calendar' : view}
-                    </button>
-                  ))}
-                </nav>
-              </div>
-              
-              <CardContent className="p-6">
-                <div className="text-center text-muted-foreground">Other views coming soon...</div>
-              </CardContent>
-            </Card>
-          </div>
-        </main>
-      )}
+      {/* Fixed viewport panel for ALL views */}
+      <div
+        className="fixed inset-x-0 bg-white"
+        style={{ top: TOP_OFFSET, bottom: 0 }}
+      >
+        <ScheduleShell 
+          activeView={activeView}
+          setActiveView={setActiveView}
+          tasks={tasks}
+          project={project}
+          earnedValueMetrics={earnedValueMetrics}
+        />
+      </div>
     </div>
   );
 }
