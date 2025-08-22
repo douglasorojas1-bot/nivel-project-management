@@ -1554,6 +1554,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   const [highlightedTaskId, setHighlightedTaskId] = useState<number | null>(null);
   const [syncScroll, setSyncScroll] = useState(true);
   
+  // Panel collapse states for split view
+  const [isGanttCollapsed, setIsGanttCollapsed] = useState(false);
+  const [isGridCollapsed, setIsGridCollapsed] = useState(false);
+  
+  // Toggle functions for panels
+  const toggleGanttPanel = () => setIsGanttCollapsed(!isGanttCollapsed);
+  const toggleGridPanel = () => setIsGridCollapsed(!isGridCollapsed);
+  
   // Refs for synchronized scrolling
   const gridScrollRef = useRef<HTMLDivElement>(null);
   const ganttScrollRef = useRef<HTMLDivElement>(null);
