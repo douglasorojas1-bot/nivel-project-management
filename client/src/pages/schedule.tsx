@@ -4079,7 +4079,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   return (
     <div className="h-screen bg-white flex flex-col overflow-hidden">
-      {/* Calendar Header - Fixed Position */}
+      {/* Calendar Header - Fixed inside calendar viewport */}
       {!headerless && (
         <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
           <div className="flex items-center justify-between px-6 py-4">
@@ -4150,9 +4150,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         </div>
       )}
 
-      {/* Calendar Container - Contained scrolling only */}
+      {/* Calendar Container - fixed viewport with contained scrolling */}
       <div
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain"
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain fixed inset-x-0"
+        style={{ top: 112, bottom: 0 }}
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
@@ -6025,7 +6026,7 @@ export default function Schedule() {
 
           {/* View Switcher and Content */}
           <Card className="bg-card">
-            <div className="px-6 border-b">
+            <div className="px-6 border-b sticky top-16 z-50 bg-card">
               <nav className="-mb-px flex space-x-6">
                 {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                   <button
