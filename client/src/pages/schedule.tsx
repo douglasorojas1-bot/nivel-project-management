@@ -365,14 +365,14 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, he
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-medium">{task.progress}% Complete</div>
-                        <div className="text-sm text-gray-600">{formatCurrency(task.estimatedCost)}</div>
+                        <div className="text-sm font-medium">{task.progressPercent}% Complete</div>
+                        <div className="text-sm text-gray-600">{formatCurrency(parseFloat(task.estimatedCost))}</div>
                       </div>
                     </div>
                     <div className="mt-2 bg-gray-200 rounded-full h-2">
                       <div 
                         className="bg-blue-600 h-2 rounded-full" 
-                        style={{ width: `${task.progress}%` }}
+                        style={{ width: `${task.progressPercent}%` }}
                       ></div>
                     </div>
                   </div>
@@ -430,8 +430,8 @@ const DetailView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, h
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </p>
                   <div className="flex items-center justify-between mt-2">
-                    <span className="text-sm text-gray-600">Progress: {task.progress}%</span>
-                    <span className="text-sm font-medium">{formatCurrency(task.estimatedCost)}</span>
+                    <span className="text-sm text-gray-600">Progress: {task.progressPercent}%</span>
+                    <span className="text-sm font-medium">{formatCurrency(parseFloat(task.estimatedCost))}</span>
                   </div>
                 </div>
               );
@@ -466,11 +466,11 @@ const DetailView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, h
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-600">Progress</label>
-                      <div className="text-gray-900">{selectedTask.progress}%</div>
+                      <div className="text-gray-900">{selectedTask.progressPercent}%</div>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-600">Estimated Cost</label>
-                      <div className="text-gray-900">{formatCurrency(selectedTask.estimatedCost)}</div>
+                      <div className="text-gray-900">{formatCurrency(parseFloat(selectedTask.estimatedCost))}</div>
                     </div>
                   </div>
                 </CardContent>
@@ -483,12 +483,12 @@ const DetailView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, h
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-sm">
                       <span>Completion</span>
-                      <span>{selectedTask.progress}%</span>
+                      <span>{selectedTask.progressPercent}%</span>
                     </div>
                     <div className="bg-gray-200 rounded-full h-3">
                       <div 
                         className="bg-blue-600 h-3 rounded-full transition-all" 
-                        style={{ width: `${selectedTask.progress}%` }}
+                        style={{ width: `${selectedTask.progressPercent}%` }}
                       ></div>
                     </div>
                   </div>
@@ -499,14 +499,14 @@ const DetailView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, h
               <Card className="bg-white shadow-sm">
                 <CardContent className="p-6">
                   <h3 className="text-lg font-medium mb-4">Dependencies</h3>
-                  {selectedTask.dependencies && selectedTask.dependencies.length > 0 ? (
+                  {selectedTask.dependencies && selectedTask.dependencies.trim().length > 0 ? (
                     <div className="space-y-2">
-                      {selectedTask.dependencies.map((depId, index) => {
-                        const depTask = tasks.find(t => t.id === depId);
+                      {selectedTask.dependencies.split(',').map((depId, index) => {
+                        const depTask = tasks.find(t => t.id === parseInt(depId.trim()));
                         return depTask ? (
                           <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                             <span className="font-medium">{depTask.name}</span>
-                            <span className="text-sm text-gray-600">{depTask.progress}% complete</span>
+                            <span className="text-sm text-gray-600">{depTask.progressPercent}% complete</span>
                           </div>
                         ) : null;
                       })}
