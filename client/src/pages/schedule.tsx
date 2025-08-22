@@ -2318,6 +2318,14 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [showGridPanel, setShowGridPanel] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
+  
+  // Panel collapse states
+  const [isGanttCollapsed, setIsGanttCollapsed] = useState(false);
+  const [isGridCollapsed, setIsGridCollapsed] = useState(false);
+  
+  // Toggle functions for panels
+  const toggleGanttPanel = () => setIsGanttCollapsed(!isGanttCollapsed);
+  const toggleGridPanel = () => setIsGridCollapsed(!isGridCollapsed);
 
   // Hooks
   const { toast } = useToast();
