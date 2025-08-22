@@ -18,6 +18,7 @@ import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -4093,52 +4094,53 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               <div className="flex items-center">
                 <button
                   onClick={() => navigateDate('prev')}
-                  className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+                  className="px-3 py-2 hover:bg-gray-100 rounded-full transition-colors border border-gray-300"
                 >
                   <ChevronLeft className="w-5 h-5 text-gray-600" />
                 </button>
                 <button
                   onClick={() => navigateDate('next')}
-                  className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+                  className="ml-2 px-3 py-2 hover:bg-gray-100 rounded-full transition-colors border border-gray-300"
                 >
                   <ChevronRight className="w-5 h-5 text-gray-600" />
                 </button>
                 <button
                   onClick={() => setCurrentDate(new Date())}
-                  className="ml-2 px-3 py-1.5 text-sm rounded-md border border-gray-300 hover:bg-gray-50"
+                  className="ml-2 px-3 py-2 text-sm rounded-full border border-gray-300 hover:bg-gray-50"
                 >
                   Today
                 </button>
-                <label htmlFor="jump-month" className="ml-3 text-xs text-gray-500">Jump to</label>
-                <input
-                  id="jump-month"
-                  type="month"
-                  className="ml-1 px-2 py-1 text-sm border rounded-md"
-                  value={`${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`}
-                  onChange={(e) => {
-                    const [y, m] = e.target.value.split('-').map(Number);
-                    if (!isNaN(y) && !isNaN(m)) {
-                      const d = new Date(currentDate);
-                      d.setFullYear(y);
-                      d.setMonth(m - 1);
-                      setCurrentDate(d);
-                    }
-                  }}
-                />
+                <div className="ml-3">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button className="flex items-center gap-2 px-3 py-2 text-sm rounded-full border border-gray-300 hover:bg-gray-50">
+                        <Calendar className="w-4 h-4 text-gray-600" />
+                        Jump to
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-2" align="start">
+                      <UiCalendar
+                        mode="single"
+                        selected={currentDate}
+                        onSelect={(date) => {
+                          if (date) setCurrentDate(date as Date);
+                        }}
+                        captionLayout="dropdown-buttons"
+                        numberOfMonths={2}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
               </div>
             </div>
 
             {/* Right side - View selector */}
-            <div className="flex border border-gray-300 rounded-md overflow-hidden">
+            <div className="flex border border-gray-300 rounded-full overflow-hidden">
               {(['month', 'week', 'day'] as const).map((view) => (
                 <button
                   key={view}
                   onClick={() => setCalendarView(view)}
-                  className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-                    calendarView === view
-                      ? 'bg-blue-600 text-white' 
-                      : 'text-gray-600 hover:bg-gray-50 bg-white'
-                  }`}
+                  className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${calendarView === view ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-50 bg-white'} ${view === 'month' ? 'rounded-l-full' : ''} ${view === 'day' ? 'rounded-r-full' : ''}`}
                 >
                   {view}
                 </button>
