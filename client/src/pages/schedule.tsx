@@ -6024,33 +6024,68 @@ export default function Schedule() {
 
 
           {/* View Switcher and Content */}
-          <Card className="bg-card">
-            <div className="px-6 border-b sticky top-16 z-50 bg-card">
-              <nav className="-mb-px flex space-x-6">
-                {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                      activeView === view
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                    }`}
-                  >
-                    {view === 'split3' ? 'Detail View' : 
-                     view === 'timeline2' ? 'Gantt View' :
-                     view === 'calendar' ? 'Calendar' : view}
-                  </button>
-                ))}
-              </nav>
+          {activeView !== 'calendar' && (
+            <Card className="bg-card">
+              <div className="px-6 border-b sticky top-16 z-50 bg-card">
+                <nav className="-mb-px flex space-x-6">
+                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                      {view === 'split3' ? 'Detail View' : 
+                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'calendar' ? 'Calendar' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              
+              <CardContent className="p-6">
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
+                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+              </CardContent>
+            </Card>
+          )}
+
+          {activeView === 'calendar' && (
+            <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
+              <div className="h-full grid grid-rows-[auto_1fr] bg-white overflow-hidden">
+                {/* Sticky Tabs at top of calendar viewport */}
+                <div className="sticky top-0 z-40 bg-white border-b">
+                  <div className="px-6 py-3">
+                    <nav className="flex space-x-6">
+                      {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                        <button
+                          key={view}
+                          onClick={() => setActiveView(view)}
+                          className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            activeView === view
+                              ? 'border-primary text-primary'
+                              : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                          }`}
+                        >
+                          {view === 'split3' ? 'Detail View' : 
+                           view === 'timeline2' ? 'Gantt View' :
+                           view === 'calendar' ? 'Calendar' : view}
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
+                </div>
+
+                {/* Calendar content fills the rest of viewport */}
+                <div className="min-h-0">
+                  <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                </div>
+              </div>
             </div>
-            
-            <CardContent className="p-6">
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
-              {activeView === 'calendar' && <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-            </CardContent>
-          </Card>
+          )}
         </div>
       </main>
 
