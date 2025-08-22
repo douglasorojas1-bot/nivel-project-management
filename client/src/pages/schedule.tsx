@@ -20,6 +20,7 @@ import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -3852,6 +3853,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterOptions, setFilterOptions] = useState({
+    showWeekends: true,
+    showCompleted: true,
+    showActive: true,
+  });
 
   // Smooth month switching on wheel (Google Calendar style)
   const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
@@ -4002,9 +4009,20 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentDate, calendarView]);
 
+  // Filtered tasks and helpers
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      const nameMatch = task.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const status = calculateTaskStatus(task, new Date());
+      if (!filterOptions.showCompleted && status === 'complete') return false;
+      if (!filterOptions.showActive && status === 'active') return false;
+      return nameMatch;
+    });
+  }, [tasks, searchQuery, filterOptions]);
+
   // Get tasks for date range
   const getTasksForDate = (date: Date) => {
-    return tasks.filter(task => {
+    return filteredTasks.filter(task => {
       const taskStart = new Date(task.startDate);
       const taskEnd = new Date(task.endDate);
       const dateStart = new Date(date);
@@ -4152,11 +4170,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative"
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative pr-72"
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
-          <div className="h-full flex flex-col">
+          <div className="h-full">
+            {/* Left: Calendar content (right panel sits outside this wrapper) */}
+            <div className="flex-1 flex flex-col">
             {/* Week day headers - Always visible */}
             <div className="flex-shrink-0 grid grid-cols-7 bg-white border-b border-gray-200">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, idx) => (
@@ -4222,7 +4242,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   const occupiedSlots: { [weekRow: number]: { [slot: number]: { start: number; end: number } } } = {};
                   
                   // Sort tasks by start date to ensure consistent stacking
-                  const sortedTasks = tasks.slice(0, 6).sort((a, b) => 
+                  const sortedTasks = filteredTasks.slice(0, 200).sort((a, b) => 
                     new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
                   );
                   
