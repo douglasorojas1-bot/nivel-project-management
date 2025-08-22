@@ -3940,6 +3940,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   }, []);
 
+  // Alias for calendar container scroll handling
+  const handleCalendarScroll = handleCalendarWheel;
+
   // Defensive listener for month view
   useEffect(() => {
     const el = document.querySelector('.calendar-container');
