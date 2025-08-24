@@ -4184,7 +4184,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     <div 
                       key={date.toISOString()} 
                       className={`calendar-cell relative ${
-                        isToday ? 'bg-blue-50/80 border-2 border-blue-200' :
+                        isToday ? 'border-2 border-blue-500' :
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
@@ -4192,7 +4192,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         paddingTop: `${DAY_LABEL_AREA}px`,
                         borderRight: dateIndex % 7 === 6 ? 'none' : '1px solid #dadce0',
                         borderBottom: weekRow === Math.floor((dates.length - 1) / 7) ? 'none' : '1px solid #dadce0',
-                        backgroundColor: isToday ? '#eff6ff' : (isWeekend ? '#fafafa' : undefined)
+                        backgroundColor: isWeekend ? '#fafafa' : undefined
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
