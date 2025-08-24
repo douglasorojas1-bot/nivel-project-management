@@ -4192,7 +4192,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         paddingTop: `${DAY_LABEL_AREA}px`,
                         borderRight: dateIndex % 7 === 6 ? 'none' : '1px solid #dadce0',
                         borderBottom: weekRow === Math.floor((dates.length - 1) / 7) ? 'none' : '1px solid #dadce0',
-                        backgroundColor: isToday ? '#ffffff' : (isWeekend ? '#fafafa' : undefined)
+                        backgroundColor: isWeekend ? '#fafafa' : undefined
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
