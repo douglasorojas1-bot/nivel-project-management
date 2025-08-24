@@ -4184,7 +4184,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     <div 
                       key={date.toISOString()} 
                       className={`calendar-cell relative ${
-                        isToday ? 'border-2 border-blue-500' :
+                        isToday ? 'border border-blue-500' :
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
