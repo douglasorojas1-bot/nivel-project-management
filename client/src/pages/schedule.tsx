@@ -6284,6 +6284,21 @@ export default function Schedule() {
                         </Select>
                       </div>
                     </div>
+                    {/* Project Summary */}
+                    <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
+                      <div className="flex items-center">
+                        <Calendar className="mr-2 h-4 w-4" />
+                        {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                      </div>
+                      <div className="flex items-center">
+                        <DollarSign className="mr-2 h-4 w-4" />
+                        {formatCurrency(parseFloat(project.totalBudget))} Total Budget
+                      </div>
+                      <div className="flex items-center">
+                        <Clock className="mr-2 h-4 w-4" />
+                        {tasks.length} Tasks
+                      </div>
+                    </div>
                   </div>
                   <div className="px-6 py-3">
                     <nav className="flex space-x-6">
