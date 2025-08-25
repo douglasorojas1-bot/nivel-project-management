@@ -4143,10 +4143,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   return (
     <div className="h-screen bg-white flex flex-col overflow-hidden">
-      {/* Google Calendar-style wrapper with border */}
-      <div className="flex-1 m-4 border border-gray-300 rounded-xl shadow-md bg-white overflow-hidden flex flex-col">
-        {/* Calendar Header - Fixed inside calendar viewport */}
-        {!headerless && (
+      {/* Calendar Header - Fixed inside calendar viewport */}
+      {!headerless && (
         <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
           <div className="flex items-center justify-between px-6 py-4">
             {/* Left side - Title and Navigation */}
@@ -4269,13 +4267,14 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               </div>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Calendar Container - contained within shell; no page scroll */}
-        <div
-          className="flex-1 bg-white overflow-auto calendar-container overscroll-contain relative flex items-start justify-center"
-          onWheelCapture={handleCalendarScroll}
-        >
+      {/* Calendar Container - contained within shell; no page scroll */}
+      <div
+        className="flex-1 bg-white overflow-auto calendar-container overscroll-contain relative flex items-start justify-center m-4 border-2 border-gray-400 rounded-xl shadow-md"
+        onWheelCapture={handleCalendarScroll}
+      >
         {calendarView === 'month' && (
           <div className="w-full bg-white" style={{ paddingLeft: '3%', paddingRight: '3%', paddingTop: '0.5%', paddingBottom: '3%' }}>
             {/* Week day headers - Filter weekends if disabled */}
@@ -7890,8 +7889,6 @@ export default function Schedule() {
              </div>
           </DialogContent>
         </Dialog>
-        </div>
-      </div>
     </div>
   );
 }
