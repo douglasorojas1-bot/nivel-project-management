@@ -4157,26 +4157,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
                 {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
               </h1>
 
-              {/* Project Cascade Button */}
-              <div className="flex items-center gap-2 mr-6">
-                <span className="text-sm text-gray-600">Project:</span>
-                <Select value={project.id.toString()} onValueChange={(value) => onProjectChange?.(parseInt(value))}>
-                  <SelectTrigger className="w-[280px] h-9">
-                    <SelectValue placeholder="Select a project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <div className="px-2 py-1.5 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">Active Projects</div>
-                    {projects.map((proj) => (
-                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                          <span>{proj.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               
               <div className="flex items-center">
                 <button
@@ -6262,6 +6242,38 @@ export default function Schedule() {
                   </div>
                 </div>
                 <div className="min-h-0">
+                  {/* Page Header with Project Cascade Button */}
+                  <div className="px-6 py-4 border-b bg-white">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                        <span>/</span>
+                        <Link href="/schedule" className="hover:text-foreground transition-colors">Schedule</Link>
+                        <span>/</span>
+                        <span className="text-foreground font-medium">Calendar</span>
+                      </div>
+                      <div className="h-4 w-px bg-border" />
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">Project:</span>
+                        <Select value={project.id.toString()} onValueChange={(value) => setProjectId(parseInt(value))}>
+                          <SelectTrigger className="w-[280px] h-9">
+                            <SelectValue placeholder="Select a project" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                            {projects.map((proj) => (
+                              <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                                <div className="flex items-center gap-2">
+                                  <CheckCircle2 className="w-4 h-4 text-primary" />
+                                  <span>{proj.name}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
                   <CalendarView 
                     tasks={tasks} 
                     project={project} 
