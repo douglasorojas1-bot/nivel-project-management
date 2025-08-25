@@ -4272,7 +4272,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="flex-1 bg-white overflow-auto calendar-container overscroll-contain relative flex items-start justify-center pt-4"
+        className="flex-1 bg-white overflow-auto calendar-container overscroll-contain relative flex items-start justify-center"
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
