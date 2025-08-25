@@ -3852,6 +3852,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [showFilters, setShowFilters] = useState({
+    dueThisWeek: false,
+    overdue: false,
+    atRisk: false,
+    showWeekends: true
+  });
 
   // Smooth month switching on wheel (Google Calendar style)
   const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
@@ -3859,6 +3865,30 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   const wheelDeltaRef = useRef(0);
   const lastSwitchAtRef = useRef(0);
+
+  // Helper function to get start and end of current week
+  const getWeekBounds = (date: Date) => {
+    const start = new Date(date);
+    const day = start.getDay();
+    const diff = start.getDate() - day; // Start of week (Sunday)
+    start.setDate(diff);
+    start.setHours(0, 0, 0, 0);
+    
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6); // End of week (Saturday)
+    end.setHours(23, 59, 59, 999);
+    
+    return { start, end };
+  };
+
+  // Calculate tasks due this week count
+  const tasksThisWeekCount = useMemo(() => {
+    const { start, end } = getWeekBounds(new Date());
+    return tasks.filter(task => {
+      const taskEnd = new Date(task.endDate);
+      return taskEnd >= start && taskEnd <= end;
+    }).length;
+  }, [tasks]);
   
   // Helper functions for calendar calculations
   const getCalendarDates = () => {
@@ -4002,8 +4032,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentDate, calendarView]);
 
-  // Get tasks for date range
-  const getTasksForDate = (date: Date) => {
+  // Get tasks for date range with filtering applied
+  const getTasksForDate = useCallback((date: Date) => {
     return tasks.filter(task => {
       const taskStart = new Date(task.startDate);
       const taskEnd = new Date(task.endDate);
@@ -4012,9 +4042,43 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       const dateEnd = new Date(date);
       dateEnd.setHours(23, 59, 59, 999);
       
-      return (taskStart <= dateEnd && taskEnd >= dateStart);
+      // Check if task is within date range
+      const isInDateRange = (taskStart <= dateEnd && taskEnd >= dateStart);
+      if (!isInDateRange) return false;
+      
+      // Calculate task status for filtering
+      const taskStatus = calculateTaskStatus(task, new Date());
+      const today = new Date();
+      const { start: weekStart, end: weekEnd } = getWeekBounds(new Date());
+      
+      // Apply filters - only show tasks that match selected filters
+      // If no filters are selected, show all tasks
+      const hasActiveFilters = showFilters.dueThisWeek || showFilters.overdue || showFilters.atRisk;
+      
+      if (hasActiveFilters) {
+        let matchesFilter = false;
+        
+        // Due this week filter
+        if (showFilters.dueThisWeek && taskEnd >= weekStart && taskEnd <= weekEnd) {
+          matchesFilter = true;
+        }
+        
+        // Overdue filter
+        if (showFilters.overdue && taskEnd < today && taskStatus !== 'complete') {
+          matchesFilter = true;
+        }
+        
+        // At-risk filter
+        if (showFilters.atRisk && taskStatus === 'at-risk') {
+          matchesFilter = true;
+        }
+        
+        if (!matchesFilter) return false;
+      }
+      
+      return true;
     });
-  };
+  }, [tasks, showFilters]);
 
   // Get milestones (high-cost tasks or completion tasks)
   const getMilestonesForDate = (date: Date) => {
@@ -4134,17 +4198,73 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               </div>
             </div>
 
-            {/* Right side - View selector */}
-            <div className="flex border border-gray-300 rounded-full overflow-hidden">
-              {(['month', 'week', 'day'] as const).map((view) => (
-                <button
-                  key={view}
-                  onClick={() => setCalendarView(view)}
-                  className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${calendarView === view ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-50 bg-white'} ${view === 'month' ? 'rounded-l-full' : ''} ${view === 'day' ? 'rounded-r-full' : ''}`}
-                >
-                  {view}
-                </button>
-              ))}
+            {/* Right side - Filter button and View selector */}
+            <div className="flex items-center gap-3">
+              {/* Filter button */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="flex items-center gap-2 px-3 py-2 text-sm rounded-full border border-gray-300 hover:bg-gray-50 transition-colors">
+                    <Filter className="w-4 h-4 text-gray-600" />
+                    Options
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-3" align="end">
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-sm text-gray-900">Display Options</h4>
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showFilters.dueThisWeek}
+                          onChange={(e) => setShowFilters(prev => ({ ...prev, dueThisWeek: e.target.checked }))}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">Due this week ({tasksThisWeekCount})</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showFilters.overdue}
+                          onChange={(e) => setShowFilters(prev => ({ ...prev, overdue: e.target.checked }))}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">Overdue</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showFilters.atRisk}
+                          onChange={(e) => setShowFilters(prev => ({ ...prev, atRisk: e.target.checked }))}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">At-risk</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showFilters.showWeekends}
+                          onChange={(e) => setShowFilters(prev => ({ ...prev, showWeekends: e.target.checked }))}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">Show Weekends</span>
+                      </label>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              
+              {/* View selector */}
+              <div className="flex border border-gray-300 rounded-full overflow-hidden">
+                {(['month', 'week', 'day'] as const).map((view) => (
+                  <button
+                    key={view}
+                    onClick={() => setCalendarView(view)}
+                    className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${calendarView === view ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-50 bg-white'} ${view === 'month' ? 'rounded-l-full' : ''} ${view === 'day' ? 'rounded-r-full' : ''}`}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -4157,28 +4277,35 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       >
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
-            {/* Week day headers - Always visible */}
-            <div className="flex-shrink-0 grid grid-cols-7 bg-white border-b border-gray-200">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, idx) => (
-                <div key={day} className={`py-3 px-4 text-center text-xs font-medium uppercase tracking-wide ${idx === 0 || idx === 6 ? 'text-gray-400' : 'text-gray-500'}`}>
-                  {day}
-                </div>
-              ))}
+            {/* Week day headers - Filter weekends if disabled */}
+            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+                .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
+                .map((day, idx) => {
+                  const originalIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(day);
+                  return (
+                    <div key={day} className={`py-3 px-4 text-center text-xs font-medium uppercase tracking-wide ${originalIdx === 0 || originalIdx === 6 ? 'text-gray-400' : 'text-gray-500'}`}>
+                      {day}
+                    </div>
+                  );
+                })}
             </div>
             
             {/* Calendar grid - Month navigation within container */}
             <div
-              className="flex-1 relative bg-white overflow-hidden overscroll-contain"
+              className="flex-1 relative bg-white overflow-auto overscroll-contain"
               onWheelCapture={handleCalendarWheel}
             >
               {/* Calendar cells */}
-              <div className="grid grid-cols-7 h-full">
-                {dates.map((date, dateIndex) => {
+              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `${ROW_HEIGHT}px`, minHeight: `${6 * ROW_HEIGHT}px` }}>
+                {dates
+                  .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
+                  .map((date, filteredIndex) => {
+                  const originalDateIndex = dates.findIndex(d => d.getTime() === date.getTime());
                   const milestones = getMilestonesForDate(date);
                   const isCurrentMonth = date.getMonth() === currentDate.getMonth();
                   const isToday = date.toDateString() === new Date().toDateString();
                   const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-                  const weekRow = Math.floor(dateIndex / 7);
                   
                   return (
                     <div 
@@ -4188,17 +4315,18 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
-                        minHeight: `${ROW_HEIGHT}px`,
                         paddingTop: `${DAY_LABEL_AREA}px`,
-                        borderRight: dateIndex % 7 === 6 ? 'none' : '1px solid #dadce0',
-                        borderBottom: weekRow === Math.floor((dates.length - 1) / 7) ? 'none' : '1px solid #dadce0',
-                        backgroundColor: isWeekend ? '#fafafa' : undefined
+                        borderRight: showFilters.showWeekends 
+                          ? (originalDateIndex % 7 === 6 ? 'none' : '1px solid #dadce0')
+                          : (filteredIndex % 5 === 4 ? 'none' : '1px solid #dadce0'),
+                        borderBottom: '1px solid #dadce0',
+                        backgroundColor: isWeekend && showFilters.showWeekends ? '#fafafa' : undefined
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
                       <div className="absolute top-3 left-3 z-20">
                         {isToday ? (
-                          <div className="bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-medium">
+                          <div className="bg-blue-500 text-gray-900 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold shadow-md ring-2 ring-white">
                             {formatCalendarDate(date)}
                           </div>
                         ) : (
@@ -4222,8 +4350,22 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   const taskPositions = new Map();
                   const occupiedSlots: { [weekRow: number]: { [slot: number]: { start: number; end: number } } } = {};
                   
+                  // Get visible dates (filtered for weekends if needed)
+                  const visibleDates = dates.filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6));
+                  
+                  // Get filtered tasks for the current month view
+                  const allFilteredTasks = visibleDates.reduce((acc: Task[], date) => {
+                    const dayTasks = getTasksForDate(date);
+                    dayTasks.forEach(task => {
+                      if (!acc.find(t => t.id === task.id)) {
+                        acc.push(task);
+                      }
+                    });
+                    return acc;
+                  }, []);
+                  
                   // Sort tasks by start date to ensure consistent stacking
-                  const sortedTasks = tasks.slice(0, 6).sort((a, b) => 
+                  const sortedTasks = allFilteredTasks.slice(0, 6).sort((a, b) => 
                     new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
                   );
                   
@@ -4235,9 +4377,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     taskStart.setHours(0, 0, 0, 0);
                     taskEnd.setHours(0, 0, 0, 0);
                     
-                    // Find which days this task spans in the current view
+                    // Find which days this task spans in the current visible view
                     const taskDays: number[] = [];
-                    dates.forEach((date, index) => {
+                    visibleDates.forEach((date, index) => {
                       const currentDate = new Date(date);
                       currentDate.setHours(0, 0, 0, 0);
                       if (currentDate >= taskStart && currentDate <= taskEnd) {
@@ -4251,10 +4393,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     const weekBars: number[][] = [];
                     let currentWeekBar: number[] = [];
                     
+                    const colsPerWeek = showFilters.showWeekends ? 7 : 5;
+                    
                     taskDays.forEach((dayIndex) => {
-                      const weekIndex = Math.floor(dayIndex / 7);
+                      const weekIndex = Math.floor(dayIndex / colsPerWeek);
                       
-                      if (currentWeekBar.length === 0 || Math.floor(currentWeekBar[currentWeekBar.length - 1] / 7) === weekIndex) {
+                      if (currentWeekBar.length === 0 || Math.floor(currentWeekBar[currentWeekBar.length - 1] / colsPerWeek) === weekIndex) {
                         currentWeekBar.push(dayIndex);
                       } else {
                         weekBars.push(currentWeekBar);
@@ -4270,9 +4414,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     const bars = weekBars.map((weekBar) => {
                       const startDayIndex = weekBar[0];
                       const endDayIndex = weekBar[weekBar.length - 1];
-                      const weekRow = Math.floor(startDayIndex / 7);
-                      const startCol = startDayIndex % 7;
-                      const endCol = endDayIndex % 7;
+                      const weekRow = Math.floor(startDayIndex / colsPerWeek);
+                      const startCol = startDayIndex % colsPerWeek;
+                      const endCol = endDayIndex % colsPerWeek;
                       
                       // Find available slot for this bar
                       if (!occupiedSlots[weekRow]) {
@@ -4318,9 +4462,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                     return (bars as Array<{ startDayIndex: number; endDayIndex: number; weekRow: number; startCol: number; endCol: number; slot: number; status: string; taskDays: number[]; }>).map((bar, barIndex: number) => {
                       const { startDayIndex, endDayIndex, weekRow, startCol, endCol, slot, status, taskDays } = bar;
                       
-                      // Calculate position
-                      const leftPercent = (startCol / 7) * 100;
-                      const rightPercent = ((7 - endCol - 1) / 7) * 100;
+                      // Calculate position based on current column count
+                      const colsPerWeek = showFilters.showWeekends ? 7 : 5;
+                      const leftPercent = (startCol / colsPerWeek) * 100;
+                      const rightPercent = ((colsPerWeek - endCol - 1) / colsPerWeek) * 100;
                       const widthPercent = 100 - leftPercent - rightPercent;
                       
                       // Google Calendar positioning using proper constants
@@ -6024,34 +6169,65 @@ export default function Schedule() {
 
 
 
-          {/* View Switcher and Content */}
-          <Card className="bg-card">
-            <div className="px-6 border-b sticky top-16 z-50 bg-card">
-              <nav className="-mb-px flex space-x-6">
-                {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                      activeView === view
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                    }`}
-                  >
-                    {view === 'split3' ? 'Detail View' : 
-                     view === 'timeline2' ? 'Gantt View' :
-                     view === 'calendar' ? 'Calendar' : view}
-                  </button>
-                ))}
-              </nav>
+          {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
+          {activeView !== 'calendar' && (
+            <Card className="bg-card">
+              <div className="px-6 border-b sticky top-16 z-50 bg-card">
+                <nav className="-mb-px flex space-x-6">
+                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                      {view === 'split3' ? 'Detail View' : 
+                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'calendar' ? 'Calendar' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              
+              <CardContent className="p-6">
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
+                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+              </CardContent>
+            </Card>
+          )}
+          {activeView === 'calendar' && (
+            <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
+              <div className="h-full grid grid-rows-[auto_1fr] bg-white overflow-hidden">
+                <div className="sticky top-0 z-40 bg-white border-b">
+                  <div className="px-6 py-3">
+                    <nav className="flex space-x-6">
+                      {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                        <button
+                          key={view}
+                          onClick={() => setActiveView(view)}
+                          className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            activeView === view
+                              ? 'border-primary text-primary'
+                              : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                          }`}
+                        >
+                          {view === 'split3' ? 'Detail View' : 
+                           view === 'timeline2' ? 'Gantt View' :
+                           view === 'calendar' ? 'Calendar' : view}
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
+                </div>
+                <div className="min-h-0">
+                  <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                </div>
+              </div>
             </div>
-            
-            <CardContent className="p-6">
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
-              {activeView === 'calendar' && <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />}
-            </CardContent>
-          </Card>
+          )}
         </div>
       </main>
 
