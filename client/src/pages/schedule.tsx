@@ -4272,11 +4272,11 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative flex items-start justify-center m-4 border-2 border-gray-400 rounded-xl shadow-md"
+        className="flex-1 m-4 border-2 border-gray-400 rounded-xl shadow-md bg-white flex flex-col"
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
-          <div className="w-full bg-white" style={{ paddingLeft: '3%', paddingRight: '3%', paddingTop: '0.5%', paddingBottom: '3%' }}>
+          <div className="flex-1 overflow-auto bg-white" style={{ paddingLeft: '3%', paddingRight: '3%', paddingTop: '0.5%', paddingBottom: '3%' }}>
             {/* Week day headers - Filter weekends if disabled */}
             <div className={`grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -4295,10 +4295,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             <div
               className="relative bg-white"
               onWheelCapture={handleCalendarWheel}
-              style={{ height: `${6 * 85}px` }}
+              style={{ height: `${6 * 100}px` }}
             >
               {/* Calendar cells */}
-              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `85px`, height: `${6 * 85}px` }}>
+              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `100px`, height: `${6 * 100}px` }}>
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
