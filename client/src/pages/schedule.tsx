@@ -4295,10 +4295,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             <div
               className="relative bg-white"
               onWheelCapture={handleCalendarWheel}
-              style={{ height: `${6 * 100}px` }}
+              style={{ height: `${6 * 95}px` }}
             >
               {/* Calendar cells */}
-              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `100px`, height: `${6 * 100}px` }}>
+              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `95px`, height: `${6 * 95}px` }}>
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
