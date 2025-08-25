@@ -3845,8 +3845,8 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
 const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
   // Layout constants for proper positioning
-  const ROW_HEIGHT = 120;          // matches your minHeight
-  const DAY_LABEL_AREA = 48;       // space reserved for the day number chip
+  const ROW_HEIGHT = 100;          // matches your minHeight
+  const DAY_LABEL_AREA = 40;       // space reserved for the day number chip
   const BAR_HEIGHT = 16;
   const BAR_GAP = 4;               // vertical gap between stacked bars
 
@@ -4272,13 +4272,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative"
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative flex items-center justify-center"
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
-          <div className="h-full flex flex-col">
+          <div className="w-full max-w-5xl mx-auto px-8 py-4">
             {/* Week day headers - Filter weekends if disabled */}
-            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
+            <div className={`grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
                 .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
                 .map((day, idx) => {
@@ -4293,11 +4293,12 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             {/* Calendar grid - Month navigation within container */}
             <div
-              className="flex-1 relative bg-white overflow-auto overscroll-contain"
+              className="relative bg-white"
               onWheelCapture={handleCalendarWheel}
+              style={{ height: `${6 * 100}px` }}
             >
               {/* Calendar cells */}
-              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `${ROW_HEIGHT}px`, minHeight: `${6 * ROW_HEIGHT}px` }}>
+              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `100px`, height: `${6 * 100}px` }}>
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
