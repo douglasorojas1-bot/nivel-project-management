@@ -6188,6 +6188,38 @@ export default function Schedule() {
 
 
 
+          {/* Page Header with Project Cascade Button */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Schedule</h1>
+            <div className="flex items-center gap-4 mt-2">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">Schedule</span>
+              </div>
+              <div className="h-4 w-px bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select value={project.id.toString()} onValueChange={(value) => setProjectId(parseInt(value))}>
+                  <SelectTrigger className="w-[280px] h-9">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                    {projects.map((proj) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
             <Card className="bg-card">
@@ -6242,38 +6274,6 @@ export default function Schedule() {
                   </div>
                 </div>
                 <div className="min-h-0">
-                  {/* Page Header with Project Cascade Button */}
-                  <div className="px-6 py-4 border-b bg-white">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-                        <span>/</span>
-                        <Link href="/schedule" className="hover:text-foreground transition-colors">Schedule</Link>
-                        <span>/</span>
-                        <span className="text-foreground font-medium">Calendar</span>
-                      </div>
-                      <div className="h-4 w-px bg-border" />
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">Project:</span>
-                        <Select value={project.id.toString()} onValueChange={(value) => setProjectId(parseInt(value))}>
-                          <SelectTrigger className="w-[280px] h-9">
-                            <SelectValue placeholder="Select a project" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
-                            {projects.map((proj) => (
-                              <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                                <div className="flex items-center gap-2">
-                                  <CheckCircle2 className="w-4 h-4 text-primary" />
-                                  <span>{proj.name}</span>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
                   <CalendarView 
                     tasks={tasks} 
                     project={project} 
