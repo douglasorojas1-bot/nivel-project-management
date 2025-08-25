@@ -28,11 +28,12 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
 import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
@@ -42,6 +43,7 @@ import type { Task } from "@shared/schema";
 // NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { useQuery } from "@tanstack/react-query";
 import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredProjectId, saveProjectId, projectExists } from "@/lib/project-validation";
 import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
@@ -49,6 +51,16 @@ export default function Dashboard() {
 
   // Get validated project ID
   const [projectId, setProjectId] = useState(() => getStoredProjectId());
+  const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+
+  // Fetch all projects for cascade dropdown
+  const { data: projects } = useQuery({
+    queryKey: ['/api/projects'],
+    staleTime: 1000 * 10, // 10 seconds
+    refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
 
   // Update localStorage when projectId changes with validation
   useEffect(() => {
@@ -58,6 +70,13 @@ export default function Dashboard() {
     }
     saveProjectId(projectId);
   }, [projectId]);
+
+  // Handle project selection change
+  useEffect(() => {
+    if (selectedProjectId !== projectId) {
+      setProjectId(selectedProjectId);
+    }
+  }, [selectedProjectId, projectId]);
 
   // NEW: Unified Data Management - Single Source of Truth with Dynamic Behavior
   const {
@@ -523,6 +542,38 @@ export default function Dashboard() {
       </div>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+        {/* Page Header with Project Cascade Button */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Dashboard</h1>
+          <div className="flex items-center gap-4 mt-2">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+              <span>/</span>
+              <span className="text-foreground font-medium">Dashboard</span>
+            </div>
+            <div className="h-4 w-px bg-border" />
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Project:</span>
+              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                <SelectTrigger className="w-[280px] h-9">
+                  <SelectValue placeholder="Select a project" />
+                </SelectTrigger>
+                <SelectContent>
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                  {((projects as any) || [])?.map((proj: any) => (
+                    <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                        <span>{proj.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
         {/* Project Header */}
         <ProjectHeader 
           project={project} 
