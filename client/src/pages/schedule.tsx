@@ -4276,7 +4276,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
-          <div className="w-full" style={{ padding: '10%' }}>
+          <div className="w-full" style={{ padding: '1%' }}>
             {/* Week day headers - Filter weekends if disabled */}
             <div className={`grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
