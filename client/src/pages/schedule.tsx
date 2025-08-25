@@ -4272,7 +4272,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="flex-1 bg-white overflow-auto calendar-container overscroll-contain relative flex items-start justify-center m-4 border-2 border-gray-400 rounded-xl shadow-md"
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative flex items-start justify-center m-4 border-2 border-gray-400 rounded-xl shadow-md"
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
@@ -4295,10 +4295,10 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             <div
               className="relative bg-white"
               onWheelCapture={handleCalendarWheel}
-              style={{ height: `${6 * 100}px` }}
+              style={{ height: `${6 * 85}px` }}
             >
               {/* Calendar cells */}
-              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `100px`, height: `${6 * 100}px` }}>
+              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `85px`, height: `${6 * 85}px` }}>
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
