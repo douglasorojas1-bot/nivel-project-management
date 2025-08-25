@@ -6122,20 +6122,7 @@ export default function Schedule() {
               <Navigation />
             </div>
             
-            {/* Project Selector */}
             <div className="flex items-center space-x-4">
-              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                <SelectTrigger className="w-64">
-                  <SelectValue placeholder="Select project" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(projects as Project[]).map((proj: Project) => (
-                    <SelectItem key={proj.id} value={proj.id.toString()}>
-                      {proj.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
@@ -6149,7 +6136,34 @@ export default function Schedule() {
         <div className="space-y-8">
           {/* Page Header */}
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Schedule & Timeline</h1>
+            <div className="flex items-center gap-4 mt-2">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Link href="/dashboard/1" className="hover:text-foreground transition-colors">Dashboard</Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">Schedule</span>
+              </div>
+              <div className="h-4 w-px bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                  <SelectTrigger className="w-[280px] h-9">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                    {(projects as Project[]).map((proj: Project) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
             
             {/* Project Info */}
