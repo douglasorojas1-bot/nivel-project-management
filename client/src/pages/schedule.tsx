@@ -3866,30 +3866,42 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     
     const containerRect = calendarRef.current.getBoundingClientRect();
     // Account for calendar header (navigation controls) when not headerless
-    const CALENDAR_HEADER_HEIGHT = headerless ? 0 : 120; // Height of the calendar's own header with navigation
+    const CALENDAR_HEADER_HEIGHT = headerless ? 0 : 80; // Height of the calendar's own header with navigation
     const availableHeight = containerRect.height - DAY_HEADER_HEIGHT - CALENDAR_HEADER_HEIGHT - 10; // 10px buffer
     
     // For month view, calculate how many complete weeks we can fit
     if (calendarView === 'month') {
-      // Minimum row height for usability
-      const MIN_ROW_HEIGHT = 80;
-      const IDEAL_ROW_HEIGHT = 120;
+      // Minimum row height for usability - reduced to fit more weeks
+      const MIN_ROW_HEIGHT = 60;
+      const IDEAL_ROW_HEIGHT = 100;
       
-      // Calculate how many weeks we can fit with ideal height
+      // Calculate how many weeks we can fit with different heights
       const idealWeeks = Math.floor(availableHeight / IDEAL_ROW_HEIGHT);
-      const minWeeks = Math.floor(availableHeight / MIN_ROW_HEIGHT);
+      const maxWeeks = Math.floor(availableHeight / MIN_ROW_HEIGHT);
       
-      // For month view, we need at least 5 weeks (some months), ideally 6 weeks (most months)
+      // For month view, prioritize showing 6 weeks (standard calendar month view)
       let optimalWeeks;
-      if (idealWeeks >= 6) {
-        optimalWeeks = 6; // Standard month view (6 weeks covers all months)
-      } else if (minWeeks >= 5) {
-        optimalWeeks = Math.max(5, idealWeeks); // At least 5 weeks
+      if (maxWeeks >= 6) {
+        optimalWeeks = 6; // Standard month view (6 weeks covers all months properly)
+      } else if (maxWeeks >= 5) {
+        optimalWeeks = 5; // At least 5 weeks for most months
       } else {
-        optimalWeeks = Math.max(4, minWeeks); // Fallback to 4 weeks minimum
+        optimalWeeks = Math.max(4, maxWeeks); // Fallback to available space, minimum 4
       }
       
       const optimalRowHeight = Math.floor(availableHeight / optimalWeeks);
+      
+      // Debug logging to understand space calculation
+      console.log('Calendar space calculation:', {
+        containerHeight: containerRect.height,
+        availableHeight,
+        maxWeeks,
+        optimalWeeks,
+        optimalRowHeight,
+        CALENDAR_HEADER_HEIGHT,
+        DAY_HEADER_HEIGHT
+      });
+      
       return { weeksInView: optimalWeeks, rowHeight: optimalRowHeight };
     }
     
