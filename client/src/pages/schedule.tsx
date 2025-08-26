@@ -3865,7 +3865,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     if (!calendarRef.current) return { weeksInView: 6, rowHeight: 120 }; // fallback
     
     const containerRect = calendarRef.current.getBoundingClientRect();
-    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT - 10; // 10px buffer
+    // Account for calendar header (navigation controls) when not headerless
+    const CALENDAR_HEADER_HEIGHT = headerless ? 0 : 120; // Height of the calendar's own header with navigation
+    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT - CALENDAR_HEADER_HEIGHT - 10; // 10px buffer
     
     // For month view, calculate how many complete weeks we can fit
     if (calendarView === 'month') {
@@ -3893,7 +3895,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     
     // For week and day views, use available space differently
     return { weeksInView: 1, rowHeight: availableHeight };
-  }, [calendarView]);
+  }, [calendarView, headerless]);
 
   const { weeksInView: WEEKS_IN_VIEW, rowHeight: ROW_HEIGHT } = getOptimalWeeksAndRowHeight();
   const DAY_LABEL_AREA = Math.max(26, Math.floor(ROW_HEIGHT * 0.32)); // 32% of row height, minimum 26px for date numbers
@@ -6391,7 +6393,7 @@ export default function Schedule() {
                     
                     <CardContent className="p-0 overflow-hidden h-full" style={{ height: 'calc(100% - 65px)' }}>
                       <div className="h-full bg-white overflow-hidden">
-                        <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={true} />
+                        <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
                       </div>
                     </CardContent>
                   </Card>
