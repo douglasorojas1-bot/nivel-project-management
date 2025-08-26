@@ -3846,6 +3846,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
   // Dynamic layout constants that calculate perfect fit
   const [containerHeight, setContainerHeight] = useState(0);
+  const [layoutVersion, setLayoutVersion] = useState(0); // Force re-renders when layout changes
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showFilters, setShowFilters] = useState({
@@ -3857,21 +3858,47 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   // Calculate perfect fit dimensions based on container height
   const calendarRef = useRef<HTMLDivElement>(null);
-  const DAY_HEADER_HEIGHT = 48; // Height of weekday headers
-  const WEEKS_IN_VIEW = 6; // Standard calendar view
+  const DAY_HEADER_HEIGHT = 32; // Header height for day labels
   
-  // Calculate optimal row height to fit perfectly in container
-  const getOptimalRowHeight = useCallback(() => {
-    if (!calendarRef.current) return 80; // fallback
+  // Dynamic weeks calculation based on calendar view and available space
+  const getOptimalWeeksAndRowHeight = useCallback(() => {
+    if (!calendarRef.current) return { weeksInView: 6, rowHeight: 120 }; // fallback
+    
     const containerRect = calendarRef.current.getBoundingClientRect();
-    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT;
-    return Math.floor(availableHeight / WEEKS_IN_VIEW);
-  }, []);
+    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT - 10; // 10px buffer
+    
+    // For month view, calculate how many complete weeks we can fit
+    if (calendarView === 'month') {
+      // Minimum row height for usability
+      const MIN_ROW_HEIGHT = 80;
+      const IDEAL_ROW_HEIGHT = 120;
+      
+      // Calculate how many weeks we can fit with ideal height
+      const idealWeeks = Math.floor(availableHeight / IDEAL_ROW_HEIGHT);
+      const minWeeks = Math.floor(availableHeight / MIN_ROW_HEIGHT);
+      
+      // For month view, we need at least 5 weeks (some months), ideally 6 weeks (most months)
+      let optimalWeeks;
+      if (idealWeeks >= 6) {
+        optimalWeeks = 6; // Standard month view (6 weeks covers all months)
+      } else if (minWeeks >= 5) {
+        optimalWeeks = Math.max(5, idealWeeks); // At least 5 weeks
+      } else {
+        optimalWeeks = Math.max(4, minWeeks); // Fallback to 4 weeks minimum
+      }
+      
+      const optimalRowHeight = Math.floor(availableHeight / optimalWeeks);
+      return { weeksInView: optimalWeeks, rowHeight: optimalRowHeight };
+    }
+    
+    // For week and day views, use available space differently
+    return { weeksInView: 1, rowHeight: availableHeight };
+  }, [calendarView]);
 
-  const ROW_HEIGHT = getOptimalRowHeight();
-  const DAY_LABEL_AREA = Math.max(24, Math.floor(ROW_HEIGHT * 0.3)); // 30% of row height, minimum 24px
-  const BAR_HEIGHT = Math.max(8, Math.floor(ROW_HEIGHT * 0.15));      // 15% of row height, minimum 8px
-  const BAR_GAP = Math.max(1, Math.floor(ROW_HEIGHT * 0.025));        // 2.5% of row height, minimum 1px
+  const { weeksInView: WEEKS_IN_VIEW, rowHeight: ROW_HEIGHT } = getOptimalWeeksAndRowHeight();
+  const DAY_LABEL_AREA = Math.max(26, Math.floor(ROW_HEIGHT * 0.32)); // 32% of row height, minimum 26px for date numbers
+  const BAR_HEIGHT = Math.max(12, Math.floor(ROW_HEIGHT * 0.18));     // 18% of row height, minimum 12px for better visibility
+  const BAR_GAP = Math.max(2, Math.floor(ROW_HEIGHT * 0.025));        // 2.5% of row height, minimum 2px for separation
 
   // Update dimensions when container resizes
   useEffect(() => {
@@ -3879,11 +3906,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       if (calendarRef.current) {
         const rect = calendarRef.current.getBoundingClientRect();
         setContainerHeight(rect.height);
+        // Force re-render to recalculate layout
+        setLayoutVersion(prev => prev + 1);
       }
     };
 
     // Initial calculation
-    handleResize();
+    setTimeout(handleResize, 100); // Delay to ensure container is mounted
 
     // Set up resize observer for container
     const resizeObserver = new ResizeObserver(handleResize);
@@ -3892,7 +3921,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
 
     return () => resizeObserver.disconnect();
-  }, [calendarView]);
+  }, [calendarView, getOptimalWeeksAndRowHeight]);
 
   // Smooth month switching on wheel (Google Calendar style)
   const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
@@ -3938,7 +3967,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       firstDisplayDay.setDate(firstDisplayDay.getDate() - firstDay.getDay());
       
       const dates = [];
-      for (let i = 0; i < 42; i++) { // 6 weeks
+      const totalDays = WEEKS_IN_VIEW * 7; // Use dynamic weeks calculation
+      for (let i = 0; i < totalDays; i++) {
         const date = new Date(firstDisplayDay);
         date.setDate(date.getDate() + i);
         dates.push(date);
@@ -3959,7 +3989,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     }
   };
 
-  const { dates, firstDay, lastDay } = getCalendarDates();
+  const { dates, firstDay, lastDay } = useMemo(() => getCalendarDates(), [calendarView, currentDate, WEEKS_IN_VIEW, layoutVersion]);
 
   // Auto-scroll to today's date when calendar loads
   React.useEffect(() => {
@@ -3971,17 +4001,17 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         const todayWeekRow = Math.floor(todayIndex / 7);
         const scrollContainer = document.querySelector('.calendar-scroll-container');
         if (scrollContainer && todayWeekRow > 0) {
-          // Scroll to today's week with smooth animation
+          // Scroll to today's week with smooth animation using dynamic row height
           setTimeout(() => {
             scrollContainer.scrollTo({
-              top: todayWeekRow * 128 - 128, // Show current week near top
+              top: todayWeekRow * ROW_HEIGHT - ROW_HEIGHT, // Show current week near top
               behavior: 'smooth'
             });
           }, 100);
         }
       }
     }
-  }, [calendarView, dates]);
+  }, [calendarView, dates, ROW_HEIGHT]);
 
   const handleCalendarWheel = useCallback((e: React.WheelEvent) => {
     // Prevent the page from scrolling
@@ -4315,30 +4345,30 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
             {/* Week day headers - Filter weekends if disabled */}
-            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ height: `${DAY_HEADER_HEIGHT}px` }}>
+            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 sticky top-0 z-10 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ height: `${DAY_HEADER_HEIGHT}px` }}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
                 .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
                 .map((day, idx) => {
                   const originalIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(day);
                   return (
-                    <div key={day} className={`py-3 text-center text-xs font-medium uppercase tracking-wide ${originalIdx === 0 || originalIdx === 6 ? 'text-gray-400' : 'text-gray-500'}`} style={{ paddingLeft: '13px', paddingRight: '13px' }}>
+                    <div key={day} className={`py-2 text-center text-xs font-medium uppercase tracking-wide ${originalIdx === 0 || originalIdx === 6 ? 'text-gray-400' : 'text-gray-500'}`} style={{ paddingLeft: '8px', paddingRight: '8px' }}>
                       {day}
                     </div>
                   );
                 })}
             </div>
             
-            {/* Calendar grid - Month navigation within container */}
+            {/* Calendar grid - Enhanced navigation with better space utilization */}
             <div
-              className="flex-1 relative bg-white overflow-hidden overscroll-contain"
+              className="relative bg-white overflow-hidden overscroll-contain"
               onWheelCapture={handleCalendarWheel}
+              style={{ height: `calc(100% - ${DAY_HEADER_HEIGHT}px)` }}
             >
               {/* Calendar cells */}
               <div 
                 className={`grid h-full ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} 
                 style={{ 
-                  gridTemplateRows: `repeat(${WEEKS_IN_VIEW}, ${ROW_HEIGHT}px)`,
-                  height: `${WEEKS_IN_VIEW * ROW_HEIGHT}px` 
+                  gridTemplateRows: `repeat(${WEEKS_IN_VIEW}, 1fr)`
                 }}
               >
                 {dates
@@ -4369,14 +4399,14 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
-                      <div className="absolute top-3 left-3 z-20">
+                      <div className="absolute top-2 left-3 z-20">
                         {isToday ? (
-                          <div className="bg-blue-500 text-gray-900 rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold shadow-md ring-2 ring-white">
+                          <div className="bg-blue-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md ring-2 ring-white">
                             {formatCalendarDate(date)}
                           </div>
                         ) : (
                           <div className={`text-sm ${
-                            isCurrentMonth ? 'text-gray-900 font-medium' : 'text-gray-400'
+                            isCurrentMonth ? 'text-gray-900 font-semibold' : 'text-gray-400'
                           }`}>
                             {formatCalendarDate(date)}
                           </div>
@@ -4513,8 +4543,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       const rightPercent = ((colsPerWeek - endCol - 1) / colsPerWeek) * 100;
                       const widthPercent = 100 - leftPercent - rightPercent;
                       
-                      // Google Calendar positioning using proper constants
-                      const topOffset = (weekRow * ROW_HEIGHT) + DAY_LABEL_AREA + (slot * (BAR_HEIGHT + BAR_GAP));
+                      // Google Calendar positioning using fractional grid
+                      const rowHeight = (100 / WEEKS_IN_VIEW);
+                      const topOffset = `calc(${weekRow * rowHeight}% + ${DAY_LABEL_AREA}px + ${slot * (BAR_HEIGHT + BAR_GAP)}px)`;
                       
                       // Show task name appropriately
                       const isTaskStart = startDayIndex === taskDays[0];
@@ -4539,16 +4570,22 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                               style={{
                                 left: `calc(${leftPercent}% + 3px)`,
                                 width: `calc(${widthPercent}% - 6px)`,
-                                top: `${topOffset}px`,
+                                top: topOffset,
                                 height: `${BAR_HEIGHT}px`,
                                 backgroundColor: bgColor,
-                                padding: '0 4px',
+                                padding: '1px 6px',
                                 zIndex: 5,
-                                boxShadow: '0 1px 3px rgba(60,64,67,.3)'
+                                boxShadow: '0 1px 3px rgba(60,64,67,.3)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                fontSize: '11px',
+                                fontWeight: '500',
+                                color: '#fff',
+                                textShadow: '0 1px 2px rgba(0,0,0,0.4)'
                               } as React.CSSProperties}
                             >
                               {showName && (
-                                <span className="truncate text-xs leading-none">{task.name}</span>
+                                <span className="truncate leading-none">{task.name}</span>
                               )}
                             </div>
                           </TooltipTrigger>
@@ -6329,31 +6366,35 @@ export default function Schedule() {
                       </div>
                     </div>
                   </div>
-                  
-                  <div className="px-6 border-b">
-                    <nav className="-mb-px flex space-x-6">
-                      {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                        <button
-                          key={view}
-                          onClick={() => setActiveView(view)}
-                          className={`whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
-                            activeView === view
-                              ? 'border-primary text-primary'
-                              : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                          }`}
-                        >
-                          {view === 'split3' ? 'Detail View' : 
-                           view === 'timeline2' ? 'Gantt View' :
-                           view === 'calendar' ? 'Calendar' : view}
-                        </button>
-                      ))}
-                    </nav>
-                  </div>
                 </div>
-                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-4 pb-0" style={{ height: '95%' }}>
-                  <div className="h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                    <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
-                  </div>
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-1 pb-1" style={{ height: 'calc(100% - 2px)' }}>
+                  <Card className="h-full bg-card">
+                    <div className="px-6 border-b sticky top-0 z-50 bg-card">
+                      <nav className="-mb-px flex space-x-6">
+                        {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                          <button
+                            key={view}
+                            onClick={() => setActiveView(view)}
+                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                              activeView === view
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                            }`}
+                          >
+                            {view === 'split3' ? 'Detail View' : 
+                             view === 'timeline2' ? 'Gantt View' :
+                             view === 'calendar' ? 'Calendar' : view}
+                          </button>
+                        ))}
+                      </nav>
+                    </div>
+                    
+                    <CardContent className="p-0 overflow-hidden h-full" style={{ height: 'calc(100% - 65px)' }}>
+                      <div className="h-full bg-white overflow-hidden">
+                        <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={true} />
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
             </div>
