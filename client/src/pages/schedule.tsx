@@ -3845,10 +3845,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
 const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
   // Layout constants for proper positioning
-  const ROW_HEIGHT = 120;          // matches your minHeight
-  const DAY_LABEL_AREA = 48;       // space reserved for the day number chip
-  const BAR_HEIGHT = 16;
-  const BAR_GAP = 4;               // vertical gap between stacked bars
+  const ROW_HEIGHT = 80;           // significantly smaller to prevent cut-off
+  const DAY_LABEL_AREA = 32;       // much smaller day label area
+  const BAR_HEIGHT = 12;           // smaller task bars
+  const BAR_GAP = 2;               // minimal gap between stacked bars
 
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -6308,7 +6308,7 @@ export default function Schedule() {
                     </nav>
                   </div>
                 </div>
-                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 py-4" style={{ height: '95%' }}>
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-4 pb-0" style={{ height: '95%' }}>
                   <div className="h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                     <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
                   </div>
