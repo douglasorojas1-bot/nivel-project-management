@@ -6288,8 +6288,8 @@ export default function Schedule() {
                     </div>
                   </div>
                   
-                  <div className="px-6 py-2">
-                    <nav className="flex space-x-6">
+                  <div className="px-6 border-b">
+                    <nav className="-mb-px flex space-x-6">
                       {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                         <button
                           key={view}
@@ -6308,7 +6308,7 @@ export default function Schedule() {
                     </nav>
                   </div>
                 </div>
-                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 py-4">
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 py-4" style={{ height: '95%' }}>
                   <div className="h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                     <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
                   </div>
