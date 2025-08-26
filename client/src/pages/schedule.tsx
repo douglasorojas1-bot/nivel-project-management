@@ -6232,7 +6232,7 @@ export default function Schedule() {
           )}
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
-              <div className="h-full grid grid-rows-[auto_1fr] bg-white overflow-hidden">
+              <div className="h-full grid grid-rows-[140px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
                   {/* Project Header for Calendar View - Compact */}
                   <div className="px-6 py-3 border-b">
