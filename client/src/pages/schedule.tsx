@@ -3916,7 +3916,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     return { start, end };
   };
 
-
   // Calculate tasks due this week count
   const tasksThisWeekCount = useMemo(() => {
     const { start, end } = getWeekBounds(new Date());
@@ -3925,48 +3924,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       return taskEnd >= start && taskEnd <= end;
     }).length;
   }, [tasks]);
-
-  // Calculate calendar view metrics for tab header
-  const calendarMetrics = useMemo(() => {
-    const currentMonth = currentDate.getMonth();
-    const currentYear = currentDate.getFullYear();
-    
-    // Tasks in current month/view
-    const tasksInCurrentView = tasks.filter(task => {
-      const taskStart = new Date(task.startDate);
-      const taskEnd = new Date(task.endDate);
-      
-      if (calendarView === 'month') {
-        // Task overlaps with current month
-        const monthStart = new Date(currentYear, currentMonth, 1);
-        const monthEnd = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59);
-        return (taskStart <= monthEnd && taskEnd >= monthStart);
-      } else if (calendarView === 'week') {
-        const { start: weekStart, end: weekEnd } = getWeekBounds(currentDate);
-        return (taskStart <= weekEnd && taskEnd >= weekStart);
-      } else {
-        // Day view
-        const dayStart = new Date(currentDate);
-        dayStart.setHours(0, 0, 0, 0);
-        const dayEnd = new Date(currentDate);
-        dayEnd.setHours(23, 59, 59, 999);
-        return (taskStart <= dayEnd && taskEnd >= dayStart);
-      }
-    });
-
-    // Milestones in current view  
-    const milestonesInCurrentView = tasksInCurrentView.filter(task => {
-      return task.name.toLowerCase().includes('milestone') || 
-             task.name.toLowerCase().includes('complete') ||
-             parseFloat(task.estimatedCost?.toString() || '0') > 50000;
-    });
-
-    return {
-      tasksInView: tasksInCurrentView.length,
-      milestonesInView: milestonesInCurrentView.length,
-      dueThisWeek: tasksThisWeekCount
-    };
-  }, [tasks, currentDate, calendarView, tasksThisWeekCount]);
   
   // Helper functions for calendar calculations
   const getCalendarDates = () => {
@@ -6017,61 +5974,6 @@ export default function Schedule() {
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
-
-  // Helper function to get start and end of current week
-  const getWeekBoundsForSchedule = (date: Date) => {
-    const start = new Date(date);
-    const day = start.getDay();
-    const diff = start.getDate() - day; // Start of week (Sunday)
-    start.setDate(diff);
-    start.setHours(0, 0, 0, 0);
-    
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6); // End of week (Saturday)
-    end.setHours(23, 59, 59, 999);
-    
-    return { start, end };
-  };
-
-  // Calculate calendar metrics for tab headers  
-  const calendarTabMetrics = useMemo(() => {
-    if (!tasks) return { tasksInView: 0, milestonesInView: 0, dueThisWeek: 0 };
-
-    const currentDate = new Date();
-    const currentMonth = currentDate.getMonth();
-    const currentYear = currentDate.getFullYear();
-    
-    // Tasks due this week
-    const { start: weekStart, end: weekEnd } = getWeekBoundsForSchedule(new Date());
-    const dueThisWeek = tasks.filter(task => {
-      const taskEnd = new Date(task.endDate);
-      return taskEnd >= weekStart && taskEnd <= weekEnd;
-    }).length;
-    
-    // Tasks in current month (default calendar view)
-    const tasksInCurrentView = tasks.filter(task => {
-      const taskStart = new Date(task.startDate);
-      const taskEnd = new Date(task.endDate);
-      
-      // Task overlaps with current month
-      const monthStart = new Date(currentYear, currentMonth, 1);
-      const monthEnd = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59);
-      return (taskStart <= monthEnd && taskEnd >= monthStart);
-    });
-
-    // Milestones in current view  
-    const milestonesInCurrentView = tasksInCurrentView.filter(task => {
-      return task.name.toLowerCase().includes('milestone') || 
-             task.name.toLowerCase().includes('complete') ||
-             parseFloat(task.estimatedCost?.toString() || '0') > 50000;
-    });
-
-    return {
-      tasksInView: tasksInCurrentView.length,
-      milestonesInView: milestonesInCurrentView.length,
-      dueThisWeek
-    };
-  }, [tasks]);
   
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
@@ -6356,32 +6258,9 @@ export default function Schedule() {
                           : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        {view === 'split3' && (
-                          <>
-                            <span>Detail View</span>
-                            <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-blue-50 text-blue-700 border-blue-200">
-                              {tasks?.filter(t => calculateTaskStatus(t, new Date()) === 'active').length || 0} Active
-                            </Badge>
-                          </>
-                        )}
-                        {view === 'timeline2' && (
-                          <>
-                            <span>Gantt View</span>
-                            <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-green-50 text-green-700 border-green-200">
-                              {tasks?.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length || 0} At Risk
-                            </Badge>
-                          </>
-                        )}
-                        {view === 'calendar' && (
-                          <>
-                            <span>Calendar</span>
-                            <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-purple-50 text-purple-700 border-purple-200">
-                              {calendarTabMetrics.dueThisWeek} This Week
-                            </Badge>
-                          </>
-                        )}
-                      </div>
+                      {view === 'split3' ? 'Detail View' : 
+                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'calendar' ? 'Calendar' : view}
                     </button>
                   ))}
                 </nav>
@@ -6463,32 +6342,9 @@ export default function Schedule() {
                               : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                           }`}
                         >
-                          <div className="flex items-center gap-2">
-                            {view === 'split3' && (
-                              <>
-                                <span>Detail View</span>
-                                <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-blue-50 text-blue-700 border-blue-200">
-                                  {tasks?.filter(t => calculateTaskStatus(t, new Date()) === 'active').length || 0} Active
-                                </Badge>
-                              </>
-                            )}
-                            {view === 'timeline2' && (
-                              <>
-                                <span>Gantt View</span>
-                                <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-green-50 text-green-700 border-green-200">
-                                  {tasks?.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length || 0} At Risk
-                                </Badge>
-                              </>
-                            )}
-                            {view === 'calendar' && (
-                              <>
-                                <span>Calendar</span>
-                                <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-purple-50 text-purple-700 border-purple-200">
-                                  {calendarTabMetrics.dueThisWeek} This Week
-                                </Badge>
-                              </>
-                            )}
-                          </div>
+                          {view === 'split3' ? 'Detail View' : 
+                           view === 'timeline2' ? 'Gantt View' :
+                           view === 'calendar' ? 'Calendar' : view}
                         </button>
                       ))}
                     </nav>
