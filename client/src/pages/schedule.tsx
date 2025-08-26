@@ -43,8 +43,6 @@ interface ViewProps {
   openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
   openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
   openMetricDialog?: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
-  projects?: Project[];
-  onProjectChange?: (projectId: number) => void;
 }
 
 // ============================================================================
@@ -3845,10 +3843,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Calendar View Component
 // ============================================================================
 
-const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false, projects = [], onProjectChange }) => {
+const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
   // Layout constants for proper positioning
-  const ROW_HEIGHT = 100;          // matches your minHeight
-  const DAY_LABEL_AREA = 40;       // space reserved for the day number chip
+  const ROW_HEIGHT = 120;          // matches your minHeight
+  const DAY_LABEL_AREA = 48;       // space reserved for the day number chip
   const BAR_HEIGHT = 16;
   const BAR_GAP = 4;               // vertical gap between stacked bars
 
@@ -4144,11 +4142,11 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-hidden">
+    <div className="h-full bg-white flex flex-col overflow-hidden">
       {/* Calendar Header - Fixed inside calendar viewport */}
       {!headerless && (
         <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
-          <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center justify-between py-4" style={{ paddingLeft: '20px', paddingRight: '20px' }}>
             {/* Left side - Title and Navigation */}
             <div className="flex items-center">
               <h1 className="text-xl font-normal text-gray-900 mr-8">
@@ -4156,7 +4154,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
                 {calendarView === 'week' && `Week of ${firstDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                 {calendarView === 'day' && currentDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
               </h1>
-
               
               <div className="flex items-center">
                 <button
@@ -4275,20 +4272,20 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
-        className="m-4 border-2 border-gray-400 rounded-xl shadow-md bg-white flex flex-col"
-        style={{ height: 'calc(95% - 2rem)' }}
+        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative"
+        style={{ paddingLeft: '20px', paddingRight: '20px' }}
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
-          <div className="flex-1 overflow-auto bg-white" style={{ paddingLeft: '3%', paddingRight: '3%', paddingTop: '0.5%', paddingBottom: '3%' }}>
+          <div className="h-full flex flex-col">
             {/* Week day headers - Filter weekends if disabled */}
-            <div className={`grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
+            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
                 .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
                 .map((day, idx) => {
                   const originalIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(day);
                   return (
-                    <div key={day} className={`py-3 px-4 text-center text-xs font-medium uppercase tracking-wide ${originalIdx === 0 || originalIdx === 6 ? 'text-gray-400' : 'text-gray-500'}`}>
+                    <div key={day} className={`py-3 text-center text-xs font-medium uppercase tracking-wide ${originalIdx === 0 || originalIdx === 6 ? 'text-gray-400' : 'text-gray-500'}`} style={{ paddingLeft: '13px', paddingRight: '13px' }}>
                       {day}
                     </div>
                   );
@@ -4297,12 +4294,11 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
             
             {/* Calendar grid - Month navigation within container */}
             <div
-              className="relative bg-white"
+              className="flex-1 relative bg-white overflow-hidden overscroll-contain"
               onWheelCapture={handleCalendarWheel}
-              style={{ height: `${6 * 100}px` }}
             >
               {/* Calendar cells */}
-              <div className={`grid ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `100px`, height: `${6 * 100}px` }}>
+              <div className={`grid h-full ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `${ROW_HEIGHT}px` }}>
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
@@ -4316,15 +4312,17 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false,
                     <div 
                       key={date.toISOString()} 
                       className={`calendar-cell relative ${
-                        isToday ? 'border border-blue-500' :
+                        isToday ? 'border-2 border-blue-500' :
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
                         paddingTop: `${DAY_LABEL_AREA}px`,
-                        borderRight: showFilters.showWeekends 
+                        borderRight: isToday ? '2px solid #3b82f6' : showFilters.showWeekends 
                           ? (originalDateIndex % 7 === 6 ? 'none' : '1px solid #dadce0')
                           : (filteredIndex % 5 === 4 ? 'none' : '1px solid #dadce0'),
-                        borderBottom: '1px solid #dadce0',
+                        borderBottom: isToday ? '2px solid #3b82f6' : '1px solid #dadce0',
+                        borderLeft: isToday ? '2px solid #3b82f6' : undefined,
+                        borderTop: isToday ? '2px solid #3b82f6' : undefined,
                         backgroundColor: isWeekend && showFilters.showWeekends ? '#fafafa' : undefined
                       }}
                     >
@@ -6125,7 +6123,20 @@ export default function Schedule() {
               <Navigation />
             </div>
             
+            {/* Project Selector */}
             <div className="flex items-center space-x-4">
+              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                <SelectTrigger className="w-64">
+                  <SelectValue placeholder="Select project" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(projects as Project[]).map((proj: Project) => (
+                    <SelectItem key={proj.id} value={proj.id.toString()}>
+                      {proj.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
@@ -6139,34 +6150,7 @@ export default function Schedule() {
         <div className="space-y-8">
           {/* Page Header */}
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Schedule & Timeline</h1>
-            <div className="flex items-center gap-4 mt-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href="/dashboard/1" className="hover:text-foreground transition-colors">Dashboard</Link>
-                <span>/</span>
-                <span className="text-foreground font-medium">Schedule</span>
-              </div>
-              <div className="h-4 w-px bg-border" />
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Project:</span>
-                <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                  <SelectTrigger className="w-[280px] h-9">
-                    <SelectValue placeholder="Select a project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
-                    {(projects as Project[]).map((proj: Project) => (
-                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-primary" />
-                          <span>{proj.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
             <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
             
             {/* Project Info */}
@@ -6186,8 +6170,36 @@ export default function Schedule() {
             </div>
           </div>
 
-
-
+          {/* Project Cascade Button */}
+          <div className="mb-6">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">Schedule</span>
+              </div>
+              <div className="h-4 w-px bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                  <SelectTrigger className="w-[280px] h-9">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                    {projects?.map((proj: any) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
@@ -6221,27 +6233,48 @@ export default function Schedule() {
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
               <div className="h-full grid grid-rows-[auto_1fr] bg-white overflow-hidden">
-                <div className="sticky top-0 z-40 bg-white border-b">
-                  {/* Project Cascade Button for Calendar */}
-                  <div className="px-6 py-4 border-b bg-white">
+                <div className="sticky top-0 z-40 bg-white">
+                  {/* Project Header for Calendar View - Compact */}
+                  <div className="px-6 py-3 border-b">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h1 className="text-xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+                      </div>
+                      <div className="flex items-center space-x-4 text-xs text-muted-foreground">
+                        <div className="flex items-center">
+                          <Calendar className="mr-1 h-3 w-3" />
+                          {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                        </div>
+                        <div className="flex items-center">
+                          <DollarSign className="mr-1 h-3 w-3" />
+                          {formatCurrency(parseFloat(project.totalBudget))}
+                        </div>
+                        <div className="flex items-center">
+                          <Clock className="mr-1 h-3 w-3" />
+                          {tasks.length} Tasks
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Project Cascade Button for Calendar View */}
+                  <div className="px-6 py-2">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
                         <span>/</span>
-                        <Link href="/schedule" className="hover:text-foreground transition-colors">Schedule</Link>
-                        <span>/</span>
-                        <span className="text-foreground font-medium">Calendar</span>
+                        <span className="text-foreground font-medium">Schedule</span>
                       </div>
                       <div className="h-4 w-px bg-border" />
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">Project:</span>
-                        <Select value={project.id.toString()} onValueChange={(value) => setProjectId(parseInt(value))}>
+                        <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
                           <SelectTrigger className="w-[280px] h-9">
                             <SelectValue placeholder="Select a project" />
                           </SelectTrigger>
                           <SelectContent>
                             <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
-                            {projects.map((proj) => (
+                            {projects?.map((proj: any) => (
                               <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
                                 <div className="flex items-center gap-2">
                                   <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -6253,23 +6286,9 @@ export default function Schedule() {
                         </Select>
                       </div>
                     </div>
-                    {/* Project Summary */}
-                    <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
-                      <div className="flex items-center">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {formatDate(project.startDate)} - {formatDate(project.endDate)}
-                      </div>
-                      <div className="flex items-center">
-                        <DollarSign className="mr-2 h-4 w-4" />
-                        {formatCurrency(parseFloat(project.totalBudget))} Total Budget
-                      </div>
-                      <div className="flex items-center">
-                        <Clock className="mr-2 h-4 w-4" />
-                        {tasks.length} Tasks
-                      </div>
-                    </div>
                   </div>
-                  <div className="px-6 py-3">
+                  
+                  <div className="px-6 py-2">
                     <nav className="flex space-x-6">
                       {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                         <button
@@ -6289,14 +6308,10 @@ export default function Schedule() {
                     </nav>
                   </div>
                 </div>
-                <div className="min-h-0">
-                  <CalendarView 
-                    tasks={tasks} 
-                    project={project} 
-                    earnedValueMetrics={earnedValueMetrics} 
-                    projects={projects}
-                    onProjectChange={(projectId) => setProjectId(projectId)}
-                  />
+                <div className="min-h-0" style={{ marginLeft: '21px', marginRight: '21px', marginTop: '17px', marginBottom: '17px' }}>
+                  <div className="h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                    <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
+                  </div>
                 </div>
               </div>
             </div>
