@@ -3844,12 +3844,8 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // ============================================================================
 
 const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
-  // Layout constants for proper positioning
-  const ROW_HEIGHT = 80;           // significantly smaller to prevent cut-off
-  const DAY_LABEL_AREA = 32;       // much smaller day label area
-  const BAR_HEIGHT = 12;           // smaller task bars
-  const BAR_GAP = 2;               // minimal gap between stacked bars
-
+  // Dynamic layout constants that calculate perfect fit
+  const [containerHeight, setContainerHeight] = useState(0);
   const [calendarView, setCalendarView] = useState<'month' | 'week' | 'day'>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showFilters, setShowFilters] = useState({
@@ -3858,6 +3854,45 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     atRisk: false,
     showWeekends: true
   });
+
+  // Calculate perfect fit dimensions based on container height
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const DAY_HEADER_HEIGHT = 48; // Height of weekday headers
+  const WEEKS_IN_VIEW = 6; // Standard calendar view
+  
+  // Calculate optimal row height to fit perfectly in container
+  const getOptimalRowHeight = useCallback(() => {
+    if (!calendarRef.current) return 80; // fallback
+    const containerRect = calendarRef.current.getBoundingClientRect();
+    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT;
+    return Math.floor(availableHeight / WEEKS_IN_VIEW);
+  }, []);
+
+  const ROW_HEIGHT = getOptimalRowHeight();
+  const DAY_LABEL_AREA = Math.max(24, Math.floor(ROW_HEIGHT * 0.3)); // 30% of row height, minimum 24px
+  const BAR_HEIGHT = Math.max(8, Math.floor(ROW_HEIGHT * 0.15));      // 15% of row height, minimum 8px
+  const BAR_GAP = Math.max(1, Math.floor(ROW_HEIGHT * 0.025));        // 2.5% of row height, minimum 1px
+
+  // Update dimensions when container resizes
+  useEffect(() => {
+    const handleResize = () => {
+      if (calendarRef.current) {
+        const rect = calendarRef.current.getBoundingClientRect();
+        setContainerHeight(rect.height);
+      }
+    };
+
+    // Initial calculation
+    handleResize();
+
+    // Set up resize observer for container
+    const resizeObserver = new ResizeObserver(handleResize);
+    if (calendarRef.current) {
+      resizeObserver.observe(calendarRef.current);
+    }
+
+    return () => resizeObserver.disconnect();
+  }, [calendarView]);
 
   // Smooth month switching on wheel (Google Calendar style)
   const SCROLL_THRESHOLD = 120;       // ~1 mouse notch or a few trackpad deltas
@@ -4272,6 +4307,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
+        ref={calendarRef}
         className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative"
         style={{ paddingLeft: '20px', paddingRight: '20px' }}
         onWheelCapture={handleCalendarScroll}
@@ -4279,7 +4315,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
             {/* Week day headers - Filter weekends if disabled */}
-            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`}>
+            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ height: `${DAY_HEADER_HEIGHT}px` }}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
                 .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
                 .map((day, idx) => {
@@ -4298,7 +4334,13 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
               onWheelCapture={handleCalendarWheel}
             >
               {/* Calendar cells */}
-              <div className={`grid h-full ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ gridAutoRows: `${ROW_HEIGHT}px` }}>
+              <div 
+                className={`grid h-full ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} 
+                style={{ 
+                  gridTemplateRows: `repeat(${WEEKS_IN_VIEW}, ${ROW_HEIGHT}px)`,
+                  height: `${WEEKS_IN_VIEW * ROW_HEIGHT}px` 
+                }}
+              >
                 {dates
                   .filter(date => showFilters.showWeekends || (date.getDay() !== 0 && date.getDay() !== 6))
                   .map((date, filteredIndex) => {
