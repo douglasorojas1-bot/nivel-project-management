@@ -6232,7 +6232,7 @@ export default function Schedule() {
           )}
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
-              <div className="h-full grid grid-rows-[140px_1fr] bg-white overflow-hidden">
+              <div className="h-full grid grid-rows-[100px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
                   {/* Project Header for Calendar View - Compact */}
                   <div className="px-6 py-3 border-b">
@@ -6308,7 +6308,7 @@ export default function Schedule() {
                     </nav>
                   </div>
                 </div>
-                <div className="min-h-0" style={{ marginLeft: '21px', marginRight: '21px', marginTop: '17px', marginBottom: '17px' }}>
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 py-4">
                   <div className="h-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                     <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} />
                   </div>
