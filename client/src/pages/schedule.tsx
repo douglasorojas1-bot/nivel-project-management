@@ -4241,7 +4241,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     <div className="h-full bg-white flex flex-col overflow-hidden">
       {/* Calendar Header - Fixed inside calendar viewport */}
       {!headerless && (
-        <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10 sticky top-0">
+        <div className="flex-shrink-0 bg-white z-10 sticky top-0">
           <div className="flex items-center justify-between py-4" style={{ paddingLeft: '20px', paddingRight: '20px' }}>
             {/* Left side - Title and Navigation */}
             <div className="flex items-center">
@@ -4391,7 +4391,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             {/* Calendar grid - Enhanced navigation with better space utilization */}
             <div
-              className="relative bg-white overflow-hidden overscroll-contain rounded-md shadow-sm"
+              className="relative bg-white overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
               onWheelCapture={handleCalendarWheel}
               style={{ height: `calc(100% - ${DAY_HEADER_HEIGHT}px)` }}
             >
