@@ -4355,7 +4355,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   <button
                     key={view}
                     onClick={() => setCalendarView(view)}
-                    className={`px-3 py-1.5 text-sm font-medium capitalize transition-colors ${calendarView === view ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-50 bg-white'} ${view === 'month' ? 'rounded-l-full' : ''} ${view === 'day' ? 'rounded-r-full' : ''}`}
+                    className={`px-3 py-1.5 text-sm font-medium capitalize transition-all duration-200 ${calendarView === view ? 'btn-primary-depth bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-50 bg-white'} ${view === 'month' ? 'rounded-l-full' : ''} ${view === 'day' ? 'rounded-r-full' : ''}`}
                   >
                     {view}
                   </button>
@@ -6320,10 +6320,10 @@ export default function Schedule() {
                     <button
                       key={view}
                       onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-3 border-b-2 font-medium text-sm transition-all duration-200 rounded-t-md ${
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                         activeView === view
-                          ? 'border-primary text-primary-foreground bg-primary btn-primary-depth'
-                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border hover:bg-accent/50'
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                       }`}
                     >
                       {view === 'split3' ? 'Detail View' : 
@@ -6342,7 +6342,7 @@ export default function Schedule() {
           )}
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
-              <div className="h-full grid grid-rows-[130px_1fr] bg-white overflow-hidden">
+              <div className="h-full grid grid-rows-[200px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
                   {/* Project Header for Calendar View - Aligned with other views */}
                   <div className="px-6 py-4 border-b">
@@ -6407,10 +6407,10 @@ export default function Schedule() {
                           <button
                             key={view}
                             onClick={() => setActiveView(view)}
-                            className={`whitespace-nowrap py-4 px-3 border-b-2 font-medium text-sm transition-all duration-200 rounded-t-md ${
+                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                               activeView === view
-                                ? 'border-primary text-primary-foreground bg-primary btn-primary-depth'
-                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border hover:bg-accent/50'
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                             }`}
                           >
                             {view === 'split3' ? 'Detail View' : 
