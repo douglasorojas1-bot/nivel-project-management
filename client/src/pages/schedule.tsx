@@ -5539,32 +5539,34 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                   </Badge>
                                 </div>
                                 
-                                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                  <div className="bg-gray-50 rounded-lg p-4">
-                                    <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                      <Calendar className="h-4 w-4 text-blue-600" />
-                                      Timeline
-                                    </h6>
-                                    {formatMilestoneDate(milestone.targetDate, milestone.actualDate, milestone.status)}
+                                <div className="mt-4 grid grid-cols-2 gap-3">
+                                  <div className="bg-gray-50 rounded-lg p-3">
+                                    <div className="flex items-center gap-1.5 mb-2">
+                                      <Calendar className="h-3 w-3 text-blue-600" />
+                                      <h6 className="font-semibold text-gray-900 text-sm">Timeline</h6>
+                                    </div>
+                                    <div className="text-sm">
+                                      {formatMilestoneDate(milestone.targetDate, milestone.actualDate, milestone.status)}
+                                    </div>
                                     {renderSparkline(milestone.targetDate, milestone.actualDate)}
                                   </div>
                                   
                                   {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
                                   {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
-                                    <div className="bg-gray-50 rounded-lg p-4">
-                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-green-600" />
-                                        Financial Impact
-                                      </h6>
-                                      <div className="space-y-2">
+                                    <div className="bg-gray-50 rounded-lg p-3">
+                                      <div className="flex items-center gap-1.5 mb-2">
+                                        <DollarSign className="h-3 w-3 text-green-600" />
+                                        <h6 className="font-semibold text-gray-900 text-sm">Financial Impact</h6>
+                                      </div>
+                                      <div className="space-y-1">
                                         <div>
-                                          <span className="text-sm font-medium text-gray-600">Budget Spent:</span>
-                                          <div className="font-bold text-2xl" style={{ color: '#001F3F' }}>
+                                          <span className="text-xs font-medium text-gray-600">Budget Spent:</span>
+                                          <div className="font-bold text-lg" style={{ color: '#001F3F' }}>
                                             {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
                                           </div>
                                         </div>
                                         {milestone.budgetSpent > 0 && (
-                                          <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md">
+                                          <div className="text-xs text-gray-500 bg-white px-2 py-1 rounded">
                                             {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total project budget
                                           </div>
                                         )}
@@ -5574,12 +5576,12 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                                   
                                   {/* Show TBD for upcoming milestones - subtle styling */}
                                   {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
-                                    <div className="bg-gray-50 rounded-lg p-4">
-                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-gray-600" />
-                                        Financial Impact
-                                      </h6>
-                                      <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md italic">
+                                    <div className="bg-gray-50 rounded-lg p-3">
+                                      <div className="flex items-center gap-1.5 mb-2">
+                                        <DollarSign className="h-3 w-3 text-gray-600" />
+                                        <h6 className="font-semibold text-gray-900 text-sm">Financial Impact</h6>
+                                      </div>
+                                      <div className="text-xs text-gray-500 bg-white px-2 py-1 rounded italic">
                                         Budget estimate to be determined
                                       </div>
                                     </div>
