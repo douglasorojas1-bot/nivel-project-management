@@ -4815,7 +4815,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 // ============================================================================
 
 const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openMilestoneDrawer }) => {
-  console.log('Timeline2View is rendering!');
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
@@ -5815,8 +5814,6 @@ export default function Schedule() {
 
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
-  const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
-  console.log('Current activeView:', activeView);
   
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
@@ -6086,36 +6083,13 @@ export default function Schedule() {
             </div>
           </div>
 
-          {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
-          {activeView !== 'calendar' && (
-            <Card className="bg-card">
-              <div className="px-6 border-b sticky top-16 z-50 bg-card">
-                <nav className="-mb-px flex space-x-6">
-                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
-                    <button
-                      key={view}
-                      onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                        activeView === view
-                          ? 'border-primary text-primary'
-                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                      }`}
-                    >
-                      {view === 'split3' ? 'Detail View' : 
-                       view === 'timeline2' ? 'Gantt View' :
-                       view === 'calendar' ? 'Calendar' : view}
-                    </button>
-                  ))}
-                </nav>
-              </div>
-              
-              <CardContent className="p-6">
-                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
-                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
-              </CardContent>
-            </Card>
-          )}
-          {activeView === 'calendar' && (
+          {/* Single Timeline View - Always Visible */}
+          <Card className="bg-card">
+            <CardContent className="p-6">
+              <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openMilestoneDrawer={openMilestoneDrawer} />
+            </CardContent>
+          </Card>
+          {false && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
               <div className="h-full grid grid-rows-[200px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
