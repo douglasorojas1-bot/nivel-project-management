@@ -5222,67 +5222,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             ))}
           </div>
         </div>
-        
-          {/* Legend - Responsive with Popover */}
-          <div className="flex items-center gap-4 text-xs text-gray-600">
-            {/* Desktop Legend */}
-            <div className="hidden lg:flex items-center gap-4">
-              <span className="font-medium text-gray-600 dark:text-gray-400">Legend:</span>
-              <div className="flex items-center gap-1">
-                <span className="text-green-600">✓</span>
-                <span>Complete</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-blue-600">→</span>
-                <span>Active</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-red-600">⚠</span>
-                <span>At Risk</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-orange-600">◆</span>
-                <span>Milestone</span>
-              </div>
-            </div>
-            
-            {/* Responsive Legend Popover */}
-            <div className="lg:hidden">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full px-3 py-1 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
-                  >
-                    <Info className="h-3 w-3 mr-1" />
-                    Legend
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-48 p-3 text-xs">
-                  <div className="space-y-2">
-                    <div className="font-medium text-gray-700 dark:text-gray-300 mb-2">Status Legend:</div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-green-600">✓</span>
-                      <span>Complete</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-blue-600">→</span>
-                      <span>Active</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-red-600">⚠</span>
-                      <span>At Risk</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-orange-600">◆</span>
-                      <span>Milestone</span>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>
         </div>
       </div>
         {/* Removed phase breakdown section */}
