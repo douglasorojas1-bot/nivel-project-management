@@ -28,6 +28,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
+import MilestoneDetailDrawer from '@/components/milestone-detail-drawer';
 
 
 // Define the types for our views and props
@@ -5552,6 +5553,57 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 );
               };
 
+              // Transform existing milestone data to enhanced format for drawer
+              const enhanceMilestoneForDrawer = (milestone: any) => {
+                const today = new Date().toISOString().split('T')[0]; // Get today in YYYY-MM-DD format
+                
+                // Convert status to new format
+                let status: 'not-started' | 'in-progress' | 'completed' | 'on-hold' = 'not-started';
+                if (milestone.status === 'completed-on-time' || milestone.status === 'completed-late') {
+                  status = 'completed';
+                } else if (milestone.status === 'in-progress') {
+                  status = 'in-progress';
+                } else if (milestone.status === 'upcoming') {
+                  status = 'not-started';
+                }
+                
+                // Create sample enhanced data
+                return {
+                  id: milestone.id,
+                  title: milestone.title,
+                  phase: milestone.phase || 'Construction',
+                  status,
+                  targetDate: milestone.targetDate || today,
+                  forecastDate: status !== 'completed' ? milestone.targetDate : undefined,
+                  actualDate: status === 'completed' ? milestone.actualDate : undefined,
+                  costBudget: milestone.budgetSpent ? milestone.budgetSpent * 1.2 : 50000, // Estimate budget from spent
+                  costSpent: milestone.budgetSpent || 0,
+                  blockers: status === 'in-progress' && Math.random() > 0.5 ? [
+                    {
+                      id: '1',
+                      description: 'Waiting for city permit approval',
+                      ownerId: 'user-1',
+                      dueDate: today,
+                      severity: 'high' as const
+                    }
+                  ] : [],
+                  nextActions: status === 'in-progress' ? [
+                    {
+                      id: '1',
+                      action: 'Follow up with permit office',
+                      urgent: true,
+                      assignedToId: 'user-1'
+                    },
+                    {
+                      id: '2',
+                      action: 'Prepare materials for next phase',
+                      urgent: false,
+                      assignedToId: 'user-2'
+                    }
+                  ] : []
+                };
+              };
+
               const CompactMilestoneCard = ({ milestone }: any) => {
                 const getStatusBadge = () => {
                   switch (milestone.status) {
@@ -5623,7 +5675,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </div>
 
                         {/* View details button */}
-                        <button className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200">
+                        <button 
+                          onClick={() => openMilestoneDrawerRef.current(enhanceMilestoneForDrawer(milestone))}
+                          className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200"
+                        >
                           View details
                         </button>
                       </div>
@@ -5702,6 +5757,24 @@ export default function Schedule() {
   const projectId = params.id ? parseInt(params.id) : 1;
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
   const [showAIDialog, setShowAIDialog] = useState(false);
+  
+  // Milestone drawer state
+  const [selectedMilestone, setSelectedMilestone] = useState<any>(null);
+  const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
+  
+  const openMilestoneDrawer = (milestone: any) => {
+    setSelectedMilestone(milestone);
+    setMilestoneDrawerOpen(true);
+  };
+  
+  const closeMilestoneDrawer = () => {
+    setMilestoneDrawerOpen(false);
+    setSelectedMilestone(null);
+  };
+  
+  // Reference to milestone drawer function for nested components
+  const openMilestoneDrawerRef = useRef(openMilestoneDrawer);
+  openMilestoneDrawerRef.current = openMilestoneDrawer;
 
   // Inject current date into store and set up midnight refresh
   const { 
@@ -7786,6 +7859,12 @@ export default function Schedule() {
              </div>
           </DialogContent>
         </Dialog>
+        
+        <MilestoneDetailDrawer
+          milestone={selectedMilestone}
+          open={milestoneDrawerOpen}
+          onClose={closeMilestoneDrawer}
+        />
     </div>
   );
 }
