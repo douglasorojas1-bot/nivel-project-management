@@ -5065,12 +5065,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               </div>
               <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600">
-                {phases?.filter(p => p.status === 'active')?.length || 0}
-              </div>
-              <div className="text-sm font-medium text-gray-600">Phases In Progress</div>
-            </div>
             
             {/* View Details Toggle - Top Right */}
             <div className="absolute top-0 right-0">
@@ -5091,8 +5085,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
           </div>
 
-          {/* Four Metric Cards - Always Visible */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+          {/* Two Metric Cards - Always Visible */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
             {(() => {
               // Calculate detailed metrics
               const today = new Date();
@@ -5105,53 +5099,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               
               return (
                 <>
-                  {/* Planned Duration Card - Blue */}
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => openScheduleCardDialog?.('plannedDuration')}
-                  >
-                    <div className="text-center">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center justify-center space-x-1 cursor-help">
-                              <span className="text-sm font-medium text-gray-600">Planned Duration</span>
-                              <Info className="h-3 w-3 text-gray-400" />
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs">Total calendar days from project start to end date. Calculated from {formatDate(project.startDate)} to {formatDate(project.endDate)}. Click for detailed breakdown.</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <div className="text-2xl font-bold text-blue-600 mt-2">{totalProjectDays}</div>
-                      <div className="text-xs text-gray-500 mt-1">Calendar days planned</div>
-                    </div>
-                  </div>
-
-                  {/* Days In Progress Card - Purple */}
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => openScheduleCardDialog?.('daysInProgress')}
-                  >
-                    <div className="text-center">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center justify-center space-x-1 cursor-help">
-                              <span className="text-sm font-medium text-gray-600">Days In Progress</span>
-                              <Info className="h-3 w-3 text-gray-400" />
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs">Calendar days elapsed since project start. Calculated from project start date to today's date. Click for detailed breakdown.</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <div className="text-2xl font-bold text-purple-600 mt-2">{daysElapsed}</div>
-                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysElapsed / totalProjectDays) * 100)}% of total timeline</div>
-                    </div>
-                  </div>
 
                   {/* At Risk Tasks Card - Orange with warning icon */}
                   <div 
@@ -5180,7 +5127,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     </div>
                   </div>
 
-                  {/* Days Remaining Card - Green */}
+                  {/* Schedule Variance Card - Green */}
                   <div 
                     className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
                     onClick={() => openScheduleCardDialog?.('daysRemaining')}
@@ -5190,17 +5137,30 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <div className="flex items-center justify-center space-x-1 cursor-help">
-                              <span className="text-sm font-medium text-gray-600">Days Remaining</span>
+                              <span className="text-sm font-medium text-gray-600">Schedule Variance</span>
                               <Info className="h-3 w-3 text-gray-400" />
                             </div>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p className="max-w-xs">Calendar days left until project end date. Calculated from today to the planned project completion date. Click for detailed breakdown.</p>
+                            <p className="max-w-xs">Schedule variance in days and forecast completion date. Shows how far ahead or behind schedule the project is running. Click for detailed breakdown.</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-                      <div className="text-2xl font-bold text-green-600 mt-2">{daysRemaining}</div>
-                      <div className="text-xs text-gray-500 mt-1">{Math.round((daysRemaining / totalProjectDays) * 100)}% of timeline remaining</div>
+                      <div className="text-lg font-bold text-green-600 mt-2">
+                        {earnedValueMetrics?.scheduleVariance ? 
+                          (earnedValueMetrics.scheduleVariance > 0 ? '+' : '') + 
+                          Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
+                          : '0 days'
+                        }
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Forecast: {(() => {
+                          const variance = earnedValueMetrics?.scheduleVariance ? 
+                            Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
+                          const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
+                          return formatDate(forecastDate.toISOString());
+                        })()}
+                      </div>
                     </div>
                   </div>
                 </>
@@ -5208,39 +5168,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             })()}
           </div>
 
-          {/* Advanced Metrics (Collapsible) */}
-          {showAdvancedMetrics && (
-            <div className="mt-6 pt-4 border-t border-blue-200">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span>Schedule Performance (SPI):</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.schedulePerformanceIndex?.toFixed(2) || '0.00'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Cost Performance (CPI):</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.costPerformanceIndex?.toFixed(2) || '0.00'}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span>Total Budget:</span>
-                    <span className="font-medium">{formatCurrency(parseFloat(project.totalBudget))}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Budget Variance:</span>
-                    <span className="font-medium">
-                      {earnedValueMetrics?.costVariance ? formatCurrency(earnedValueMetrics.costVariance) : '$0'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </CardContent>
       </Card>
       </div>
