@@ -16,6 +16,7 @@ import Reports from "@/pages/reports";
 import Permissions from "@/pages/permissions";
 import NotFound from "@/pages/not-found";
 import LayoutSketches from "@/pages/layout-sketches";
+import { PillNavDemo } from "@/components/pill-nav-demo";
 
 function Router() {
   return (
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/sketches" component={LayoutSketches} />
       <Route path="/permissions" component={Permissions} />
       <Route path="/project/:id" component={Dashboard} />
+      <Route path="/pill-demo" component={PillNavDemo} />
       <Route component={NotFound} />
     </Switch>
   );

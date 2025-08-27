@@ -21,6 +21,16 @@
     display: none;  /* Safari and Chrome */
   }
 
+  /* Hide scrollbars for pill navigation */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar { 
+    display: none;  /* Safari and Chrome */
+  }
+
   /* Prevent page scrolling when interacting with calendar */
   .calendar-no-scroll {
     overflow: hidden !important;
