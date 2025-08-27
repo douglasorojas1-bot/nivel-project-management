@@ -15,7 +15,7 @@ interface TaskPhaseSelectorProps {
 
 export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
   tasks,
-  selectedPhase = 'All Tasks',
+  selectedPhase = 'Phases',
   onPhaseSelect,
   className = ""
 }) => {
@@ -36,7 +36,7 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
   // Group tasks by phase
   const phases = React.useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
-      'All Tasks': tasks
+      'Phases': tasks
     };
 
     tasks.forEach(task => {

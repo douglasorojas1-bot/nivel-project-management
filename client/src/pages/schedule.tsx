@@ -5277,26 +5277,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 </CardTitle>
               </div>
               
-              {/* View Toggle Buttons - Professional UX like Report page */}
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 text-white border-[#001F3F]"
-                  style={{backgroundColor: '#001F3F'}}
-                >
-                  <Calendar className="mr-1 h-3 w-3" />
-                  Timeline
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 text-[#001F3F] border-gray-300 hover:border-[#001F3F]"
-                >
-                  <Eye className="mr-1 h-3 w-3" />
-                  Cards
-                </Button>
-              </div>
             </div>
             
             <p className="text-sm text-gray-600 mt-1">
