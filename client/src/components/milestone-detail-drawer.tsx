@@ -188,7 +188,7 @@ export default function MilestoneDetailDrawer({ milestone, isOpen, onClose }: Mi
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-[600px] sm:w-[720px] sm:max-w-[720px] lg:w-[840px] lg:max-w-[840px] overflow-y-auto">
+      <SheetContent side="right" className="w-[480px] sm:w-[576px] sm:max-w-[576px] lg:w-[672px] lg:max-w-[672px] overflow-y-auto">
         {/* 1) Header (sticky) */}
         <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
           <SheetHeader>
