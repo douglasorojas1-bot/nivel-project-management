@@ -5616,88 +5616,76 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               };
 
               const CompactMilestoneCard = ({ milestone, onViewDetails }: any) => {
-                const getStatusBadge = () => {
+                const getStatusInfo = () => {
                   switch (milestone.status) {
                     case 'completed-on-time':
-                      return <Badge className="bg-green-100 text-green-800 text-xs px-2 py-1">Completed</Badge>;
+                      return { status: 'Completed', color: 'bg-green-100 text-green-800' };
                     case 'completed-late':
-                      return <Badge className="bg-amber-100 text-amber-800 text-xs px-2 py-1">Completed</Badge>;
+                      return { status: 'Completed Late', color: 'bg-amber-100 text-amber-800' };
                     case 'in-progress':
-                      return <Badge className="bg-blue-100 text-blue-800 text-xs px-2 py-1">In Progress</Badge>;
+                      return { status: 'In Progress', color: 'bg-blue-100 text-blue-800' };
                     case 'upcoming':
-                      return <Badge className="bg-gray-100 text-gray-700 text-xs px-2 py-1">Upcoming</Badge>;
+                      return { status: 'Upcoming', color: 'bg-gray-100 text-gray-700' };
+                    default:
+                      return { status: 'Scheduled', color: 'bg-gray-100 text-gray-700' };
                   }
                 };
 
-                const getVarianceColor = () => {
-                  if (milestone.status === 'completed-late') return 'text-amber-600';
-                  if (milestone.status === 'completed-on-time') return 'text-green-600';
-                  return 'text-gray-600';
-                };
+                const statusInfo = getStatusInfo();
 
                 return (
-                  <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 h-full">
-                    <CardContent className="p-4">
+                  <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6">
+                    <CardHeader className="p-4">
+                      <div className="flex items-start justify-between">
+                        <CardTitle className="text-lg font-semibold text-gray-900">{milestone.title}</CardTitle>
+                        <Badge className={statusInfo.color}>
+                          {statusInfo.status}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
                       <div className="space-y-3">
-                        {/* Header with status badge */}
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <h4 className="font-bold text-gray-900 text-sm leading-tight mb-1">
-                              {milestone.title}
-                            </h4>
-                            <p className="text-xs text-gray-600 mb-2">
-                              {milestone.phase}
-                            </p>
-                          </div>
-                          {getStatusBadge()}
+                        {milestone.description && (
+                          <p className="text-sm text-gray-600 line-clamp-2">
+                            {milestone.description}
+                          </p>
+                        )}
+                        
+                        <div className="flex items-center text-sm text-gray-600">
+                          <MapPin className="mr-2 h-4 w-4" />
+                          {milestone.phase || 'Project Phase'}
                         </div>
-
-                        {/* Variance indicator */}
-                        <div className="text-xs">
-                          <span className="text-gray-500">Variance: </span>
-                          <span className={`font-medium ${getVarianceColor()}`}>
-                            {milestone.status === 'completed-late' ? 'Late' : 
-                             milestone.status === 'completed-on-time' ? 'On Time' : '—'}
-                          </span>
+                        
+                        <div className="flex items-center text-sm text-gray-600">
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {milestone.actualDate ? (
+                            <>Completed: {formatDate(milestone.actualDate)}</>
+                          ) : (
+                            <>Target: {formatDate(milestone.targetDate)}</>
+                          )}
                         </div>
-
-                        {/* Date information */}
-                        <div className="space-y-1">
-                          <div className="text-xs">
-                            <span className="text-gray-500">Date: </span>
-                            <div className="font-medium text-gray-900 text-sm">
-                              {milestone.actualDate ? (
-                                <>Completed: {formatDate(milestone.actualDate)}</>
-                              ) : (
-                                <>Forecast: {formatDate(milestone.targetDate)}</>
-                              )}
-                            </div>
-                          </div>
+                        
+                        <div className="flex items-center text-sm text-gray-600">
+                          <DollarSign className="mr-2 h-4 w-4" />
+                          Budget: {formatCurrency(milestone.budgetSpent || 0)}
                         </div>
-
-                        {/* Cost impact */}
-                        <div className="space-y-1">
-                          <div className="text-xs">
-                            <span className="text-gray-500">Cost impact: </span>
-                            <div className="font-bold text-lg" style={{ color: '#001F3F' }}>
-                              {formatCurrency(milestone.budgetSpent || 0)}
-                            </div>
-                          </div>
+                        
+                        <div className="pt-4 space-y-2">
+                          <Button 
+                            variant="outline" 
+                            className="w-full rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium" 
+                            style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                            onClick={() => {
+                              console.log('Button clicked for milestone:', milestone.title);
+                              const enhanced = enhanceMilestoneForDrawer(milestone);
+                              console.log('Enhanced milestone data:', enhanced);
+                              onViewDetails(enhanced);
+                            }}
+                          >
+                            <Eye className="mr-2 h-4 w-4" />
+                            View Details
+                          </Button>
                         </div>
-
-                        {/* View details button */}
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('Button clicked for milestone:', milestone.title);
-                            const enhanced = enhanceMilestoneForDrawer(milestone);
-                            console.log('Enhanced milestone data:', enhanced);
-                            onViewDetails(enhanced);
-                          }}
-                          className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200"
-                        >
-                          View details
-                        </button>
                       </div>
                     </CardContent>
                   </Card>
