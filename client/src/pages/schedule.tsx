@@ -4391,7 +4391,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             {/* Calendar grid - Enhanced navigation with better space utilization */}
             <div
-              className="relative bg-stone-50 overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
+              className="relative bg-stone-100 overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
               onWheelCapture={handleCalendarWheel}
               style={{ height: `calc(100% - ${DAY_HEADER_HEIGHT}px)` }}
             >
