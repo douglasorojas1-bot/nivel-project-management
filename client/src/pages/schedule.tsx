@@ -6345,7 +6345,7 @@ export default function Schedule() {
               <div className="h-full grid grid-rows-[200px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
                   {/* Project Header for Calendar View - Aligned with other views */}
-                  <div className="px-6 py-4 border-b">
+                  <div className="px-12 sm:px-16 lg:px-18 py-4 border-b">
                     <div>
                       <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
                       <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
@@ -6369,7 +6369,7 @@ export default function Schedule() {
                   </div>
                   
                   {/* Project Cascade Button for Calendar View */}
-                  <div className="px-6 py-3">
+                  <div className="px-12 sm:px-16 lg:px-18 py-3">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
