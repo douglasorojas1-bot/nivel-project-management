@@ -5718,16 +5718,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
               return (
                 <div>
-                  {/* Phase Selector Dropdown - Scalable for 100+ tasks */}
-                  <div className="mb-6 flex items-center gap-4">
-                    <span className="text-sm font-medium text-gray-900">Filter by Phase:</span>
-                    <TaskPhaseSelector
-                      tasks={tasks}
-                      selectedPhase={selectedPhase}
-                      onPhaseSelect={setSelectedPhase}
-                      className=""
-                    />
-                  </div>
 
                   {/* Milestones grid */}
                   <div>
