@@ -5690,30 +5690,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
               return (
                 <div>
-                  {/* Summary stats bar */}
-                  <div className="mb-6 grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <div className="bg-gray-100 rounded-lg p-3 text-center">
-                      <div className="text-sm text-gray-600">% Complete</div>
-                      <div className="text-lg font-bold text-gray-900">{Math.round((completed / total) * 100)}%</div>
-                    </div>
-                    <div className="bg-blue-50 rounded-lg p-3 text-center">
-                      <div className="text-sm text-blue-600">Milestones Remaining</div>
-                      <div className="text-lg font-bold text-blue-800">{total - completed}</div>
-                    </div>
-                    <div className="bg-amber-50 rounded-lg p-3 text-center">
-                      <div className="text-sm text-amber-600">At-Risk Tasks</div>
-                      <div className="text-lg font-bold text-amber-800">{late}</div>
-                    </div>
-                    <div className="bg-orange-50 rounded-lg p-3 text-center">
-                      <div className="text-sm text-orange-600">Schedule Variance</div>
-                      <div className="text-lg font-bold text-orange-800">3.4</div>
-                    </div>
-                    <div className="bg-green-50 rounded-lg p-3 text-center">
-                      <div className="text-sm text-green-600">Forecast Finish</div>
-                      <div className="text-lg font-bold text-green-800">Oct 15, 2025</div>
-                    </div>
-                  </div>
-
                   {/* Filter buttons */}
                   <div className="mb-6 flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" className="bg-gray-900 text-white border-gray-900">Planning</Button>
