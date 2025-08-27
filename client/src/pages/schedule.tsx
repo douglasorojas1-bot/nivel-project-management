@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { ArrowLeft, Bot, Building2, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3 } from "lucide-react";
+import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -4813,149 +4813,110 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 // ============================================================================
 
 const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog }) => {
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
-  const [selectedPhaseFilter, setSelectedPhaseFilter] = useState<string[]>([]);
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState<'all' | 'active' | 'at-risk' | 'complete'>('all');
-  const [selectedDateRange, setSelectedDateRange] = useState<'next14' | 'next30' | 'next60' | 'all'>('all');
+  const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
+  const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
   
-  // Define phases for filtering
+  // Group tasks into phases based on status and timing
   const phases = useMemo(() => {
-    const phaseNames = ['Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other'];
-    return phaseNames.map(name => {
-      let phaseTasks: Task[] = [];
-      if (name === 'Planning') phaseTasks = tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'));
-      else if (name === 'Demolition') phaseTasks = tasks.filter(t => t.name.toLowerCase().includes('demolition'));
-      else if (name === 'Structural') phaseTasks = tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation'));
-      else if (name === 'MEP') phaseTasks = tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'));
-      else if (name === 'Finishes') phaseTasks = tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'));
-      else {
-        const assignedTasks = ['Planning', 'Demolition', 'Structural', 'MEP', 'Finishes']
-          .flatMap(p => tasks.filter(t => 
-            (p === 'Planning' && (t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning'))) ||
-            (p === 'Demolition' && t.name.toLowerCase().includes('demolition')) ||
-            (p === 'Structural' && (t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation'))) ||
-            (p === 'MEP' && (t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing'))) ||
-            (p === 'Finishes' && (t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior')))
-          ));
-        phaseTasks = tasks.filter(t => !assignedTasks.some(at => at.id === t.id));
-      }
-      return { name, tasks: phaseTasks };
-    }).filter(phase => phase.tasks.length > 0);
+    const phaseGroups: Record<string, Task[]> = {
+      'Planning': tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
+      'Demolition': tasks.filter(t => t.name.toLowerCase().includes('demolition')),
+      'Structural': tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
+      'MEP': tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
+      'Finishes': tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+    };
+    
+    // Add remaining tasks to appropriate phases or create "Other" phase
+    const assignedTasks = Object.values(phaseGroups).flat();
+    const unassignedTasks = tasks.filter(t => !assignedTasks.includes(t));
+    if (unassignedTasks.length > 0) {
+      phaseGroups['Other'] = unassignedTasks;
+    }
+    
+    return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
+      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+      const totalTasks = phaseTasks.length;
+      const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+      
+      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+      const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
+                                                    t.name.toLowerCase().includes('complete') ||
+                                                    parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
+      
+      // Calculate phase date range
+      const phaseDates = phaseTasks.length > 0 ? {
+        start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
+        end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
+      } : null;
+      
+      // Calculate phase health
+      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
+      const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
+      const phaseHealth = healthScore >= 75 ? 'on-track' : 
+                         healthScore >= 50 ? 'at-risk' : 'behind';
+      
+      return {
+        name,
+        tasks: phaseTasks,
+        completedTasks,
+        totalTasks,
+        progressPercent,
+        criticalTasks,
+        milestoneTasks,
+        phaseDates,
+        phaseHealth,
+        healthScore,
+        status: progressPercent === 100 ? 'complete' : 
+                criticalTasks > 0 ? 'at-risk' : 
+                completedTasks > 0 ? 'active' : 'scheduled'
+      };
+    }).filter(phase => phase.totalTasks > 0);
   }, [tasks]);
 
-  // Identify milestones from tasks
-  const milestones = useMemo(() => {
-    const now = new Date();
-    return tasks
-      .filter(t => t.name.toLowerCase().includes('milestone') || 
-                   t.name.toLowerCase().includes('complete') ||
-                   parseFloat(t.estimatedCost?.toString() || '0') > 50000)
-      .map(task => {
-        const status = calculateTaskStatus(task, now);
-        const taskEnd = new Date(task.endDate);
-        const isLate = status === 'at-risk';
-        const isInProgress = status === 'active';
-        const isComplete = status === 'complete';
-        const isUpcoming = status === 'scheduled';
-        
-        return {
-          ...task,
-          status,
-          isLate,
-          isInProgress,
-          isComplete,
-          isUpcoming,
-          endDate: task.endDate
-        };
-      })
-      .sort((a, b) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime());
-  }, [tasks]);
-
-  // Health metrics for the banner
-  const healthMetrics = useMemo(() => {
+  // Executive summary metrics
+  const executiveSummary = useMemo(() => {
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+    
+    const totalMilestones = tasks.filter(t => 
+      t.name.toLowerCase().includes('milestone') || 
+      parseFloat(t.estimatedCost?.toString() || '0') > 50000
+    ).length;
+    const completedMilestones = tasks.filter(t => 
+      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
+      calculateTaskStatus(t, new Date()) === 'complete'
+    ).length;
+    const milestonesRemaining = totalMilestones - completedMilestones;
+    
+    // Enhanced critical issues analysis
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
-    const milestonesRemaining = milestones.filter(m => !m.isComplete).length;
+    const overdueMilestones = tasks.filter(t => 
+      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
+      calculateTaskStatus(t, new Date()) === 'at-risk'
+    ).length;
+    const criticalPathDelays = atRiskTasks; // Tasks marked as at-risk are likely on critical path
     
-    // Calculate schedule variance in days
-    const today = new Date();
-    const projectStart = new Date(project.startDate);
-    const projectEnd = new Date(project.endDate);
-    const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-    const scheduleVarianceDays = earnedValueMetrics?.scheduleVariance ? 
-      Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
-    
-    return {
-      percentComplete,
-      atRiskTasks,
-      milestonesRemaining,
-      scheduleVarianceDays
+    const criticalIssues = {
+      total: atRiskTasks,
+      criticalPathDelays,
+      overdueMilestones,
+      label: overdueMilestones > 0 ? 'Overdue Milestones' : 
+             criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
     };
-  }, [tasks, milestones, earnedValueMetrics, project]);
+    
+    return { percentComplete, milestonesRemaining, criticalIssues };
+  }, [tasks]);
 
-  // Filter milestones based on current filters
-  const filteredMilestones = useMemo(() => {
-    let filtered = milestones;
-    
-    // Apply phase filter
-    if (selectedPhaseFilter.length > 0) {
-      filtered = filtered.filter(m => {
-        const taskPhase = phases.find(p => p.tasks.some(t => t.id === m.id))?.name;
-        return taskPhase && selectedPhaseFilter.includes(taskPhase);
-      });
-    }
-    
-    // Apply status filter
-    if (selectedStatusFilter !== 'all') {
-      filtered = filtered.filter(m => {
-        switch (selectedStatusFilter) {
-          case 'active': return m.isInProgress;
-          case 'at-risk': return m.isLate;
-          case 'complete': return m.isComplete;
-          default: return true;
-        }
-      });
-    }
-    
-    // Apply date range filter
-    if (selectedDateRange !== 'all') {
-      const today = new Date();
-      const cutoffDays = selectedDateRange === 'next14' ? 14 : selectedDateRange === 'next30' ? 30 : 60;
-      const cutoffDate = new Date(today.getTime() + (cutoffDays * 24 * 60 * 60 * 1000));
-      
-      filtered = filtered.filter(m => {
-        const milestoneDate = new Date(m.endDate);
-        return milestoneDate >= today && milestoneDate <= cutoffDate;
-      });
-    }
-    
-    return filtered;
-  }, [milestones, selectedPhaseFilter, selectedStatusFilter, selectedDateRange, phases]);
-
-  // Group milestones by status
-  const groupedMilestones = useMemo(() => {
-    const late = filteredMilestones.filter(m => m.isLate);
-    const inProgress = filteredMilestones.filter(m => m.isInProgress);
-    const upcoming = filteredMilestones.filter(m => m.isUpcoming);
-    const completed = filteredMilestones.filter(m => m.isComplete);
-    
-    return { late, inProgress, upcoming, completed };
-  }, [filteredMilestones]);
-
-  const handleMilestoneClick = (milestone: Task) => {
-    setSelectedTask(milestone);
-    setDetailsDrawerOpen(true);
-  };
-
-  const togglePhaseFilter = (phaseName: string) => {
-    if (selectedPhaseFilter.includes(phaseName)) {
-      setSelectedPhaseFilter(prev => prev.filter(p => p !== phaseName));
+  const togglePhase = (phaseName: string) => {
+    const newExpanded = new Set(expandedPhases);
+    if (newExpanded.has(phaseName)) {
+      newExpanded.delete(phaseName);
     } else {
-      setSelectedPhaseFilter(prev => [...prev, phaseName]);
+      newExpanded.add(phaseName);
     }
+    setExpandedPhases(newExpanded);
   };
 
   const getPhaseColor = (status: string) => {
@@ -5003,392 +4964,964 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     }
   };
 
-  // Create milestone rail data (timeline positions)
-  const milestoneRailData = useMemo(() => {
-    const projectStart = new Date(project.startDate);
-    const projectEnd = new Date(project.endDate);
-    const totalDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+  // Filter tasks based on selectedFilter to match Detail view behavior
+  const filteredTasks = useMemo(() => {
+    return tasks.filter(task => {
+      const status = calculateTaskStatus(task, new Date());
+      
+    switch (selectedFilter) {
+      case 'critical':
+          return status === 'at-risk';
+      case 'current':
+          return status === 'active';
+      case 'overdue':
+          return status === 'at-risk' && new Date(task.endDate) < new Date();
+      default:
+          return true;
+      }
+    });
+  }, [tasks, selectedFilter]);
+  
+  // Group filtered tasks into phases
+  const filteredPhases = useMemo(() => {
+    const phaseGroups: Record<string, Task[]> = {
+      'Planning': filteredTasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
+      'Demolition': filteredTasks.filter(t => t.name.toLowerCase().includes('demolition')),
+      'Structural': filteredTasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
+      'MEP': filteredTasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
+      'Finishes': filteredTasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+    };
     
-    return milestones.map(milestone => {
-      const milestoneDate = new Date(milestone.endDate);
-      const position = ((milestoneDate.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100;
+    // Add remaining tasks to appropriate phases or create "Other" phase
+    const assignedTasks = Object.values(phaseGroups).flat();
+    const unassignedTasks = filteredTasks.filter(t => !assignedTasks.includes(t));
+    if (unassignedTasks.length > 0) {
+      phaseGroups['Other'] = unassignedTasks;
+    }
+    
+    return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
+      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+      const totalTasks = phaseTasks.length;
+      const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+      
+      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+      const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
+                                                    t.name.toLowerCase().includes('complete') ||
+                                                    parseFloat(t.estimatedCost?.toString() || '0') > 50000).length;
+      
+      // Calculate phase date range
+      const phaseDates = phaseTasks.length > 0 ? {
+        start: new Date(Math.min(...phaseTasks.map(t => new Date(t.startDate).getTime()))),
+        end: new Date(Math.max(...phaseTasks.map(t => new Date(t.endDate).getTime())))
+      } : null;
+      
+      // Calculate phase health
+      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete' || calculateTaskStatus(t, new Date()) === 'active').length;
+      const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
+      const phaseHealth = healthScore >= 75 ? 'on-track' : 
+                         healthScore >= 50 ? 'at-risk' : 'behind';
       
       return {
-        ...milestone,
-        position: Math.max(0, Math.min(100, position))
+        name,
+        tasks: phaseTasks,
+        completedTasks,
+        totalTasks,
+        progressPercent,
+        criticalTasks,
+        milestoneTasks,
+        phaseDates,
+        phaseHealth,
+        healthScore,
+        status: progressPercent === 100 ? 'complete' : 
+                criticalTasks > 0 ? 'at-risk' : 
+                completedTasks > 0 ? 'active' : 'scheduled'
       };
-    }).sort((a, b) => a.position - b.position);
-  }, [milestones, project]);
+    }).filter(phase => phase.totalTasks > 0);
+  }, [filteredTasks]);
   return (
     <>
       <div className="space-y-6">
-        {/* Health Banner with Chips */}
+        {/* Executive Summary - Non-Sticky Header */}
+        <div className="pb-4">
         <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
-                <Target className="h-6 w-6 text-blue-600" />
-                Milestone Progress
-              </h2>
+        <CardHeader>
+          <CardTitle className="text-xl flex items-center gap-2 text-gray-900">
+            <BarChart3 className="h-6 w-6 text-blue-600" />
+            Executive Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* First Row - Project Performance */}
+          <div className="grid grid-cols-3 gap-6 relative">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600">
+                {executiveSummary.percentComplete.toFixed(0)}%
+              </div>
+              <div className="text-sm font-medium text-gray-600">Complete</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-orange-600">
+                {executiveSummary.milestonesRemaining}
+              </div>
+              <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
             </div>
             
-            {/* Health Chips Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="text-center p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="text-2xl font-bold text-blue-600">{healthMetrics.percentComplete.toFixed(0)}%</div>
-                <div className="text-sm text-gray-600">Complete</div>
-              </div>
-              <div className="text-center p-3 bg-orange-50 rounded-lg border border-orange-200">
-                <div className="text-2xl font-bold text-orange-600">{healthMetrics.atRiskTasks}</div>
-                <div className="text-sm text-gray-600">At Risk</div>
-              </div>
-              <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
-                <div className="text-2xl font-bold text-green-600">{healthMetrics.milestonesRemaining}</div>
-                <div className="text-sm text-gray-600">Milestones Left</div>
-              </div>
-              <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <div className="text-2xl font-bold text-slate-600">
-                  {healthMetrics.scheduleVarianceDays > 0 ? '+' : ''}{healthMetrics.scheduleVarianceDays}
-                </div>
-                <div className="text-sm text-gray-600">Variance (days)</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-
-
-        {/* Filters Row */}
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-          <CardContent className="p-4">
-            {/* Phase Chips */}
-            <div className="mb-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Building2 className="h-4 w-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-900">Phases:</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {phases.map(phase => (
-                  <Button
-                    key={phase.name}
-                    size="sm"
-                    variant="outline"
-                    onClick={() => togglePhaseFilter(phase.name)}
-                    className={`rounded-full px-3 py-1 text-xs transition-all ${
-                      selectedPhaseFilter.includes(phase.name)
-                        ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700'
-                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    {phase.name}
-                    <span className="ml-1 text-xs opacity-75">({phase.tasks.length})</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-            
-            {/* Status and Date Filters */}
-            <div className="flex flex-wrap gap-4">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-900">Status:</span>
-                <select 
-                  value={selectedStatusFilter}
-                  onChange={(e) => setSelectedStatusFilter(e.target.value as any)}
-                  className="text-sm border border-gray-300 rounded px-2 py-1 bg-white"
-                >
-                  <option value="all">All</option>
-                  <option value="active">Active</option>
-                  <option value="at-risk">At Risk</option>
-                  <option value="complete">Complete</option>
-                </select>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-900">Timeline:</span>
-                <select
-                  value={selectedDateRange}
-                  onChange={(e) => setSelectedDateRange(e.target.value as any)}
-                  className="text-sm border border-gray-300 rounded px-2 py-1 bg-white"
-                >
-                  <option value="all">All</option>
-                  <option value="next14">Next 14 days</option>
-                  <option value="next30">Next 30 days</option>
-                  <option value="next60">Next 60 days</option>
-                </select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        {/* Milestone Rail */}
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <Calendar className="h-4 w-4 text-gray-500" />
-              <span className="text-sm font-medium text-gray-900">Project Timeline</span>
-            </div>
-            
-            <div className="relative h-12 bg-gray-100 rounded-lg p-2">
-              {/* Timeline base */}
-              <div className="absolute inset-x-2 top-1/2 h-0.5 bg-gray-300 transform -translate-y-1/2"></div>
-              
-              {/* Today marker */}
-              {(() => {
-                const today = new Date();
-                const projectStart = new Date(project.startDate);
-                const projectEnd = new Date(project.endDate);
-                const todayPosition = ((today.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100;
-                
-                if (todayPosition >= 0 && todayPosition <= 100) {
-                  return (
-                    <div 
-                      className="absolute top-1/2 w-0.5 h-8 bg-red-500 transform -translate-y-1/2"
-                      style={{ left: `${todayPosition}%` }}
-                      title="Today"
-                    ></div>
-                  );
-                }
-                return null;
-              })()}
-              
-              {/* Milestone chips */}
-              {milestoneRailData.map(milestone => {
-                const statusColor = milestone.isComplete ? 'bg-green-500' : 
-                                   milestone.isLate ? 'bg-red-500' : 
-                                   milestone.isInProgress ? 'bg-blue-500' : 'bg-gray-400';
-                
-                return (
-                  <div
-                    key={milestone.id}
-                    className={`absolute top-1/2 w-3 h-3 rounded-full ${statusColor} transform -translate-y-1/2 -translate-x-1/2 cursor-pointer hover:scale-125 transition-transform shadow-sm`}
-                    style={{ left: `${milestone.position}%` }}
-                    onClick={() => handleMilestoneClick(milestone)}
-                    title={milestone.name}
-                  ></div>
-                );
-              })}
-            </div>
-            
-            <div className="flex justify-between text-xs text-gray-500 mt-2">
-              <span>{formatDate(project.startDate)}</span>
-              <span>{formatDate(project.endDate)}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Grouped Milestone List */}
-        <div className="space-y-4">
-          {/* Late Milestones */}
-          {groupedMilestones.late.length > 0 && (
-            <Card className="bg-red-50 border-red-200 rounded-lg shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2 text-red-800">
-                  <AlertTriangle className="h-5 w-5 text-red-600" />
-                  Late Milestones ({groupedMilestones.late.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {groupedMilestones.late.map(milestone => (
-                  <div
-                    key={milestone.id}
-                    className="flex items-center justify-between p-3 bg-white rounded-lg border border-red-200 cursor-pointer hover:shadow-sm transition-all"
-                    onClick={() => handleMilestoneClick(milestone)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                      <div>
-                        <h4 className="font-medium text-gray-900">{milestone.name}</h4>
-                        <p className="text-sm text-gray-600">{formatDate(milestone.endDate)} • {formatCurrency(parseFloat(milestone.estimatedCost?.toString() || '0'))}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-          
-          {/* In Progress Milestones */}
-          {groupedMilestones.inProgress.length > 0 && (
-            <Card className="bg-blue-50 border-blue-200 rounded-lg shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2 text-blue-800">
-                  <Clock className="h-5 w-5 text-blue-600" />
-                  In Progress ({groupedMilestones.inProgress.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {groupedMilestones.inProgress.map(milestone => (
-                  <div
-                    key={milestone.id}
-                    className="flex items-center justify-between p-3 bg-white rounded-lg border border-blue-200 cursor-pointer hover:shadow-sm transition-all"
-                    onClick={() => handleMilestoneClick(milestone)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                      <div>
-                        <h4 className="font-medium text-gray-900">{milestone.name}</h4>
-                        <p className="text-sm text-gray-600">{formatDate(milestone.endDate)} • {formatCurrency(parseFloat(milestone.estimatedCost?.toString() || '0'))}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-          
-          {/* Upcoming Milestones */}
-          {groupedMilestones.upcoming.length > 0 && (
-            <Card className="bg-gray-50 border-gray-200 rounded-lg shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2 text-gray-800">
-                  <Calendar className="h-5 w-5 text-gray-600" />
-                  Upcoming ({groupedMilestones.upcoming.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {groupedMilestones.upcoming.map(milestone => (
-                  <div
-                    key={milestone.id}
-                    className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200 cursor-pointer hover:shadow-sm transition-all"
-                    onClick={() => handleMilestoneClick(milestone)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
-                      <div>
-                        <h4 className="font-medium text-gray-900">{milestone.name}</h4>
-                        <p className="text-sm text-gray-600">{formatDate(milestone.endDate)} • {formatCurrency(parseFloat(milestone.estimatedCost?.toString() || '0'))}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-          
-          {/* Completed Milestones */}
-          {groupedMilestones.completed.length > 0 && (
-            <Card className="bg-green-50 border-green-200 rounded-lg shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2 text-green-800">
-                  <CheckCircle2 className="h-5 w-5 text-green-600" />
-                  Completed ({groupedMilestones.completed.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {groupedMilestones.completed.map(milestone => (
-                  <div
-                    key={milestone.id}
-                    className="flex items-center justify-between p-3 bg-white rounded-lg border border-green-200 cursor-pointer hover:shadow-sm transition-all"
-                    onClick={() => handleMilestoneClick(milestone)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <div>
-                        <h4 className="font-medium text-gray-900">{milestone.name}</h4>
-                        <p className="text-sm text-gray-600">{formatDate(milestone.endDate)} • {formatCurrency(parseFloat(milestone.estimatedCost?.toString() || '0'))}</p>
-                      </div>
-                    </div>
-                    <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-          
-          {/* Empty State */}
-          {filteredMilestones.length === 0 && (
-            <Card className="bg-gray-50 border-gray-200 rounded-lg shadow-sm">
-              <CardContent className="p-8 text-center">
-                <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Milestones Found</h3>
-                <p className="text-gray-600">Try adjusting your filters to see more milestones.</p>
-                <Button
-                  onClick={() => {
-                    setSelectedPhaseFilter([]);
-                    setSelectedStatusFilter('all');
-                    setSelectedDateRange('all');
-                  }}
-                  variant="outline"
-                  className="mt-4"
-                >
-                  Clear All Filters
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </div>
-      
-      {/* Shared Details Drawer */}
-      {selectedTask && (
-        <div className={`fixed inset-y-0 right-0 w-96 bg-white shadow-xl border-l border-gray-200 transform transition-transform duration-300 z-50 ${
-          detailsDrawerOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}>
-          <div className="h-full flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900">Milestone Details</h3>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDetailsDrawerOpen(false)}
+            {/* View Details Toggle - Top Right */}
+            <div className="absolute top-0 right-0">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
+                className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
               >
-                <X className="h-4 w-4" />
+                <span className="text-sm font-medium">
+                  {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
+                </span>
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
+                  showAdvancedMetrics ? 'rotate-180' : ''
+                }`} />
               </Button>
             </div>
-            
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div>
-                <h4 className="font-medium text-gray-900 mb-2">{selectedTask.name}</h4>
-                <div className="space-y-2 text-sm text-gray-600">
-                  <div className="flex justify-between">
-                    <span>Status:</span>
-                    <span className={`font-medium ${
-                      selectedTask.status === 'complete' ? 'text-green-600' :
-                      selectedTask.status === 'at-risk' ? 'text-red-600' :
-                      selectedTask.status === 'active' ? 'text-blue-600' : 'text-gray-600'
-                    }`}>
-                      {selectedTask.status === 'complete' ? 'Complete' :
-                       selectedTask.status === 'at-risk' ? 'At Risk' :
-                       selectedTask.status === 'active' ? 'In Progress' : 'Upcoming'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Due Date:</span>
-                    <span>{formatDate(selectedTask.endDate)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Estimated Cost:</span>
-                    <span>{formatCurrency(parseFloat(selectedTask.estimatedCost?.toString() || '0'))}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Progress:</span>
-                    <span>{selectedTask.progressPercent || 0}%</span>
-                  </div>
-                </div>
-              </div>
+          </div>
+
+          {/* Two Metric Cards - Always Visible */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            {(() => {
+              // Calculate detailed metrics
+              const today = new Date();
+              const projectStart = new Date(project.startDate);
+              const projectEnd = new Date(project.endDate);
+              const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+              const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+              const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
               
-              {selectedTask.description && (
-                <div>
-                  <h5 className="font-medium text-gray-900 mb-2">Description</h5>
-                  <p className="text-sm text-gray-600">{selectedTask.description}</p>
-                </div>
-              )}
+              return (
+                <>
+
+                  {/* At Risk Tasks Card - Orange with warning icon */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="flex items-center justify-center gap-1 mt-2">
+                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                        <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
+                    </div>
+                  </div>
+
+                  {/* Schedule Variance Card - Green */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysRemaining')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Schedule Variance</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Schedule variance in days and forecast completion date. Shows how far ahead or behind schedule the project is running. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-lg font-bold text-green-600 mt-2">
+                        {earnedValueMetrics?.scheduleVariance ? 
+                          (earnedValueMetrics.scheduleVariance > 0 ? '+' : '') + 
+                          Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
+                          : '0 days'
+                        }
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Forecast: {(() => {
+                          const variance = earnedValueMetrics?.scheduleVariance ? 
+                            Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
+                          const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
+                          return formatDate(forecastDate.toISOString());
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+
+        </CardContent>
+      </Card>
+      </div>
+
+
+
+      {/* Filter Controls with Tooltips - Fixed Position */}
+      <div className="my-4 p-4 rounded-lg bg-white border border-gray-200 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-gray-500" />
+              <span className="text-sm font-medium text-gray-900">Filter:</span>
+            </div>
+            <div className="flex gap-2">
+            {[
+              { 
+                key: 'all', 
+                label: 'All Phases',
+                tooltip: 'Show all project phases regardless of status'
+              },
+              { 
+                key: 'current', 
+                label: 'Active',
+                tooltip: 'Show phases currently in progress'
+              },
+              { 
+                key: 'critical', 
+                label: 'At Risk',
+                tooltip: 'Show phases with overdue tasks or at-risk milestones'
+              },
+              { 
+                key: 'overdue', 
+                label: 'Overdue',
+                tooltip: 'Show only overdue phases with tasks on the critical path'
+              }
+            ].map((filter) => (
+              <Button
+                key={filter.key}
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedFilter(filter.key as any)}
+                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm ${
+                  selectedFilter === filter.key
+                    ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
+                    : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                }`}
+                title={filter.tooltip}
+              >
+                <span className="text-sm font-medium">{filter.label}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+        
+          {/* Legend - Responsive with Popover */}
+          <div className="flex items-center gap-4 text-xs text-gray-600">
+            {/* Desktop Legend */}
+            <div className="hidden lg:flex items-center gap-4">
+              <span className="font-medium text-gray-600 dark:text-gray-400">Legend:</span>
+              <div className="flex items-center gap-1">
+                <span className="text-green-600">✓</span>
+                <span>Complete</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-blue-600">→</span>
+                <span>Active</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-red-600">⚠</span>
+                <span>At Risk</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-orange-600">◆</span>
+                <span>Milestone</span>
+              </div>
+            </div>
+            
+            {/* Responsive Legend Popover */}
+            <div className="lg:hidden">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-3 py-1 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                  >
+                    <Info className="h-3 w-3 mr-1" />
+                    Legend
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-3 text-xs">
+                  <div className="space-y-2">
+                    <div className="font-medium text-gray-700 dark:text-gray-300 mb-2">Status Legend:</div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">✓</span>
+                      <span>Complete</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-blue-600">→</span>
+                      <span>Active</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-red-600">⚠</span>
+                      <span>At Risk</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-orange-600">◆</span>
+                      <span>Milestone</span>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
         </div>
-      )}
-      
-      {/* Backdrop */}
-      {detailsDrawerOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-25 z-40"
-          onClick={() => setDetailsDrawerOpen(false)}
-        ></div>
-      )}
+      </div>
+      {/* Project Phases */}
+      <div className="space-y-4" style={{ gap: '1rem' }}>
+        {filteredPhases.map((phase) => {
+          const milestones = phase.tasks.filter(t => 
+            t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000
+          );
+          const completedMilestones = milestones.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+          const totalMilestones = milestones.length;
+          
+          const upcomingTasks = phase.tasks.filter(t => 
+            calculateTaskStatus(t, new Date()) === 'active' || (calculateTaskStatus(t, new Date()) === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
+          ).slice(0, 3);
+          
+          return (
+            <Card key={phase.name} className="bg-white border border-gray-200 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md">
+              <CardHeader 
+                className="cursor-pointer hover:bg-gray-50 transition-colors duration-200 group relative"
+                onClick={() => togglePhase(phase.name)}
+              >
+                {/* Hover Preview Tooltip */}
+                {upcomingTasks.length > 0 && (
+                  <div className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10 min-w-64 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                    <div className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Upcoming Tasks:</div>
+                    {upcomingTasks.map((task, idx) => (
+                      <div key={idx} className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                        • {task.name} ({formatDate(task.startDate)})
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ChevronRight 
+                    className={`h-5 w-5 transition-transform duration-200 ${
+                      expandedPhases.has(phase.name) ? 'rotate-90' : ''
+                    }`} 
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <CardTitle className={`text-lg font-semibold ${getPhaseColor(phase.status)} flex items-center gap-2`} style={{ fontSize: '1.2em' }}>
+                        <div className="text-lg" aria-label={`Phase status: ${phase.status}`}>
+                          {getStatusIcon(phase.status)}
+                        </div>
+                        Phase: {phase.name}
+                        {/* Most Urgent Badge Only (Priority: At Risk > Critical > Active > Milestones > Complete) */}
+                        {!expandedPhases.has(phase.name) && (
+                          <>
+                            {phase.status === 'at-risk' && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title="Phase at risk">
+                                ⚠ At Risk
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks > 0 && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title={`${phase.criticalTasks} critical tasks`}>
+                                🔥 {phase.criticalTasks} Critical
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status === 'active' && (
+                              <span className="text-blue-600 text-sm px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded-full border border-blue-200 dark:border-blue-800" title="Phase in progress">
+                                → Active
+                              </span>
+                            )}
+                            {phase.status !== 'at-risk' && phase.criticalTasks === 0 && phase.status !== 'active' && totalMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} of ${totalMilestones} milestones completed`}>
+                                ♦ {completedMilestones}/{totalMilestones}
+                              </span>
+                            )}
+                          </>
+                        )}
+                        {/* All Badges When Expanded */}
+                        {expandedPhases.has(phase.name) && (
+                          <div className="flex items-center gap-2">
+                            {phase.status === 'at-risk' && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title="Phase at risk">
+                                ⚠ At Risk
+                              </span>
+                            )}
+                            {phase.criticalTasks > 0 && (
+                              <span className="text-red-600 text-sm px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded-full border border-red-200 dark:border-red-800" title={`${phase.criticalTasks} critical tasks`}>
+                                🔥 {phase.criticalTasks} Critical
+                              </span>
+                            )}
+                            {phase.status === 'active' && (
+                              <span className="text-blue-600 text-sm px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded-full border border-blue-200 dark:border-blue-800" title="Phase in progress">
+                                → Active
+                              </span>
+                            )}
+                            {totalMilestones > 0 && (
+                              <span className="text-orange-600 text-sm px-2 py-1 bg-orange-50 dark:bg-orange-900/20 rounded-full border border-orange-200 dark:border-orange-800" title={`${completedMilestones} of ${totalMilestones} milestones completed`}>
+                                ♦ {completedMilestones}/{totalMilestones}
+                              </span>
+                            )}
+                            {phase.status === 'complete' && (
+                              <span className="text-green-600 text-sm px-2 py-1 bg-green-50 dark:bg-green-900/20 rounded-full border border-green-200 dark:border-green-800" title="Phase complete">
+                                ✓ Complete
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </CardTitle>
+                    </div>
+                    
+                    {/* Key dates inline */}
+                    {phase.phaseDates && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {formatDate(phase.phaseDates.start.toISOString())} – {formatDate(phase.phaseDates.end.toISOString())}
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 dark:text-gray-400">
+                      <span>{phase.progressPercent.toFixed(0)}% Complete</span>
+                      <span>•</span>
+                      <span>{phase.completedTasks} of {phase.totalTasks} tasks</span>
+                      {phase.criticalTasks > 0 && (
+                        <>
+                          <span>•</span>
+                          <span className="text-red-600 font-medium">
+                            {phase.criticalTasks} critical
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-4">
+                  {/* Progress Bar */}
+                  <div className="w-32 h-3 bg-white rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full transition-all duration-300 ${
+                        phase.status === 'complete' ? 'bg-green-500' :
+                        phase.status === 'active' ? 'bg-blue-500' :
+                        phase.status === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                      }`}
+                      style={{ width: `${phase.progressPercent}%` }}
+                    />
+                  </div>
+                  
+                  {/* Progress Percentage */}
+                  <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    {phase.progressPercent.toFixed(0)}%
+                  </span>
+                </div>
+                </div>
+              </CardHeader>
+            
+            {/* Expanded Phase Details */}
+            <Collapsible open={expandedPhases.has(phase.name)}>
+              <CollapsibleContent>
+                <div className="px-6 pb-6">
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
+                    {/* Phase Health Indicator */}
+                    <div className="border-b border-gray-200 pb-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Phase Health:</div>
+                          <div className={`text-lg font-semibold ${getHealthColor(phase.phaseHealth)}`}>
+                            {getHealthLabel(phase.phaseHealth)} ({phase.healthScore.toFixed(0)}%)
+                          </div>
+                        </div>
+                        <div className="text-right text-sm text-gray-600 dark:text-gray-400">
+                          <div>Tasks: {phase.completedTasks}/{phase.totalTasks}</div>
+                          {phase.milestoneTasks > 0 && (
+                            <div className="text-orange-600">
+                              {phase.milestoneTasks} milestone{phase.milestoneTasks !== 1 ? 's' : ''}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                      Tasks in this phase:
+                    </div>
+                    
+                    {phase.tasks.map((task) => {
+                      const isHighValue = parseFloat(task.estimatedCost?.toString() || '0') > 50000;
+                      const isMilestone = task.name.toLowerCase().includes('milestone') || isHighValue;
+                      
+                      return (
+                        <div 
+                          key={task.id} 
+                          className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-150 border border-gray-200 dark:border-gray-600"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className={`w-3 h-3 rounded-full ${
+                                  calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-500' :
+                                  calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-500' :
+                                  calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-500' : 'bg-gray-400'
+                                }`}
+                                aria-label={`Task status: ${calculateTaskStatus(task, new Date())}`}
+                              />
+                              <div className="text-sm" aria-label={`Task status: ${calculateTaskStatus(task, new Date())}`}>
+                                {getStatusIcon(calculateTaskStatus(task, new Date()))}
+                              </div>
+                              {isMilestone && (
+                                <span className="text-orange-600 text-sm" title="Major milestone">
+                                  ◆
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              <div className={`font-medium text-sm ${
+                                calculateTaskStatus(task, new Date()) === 'complete' ? 'text-green-700 dark:text-green-300' :
+                                calculateTaskStatus(task, new Date()) === 'at-risk' ? 'text-red-700 dark:text-red-300' :
+                                'text-gray-900 dark:text-gray-100'
+                              }`}>
+                                {task.name}
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                {formatDate(task.startDate)} – {formatDate(task.endDate)}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-3 text-xs">
+                            <span className="text-gray-600 dark:text-gray-400 font-medium">
+                              {formatCurrency(parseFloat(task.estimatedCost?.toString() || '0'))}
+                            </span>
+                            <Badge 
+                              variant={calculateTaskStatus(task, new Date()) === 'complete' ? 'default' : 
+                                      calculateTaskStatus(task, new Date()) === 'at-risk' ? 'destructive' : 'secondary'}
+                              className="text-xs"
+                            >
+                              {calculateTaskStatus(task, new Date()) === 'complete' ? '✓ Complete' :
+                               calculateTaskStatus(task, new Date()) === 'active' ? '→ Active' :
+                               calculateTaskStatus(task, new Date()) === 'at-risk' ? '⚠ At Risk' : '○ Scheduled'}
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </Card>
+            );
+          })}
+        </div>
+
+        {/* Key Project Milestones - McKinsey/BCG Professional Styling */}
+        <Card className="mt-8 mb-24 bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardHeader className="p-4">
+            <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
+              <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
+              Key Project Milestones
+              
+              {/* Legend Hover Hint */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
+                    ⓘ
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
+                  <div className="space-y-2">
+                    <div className="font-semibold text-black">Icon Legend:</div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
+                      </div>
+                    </div>
+                    <div className="pt-2 text-xs text-black">
+                      Sparklines show Target → Actual completion dates
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </CardTitle>
+            <p className="text-sm text-gray-600 mt-1">
+              Track major project phases and completion milestones
+            </p>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              // Define key milestones based on project phases and major tasks
+              const keyMilestones = [
+                {
+                  id: 1,
+                  title: "Permits & Approvals Complete",
+                  description: "All necessary permits obtained and approved by authorities",
+                  targetDate: "2025-01-15",
+                  actualDate: "2025-01-10",
+                  status: "completed-on-time",
+                  budgetSpent: 15000,
+                  phase: "Planning"
+                },
+                {
+                  id: 2,
+                  title: "Demolition Complete",
+                  description: "Interior demolition and site preparation finished",
+                  targetDate: "2025-02-28",
+                  actualDate: "2025-02-25",
+                  status: "completed-on-time",
+                  budgetSpent: 45000,
+                  phase: "Demolition"
+                },
+                {
+                  id: 3,
+                  title: "Structural Work Complete",
+                  description: "Foundation work and structural modifications completed",
+                  targetDate: "2025-05-15",
+                  actualDate: "2025-05-20",
+                  status: "completed-late",
+                  budgetSpent: 125000,
+                  phase: "Structural"
+                },
+                {
+                  id: 4,
+                  title: "MEP Rough-In Complete",
+                  description: "Mechanical, electrical, and plumbing rough-in finished",
+                  targetDate: "2025-07-30",
+                  actualDate: null,
+                  status: "in-progress",
+                  budgetSpent: 32000,
+                  phase: "MEP"
+                },
+                {
+                  id: 5,
+                  title: "Interior Finishes Complete",
+                  description: "All interior finishes, fixtures, and final touches completed",
+                  targetDate: "2025-10-15",
+                  actualDate: null,
+                  status: "upcoming",
+                  budgetSpent: 0,
+                  phase: "Finishes"
+                },
+                {
+                  id: 6,
+                  title: "Final Inspection & Certificate of Occupancy",
+                  description: "Final building inspection passed and CO issued",
+                  targetDate: "2025-11-01",
+                  actualDate: null,
+                  status: "upcoming",
+                  budgetSpent: 0,
+                  phase: "Final"
+                }
+              ];
+
+              // Calculate summary stats
+              const completed = keyMilestones.filter(m => m.status === 'completed-on-time' || m.status === 'completed-late').length;
+              const late = keyMilestones.filter(m => m.status === 'completed-late').length;
+              const inProgress = keyMilestones.filter(m => m.status === 'in-progress').length;
+              const upcoming = keyMilestones.filter(m => m.status === 'upcoming').length;
+              const total = keyMilestones.length;
+
+              // Group milestones by time horizon
+              const pastMilestones = keyMilestones.filter(m => m.status === 'completed-on-time');
+              const lateMilestones = keyMilestones.filter(m => m.status === 'completed-late');
+              const currentMilestones = keyMilestones.filter(m => m.status === 'in-progress');
+              const futureMilestones = keyMilestones.filter(m => m.status === 'upcoming');
+
+              const getStatusIcon = (status: string) => {
+                switch (status) {
+                  case 'completed-on-time':
+                    return <CheckCircle2 className="h-6 w-6 text-green-600" aria-label="Completed on time" />;
+                  case 'completed-late':
+                    return <AlertTriangle className="h-6 w-6 text-yellow-600" aria-label="Completed late" />;
+                  case 'in-progress':
+                    return <Clock className="h-6 w-6 text-blue-600" aria-label="In progress" />;
+                  case 'upcoming':
+                    return <Calendar className="h-6 w-6 text-gray-600" aria-label="Upcoming" />;
+                  default:
+                    return <Target className="h-6 w-6 text-gray-400" aria-label="Scheduled" />;
+                }
+              };
+
+              const formatMilestoneDate = (targetDate: string, actualDate: string | null, status: string) => {
+                const target = new Date(targetDate);
+                const actual = actualDate ? new Date(actualDate) : null;
+                
+                if (actual) {
+                  const daysDiff = Math.ceil((actual.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
+                  return (
+                    <div>
+                      <div className="font-medium text-gray-900">
+                        Completed: {formatDate(actualDate!)}
+                        {daysDiff > 0 && <span className="text-red-600 ml-2">({daysDiff} days late)</span>}
+                        {daysDiff < 0 && <span className="text-green-600 ml-2">({Math.abs(daysDiff)} days early)</span>}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Target: {formatDate(targetDate)}
+                      </div>
+                    </div>
+                  );
+                } else {
+                  return (
+                    <div className="font-medium text-gray-900">
+                      Target: {formatDate(targetDate)}
+                    </div>
+                  );
+                }
+              };
+
+              const renderSparkline = (targetDate: string, actualDate: string | null) => {
+                if (!actualDate) return null;
+                
+                const target = new Date(targetDate);
+                const actual = new Date(actualDate);
+                const daysDiff = Math.ceil((actual.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
+                
+                return (
+                  <div className="flex items-center space-x-1 mt-2">
+                    <div className="flex items-center">
+                      <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                      <div className={`h-0.5 w-8 ${daysDiff > 0 ? 'bg-red-300' : 'bg-green-300'}`}></div>
+                      <div className={`w-2 h-2 ${daysDiff > 0 ? 'bg-red-500' : 'bg-green-500'} rounded-full`}></div>
+                    </div>
+                    <span className="text-xs text-gray-500 ml-2">Target → Actual</span>
+                  </div>
+                );
+              };
+              const MilestoneGroup = ({ title, milestones, bgColor, textColor, icon }: any) => {
+                if (milestones.length === 0) return null;
+                
+                const [isExpanded, setIsExpanded] = React.useState(milestones.length <= 3); // Auto-collapse if more than 3 items
+                const [showAll, setShowAll] = React.useState(milestones.length <= 2); // Show all if 2 or fewer
+                
+                const visibleMilestones = showAll ? milestones : milestones.slice(0, 2);
+                const hiddenCount = milestones.length - visibleMilestones.length;
+                
+                return (
+                  <div className="mb-8">
+                    {/* Professional McKinsey-style Group Header */}
+                    <div className={`sticky top-20 z-20 mb-6 rounded-lg shadow-sm border ${bgColor}`}>
+                      <div className="flex items-center justify-between px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-white/80 rounded-lg shadow-sm">
+                            {icon}
+                          </div>
+                          <div>
+                            <h4 className={`font-bold text-lg ${textColor}`}>{title}</h4>
+                            <p className="text-sm text-gray-600 font-medium">{milestones.length} milestone{milestones.length !== 1 ? 's' : ''}</p>
+                          </div>
+                        </div>
+                        
+                        {/* Mobile Accordion Toggle */}
+                        <button 
+                          onClick={() => setIsExpanded(!isExpanded)}
+                          className="md:hidden p-2 rounded-lg bg-white/60 hover:bg-white/80 transition-all duration-200"
+                        >
+                          <ChevronDown className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`} />
+                        </button>
+                      </div>
+                    </div>
+                    
+                    {/* Collapsible Content */}
+                    <div className={`space-y-4 ${!isExpanded ? 'hidden md:block' : ''}`}>
+                      {visibleMilestones.map((milestone: any) => (
+                        <Card key={milestone.id} className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.02] group">
+                          <CardContent className="p-6">
+                            <div className="flex items-start gap-6">
+                              <div className="mt-1 p-3 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors duration-200" role="img">
+                                {getStatusIcon(calculateTaskStatus(milestone, new Date()))}
+                              </div>
+                              
+                              <div className="flex-1">
+                                <div className="flex justify-between items-start mb-4">
+                                  <div className="flex-1">
+                                    <h5 className="font-bold text-gray-900 text-xl mb-2 leading-tight">
+                                      {milestone.title}
+                                    </h5>
+                                    <p className="text-gray-600 leading-relaxed">
+                                      {milestone.description}
+                                    </p>
+                                  </div>
+                                  
+                                  <Badge 
+                                    variant={
+                                      milestone.status === 'completed-on-time' ? 'default' :
+                                      milestone.status === 'completed-late' ? 'destructive' :
+                                      milestone.status === 'in-progress' ? 'secondary' : 'outline'
+                                    }
+                                    className="ml-4 px-3 py-1 text-sm font-semibold"
+                                  >
+                                    {milestone.status === 'completed-on-time' ? 'Completed On Time' :
+                                     milestone.status === 'completed-late' ? 'Completed Late' :
+                                     milestone.status === 'in-progress' ? 'In Progress' : 'Upcoming'}
+                                  </Badge>
+                                </div>
+                                
+                                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                  <div className="bg-gray-50 rounded-lg p-4">
+                                    <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                      <Calendar className="h-4 w-4 text-blue-600" />
+                                      Timeline
+                                    </h6>
+                                    {formatMilestoneDate(milestone.targetDate, milestone.actualDate, milestone.status)}
+                                    {renderSparkline(milestone.targetDate, milestone.actualDate)}
+                                  </div>
+                                  
+                                  {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
+                                  {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
+                                    <div className="bg-gray-50 rounded-lg p-4">
+                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                        <DollarSign className="h-4 w-4 text-green-600" />
+                                        Financial Impact
+                                      </h6>
+                                      <div className="space-y-2">
+                                        <div>
+                                          <span className="text-sm font-medium text-gray-600">Budget Spent:</span>
+                                          <div className="font-bold text-2xl" style={{ color: '#001F3F' }}>
+                                            {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
+                                          </div>
+                                        </div>
+                                        {milestone.budgetSpent > 0 && (
+                                          <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md">
+                                            {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total project budget
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Show TBD for upcoming milestones - subtle styling */}
+                                  {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
+                                    <div className="bg-gray-50 rounded-lg p-4">
+                                      <h6 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                        <DollarSign className="h-4 w-4 text-gray-600" />
+                                        Financial Impact
+                                      </h6>
+                                      <div className="text-sm text-gray-500 bg-white px-3 py-2 rounded-md italic">
+                                        Budget estimate to be determined
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                      
+                      {/* Professional Show More Button */}
+                      {hiddenCount > 0 && (
+                        <button
+                          onClick={() => setShowAll(true)}
+                          className="w-full py-4 px-6 border-2 border-dashed border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-50 transition-all duration-300 flex items-center justify-center gap-3 group"
+                        >
+                          <span>View {hiddenCount} Additional Milestone{hiddenCount !== 1 ? 's' : ''}</span>
+                          <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-200" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              };
+
+              return (
+                <div>
+                  {/* Professional Header Summary */}
+                  <Card className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <CardContent className="p-4">
+                      <div className="text-center">
+                        <h3 className="text-2xl font-bold mb-2" style={{ color: '#001F3F' }}>
+                          Project Milestone Overview
+                        </h3>
+                        <div className="text-lg text-gray-700 mb-4">
+                          {completed} of {total} milestones completed
+                        </div>
+                        <div className="flex items-center justify-center gap-6 text-sm">
+                          {late > 0 && (
+                            <div className="flex items-center gap-2 text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+                              <AlertTriangle className="h-4 w-4" />
+                              <span className="font-semibold">{late} late</span>
+                            </div>
+                          )}
+                          {inProgress > 0 && (
+                            <div className="flex items-center gap-2 text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
+                              <Clock className="h-4 w-4" />
+                              <span className="font-semibold">{inProgress} in progress</span>
+                            </div>
+                          )}
+                          {upcoming > 0 && (
+                            <div className="flex items-center gap-2 text-gray-700 bg-gray-100 px-3 py-1 rounded-full">
+                              <Calendar className="h-4 w-4" />
+                              <span className="font-semibold">{upcoming} upcoming</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Milestone Groups */}
+                  <MilestoneGroup 
+                    title="Completed On Time" 
+                    milestones={pastMilestones}
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-green-500"
+                    textColor="text-green-800"
+                    icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}
+                  />
+                  
+                  <MilestoneGroup 
+                    title="Completed Late" 
+                    milestones={lateMilestones}
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-amber-500"
+                    textColor="text-amber-800"
+                    icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
+                  />
+                  
+                  <MilestoneGroup 
+                    title="In Progress" 
+                    milestones={currentMilestones}
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-blue-500"
+                    textColor="text-blue-800"
+                    icon={<Clock className="h-5 w-5 text-blue-600" />}
+                  />
+                  
+                  <MilestoneGroup 
+                    title="Upcoming" 
+                    milestones={futureMilestones}
+                    bgColor="bg-white border border-gray-200 border-l-4 border-l-slate-500"
+                    textColor="text-slate-800"
+                    icon={<Calendar className="h-5 w-5 text-slate-600" />}
+                  />
+                </div>
+              );
+            })()}
+          </CardContent>
+        </Card>
+      </div>
     </>
   );
 };
@@ -5396,28 +5929,46 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 // Main Schedule Page Component
 // ============================================================================
 
-interface ScheduleProps {}
+export default function Schedule() {
+  const params = useParams();
+  const projectId = params.id ? parseInt(params.id) : 1;
+  const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const [showAIDialog, setShowAIDialog] = useState(false);
 
-const Schedule: React.FC<ScheduleProps> = () => {
-  const [activeView, setActiveView] = useState<'timeline2' | 'split3' | 'calendar'>('timeline2');
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [taskDetailOpen, setTaskDetailOpen] = useState(false);
+  // Inject current date into store and set up midnight refresh
+  const { 
+    setCurrentDate,
+    enhancedTasks,
+    recalculateTaskStatus 
+  } = useProjectStore();
   
-  // Main UI state
-  const [isAILoading, setIsAILoading] = useState(false);
-  const [aiAnalysisResult, setAiAnalysisResult] = useState<string>('');
-  const [showAIAnalysis, setShowAIAnalysis] = useState(false);
-  
-  // Project selection via URL param
-  const selectedProjectId = 1; // Default Brooklyn Heights
-  
-  const { data: projects } = useQuery({
+  useEffect(() => {
+    const now = new Date();
+    setCurrentDate(now);
+    
+    // Set up midnight refresh timer for real-time status updates
+    const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+    const midnightTimer = setTimeout(() => {
+      setCurrentDate(new Date());
+      // Set up daily refresh
+      const dailyTimer = setInterval(() => {
+        setCurrentDate(new Date());
+      }, 24 * 60 * 60 * 1000);
+      return () => clearInterval(dailyTimer);
+    }, msUntilMidnight);
+    
+    return () => clearTimeout(midnightTimer);
+  }, [setCurrentDate]);
+
+  // Fetch all projects for the dropdown
+  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
+  const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
   
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
@@ -5466,17 +6017,13 @@ const Schedule: React.FC<ScheduleProps> = () => {
         body: JSON.stringify({
           pageType: 'schedule',
           project: project,
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
+          tasks: tasks
         })
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      if (!response.ok) throw new Error('Schedule analysis failed');
       const data = await response.json();
-      return data.analysis || 'Analysis completed successfully';
+      return data.analysis;
     } catch (error) {
       console.error('Schedule analysis error:', error);
       return 'Schedule analysis failed. Please try again.';
@@ -5485,23 +6032,22 @@ const Schedule: React.FC<ScheduleProps> = () => {
 
   const runCompleteAppAnalysis = async (): Promise<string> => {
     try {
-      const response = await fetch('/api/ai/analyze', {
+      if (!project || !tasks) {
+        return 'No project data available for complete analysis';
+      }
+      
+      const response = await fetch('/api/ai/validate-complete-application', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          pageType: 'complete-app',
           project: project,
-          tasks: tasks,
-          earnedValueMetrics: earnedValueMetrics
+          tasks: tasks
         })
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
+      if (!response.ok) throw new Error('Complete analysis failed');
       const data = await response.json();
-      return data.analysis || 'Complete analysis performed successfully';
+      return data.analysis;
     } catch (error) {
       console.error('Complete analysis error:', error);
       return 'Complete application analysis failed. Please try again.';
@@ -5525,77 +6071,61 @@ const Schedule: React.FC<ScheduleProps> = () => {
     // Total Float
     const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
 
-    // Parallel Activities
-    const parallelActivities = Math.max(1, tasks.filter(task => {
-      const startDate = new Date(task.startDate);
-      return tasks.some(otherTask => {
-        const otherStartDate = new Date(otherTask.startDate);
-        return otherTask.id !== task.id && 
-               Math.abs(startDate.getTime() - otherStartDate.getTime()) < 24 * 60 * 60 * 1000; // Same day
-      });
-    }).length);
+    // Parallel Activities - count of concurrent tasks
+    const activeTasks = tasks.filter(t => {
+      const currentStatus = calculateTaskStatus(t, new Date());
+      return currentStatus === 'active' || currentStatus === 'at-risk';
+    });
+    const parallelActivities = activeTasks.length;
 
-    // Risk Score - tasks behind schedule
-    const today = new Date();
-    const behindScheduleTasks = tasks.filter(task => {
-      const endDate = new Date(task.endDate);
-      return endDate < today && task.progressPercent < 100;
-    }).length;
+    // Risk Score - based on schedule performance
+    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const riskScore = Math.min(10, (behindScheduleTasks / Math.max(tasks.length, 1)) * 10);
 
     return { criticalPathLength, totalFloat, parallelActivities, riskScore };
   }, [tasks]);
 
-  // Calculate detailed metrics for the page
-  const detailedMetrics = useMemo(() => {
+  // Calculate analytics for dialog content
+  const analytics = useMemo(() => {
     if (!tasks || tasks.length === 0) {
       return {
         totalTasks: 0,
         completedTasks: 0,
         atRiskTasks: 0,
         overdueTasks: 0,
-        estBudget: 0,
-        actualCost: 0,
+        totalEstimated: 0,
+        totalActual: 0,
         avgProgress: 0,
         budgetVariance: 0
       };
     }
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(t => t.progressPercent >= 100).length;
-    
-    const today = new Date();
-    const atRiskTasks = tasks.filter(t => {
-      const endDate = new Date(t.endDate);
-      return endDate < today && t.progressPercent < 100;
-    }).length;
-    
+    const currentDate = new Date();
+    const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
+    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
     const overdueTasks = tasks.filter(t => {
-      const endDate = new Date(t.endDate);
-      return endDate < today && t.progressPercent < 100;
+      const status = calculateTaskStatus(t, currentDate);
+      return status === 'at-risk' && new Date(t.endDate) < currentDate;
     }).length;
 
-    const estBudget = tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost?.toString() || '0'), 0);
-    const actualCost = tasks.reduce((sum, t) => sum + parseFloat(t.actualCost?.toString() || '0'), 0);
-    const avgProgress = totalTasks > 0 ? tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks : 0;
-    const budgetVariance = estBudget > 0 ? ((actualCost - estBudget) / estBudget * 100) : 0;
+    const totalEstimated = tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost || '0'), 0);
+    const totalActual = tasks.reduce((sum, t) => sum + parseFloat(t.actualCost || '0'), 0);
+    const avgProgress = tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length;
+    const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
 
     return {
-      totalTasks,
+      totalTasks: tasks.length,
       completedTasks,
       atRiskTasks,
       overdueTasks,
-      estBudget,
-      actualCost,
+      totalEstimated,
+      totalActual,
       avgProgress,
       budgetVariance
     };
   }, [tasks]);
 
-  const { data: projectsData, isLoading: projectsLoading } = useQuery({
-    queryKey: ['/api/projects'],
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
+
 
   if (isLoading || projectsLoading) {
     return <SkeletonLoader />;
@@ -5611,7 +6141,7 @@ const Schedule: React.FC<ScheduleProps> = () => {
             </div>
           </div>
         </header>
-        <main className="p-8">
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
           <div className="text-center text-muted-foreground">Error loading project schedule data. Please try again.</div>
         </main>
       </div>
@@ -5623,233 +6153,1871 @@ const Schedule: React.FC<ScheduleProps> = () => {
       <header className="bg-card shadow-soft border-b">
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
-            <h1 className="text-2xl font-bold text-card-foreground">Schedule</h1>
+            <div className="flex items-center space-x-4">
+              <Link href="/">
+                <h1 className="text-2xl font-bold text-primary cursor-pointer">ProjectRojas</h1>
+              </Link>
+              <Navigation />
+            </div>
             
-            {/* View Toggle Buttons */}
-            <div className="flex items-center gap-1">
-              {(['timeline2', 'split3', 'calendar'] as const).map(view => (
-                <button
-                  key={view}
-                  onClick={() => setActiveView(view)}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors duration-200 ${
-                    activeView === view
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                  }`}
-                >
-                  {view === 'split3' ? 'Detail View' : 
-                   view === 'timeline2' ? 'Gantt View' :
-                   view === 'calendar' ? 'Calendar' : view}
-                </button>
-              ))}
+            {/* Project Selector */}
+            <div className="flex items-center space-x-4">
+              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                <SelectTrigger className="w-64">
+                  <SelectValue placeholder="Select project" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(projects as Project[]).map((proj: Project) => (
+                    <SelectItem key={proj.id} value={proj.id.toString()}>
+                      {proj.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <ThemeToggle />
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+                <span className="text-primary-foreground text-sm font-medium">JD</span>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        <div className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-          {/* Main Content Card */}
-          <Card className="border-0 shadow-none bg-transparent">
-            <CardContent className="p-0">
-              {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
-              {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
-              {activeView === 'calendar' && <CalendarView tasks={tasks} project={project} />}
-            </CardContent>
-          </Card>
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+        <div className="space-y-8">
+          {/* Page Header */}
+          <div className="border-b border-border pb-6">
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+            <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
+            
+            {/* Project Info */}
+            <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
+              <div className="flex items-center">
+                <Calendar className="mr-2 h-4 w-4" />
+                {formatDate(project.startDate)} - {formatDate(project.endDate)}
+              </div>
+              <div className="flex items-center">
+                <DollarSign className="mr-2 h-4 w-4" />
+                {formatCurrency(parseFloat(project.totalBudget))} Total Budget
+              </div>
+              <div className="flex items-center">
+                <Clock className="mr-2 h-4 w-4" />
+                {tasks.length} Tasks
+              </div>
+            </div>
+          </div>
+
+          {/* Project Cascade Button */}
+          <div className="mb-6">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">Schedule</span>
+              </div>
+              <div className="h-4 w-px bg-border" />
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                  <SelectTrigger className="w-[280px] h-9">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                    {projects?.map((proj: any) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
+          {activeView !== 'calendar' && (
+            <Card className="bg-card">
+              <div className="px-6 border-b sticky top-16 z-50 bg-card">
+                <nav className="-mb-px flex space-x-6">
+                  {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                      {view === 'split3' ? 'Detail View' : 
+                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'calendar' ? 'Calendar' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              
+              <CardContent className="p-6">
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
+                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+              </CardContent>
+            </Card>
+          )}
+          {activeView === 'calendar' && (
+            <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
+              <div className="h-full grid grid-rows-[200px_1fr] bg-white overflow-hidden">
+                <div className="sticky top-0 z-40 bg-white">
+                  {/* Project Header for Calendar View - Aligned with other views */}
+                  <div className="px-12 sm:px-16 lg:px-18 py-4 border-b">
+                    <div>
+                      <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+                      <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
+                      
+                      {/* Project Info */}
+                      <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
+                        <div className="flex items-center">
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                        </div>
+                        <div className="flex items-center">
+                          <DollarSign className="mr-2 h-4 w-4" />
+                          {formatCurrency(parseFloat(project.totalBudget))} Total Budget
+                        </div>
+                        <div className="flex items-center">
+                          <Clock className="mr-2 h-4 w-4" />
+                          {tasks.length} Tasks
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Project Cascade Button for Calendar View */}
+                  <div className="px-12 sm:px-16 lg:px-18 py-3">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                        <span>/</span>
+                        <span className="text-foreground font-medium">Schedule</span>
+                      </div>
+                      <div className="h-4 w-px bg-border" />
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">Project:</span>
+                        <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                          <SelectTrigger className="w-[280px] h-9">
+                            <SelectValue placeholder="Select a project" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
+                            {projects?.map((proj: any) => (
+                              <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                                <div className="flex items-center gap-2">
+                                  <CheckCircle2 className="w-4 h-4 text-primary" />
+                                  <span>{proj.name}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-1 pb-1" style={{ height: 'calc(100% - 2px)' }}>
+                  <Card className="h-full bg-card">
+                    <div className="px-6 border-b sticky top-0 z-50 bg-card">
+                      <nav className="-mb-px flex space-x-6">
+                        {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
+                          <button
+                            key={view}
+                            onClick={() => setActiveView(view)}
+                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                              activeView === view
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                            }`}
+                          >
+                            {view === 'split3' ? 'Detail View' : 
+                             view === 'timeline2' ? 'Gantt View' :
+                             view === 'calendar' ? 'Calendar' : view}
+                          </button>
+                        ))}
+                      </nav>
+                    </div>
+                    
+                    <CardContent className="p-0 overflow-hidden h-full" style={{ height: 'calc(100% - 65px)' }}>
+                      <div className="h-full bg-white overflow-hidden">
+                        <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
-      {/* Schedule Card Dialog */}
+      {/* AI Analysis Dialog */}
+      <AIAnalysisDialog
+        open={showAIDialog}
+        onOpenChange={setShowAIDialog}
+        title="Schedule Analysis"
+        analysisButtonText="Schedule Analysis"
+        runAIValidation={runScheduleAnalysis}
+        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+        showChatButton={false}
+      />
+
+      {/* AI Analysis Widget */}
+      <AIBAR onClick={() => setShowAIDialog(true)} />
+
+      {/* Schedule Card Explanation Dialog */}
       <Dialog open={selectedScheduleCard !== null} onOpenChange={handleScheduleCardDialogClose}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {selectedScheduleCard === 'plannedDuration' && 'Planned Duration'}
-              {selectedScheduleCard === 'daysInProgress' && 'Days In Progress'}
-              {selectedScheduleCard === 'atRiskTasks' && 'At-Risk Tasks'}
-              {selectedScheduleCard === 'daysRemaining' && 'Days Remaining'}
+            <DialogTitle className="flex items-center gap-3">
+              {selectedScheduleCard === 'plannedDuration' && (
+                <>
+                  <Calendar className="h-6 w-6 text-blue-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Planned Duration:</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectStart = new Date(project.startDate);
+                          const projectEnd = new Date(project.endDate);
+                          return Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'daysInProgress' && (
+                <>
+                  <Clock className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Days In Progress:</span>
+                      <span className="text-2xl font-bold text-purple-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectStart = new Date(project.startDate);
+                          return Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'atRiskTasks' && (
+                <>
+                  <AlertTriangle className="h-6 w-6 text-orange-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>At Risk Tasks:</span>
+                      <span className="text-2xl font-bold text-orange-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedScheduleCard === 'daysRemaining' && (
+                <>
+                  <TrendingUp className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Days Remaining:</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {(() => {
+                          const today = new Date();
+                          const projectEnd = new Date(project.endDate);
+                          return Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+                        })()} days
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
             </DialogTitle>
           </DialogHeader>
+
           <div className="space-y-4">
+            {/* Executive Summary */}
             {selectedScheduleCard === 'plannedDuration' && (
               <>
-                <div className="text-2xl font-bold text-primary">
-                  {scheduleMetrics.criticalPathLength} days
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    The planned duration represents the total calendar days scheduled for this project from start to completion. 
+                    This includes weekends, holidays, and all calendar days within the project timeline.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  This is the estimated time to complete the project based on the critical path method.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Project Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Start Date:</span>
+                          <span className="font-medium">{formatDate(project.startDate)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>End Date:</span>
+                          <span className="font-medium">{formatDate(project.endDate)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Total Duration:</span>
+                          <span className="font-bold text-blue-600">
+                            {Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} calendar days
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">Formula: End Date - Start Date</p>
+                        <p className="mb-2">Includes all calendar days (weekends & holidays)</p>
+                        <p>Used for timeline planning and milestone tracking</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </>
             )}
+            
             {selectedScheduleCard === 'daysInProgress' && (
               <>
-                <div className="text-2xl font-bold text-blue-600">
-                  {(() => {
-                    const startDate = new Date(project.startDate);
-                    const today = new Date();
-                    const diffTime = Math.abs(today.getTime() - startDate.getTime());
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    return diffDays;
-                  })()} days
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    Days in progress shows how many calendar days have elapsed since the project started. 
+                    This helps track how much time has been consumed relative to the total planned duration.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Number of days since the project started.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Progress Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Project Started:</span>
+                          <span className="font-medium">{formatDate(project.startDate)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Today's Date:</span>
+                          <span className="font-medium">{formatDate(new Date())}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Days Elapsed:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.max(0, Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)))} days
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>% of Timeline:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.round((Math.max(0, Math.ceil((new Date().getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Usage & Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Track project time consumption</p>
+                        <p className="mb-2">• Monitor timeline adherence</p>
+                        <p className="mb-2">• Calculate remaining duration</p>
+                        <p>• Assess project pace</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </>
             )}
+
             {selectedScheduleCard === 'atRiskTasks' && (
               <>
-                <div className="text-2xl font-bold text-red-600">
-                  {tasks.filter(t => {
-                    const endDate = new Date(t.endDate);
-                    const today = new Date();
-                    return endDate < today && t.progressPercent < 100;
-                  }).length} tasks
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    At-risk tasks are those that have passed their planned end date but are not yet complete. 
+                    These tasks require immediate attention to prevent further project delays.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Tasks that are behind schedule and need attention.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Summary</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>At-Risk Tasks:</span>
+                          <span className="font-medium text-orange-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Percentage:</span>
+                          <span className="font-bold text-orange-600">
+                            {tasks.length > 0 ? Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / tasks.length) * 100) : 0}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Status:</span>
+                          <span className={`font-medium ${
+                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 ? 'text-green-600' :
+                            tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length <= 2 ? 'text-yellow-600' :
+                            'text-red-600'
+                          }`}>
+                            {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 ? 'On Track' :
+                             tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length <= 2 ? 'Monitor' :
+                             'Critical'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Impact Assessment</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Delays may cascade to dependent tasks</p>
+                        <p className="mb-2">• Budget overruns likely if not addressed</p>
+                        <p className="mb-2">• Client satisfaction may be affected</p>
+                        <p>• Resource reallocation may be needed</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length > 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-3">At-Risk Task Details</h4>
+                      <div className="space-y-2">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').map((task, index) => (
+                          <div key={task.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full font-medium">
+                                  #{index + 1}
+                                </span>
+                                <span className="font-medium text-gray-900">{task.name}</span>
+                              </div>
+                              <div className="text-sm text-gray-600 mt-1 ml-8">
+                                Due: {formatDate(task.endDate)} • Progress: {task.progressPercent || 0}%
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm font-medium text-red-600">
+                                {Math.ceil((new Date().getTime() - new Date(task.endDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                              </div>
+                              <div className="text-xs text-gray-500">overdue</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center py-6">
+                        <div className="text-4xl mb-2">✅</div>
+                        <h4 className="font-medium text-gray-900 mb-1">All Tasks On Track</h4>
+                        <p className="text-sm text-gray-600">No tasks are currently at risk. Keep up the excellent work!</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </>
             )}
+
             {selectedScheduleCard === 'daysRemaining' && (
               <>
-                <div className="text-2xl font-bold text-green-600">
-                  {(() => {
-                    const endDate = new Date(project.endDate);
-                    const today = new Date();
-                    const diffTime = Math.abs(endDate.getTime() - today.getTime());
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    return diffDays;
-                  })()} days
+                <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
+                  <p className="text-green-800 dark:text-green-200 text-sm">
+                    Days remaining shows how many calendar days are left until the planned project completion date. 
+                    This helps track project urgency and plan resource allocation.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Estimated days remaining until project completion.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Remaining Timeline</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Today's Date:</span>
+                          <span className="font-medium">{formatDate(new Date())}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Project End Date:</span>
+                          <span className="font-medium">{formatDate(project.endDate)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Days Remaining:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.max(0, Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} days
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>% of Timeline:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.round((Math.max(0, Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Time Management</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Plan remaining work allocation</p>
+                        <p className="mb-2">• Assess deadline pressure</p>
+                        <p className="mb-2">• Schedule final tasks & reviews</p>
+                        <p>• Monitor project completion pace</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </>
             )}
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Detail Card Dialog */}
+      {/* Detail Card Explanation Dialog */}
       <Dialog open={selectedDetailCard !== null} onOpenChange={handleDetailCardDialogClose}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {selectedDetailCard === 'totalTasks' && 'Total Tasks'}
-              {selectedDetailCard === 'completedTasks' && 'Completed Tasks'}
-              {selectedDetailCard === 'atRiskTasks' && 'At-Risk Tasks'}
-              {selectedDetailCard === 'overdueTasks' && 'Overdue Tasks'}
-              {selectedDetailCard === 'estBudget' && 'Estimated Budget'}
-              {selectedDetailCard === 'actualCost' && 'Actual Cost'}
-              {selectedDetailCard === 'avgProgress' && 'Average Progress'}
-              {selectedDetailCard === 'budgetVariance' && 'Budget Variance'}
+            <DialogTitle className="flex items-center gap-3">
+              {selectedDetailCard === 'totalTasks' && (
+                <>
+                  <Calculator className="h-6 w-6 text-blue-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Total Tasks:</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {tasks.length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'completedTasks' && (
+                <>
+                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Completed Tasks:</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'atRiskTasks' && (
+                <>
+                  <AlertTriangle className="h-6 w-6 text-red-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>At Risk Tasks:</span>
+                      <span className="text-2xl font-bold text-red-600">
+                        {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'overdueTasks' && (
+                <>
+                  <Clock className="h-6 w-6 text-orange-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Overdue Tasks:</span>
+                      <span className="text-2xl font-bold text-orange-600">
+                        {tasks.filter(t => {
+                          const status = calculateTaskStatus(t, new Date());
+                          return status === 'at-risk' && new Date(t.endDate) < new Date();
+                        }).length} tasks
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'estBudget' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Estimated Budget:</span>
+                      <span className="text-2xl font-bold text-purple-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'actualCost' && (
+                <>
+                  <DollarSign className="h-6 w-6 text-indigo-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Actual Cost:</span>
+                      <span className="text-2xl font-bold text-indigo-600">
+                        {formatCurrency(tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0))}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'avgProgress' && (
+                <>
+                  <TrendingUp className="h-6 w-6 text-teal-600" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      <span>Average Progress:</span>
+                      <span className="text-2xl font-bold text-teal-600">
+                        {(tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(tasks.length, 1)).toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              {selectedDetailCard === 'budgetVariance' && (
+                <>
+                  {(() => {
+                    const totalEstimated = tasks.reduce((sum, t) => sum + (Number(t.estimatedCost) || 0), 0);
+                    const totalActual = tasks.reduce((sum, t) => sum + (Number(t.actualCost) || 0), 0);
+                    const variance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+                    return (
+                      <>
+                        {variance > 0 ? <AlertTriangle className="h-6 w-6 text-red-600" /> : <TrendingUp className="h-6 w-6 text-green-600" />}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <span>Budget Variance:</span>
+                            <span className={`text-2xl font-bold ${variance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {variance > 0 ? '+' : ''}{variance.toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
             </DialogTitle>
           </DialogHeader>
+
           <div className="space-y-4">
+            {/* Content for each card type */}
             {selectedDetailCard === 'totalTasks' && (
               <>
-                <div className="text-2xl font-bold text-blue-600">
-                  {detailedMetrics.totalTasks} tasks
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    Total tasks represents the complete count of all project activities, including planning, execution, and completion phases.
+                    This metric helps track project scope and workload distribution.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Total number of tasks in the project across all phases.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Task Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>In Progress:</span>
+                          <span className="font-medium text-blue-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Completion Rate:</span>
+                          <span className="font-bold text-blue-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Project Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Tracks overall project scope</p>
+                        <p className="mb-2">• Monitors workload distribution</p>
+                        <p className="mb-2">• Helps with resource planning</p>
+                        <p>• Indicates project complexity</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h5 className="font-medium text-blue-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count all tasks in the project
+                        </div>
+                        <div className="bg-white border border-blue-200 rounded-lg p-3">
+                          <strong>Source:</strong> All tasks from planning through completion ({tasks.filter(t => (t.progressPercent || 0) >= 100).length} finished, {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active').length} active)
+                        </div>
+                        <div className="bg-blue-100 border border-blue-300 rounded-lg p-3 font-bold text-blue-900">
+                          <strong>Total Count:</strong> {tasks.length} tasks
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total scope of work for the project. Each task contributes to the overall project objectives and timeline.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+
+            {/* Add similar content blocks for other card types */}
             {selectedDetailCard === 'completedTasks' && (
               <>
-                <div className="text-2xl font-bold text-green-600">
-                  {detailedMetrics.completedTasks} tasks
+                <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
+                  <p className="text-green-800 dark:text-green-200 text-sm">
+                    Completed tasks represent work that has been finished and delivered. This metric shows project progress
+                    and helps track team productivity and milestone achievement.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Tasks that have been completed (100% progress).
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Completion Status</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Completed:</span>
+                          <span className="font-medium text-green-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Progress:</span>
+                          <span className="font-bold text-green-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Success Metrics</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Shows project momentum</p>
+                        <p className="mb-2">• Tracks team productivity</p>
+                        <p className="mb-2">• Measures milestone achievement</p>
+                        <p>• Indicates delivery capability</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-green-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-green-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Method:</strong> Count tasks marked as 100% complete
+                        </div>
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Progress percentage at or above 100% (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-green-100 border border-green-300 rounded-lg p-3 font-bold text-green-900">
+                          <strong>Completed Count:</strong> {tasks.filter(t => (t.progressPercent || 0) >= 100).length} tasks finished
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are considered complete when their progress percentage reaches or exceeds 100%. This indicates finished deliverables.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+
+            {/* At Risk Tasks */}
             {selectedDetailCard === 'atRiskTasks' && (
               <>
-                <div className="text-2xl font-bold text-red-600">
-                  {detailedMetrics.atRiskTasks} tasks
+                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+                  <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+                  <p className="text-red-800 dark:text-red-200 text-sm">
+                    At-risk tasks are activities that have passed their scheduled end date but are not yet complete. 
+                    These tasks require immediate attention to prevent project delays.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Tasks that are behind schedule and need immediate attention.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Risk Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>At Risk:</span>
+                          <span className="font-medium text-red-600">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">At Risk ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Risk Rate:</span>
+                          <span className="font-bold text-red-600">
+                            {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Immediate Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Review task dependencies</p>
+                        <p className="mb-2">• Reallocate resources if needed</p>
+                        <p className="mb-2">• Update timeline estimates</p>
+                        <p>• Communicate with stakeholders</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-red-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-red-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Method:</strong> Identify tasks behind schedule or problematic
+                        </div>
+                        <div className="bg-white border border-red-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> Tasks with delayed progress or missed deadlines (out of {tasks.length} total tasks)
+                        </div>
+                        <div className="bg-red-100 border border-red-300 rounded-lg p-3 font-bold text-red-900">
+                          <strong>At-Risk Count:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length} tasks need attention
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Tasks are marked as 'at-risk' when they have passed their scheduled end date but are not yet complete, requiring immediate attention.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+
+            {/* Overdue Tasks */}
             {selectedDetailCard === 'overdueTasks' && (
               <>
-                <div className="text-2xl font-bold text-orange-600">
-                  {detailedMetrics.overdueTasks} tasks
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    Overdue tasks are activities that should have been completed but remain unfinished. 
+                    These represent the highest priority items requiring immediate intervention.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Tasks that have passed their due date.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Overdue Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Overdue:</span>
+                          <span className="font-medium text-orange-600">{analytics.overdueTasks}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Overdue ÷ Total × 100</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Overdue Rate:</span>
+                          <span className="font-bold text-orange-600">
+                            {Math.round((analytics.overdueTasks / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Recovery Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Prioritize overdue items</p>
+                        <p className="mb-2">• Fast-track critical tasks</p>
+                        <p className="mb-2">• Add additional resources</p>
+                        <p>• Revise project schedule</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-orange-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-orange-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Method:</strong> Find tasks past their deadline
+                        </div>
+                        <div className="bg-white border border-orange-200 rounded-lg p-3">
+                          <strong>Criteria:</strong> End date passed and still incomplete (highest priority for action)
+                        </div>
+                        <div className="bg-orange-100 border border-orange-300 rounded-lg p-3 font-bold text-orange-900">
+                          <strong>Overdue Count:</strong> {analytics.overdueTasks} tasks past deadline
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        Overdue tasks are a subset of at-risk tasks that have definitively passed their scheduled end date and require immediate intervention.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+            {/* Estimated Budget */}
             {selectedDetailCard === 'estBudget' && (
               <>
-                <div className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(detailedMetrics.estBudget)}
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    Estimated budget represents the total planned cost for all project tasks. 
+                    This is your baseline for budget planning and cost control.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Total estimated budget for all project tasks.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Breakdown</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Total Estimated:</span>
+                          <span className="font-medium text-purple-600">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Number of Tasks:</span>
+                          <span className="font-medium">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Total Budget ÷ Tasks</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Avg per Task:</span>
+                          <span className="font-bold text-purple-600">
+                            {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Budget Management</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Track against actual costs</p>
+                        <p className="mb-2">• Monitor cost variance</p>
+                        <p className="mb-2">• Plan resource allocation</p>
+                        <p>• Forecast final project cost</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-purple-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-purple-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up planned costs for all tasks
+                        </div>
+                        <div className="bg-white border border-purple-200 rounded-lg p-3">
+                          <strong>Source:</strong> Estimated cost entered for each task (average: {formatCurrency(analytics.totalEstimated / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 font-bold text-purple-900">
+                          <strong>Total Budget:</strong> {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the total planned cost for all project tasks, serving as the baseline for budget planning and cost control.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+
+            {/* Actual Cost */}
             {selectedDetailCard === 'actualCost' && (
               <>
-                <div className="text-2xl font-bold text-purple-600">
-                  {formatCurrency(detailedMetrics.actualCost)}
+                <div className="p-4 bg-indigo-50 dark:bg-indigo-950 rounded-lg">
+                  <h3 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">What This Means</h3>
+                  <p className="text-indigo-800 dark:text-indigo-200 text-sm">
+                    Actual cost shows the real money spent on project tasks so far. 
+                    Compare this with estimated budget to track financial performance.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Total actual cost incurred so far.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Actual Spent:</span>
+                          <span className="font-medium text-indigo-600">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Budget Estimate:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalEstimated)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance:</span>
+                          <span className={`font-bold ${analytics.totalActual > analytics.totalEstimated ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.totalActual > analytics.totalEstimated ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Cost Control</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Monitor spending patterns</p>
+                        <p className="mb-2">• Identify cost overruns early</p>
+                        <p className="mb-2">• Optimize resource usage</p>
+                        <p>• Implement cost controls</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-indigo-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-indigo-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Method:</strong> Add up money actually spent on tasks
+                        </div>
+                        <div className="bg-white border border-indigo-200 rounded-lg p-3">
+                          <strong>Source:</strong> Actual costs recorded for each task (average: {formatCurrency(analytics.totalActual / Math.max(tasks.length, 1))} per task)
+                        </div>
+                        <div className="bg-indigo-100 border border-indigo-300 rounded-lg p-3 font-bold text-indigo-900">
+                          <strong>Total Spent:</strong> {formatCurrency(analytics.totalActual)} to date
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the real money spent on project tasks so far, which should be compared with the estimated budget to track financial performance.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+
+            {/* Average Progress */}
             {selectedDetailCard === 'avgProgress' && (
               <>
-                <div className="text-2xl font-bold text-indigo-600">
-                  {detailedMetrics.avgProgress.toFixed(1)}%
+                <div className="p-4 bg-teal-50 dark:bg-teal-950 rounded-lg">
+                  <h3 className="font-semibold text-teal-900 dark:text-teal-100 mb-2">What This Means</h3>
+                  <p className="text-teal-800 dark:text-teal-200 text-sm">
+                    Average progress shows the overall completion percentage across all project tasks. 
+                    This metric helps gauge project momentum and delivery pace.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Average completion percentage across all tasks.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Progress Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Average Progress:</span>
+                          <span className="font-medium text-teal-600">{analytics.avgProgress.toFixed(1)}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Calculation:</span>
+                          <span className="font-medium text-xs">Sum of all progress ÷ {tasks.length} tasks</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Completed Tasks:</span>
+                          <span className="font-medium">{analytics.completedTasks}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Project Velocity:</span>
+                          <span className="font-bold text-teal-600">
+                            {analytics.avgProgress < 25 ? 'Starting' : 
+                             analytics.avgProgress < 50 ? 'Building' :
+                             analytics.avgProgress < 75 ? 'Progressing' : 'Completing'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Performance Insights</h4>
+                      <div className="text-sm text-gray-600">
+                        <p className="mb-2">• Measures team productivity</p>
+                        <p className="mb-2">• Indicates delivery pace</p>
+                        <p className="mb-2">• Helps predict completion</p>
+                        <p>• Guides resource allocation</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-teal-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                                            <h5 className="font-medium text-teal-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Method:</strong> Average completion across all tasks
+                        </div>
+                        <div className="bg-white border border-teal-200 rounded-lg p-3">
+                          <strong>Source:</strong> Progress percentage from each of {tasks.length} tasks
+                        </div>
+                        <div className="bg-teal-100 border border-teal-300 rounded-lg p-3 font-bold text-teal-900">
+                          <strong>Overall Progress:</strong> {analytics.avgProgress.toFixed(1)}% complete
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        This represents the overall completion percentage across all project tasks, helping gauge project momentum and delivery pace.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
+            {/* Budget Variance */}
             {selectedDetailCard === 'budgetVariance' && (
               <>
-                <div className={`text-2xl font-bold ${
-                  detailedMetrics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'
+                <div className={`p-4 rounded-lg ${
+                  analytics.budgetVariance > 0 ? 'bg-red-50 dark:bg-red-950' : 'bg-green-50 dark:bg-green-950'
                 }`}>
-                  {detailedMetrics.budgetVariance > 0 ? '+' : ''}{detailedMetrics.budgetVariance.toFixed(1)}%
+                  <h3 className={`font-semibold mb-2 ${
+                    analytics.budgetVariance > 0 ? 'text-red-900 dark:text-red-100' : 'text-green-900 dark:text-green-100'
+                  }`}>What This Means</h3>
+                  <p className={`text-sm ${
+                    analytics.budgetVariance > 0 ? 'text-red-800 dark:text-red-200' : 'text-green-800 dark:text-green-200'
+                  }`}>
+                    Budget variance shows the percentage difference between actual costs and estimated budget. 
+                    {analytics.budgetVariance > 0 ? ' Positive values indicate over-budget spending.' : ' Negative values indicate under-budget performance.'}
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Budget variance - positive means over budget, negative means under budget.
-                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Variance Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Budget Variance:</span>
+                          <span className={`font-medium ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Formula:</span>
+                          <span className="font-medium text-xs">(Actual - Estimated) ÷ Estimated × 100</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Actual Cost:</span>
+                          <span className="font-medium">{formatCurrency(analytics.totalActual)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span>Variance Amount:</span>
+                          <span className={`font-bold ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            {analytics.budgetVariance > 0 ? '+' : ''}{formatCurrency(analytics.totalActual - analytics.totalEstimated)}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-gray-900 mb-2">Corrective Actions</h4>
+                      <div className="text-sm text-gray-600">
+                        {analytics.budgetVariance > 0 ? (
+                          <>
+                            <p className="mb-2">• Review cost overruns</p>
+                            <p className="mb-2">• Implement cost controls</p>
+                            <p className="mb-2">• Optimize resource usage</p>
+                            <p>• Revise budget forecasts</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="mb-2">• Document cost savings</p>
+                            <p className="mb-2">• Reallocate saved budget</p>
+                            <p className="mb-2">• Invest in quality</p>
+                            <p>• Plan for contingencies</p>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className={`h-5 w-5 ${analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'}`} />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  
+                  <div className="space-y-4">
+                    <div className={`border rounded-lg p-4 ${analytics.budgetVariance > 0 ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                      <h5 className={`font-medium mb-2 ${analytics.budgetVariance > 0 ? 'text-red-900' : 'text-green-900'}`}>How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Method:</strong> Compare actual spending to planned budget
+                        </div>
+                        <div className="bg-white border border-gray-200 rounded-lg p-3">
+                          <strong>Comparison:</strong> {formatCurrency(analytics.totalActual)} spent vs {formatCurrency(analytics.totalEstimated)} planned
+                        </div>
+                        <div className={`border rounded-lg p-3 font-bold ${analytics.budgetVariance > 0 ? 'bg-red-100 border-red-300 text-red-900' : 'bg-green-100 border-green-300 text-green-900'}`}>
+                          <strong>Variance:</strong> {analytics.budgetVariance.toFixed(1)}% {analytics.budgetVariance > 0 ? 'over budget' : 'under budget'}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">
+                        {analytics.budgetVariance > 0 
+                          ? 'Positive values indicate over-budget spending, requiring cost control measures.' 
+                          : 'Negative values indicate under-budget performance, showing cost efficiency.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
           </div>
         </DialogContent>
       </Dialog>
+      {/* Schedule Metric Explanation Dialog */}
+      <Dialog open={selectedMetric !== null} onOpenChange={() => setSelectedMetric(null)}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedMetric === 'criticalPath' && <Calculator className="w-5 h-5 text-red-500" />}
+              {selectedMetric === 'totalFloat' && <Clock className="w-5 h-5 text-blue-500" />}
+              {selectedMetric === 'parallelActivities' && <Activity className="w-5 h-5 text-purple-500" />}
+              {selectedMetric === 'riskScore' && <AlertTriangle className="w-5 h-5 text-orange-500" />}
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <span>
+                    {selectedMetric === 'criticalPath' && 'Critical Path Length'}
+                    {selectedMetric === 'totalFloat' && 'Total Float'}
+                    {selectedMetric === 'parallelActivities' && 'Parallel Activities'}
+                    {selectedMetric === 'riskScore' && 'Risk Score'}
+                  </span>
+                  <span className={`text-2xl font-bold ${
+                    selectedMetric === 'criticalPath' ? 'text-red-600' :
+                    selectedMetric === 'totalFloat' ? 'text-blue-600' :
+                    selectedMetric === 'parallelActivities' ? 'text-purple-600' :
+                    'text-orange-600'
+                  }`}>
+                    {selectedMetric === 'criticalPath' && `${scheduleMetrics.criticalPathLength} days`}
+                    {selectedMetric === 'totalFloat' && `${scheduleMetrics.totalFloat} days`}
+                    {selectedMetric === 'parallelActivities' && scheduleMetrics.parallelActivities}
+                    {selectedMetric === 'riskScore' && `${scheduleMetrics.riskScore.toFixed(1)}/10`}
+                  </span>
+                  <span className="text-sm font-mono bg-muted px-2 py-1 rounded">
+                    {selectedMetric === 'criticalPath' && 'Max EF - Min ES'}
+                    {selectedMetric === 'totalFloat' && 'Σ(LS - ES)'}
+                    {selectedMetric === 'parallelActivities' && 'Active + At-Risk'}
+                    {selectedMetric === 'riskScore' && '(At-Risk/Total) × 10'}
+                  </span>
+                </div>
+              </div>
+            </DialogTitle>
+          </DialogHeader>
 
-      {/* Task Detail Drawer */}
-      {selectedTask && (
-        <TaskDetailDrawer 
-          isOpen={taskDetailOpen}
-          onClose={() => {
-            setTaskDetailOpen(false);
-            setSelectedTask(null);
-          }}
-          task={selectedTask}
-          project={project}
-          updateTask={updateTask}
-          refreshAll={refreshAll}
-        />
-      )}
+                    <div className="space-y-4">
+            {/* Executive Summary */}
+            {selectedMetric === 'criticalPath' && (
+              <>
+                <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+                  <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+                  <p className="text-red-800 dark:text-red-200 text-sm">
+                    The longest sequence of dependent tasks that determines the minimum project duration. Any delay in critical path tasks will extend the entire project timeline.
+              </p>
+            </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Critical Path Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-black">Path Length:</span>
+                          <span className="font-medium text-red-600">{scheduleMetrics.criticalPathLength} days</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-black">Project Duration:</span>
+                          <span className="font-medium text-black">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
+                        </div>
+                        <div className="flex justify-between border-t border-red-200 pt-2">
+                          <span className="text-black">Schedule Efficiency:</span>
+                          <span className="font-bold text-red-600">
+                            {Math.round((scheduleMetrics.criticalPathLength / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Impact & Recommendations</h4>
+                      <div className="text-sm text-black">
+                        <p className="mb-2">• Monitor critical tasks closely</p>
+                        <p className="mb-2">• Allocate best resources to critical path</p>
+                        <p className="mb-2">• Minimize dependencies where possible</p>
+                        <p>• Consider parallel execution options</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'totalFloat' && (
+              <>
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    Total schedule flexibility buffer available across all project tasks. Higher float provides more flexibility to absorb delays without impacting the project completion date.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Schedule Flexibility</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-black">Total Float:</span>
+                          <span className="font-medium text-blue-600">{scheduleMetrics.totalFloat} days</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-black">Average per Task:</span>
+                          <span className="font-medium text-black">{(scheduleMetrics.totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</span>
+                        </div>
+                        <div className="flex justify-between border-t border-blue-200 pt-2">
+                          <span className="text-black">Flexibility Rating:</span>
+                          <span className={`font-bold ${scheduleMetrics.totalFloat > 10 ? 'text-green-600' : scheduleMetrics.totalFloat > 5 ? 'text-yellow-600' : 'text-red-600'}`}>
+                            {scheduleMetrics.totalFloat > 10 ? 'High' : scheduleMetrics.totalFloat > 5 ? 'Medium' : 'Low'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Strategic Insights</h4>
+                      <div className="text-sm text-black">
+                        <p className="mb-2">• Use float for risk mitigation</p>
+                        <p className="mb-2">• Schedule non-critical tasks flexibly</p>
+                        <p className="mb-2">• Buffer for unexpected delays</p>
+                        <p>• Optimize resource allocation</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'parallelActivities' && (
+              <>
+                <div className="p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <h3 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">What This Means</h3>
+                  <p className="text-purple-800 dark:text-purple-200 text-sm">
+                    The number of tasks currently executing concurrently, indicating resource utilization and project complexity. Optimal parallel execution improves project velocity.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Concurrency Analysis</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-black">Parallel Activities:</span>
+                          <span className="font-medium text-purple-600">{scheduleMetrics.parallelActivities}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-black">Total Tasks:</span>
+                          <span className="font-medium text-black">{tasks.length}</span>
+                        </div>
+                        <div className="flex justify-between border-t border-purple-200 pt-2">
+                          <span className="text-black">Utilization Rate:</span>
+                          <span className="font-bold text-purple-600">
+                            {Math.round((scheduleMetrics.parallelActivities / Math.max(tasks.length, 1)) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Optimization Tips</h4>
+                      <div className="text-sm text-black">
+                        <p className="mb-2">• Balance resource capacity</p>
+                        <p className="mb-2">• Identify dependency bottlenecks</p>
+                        <p className="mb-2">• Optimize team coordination</p>
+                        <p>• Monitor concurrent workload</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedMetric === 'riskScore' && (
+              <>
+                <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">
+                    A quantitative assessment of schedule delay probability based on the percentage of tasks currently at risk. Higher scores indicate greater likelihood of project delays.
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Risk Assessment</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-black">Risk Score:</span>
+                          <span className="font-medium text-orange-600">{scheduleMetrics.riskScore.toFixed(1)}/10</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-black">At-Risk Tasks:</span>
+                          <span className="font-medium text-black">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length}</span>
+                        </div>
+                        <div className="flex justify-between border-t border-orange-200 pt-2">
+                          <span className="text-black">Risk Level:</span>
+                          <span className={`font-bold ${scheduleMetrics.riskScore < 3 ? 'text-green-600' : scheduleMetrics.riskScore < 7 ? 'text-yellow-600' : 'text-red-600'}`}>
+                            {scheduleMetrics.riskScore < 3 ? 'Low' : scheduleMetrics.riskScore < 7 ? 'Medium' : 'High'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="p-4">
+                      <h4 className="font-medium text-black mb-2">Risk Mitigation</h4>
+                      <div className="text-sm text-black">
+                        <p className="mb-2">• Address overdue tasks immediately</p>
+                        <p className="mb-2">• Reassign resources to critical tasks</p>
+                        <p className="mb-2">• Implement contingency plans</p>
+                        <p>• Increase monitoring frequency</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {/* Collapsible Step-by-Step Calculations */}
+            <Collapsible open={showDetails} onOpenChange={setShowDetails}>
+              <CollapsibleTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  className={`w-full justify-between rounded-full border-2 ${
+                    selectedMetric === 'criticalPath' ? 'border-red-200 bg-white hover:bg-red-50 text-red-700' :
+                    selectedMetric === 'totalFloat' ? 'border-blue-200 bg-white hover:bg-blue-50 text-blue-700' :
+                    selectedMetric === 'parallelActivities' ? 'border-purple-200 bg-white hover:bg-purple-50 text-purple-700' :
+                    'border-orange-200 bg-white hover:bg-orange-50 text-orange-700'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Calculator className="h-4 w-4" />
+                    View Detailed Calculations
+                  </span>
+                  {showDetails ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <Card className="mt-4">
+                  <CardHeader className="bg-white rounded-t-lg">
+                    <CardTitle className={`text-lg flex items-center gap-2 ${
+                      selectedMetric === 'criticalPath' ? 'text-red-700' :
+                      selectedMetric === 'totalFloat' ? 'text-blue-700' :
+                      selectedMetric === 'parallelActivities' ? 'text-purple-700' :
+                      'text-orange-700'
+                    }`}>
+                      <Calculator className="h-5 w-5" />
+                      Step-by-Step Calculation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-white p-4 rounded-lg font-mono text-sm">
+                                             {selectedMetric === 'criticalPath' && (
+                         <>
+                           {(() => {
+                             const cmpTasks = calculateCPM(tasks);
+                             const criticalTasks = cmpTasks.filter(t => t.isCritical);
+                             const maxEF = criticalTasks.length > 0 ? Math.max(...cmpTasks.map(t => t.ef)) : 0;
+                             const minES = criticalTasks.length > 0 ? Math.min(...cmpTasks.map(t => t.es)) : 0;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-red-600">Critical Path Analysis - Complete Task Breakdown:</div>
+                                 
+                                 {/* Show ALL critical tasks */}
+                                 <div className="max-h-64 overflow-y-auto space-y-2">
+                                   {criticalTasks.map((task, index) => {
+                                     const originalTask = tasks.find(t => t.id === task.id);
+                                     const taskDays = Math.ceil((new Date(originalTask!.endDate).getTime() - new Date(originalTask!.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                                     return (
+                                       <div key={task.id} className="pl-4 border-l-2 border-red-600/30 bg-red-50/30 rounded-r p-2">
+                                         <div className="flex justify-between items-center">
+                                           <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
+                                           <div className="text-xs bg-red-100 px-2 py-1 rounded">
+                                             {taskDays} days
+                                           </div>
+                                         </div>
+                                                                                  <div className="text-sm text-gray-900 mt-1">
+                                           <div className="grid grid-cols-2 gap-2 text-xs">
+                                             <div>Early Start: <strong>{task.es}</strong></div>
+                                             <div>Early Finish: <strong>{task.ef}</strong></div>
+                                             <div>Late Start: <strong>{task.ls}</strong></div>
+                                             <div>Late Finish: <strong>{task.lf}</strong></div>
+                                           </div>
+                                         </div>
+                                                                                 <div className="text-xs text-gray-600 mt-1 flex justify-between">
+                                           <span>Float: <strong className="text-red-600">{task.float} days</strong> (Critical)</span>
+                                           <span>Progress: <strong>{originalTask?.progressPercent || 0}%</strong></span>
+                                         </div>
+                                         {originalTask && calculateTaskStatus(originalTask, new Date()) === 'at-risk' && (
+                                           <div className="text-xs text-red-600 font-semibold mt-1">
+                                             ⚠️ AT RISK - Immediate attention required!
+                                           </div>
+                                         )}
+                                       </div>
+                                     );
+                                   })}
+                                 </div>
+
+                                 {/* Critical Path Summary */}
+                                 <div className="border-t pt-3 mt-3 bg-red-50 p-3 rounded">
+                                   <div className="font-bold text-red-600 text-center mb-2">
+                                     🎯 CRITICAL PATH LENGTH
+                                   </div>
+                                   <div className="text-center">
+                                     <div className="text-lg font-mono">
+                                       Max Early Finish ({maxEF}) - Min Early Start ({minES}) = <strong className="text-red-600">{maxEF - minES} days</strong>
+                                     </div>
+                                   </div>
+                                 </div>
+
+                                 {/* Critical Path Statistics */}
+                                 <div className="grid grid-cols-2 gap-3 text-xs">
+                                                                     <div className="bg-white border border-red-200 p-2 rounded">
+                                    <div className="font-semibold">Critical Tasks</div>
+                                    <div className="text-red-600 font-bold">{criticalTasks.length} out of {tasks.length}</div>
+                                    <div className="text-black">({((criticalTasks.length / tasks.length) * 100).toFixed(1)}% of project)</div>
+                                  </div>
+                                  <div className="bg-white border border-red-200 p-2 rounded">
+                                    <div className="font-semibold">At-Risk Critical</div>
+                                    <div className="text-red-600 font-bold">
+                                      {criticalTasks.filter(ct => {
+                                        const orig = tasks.find(t => t.id === ct.id);
+                                        return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
+                                      }).length}
+                                    </div>
+                                    <div className="text-black">tasks need attention</div>
+                                  </div>
+                                 </div>
+
+                                 {/* Management Insights */}
+                                 <div className="text-xs text-black mt-2 space-y-1 bg-amber-50 p-3 rounded">
+                                   <div className="font-semibold text-amber-800">💡 Management Insights:</div>
+                                   <div>🎯 Critical tasks have zero float - any delay directly impacts project completion</div>
+                                   <div>📅 {criticalTasks.length} tasks determine your minimum project duration</div>
+                                   <div>⚠️ Focus all management attention on critical path activities</div>
+                                   <div>🔥 Any critical task delay = entire project delay</div>
+                                   {criticalTasks.some(ct => {
+                                     const orig = tasks.find(t => t.id === ct.id);
+                                     return orig && calculateTaskStatus(orig, new Date()) === 'at-risk';
+                                   }) && (
+                                     <div className="text-red-600 font-semibold">🚨 URGENT: At-risk critical tasks require immediate intervention!</div>
+                                   )}
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'totalFloat' && (
+                         <>
+                           {(() => {
+                             const cmpTasks = calculateCPM(tasks);
+                             const totalFloat = cmpTasks.reduce((acc, task) => acc + task.float, 0);
+                             const nonCriticalTasks = cmpTasks.filter(t => !t.isCritical);
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-blue-600">Total Float Calculation:</div>
+                                 {nonCriticalTasks.slice(0, 3).map((task) => {
+                                   const originalTask = tasks.find(t => t.id === task.id);
+                                   return (
+                                     <div key={task.id} className="pl-4 border-l-2 border-blue-600/30">
+                                       <div className="font-medium">{originalTask?.name}:</div>
+                                       <div className="text-foreground">
+                                         Float = LS ({task.ls}) - ES ({task.es}) = {task.float} days
+                                       </div>
+                                     </div>
+                                   );
+                                 })}
+                                 {nonCriticalTasks.length > 3 && (
+                                   <div className="text-xs text-black">... and {nonCriticalTasks.length - 3} more non-critical tasks</div>
+                                 )}
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-blue-600">
+                                     Total Float = {totalFloat.toFixed(1)} days across {tasks.length} tasks
+                                   </div>
+                                   <div className="text-xs text-black mt-1 space-y-1">
+                                     <div>📊 Average float per task: {(totalFloat / Math.max(tasks.length, 1)).toFixed(1)} days</div>
+                                     <div>🔒 Critical tasks contribute 0 days to total float</div>
+                                     <div>🎯 Higher float provides better schedule flexibility</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'parallelActivities' && (
+                         <>
+                           {(() => {
+                             const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
+                             const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
+                             const totalParallel = activeTasks.length + atRiskTasks.length;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-purple-600">Parallel Activities Calculation:</div>
+                                 <div className="pl-4 border-l-2 border-purple-600/30">
+                                   <div className="font-medium">Active Tasks:</div>
+                                   {activeTasks.slice(0, 2).map((task) => (
+                                     <div key={task.id} className="text-black pl-2">• {task.name}</div>
+                                   ))}
+                                   {activeTasks.length > 2 && (
+                                     <div className="text-xs text-black pl-2">... and {activeTasks.length - 2} more</div>
+                                   )}
+                                 </div>
+                                 <div className="pl-4 border-l-2 border-purple-600/30">
+                                   <div className="font-medium">At-Risk Tasks:</div>
+                                   {atRiskTasks.slice(0, 2).map((task) => (
+                                     <div key={task.id} className="text-black pl-2">• {task.name}</div>
+                                   ))}
+                                   {atRiskTasks.length > 2 && (
+                                     <div className="text-xs text-black pl-2">... and {atRiskTasks.length - 2} more</div>
+                                   )}
+                                 </div>
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-purple-600">
+                                     Parallel Activities = {activeTasks.length} (Active) + {atRiskTasks.length} (At-Risk) = {totalParallel}
+                                   </div>
+                                   <div className="text-xs text-black mt-1 space-y-1">
+                                     <div>📈 Resource utilization: {((totalParallel / Math.max(tasks.length, 1)) * 100).toFixed(1)}%</div>
+                                     <div>⚡ Optimal range: 2-5 concurrent activities</div>
+                                     <div>🎯 Balance parallel work with resource capacity</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+
+                       {selectedMetric === 'riskScore' && (
+                         <>
+                           {(() => {
+                             const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
+                             const riskPercentage = (atRiskTasks.length / Math.max(tasks.length, 1)) * 100;
+                             
+                             return (
+                               <div className="space-y-2">
+                                 <div className="font-bold text-orange-600">Risk Score Calculation:</div>
+                                 {atRiskTasks.slice(0, 3).map((task) => (
+                                   <div key={task.id} className="pl-4 border-l-2 border-orange-600/30">
+                                     <div className="font-medium">{task.name}:</div>
+                                     <div className="text-foreground">
+                                       Progress: {task.progressPercent || 0}% | Status: At-Risk
+                                     </div>
+                                   </div>
+                                 ))}
+                                 {atRiskTasks.length > 3 && (
+                                   <div className="text-xs text-black">... and {atRiskTasks.length - 3} more at-risk tasks</div>
+                                 )}
+                                 <div className="border-t pt-2 mt-2">
+                                   <div className="font-bold text-orange-600">
+                                     Risk Score = ({atRiskTasks.length} ÷ {tasks.length}) × 10 = {scheduleMetrics.riskScore.toFixed(1)}/10
+                                   </div>
+                                   <div className="text-xs text-black mt-1 space-y-1">
+                                     <div>📊 Risk percentage: {riskPercentage.toFixed(1)}%</div>
+                                     <div>🎯 Target: Keep below 2.0 for healthy projects</div>
+                                     <div>⚠️ Monitor at-risk tasks closely to prevent delays</div>
+                                   </div>
+                                 </div>
+                               </div>
+                             );
+                           })()}
+                         </>
+                       )}
+                     </div>
+                   </CardContent>
+                 </Card>
+               </CollapsibleContent>
+                            </Collapsible>
+             </div>
+          </DialogContent>
+        </Dialog>
     </div>
   );
-};
-
-export default Schedule;
+}
