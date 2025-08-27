@@ -29,6 +29,7 @@ import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
 import MilestoneDetailDrawer from '@/components/milestone-detail-drawer';
+import { TaskPhaseSelector } from "@/components/task-phase-selector";
 
 
 // Define the types for our views and props
@@ -4818,8 +4819,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
+  const [selectedPhase, setSelectedPhase] = useState<string>('All Phases');
   
-  // Group tasks into phases based on status and timing
+  // Group tasks into phases based on status and timing  
   const phases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
       'Planning': tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
@@ -4834,6 +4836,14 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     const unassignedTasks = tasks.filter(t => !assignedTasks.includes(t));
     if (unassignedTasks.length > 0) {
       phaseGroups['Other'] = unassignedTasks;
+    }
+    
+    // Filter by selected phase if not 'All Phases'
+    if (selectedPhase !== 'All Phases') {
+      const selectedPhaseTasks = phaseGroups[selectedPhase] || [];
+      return {
+        [selectedPhase]: selectedPhaseTasks
+      };
     }
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
@@ -5167,6 +5177,15 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <Filter className="h-4 w-4 text-gray-500" />
               <span className="text-sm font-medium text-gray-900">Filter:</span>
             </div>
+            
+            {/* Phase Selector Dropdown */}
+            <TaskPhaseSelector
+              tasks={tasks}
+              selectedPhase={selectedPhase}
+              onPhaseSelect={setSelectedPhase}
+              className="mr-4"
+            />
+            
             <div className="flex gap-2">
             {[
               { 

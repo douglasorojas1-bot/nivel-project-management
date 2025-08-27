@@ -22,6 +22,17 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Helper function to determine task phase
+  const getTaskPhase = (taskName: string) => {
+    const name = taskName.toLowerCase();
+    if (name.includes('permit') || name.includes('planning')) return 'Planning';
+    if (name.includes('demolition')) return 'Demolition';
+    if (name.includes('structural') || name.includes('foundation')) return 'Structural';
+    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing')) return 'MEP';
+    if (name.includes('finish') || name.includes('interior')) return 'Finishes';
+    return 'General';
+  };
+
   // Group tasks by phase
   const phases = React.useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
@@ -42,17 +53,6 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
       tasks: phaseTasks
     }));
   }, [tasks]);
-
-  // Helper function to determine task phase
-  const getTaskPhase = (taskName: string) => {
-    const name = taskName.toLowerCase();
-    if (name.includes('permit') || name.includes('planning')) return 'Planning';
-    if (name.includes('demolition')) return 'Demolition';
-    if (name.includes('structural') || name.includes('foundation')) return 'Structural';
-    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing')) return 'MEP';
-    if (name.includes('finish') || name.includes('interior')) return 'Finishes';
-    return 'General';
-  };
 
   // Filter phases based on search term
   const filteredPhases = phases.filter(phase =>
