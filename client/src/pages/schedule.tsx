@@ -5041,87 +5041,136 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   return (
     <>
       <div className="space-y-6">
-        {/* Health Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          {(() => {
-            // Calculate detailed metrics
-            const today = new Date();
-            const projectStart = new Date(project.startDate);
-            const projectEnd = new Date(project.endDate);
-            const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-            const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
-            const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
-            const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+        {/* Executive Summary - Non-Sticky Header */}
+        <div className="pb-4">
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-xl flex items-center gap-2 text-gray-900">
+            <BarChart3 className="h-6 w-6 text-blue-600" />
+            Executive Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* First Row - Project Performance */}
+          <div className="grid grid-cols-3 gap-6 relative">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600">
+                {executiveSummary.percentComplete.toFixed(0)}%
+              </div>
+              <div className="text-sm font-medium text-gray-600">Complete</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-orange-600">
+                {executiveSummary.milestonesRemaining}
+              </div>
+              <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
+            </div>
             
-            return (
-              <>
-                {/* At Risk Tasks Card - Orange with warning icon */}
-                <div 
-                  className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                  onClick={() => openScheduleCardDialog?.('atRiskTasks')}
-                >
-                  <div className="text-center">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="flex items-center justify-center space-x-1 cursor-help">
-                            <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
-                            <Info className="h-3 w-3 text-gray-400" />
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <div className="flex items-center justify-center gap-1 mt-2">
-                      <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
-                      <AlertTriangle className="w-5 h-5 text-orange-600" />
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
-                  </div>
-                </div>
+            {/* View Details Toggle - Top Right */}
+            <div className="absolute top-0 right-0">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
+                className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+              >
+                <span className="text-sm font-medium">
+                  {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
+                </span>
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
+                  showAdvancedMetrics ? 'rotate-180' : ''
+                }`} />
+              </Button>
+            </div>
+          </div>
 
-                {/* Schedule Variance Card - Green */}
-                <div 
-                  className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                  onClick={() => openScheduleCardDialog?.('daysRemaining')}
-                >
-                  <div className="text-center">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="flex items-center justify-center space-x-1 cursor-help">
-                            <span className="text-sm font-medium text-gray-600">Schedule Variance</span>
-                            <Info className="h-3 w-3 text-gray-400" />
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="max-w-xs">Schedule variance in days and forecast completion date. Shows how far ahead or behind schedule the project is running. Click for detailed breakdown.</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <div className="text-lg font-bold text-green-600 mt-2">
-                      {earnedValueMetrics?.scheduleVariance ? 
-                        (earnedValueMetrics.scheduleVariance > 0 ? '+' : '') + 
-                        Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
-                        : '0 days'
-                      }
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      Forecast: {(() => {
-                        const variance = earnedValueMetrics?.scheduleVariance ? 
-                          Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
-                        const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
-                        return formatDate(forecastDate.toISOString());
-                      })()}
+          {/* Two Metric Cards - Always Visible */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            {(() => {
+              // Calculate detailed metrics
+              const today = new Date();
+              const projectStart = new Date(project.startDate);
+              const projectEnd = new Date(project.endDate);
+              const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+              const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+              const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+              
+              return (
+                <>
+
+                  {/* At Risk Tasks Card - Orange with warning icon */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="flex items-center justify-center gap-1 mt-2">
+                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                        <AlertTriangle className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
                     </div>
                   </div>
-                </div>
-              </>
-            );
-          })()}
-        </div>
+
+                  {/* Schedule Variance Card - Green */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    onClick={() => openScheduleCardDialog?.('daysRemaining')}
+                  >
+                    <div className="text-center">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center space-x-1 cursor-help">
+                              <span className="text-sm font-medium text-gray-600">Schedule Variance</span>
+                              <Info className="h-3 w-3 text-gray-400" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">Schedule variance in days and forecast completion date. Shows how far ahead or behind schedule the project is running. Click for detailed breakdown.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <div className="text-lg font-bold text-green-600 mt-2">
+                        {earnedValueMetrics?.scheduleVariance ? 
+                          (earnedValueMetrics.scheduleVariance > 0 ? '+' : '') + 
+                          Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
+                          : '0 days'
+                        }
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        Forecast: {(() => {
+                          const variance = earnedValueMetrics?.scheduleVariance ? 
+                            Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
+                          const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
+                          return formatDate(forecastDate.toISOString());
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+
+        </CardContent>
+      </Card>
+      </div>
 
 
 
