@@ -4376,7 +4376,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
         {calendarView === 'month' && (
           <div className="h-full flex flex-col">
             {/* Week day headers - Filter weekends if disabled */}
-            <div className={`flex-shrink-0 grid bg-white border-b border-gray-200 sticky top-0 z-10 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ height: `${DAY_HEADER_HEIGHT}px` }}>
+            <div className={`flex-shrink-0 grid bg-white sticky top-0 z-10 ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} style={{ height: `${DAY_HEADER_HEIGHT}px` }}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
                 .filter((day, idx) => showFilters.showWeekends || (idx !== 0 && idx !== 6))
                 .map((day, idx) => {
