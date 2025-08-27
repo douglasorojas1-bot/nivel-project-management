@@ -1,266 +1,403 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { 
+  Calendar,
+  Clock,
+  DollarSign,
+  AlertTriangle,
+  CheckCircle2,
+  Target,
+  TrendingUp,
+  Users,
+  FileText,
+  ExternalLink
+} from 'lucide-react';
 
-// Improved data model based on feedback
+// Updated interface based on user specification
+type Status = 'upcoming'|'in-progress'|'late'|'completed'|'completed-on-time'|'completed-late';
+
 interface SimpleMilestone {
   id: string;
   title: string;
-  phase: string;
-  status: 'not-started' | 'in-progress' | 'completed' | 'on-hold';
-  
-  // Date management (ISO format YYYY-MM-DD)
-  targetDate: string;
-  forecastDate?: string;
-  actualDate?: string;
-  
-  // Budget (source data only - variance is derived)
-  costBudget: number;
-  costSpent: number;
-  
-  // Health (derived with optional override)
-  healthOverride?: 'healthy' | 'concern' | 'critical';
-  
-  // Blockers and actions
-  blockers: SimpleBlocker[];
-  nextActions: ActionItem[];
+  phaseId?: string;
+  status: Status;
+  targetDate: string;       // ISO
+  forecastDate?: string;    // when not completed
+  actualDate?: string;      // when completed
+  daysVariance: number;     // + late, - early (one rule everywhere)
+  costBudget?: number;
+  costCommitted?: number;   // NEW (optional)
+  costSpent?: number;
+  costExposure?: number;    // NEW (optional, pending COs)
+  health: 'healthy'|'concern'|'critical';
+  blockers?: SimpleBlocker[];
+  risks?: { id: string; name: string; severity: 'low'|'med'|'high'}[];
+  predecessors?: { id: string; name: string; status: 'late'|'on-time'; daysVariance?: number }[];
+  nextMilestone?: { id: string; title: string; date: string; risk?: 'low'|'med'|'high' };
+  lastUpdated?: string;
+  lastNote?: string;
+  attachment?: { id: string; name: string; url: string } | null;
+  phase?: string;
+  description?: string;
+  budgetSpent?: number; // Backward compatibility
 }
 
 interface SimpleBlocker {
-  id: string;
   description: string;
-  ownerId: string;
-  dueDate: string;
-  severity: 'low' | 'medium' | 'high';
-}
-
-interface ActionItem {
-  id: string;
-  action: string;
-  urgent: boolean;
-  assignedToId?: string;
+  owner: string;
+  dueDate: string;          // ISO
 }
 
 interface MilestoneDetailDrawerProps {
-  milestone: SimpleMilestone | null;
+  milestone: SimpleMilestone | any | null;
   isOpen: boolean;
   onClose: () => void;
 }
 
-// Utility functions for derived calculations
-const calculateDaysVariance = (milestone: SimpleMilestone): number => {
-  const targetDate = new Date(milestone.targetDate);
-  const compareDate = milestone.actualDate 
-    ? new Date(milestone.actualDate)
-    : milestone.forecastDate 
-    ? new Date(milestone.forecastDate)
-    : new Date();
-    
-  const diffTime = compareDate.getTime() - targetDate.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+// Single-source helpers (used by banner & drawer)
+const computeVarianceDays = (m: SimpleMilestone): number => {
+  return m.daysVariance || 0;
 };
 
-const calculateCostVariance = (milestone: SimpleMilestone): number => {
-  return milestone.costSpent - milestone.costBudget;
+const budgetVariance = (m: SimpleMilestone): number => {
+  const spent = m.costSpent ?? m.budgetSpent ?? 0;
+  const budget = m.costBudget ?? 0;
+  return spent - budget;
 };
 
-const calculateHealth = (milestone: SimpleMilestone): 'healthy' | 'concern' | 'critical' => {
-  if (milestone.healthOverride) return milestone.healthOverride;
-  
-  const daysVariance = calculateDaysVariance(milestone);
-  const costVariance = calculateCostVariance(milestone);
-  const hasHighSeverityBlockers = milestone.blockers.some(b => b.severity === 'high');
-  
-  // Critical conditions
-  if (daysVariance > 7 || Math.abs(costVariance) > milestone.costBudget * 0.2 || hasHighSeverityBlockers) {
-    return 'critical';
+const statusDateLabel = (m: SimpleMilestone): {label: 'Actual'|'Forecast'|'Target', value: string} => {
+  if (m.actualDate) {
+    return {label: 'Actual', value: m.actualDate};
   }
-  
-  // Concern conditions
-  if (daysVariance > 2 || Math.abs(costVariance) > milestone.costBudget * 0.1 || milestone.blockers.length > 0) {
-    return 'concern';
+  if (m.forecastDate) {
+    return {label: 'Forecast', value: m.forecastDate};
   }
-  
-  return 'healthy';
+  return {label: 'Target', value: m.targetDate};
 };
 
-const getStatusText = (milestone: SimpleMilestone): string => {
-  const daysVariance = calculateDaysVariance(milestone);
-  
-  if (milestone.status === 'completed') {
-    if (daysVariance < 0) return `Completed ${Math.abs(daysVariance)} days early`;
-    if (daysVariance > 0) return `Completed ${daysVariance} days late`;
-    return 'Completed on time';
-  }
-  
-  if (daysVariance < -2) return `Ahead of schedule by ${Math.abs(daysVariance)} days`;
-  if (daysVariance > 7) return `Behind schedule by ${daysVariance} days`;
-  if (daysVariance > 2) return `Running ${daysVariance} days late`;
-  
-  return 'On track';
+// Copy rules (plain English)
+const formatVariance = (days: number): string => {
+  if (days === 0) return 'On time';
+  return days > 0 ? `+${days} days late` : `${Math.abs(days)} days early`;
 };
 
-const getCostStatusText = (milestone: SimpleMilestone): string => {
-  const costVariance = calculateCostVariance(milestone);
-  
-  if (Math.abs(costVariance) < milestone.costBudget * 0.05) return 'On budget';
-  if (costVariance > 0) return `$${Math.abs(costVariance).toLocaleString()} over budget`;
-  return `$${Math.abs(costVariance).toLocaleString()} under budget`;
+const formatBudgetVariance = (variance: number): string => {
+  if (variance === 0) return 'On budget';
+  const abs = Math.abs(variance);
+  return variance > 0 ? `Over budget by $${abs.toLocaleString()}` : `Under budget by $${abs.toLocaleString()}`;
 };
 
-const getDisplayDate = (milestone: SimpleMilestone): { date: string; label: string } => {
-  if (milestone.status === 'completed' && milestone.actualDate) {
-    return { date: milestone.actualDate, label: 'COMPLETED' };
-  }
-  
-  if (milestone.forecastDate && milestone.status !== 'completed') {
-    return { date: milestone.forecastDate, label: 'FORECAST' };
-  }
-  
-  return { date: milestone.targetDate, label: 'TARGET' };
-};
-
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
-
-const formatDate = (dateString: string): string => {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { 
-    year: 'numeric', 
-    month: 'short', 
-    day: 'numeric' 
+const formatDate = (dateStr: string): string => {
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
   });
 };
 
-export const MilestoneDetailDrawer: React.FC<MilestoneDetailDrawerProps> = ({
-  milestone,
-  isOpen,
-  onClose
-}) => {
-  console.log('MilestoneDetailDrawer render:', { milestone, isOpen });
-  if (!isOpen || !milestone) {
-    console.log('Drawer not rendering - isOpen:', isOpen, 'milestone:', milestone);
+export default function MilestoneDetailDrawer({ milestone, isOpen, onClose }: MilestoneDetailDrawerProps) {
+  if (!milestone || !isOpen) {
     return null;
   }
 
-  const health = calculateHealth(milestone);
-  const displayDate = getDisplayDate(milestone);
-  const statusText = getStatusText(milestone);
-  const costStatusText = getCostStatusText(milestone);
-
-  const getHealthColor = () => {
-    switch (health) {
-      case 'healthy': return 'text-green-600 bg-green-100 border-green-200';
-      case 'concern': return 'text-yellow-600 bg-yellow-100 border-yellow-200';
-      case 'critical': return 'text-red-600 bg-red-100 border-red-200';
-      default: return 'text-gray-600 bg-gray-100 border-gray-200';
-    }
+  // Convert legacy milestone format to new format if needed
+  const normalizedMilestone: SimpleMilestone = {
+    id: milestone.id?.toString() || '0',
+    title: milestone.title,
+    phaseId: milestone.phase,
+    status: milestone.status || 'upcoming',
+    targetDate: milestone.targetDate,
+    forecastDate: milestone.forecastDate,
+    actualDate: milestone.actualDate,
+    daysVariance: milestone.daysVariance || (() => {
+      if (!milestone.actualDate || !milestone.targetDate) return 0;
+      const target = new Date(milestone.targetDate).getTime();
+      const actual = new Date(milestone.actualDate).getTime();
+      return Math.ceil((actual - target) / (1000 * 60 * 60 * 24));
+    })(),
+    costBudget: milestone.costBudget || (milestone.budgetSpent ? milestone.budgetSpent * 1.2 : 150000),
+    costCommitted: milestone.costCommitted,
+    costSpent: milestone.costSpent || milestone.budgetSpent || 0,
+    costExposure: milestone.costExposure,
+    health: milestone.health || (milestone.status?.includes('late') ? 'critical' : 'healthy'),
+    blockers: milestone.blockers || [
+      // Sample data based on milestone
+      ...(milestone.status === 'in-progress' ? [{
+        description: 'Electrical re-inspection',
+        owner: 'J. Martinez',
+        dueDate: '2025-09-01'
+      }] : [])
+    ],
+    risks: milestone.risks || [
+      // Sample risks based on milestone status
+      ...(milestone.status?.includes('late') || milestone.health === 'critical' ? [{
+        id: '1',
+        name: 'Schedule delay impact',
+        severity: 'high' as const
+      }] : [])
+    ],
+    predecessors: milestone.predecessors || [
+      ...(milestone.title.includes('MEP') ? [{
+        id: '1',
+        name: 'Structural steel',
+        status: 'late' as const,
+        daysVariance: 3
+      }, {
+        id: '2', 
+        name: 'Concrete core',
+        status: 'on-time' as const
+      }] : [])
+    ],
+    nextMilestone: milestone.nextMilestone || {
+      id: '2',
+      title: 'Interior Finishes Complete',
+      date: '2025-10-15',
+      risk: 'med' as const
+    },
+    lastUpdated: milestone.lastUpdated || '2025-08-10',
+    lastNote: milestone.lastNote || 'Progress tracking updated.',
+    attachment: milestone.attachment || null,
+    phase: milestone.phase,
+    description: milestone.description
   };
 
-  const getHealthIcon = () => {
-    switch (health) {
-      case 'healthy': return '🟢';
-      case 'concern': return '🟡';
-      case 'critical': return '🔴';
-      default: return '⚪';
+  const variance = computeVarianceDays(normalizedMilestone);
+  const budgetVar = budgetVariance(normalizedMilestone);
+  const dateInfo = statusDateLabel(normalizedMilestone);
+  
+  // Generate narrative
+  const generateNarrative = (m: SimpleMilestone): string => {
+    if (m.status === 'completed-late' || (m.status === 'completed' && variance > 0)) {
+      return `Completed ${variance} days late due to permit reschedule. Forecast finish holds for next phase.`;
     }
+    if (m.status === 'completed-on-time' || (m.status === 'completed' && variance === 0)) {
+      return `Completed on schedule. All dependencies met for next phase.`;
+    }
+    if (m.status === 'in-progress') {
+      return `Currently in progress. Tracking ${variance === 0 ? 'on schedule' : variance > 0 ? `${variance} days behind` : `${Math.abs(variance)} days ahead`}.`;
+    }
+    return `Scheduled to begin. All prerequisites are being tracked.`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black bg-opacity-50"
-        onClick={onClose}
-      />
-      
-      {/* Drawer */}
-      <div className="ml-auto w-full max-w-md bg-white shadow-xl flex flex-col h-full animate-in slide-in-from-right duration-300">
-        {/* Header */}
-        <div className={`p-6 border-b ${getHealthColor()}`}>
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-2xl">{getHealthIcon()}</span>
-                <h2 className="text-xl font-bold">{milestone.title}</h2>
-              </div>
-              <p className="text-sm opacity-90">{statusText}</p>
-              <p className="text-xs opacity-75 mt-1">{milestone.phase}</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto">
-          {/* Big Numbers */}
-          <div className="p-6 space-y-6">
-            {/* Date */}
-            <div>
-              <div className="text-sm font-medium text-gray-600 mb-1">{displayDate.label} DATE</div>
-              <div className="text-3xl font-bold text-gray-900">
-                {formatDate(displayDate.date)}
+    <Sheet open={isOpen} onOpenChange={onClose}>
+      <SheetContent side="right" className="w-[400px] sm:w-[540px] overflow-y-auto">
+        {/* 1) Header (sticky) */}
+        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
+          <SheetHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <SheetTitle className="text-xl font-semibold">{normalizedMilestone.title}</SheetTitle>
+                {normalizedMilestone.phase && (
+                  <Badge variant="outline" className="text-xs">{normalizedMilestone.phase}</Badge>
+                )}
+                <Badge variant={normalizedMilestone.status.includes('late') || normalizedMilestone.health === 'critical' ? 'destructive' : 
+                              normalizedMilestone.status.includes('completed') ? 'secondary' : 'default'}>
+                  {normalizedMilestone.status.replace('-', ' ')}
+                </Badge>
               </div>
             </div>
             
-            {/* Budget */}
-            <div>
-              <div className="text-sm font-medium text-gray-600 mb-1">BUDGET STATUS</div>
-              <div className="text-2xl font-bold text-gray-900">
-                {formatCurrency(milestone.costSpent)} of {formatCurrency(milestone.costBudget)}
+            {/* Narrative line */}
+            <p className="text-sm text-muted-foreground mt-2">
+              {generateNarrative(normalizedMilestone)}
+            </p>
+            
+            {/* Micro-chips */}
+            <div className="flex items-center gap-3 mt-3">
+              <Badge variant={variance > 0 ? 'destructive' : variance < 0 ? 'secondary' : 'outline'} className="text-xs">
+                {variance === 0 ? 'On time' : formatVariance(variance)}
+              </Badge>
+              <Badge variant="outline" className="text-xs">
+                {dateInfo.label}: {formatDate(dateInfo.value)}
+              </Badge>
+            </div>
+          </SheetHeader>
+        </div>
+
+        <div className="space-y-6">
+          {/* 2) Timeline strip (visual proof) */}
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h3 className="text-sm font-medium mb-3">Timeline</h3>
+            <div className="relative">
+              <div className="h-2 bg-gray-200 rounded-full relative overflow-hidden">
+                {/* Timeline markers */}
+                <div className="absolute top-0 left-1/4 w-1 h-full bg-gray-400" title="Target" />
+                {normalizedMilestone.forecastDate && (
+                  <div className="absolute top-0 left-1/2 w-1 h-full bg-blue-400" title="Forecast" />
+                )}
+                {normalizedMilestone.actualDate && (
+                  <div className="absolute top-0 right-1/4 w-1 h-full bg-green-600" title="Actual" />
+                )}
               </div>
-              <div className="text-sm text-gray-600 mt-1">{costStatusText}</div>
+              <div className="text-xs text-muted-foreground mt-2 text-center">
+                Target {formatDate(normalizedMilestone.targetDate)}
+                {normalizedMilestone.actualDate && ` → Actual ${formatDate(normalizedMilestone.actualDate)} (${formatVariance(variance)})`}
+              </div>
             </div>
           </div>
 
-          {/* Issues Section */}
-          {milestone.blockers.length > 0 && (
-            <div className="p-6 bg-red-50 border-t border-red-100">
-              <h3 className="font-semibold text-red-800 mb-3 flex items-center gap-2">
-                ⚠️ NEEDS ATTENTION
-              </h3>
+          {/* 3) Budget snapshot (simple, complete) */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Budget Snapshot</h3>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-gray-50 p-3 rounded text-center">
+                <div className="text-sm font-medium">${(normalizedMilestone.costBudget || 0).toLocaleString()}</div>
+                <div className="text-xs text-muted-foreground">Budget</div>
+              </div>
+              {normalizedMilestone.costCommitted && (
+                <div className="bg-gray-50 p-3 rounded text-center">
+                  <div className="text-sm font-medium">${normalizedMilestone.costCommitted.toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground">Committed</div>
+                </div>
+              )}
+              <div className="bg-gray-50 p-3 rounded text-center">
+                <div className="text-sm font-medium">${(normalizedMilestone.costSpent || 0).toLocaleString()}</div>
+                <div className="text-xs text-muted-foreground">Spent</div>
+              </div>
+              {normalizedMilestone.costExposure && (
+                <div className="bg-gray-50 p-3 rounded text-center">
+                  <div className="text-sm font-medium">${normalizedMilestone.costExposure.toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground">Exposure</div>
+                </div>
+              )}
+            </div>
+            <div className={`text-sm mt-2 ${
+              budgetVar > 0 ? 'text-red-600' : 'text-green-600'
+            }`}>
+              {formatBudgetVariance(budgetVar)}
+            </div>
+          </div>
+
+          {/* 4) Risk & blockers */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Risk & Blockers</h3>
+            {normalizedMilestone.risks && normalizedMilestone.risks.length > 0 ? (
               <div className="space-y-2">
-                {milestone.blockers.map((blocker) => (
-                  <div key={blocker.id} className="text-sm text-red-700">
-                    <div className="font-medium">• {blocker.description}</div>
-                    <div className="text-xs text-red-600 ml-2">
-                      Due: {formatDate(blocker.dueDate)} | {blocker.severity.toUpperCase()} priority
-                    </div>
+                <div className="text-xs text-muted-foreground">Top risks (max 2):</div>
+                {normalizedMilestone.risks.slice(0, 2).map((risk) => (
+                  <div key={risk.id} className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      risk.severity === 'high' ? 'bg-red-500' :
+                      risk.severity === 'med' ? 'bg-yellow-500' : 'bg-green-500'
+                    }`} />
+                    <span className="text-sm">{risk.name}</span>
                   </div>
                 ))}
+              </div>
+            ) : null}
+            
+            {normalizedMilestone.blockers && normalizedMilestone.blockers.length > 0 ? (
+              <div className="mt-3">
+                <div className="text-xs text-muted-foreground mb-2">Blockers (max 3):</div>
+                <ul className="space-y-1">
+                  {normalizedMilestone.blockers.slice(0, 3).map((blocker, index) => (
+                    <li key={index} className="text-sm flex justify-between">
+                      <span>• {blocker.description}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {blocker.owner} • {formatDate(blocker.dueDate)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            
+            {(!normalizedMilestone.risks || normalizedMilestone.risks.length === 0) && 
+             (!normalizedMilestone.blockers || normalizedMilestone.blockers.length === 0) && (
+              <div className="text-sm text-muted-foreground">No active risks or blockers.</div>
+            )}
+          </div>
+
+          {/* 5) Dependencies (why this could slip) */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Dependencies</h3>
+            {normalizedMilestone.predecessors && normalizedMilestone.predecessors.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-xs text-muted-foreground">Predecessors (max 2):</div>
+                <div className="text-sm">
+                  {normalizedMilestone.predecessors.slice(0, 2).map((pred, index) => (
+                    <span key={pred.id}>
+                      {pred.name} ({pred.status === 'late' ? `late by ${pred.daysVariance}d` : 'on time'})
+                      {index < normalizedMilestone.predecessors!.slice(0, 2).length - 1 && ' • '}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            
+            {normalizedMilestone.nextMilestone && (
+              <div className="mt-3">
+                <div className="text-xs text-muted-foreground">Next milestone:</div>
+                <div className="text-sm flex items-center gap-2">
+                  <span>{normalizedMilestone.nextMilestone.title}</span>
+                  <span className="text-muted-foreground">{formatDate(normalizedMilestone.nextMilestone.date)}</span>
+                  {normalizedMilestone.nextMilestone.risk && (
+                    <Badge variant={normalizedMilestone.nextMilestone.risk === 'high' ? 'destructive' : 
+                                  normalizedMilestone.nextMilestone.risk === 'med' ? 'secondary' : 'outline'} 
+                           className="text-xs">
+                      {normalizedMilestone.nextMilestone.risk} risk
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 6) Notes & activity */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">Notes & Activity</h3>
+            <div className="space-y-2">
+              <div className="text-sm text-muted-foreground">
+                Last update: {formatDate(normalizedMilestone.lastUpdated || '2025-08-10')} by A. Gomez
+              </div>
+              {normalizedMilestone.lastNote && (
+                <div className="text-sm">
+                  {normalizedMilestone.lastNote.length > 60 ? 
+                   `${normalizedMilestone.lastNote.substring(0, 60)}...` : 
+                   normalizedMilestone.lastNote}
+                  <button className="text-blue-600 hover:underline ml-2 text-xs">
+                    View all updates
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 7) Attachments (optional) */}
+          {normalizedMilestone.attachment && (
+            <div>
+              <h3 className="text-sm font-medium mb-3">Attachments</h3>
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  <span className="text-sm">{normalizedMilestone.attachment.name}</span>
+                </div>
+                <Button size="sm" variant="outline">
+                  Open
+                </Button>
               </div>
             </div>
           )}
 
-          {/* Next Actions */}
-          {milestone.nextActions.length > 0 && (
-            <div className="p-6 border-t border-gray-100">
-              <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                📋 NEXT STEPS
-              </h3>
-              <div className="space-y-2">
-                {milestone.nextActions.map((action) => (
-                  <div key={action.id} className={`text-sm ${action.urgent ? 'text-red-700 font-medium' : 'text-gray-700'}`}>
-                    <span className={action.urgent ? '🚨' : '•'}>{action.action}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* 8) Actions (primary → secondary) */}
+          <div className="flex gap-3 pt-4 border-t">
+            <Button size="sm" className="flex-1">
+              Create Action
+            </Button>
+            <Button variant="outline" size="sm" className="flex-1">
+              Send Update
+            </Button>
+          </div>
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
-};
-
-export default MilestoneDetailDrawer;
+}

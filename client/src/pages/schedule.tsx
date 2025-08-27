@@ -4815,7 +4815,6 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 // ============================================================================
 
 const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openMilestoneDrawer }) => {
-  console.log('Timeline2View is rendering!');
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
@@ -5354,6 +5353,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const lateMilestones = keyMilestones.filter(m => m.status === 'completed-late');
               const currentMilestones = keyMilestones.filter(m => m.status === 'in-progress');
               const futureMilestones = keyMilestones.filter(m => m.status === 'upcoming');
+              
 
               const getStatusIcon = (status: string) => {
                 switch (status) {
@@ -5816,7 +5816,6 @@ export default function Schedule() {
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
-  console.log('Current activeView:', activeView);
   
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
