@@ -5674,8 +5674,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           <Button 
                             variant="outline" 
                             size="sm"
-                            className="w-full rounded-md px-3 py-1.5 border hover:bg-gray-800 transition-all duration-200 text-xs font-medium" 
-                            style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                            className="w-full rounded-full px-3 py-1 border hover:bg-opacity-80 transition-all duration-200 text-xs font-medium text-white border-navy-900/30" 
+                            style={{backgroundColor: 'rgba(0, 31, 63, 0.85)', borderColor: 'rgba(0, 31, 63, 0.3)'}}
                             onClick={() => {
                               console.log('Button clicked for milestone:', milestone.title);
                               const enhanced = enhanceMilestoneForDrawer(milestone);
