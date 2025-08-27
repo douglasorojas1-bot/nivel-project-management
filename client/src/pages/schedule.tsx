@@ -5285,25 +5285,54 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </div>
         </div>
       </div>
-      {/* Project Phases */}
-      <div className="space-y-4" style={{ gap: '1rem' }}>
-        {filteredPhases.map((phase) => {
-          const milestones = phase.tasks.filter(t => 
-            t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000
-          );
-          const completedMilestones = milestones.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
-          const totalMilestones = milestones.length;
-          
-          const upcomingTasks = phase.tasks.filter(t => 
-            calculateTaskStatus(t, new Date()) === 'active' || (calculateTaskStatus(t, new Date()) === 'scheduled' && new Date(t.startDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
-          ).slice(0, 3);
-          
-          return (
-            <Card key={phase.name} className="bg-white border border-gray-200 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md">
-              <CardHeader 
-                className="cursor-pointer hover:bg-gray-50 transition-colors duration-200 group relative"
-                onClick={() => togglePhase(phase.name)}
-              >
+        {/* Removed phase breakdown section */}
+        
+        {/* Key Project Milestones - McKinsey/BCG Professional Styling */}
+        <Card className="mt-8 mb-24 bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardHeader className="p-4">
+            <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
+              <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
+              Key Project Milestones
+              
+              {/* Legend Hover Hint */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
+                    ⓘ
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
+                  <div className="space-y-2">
+                    <div className="font-semibold text-black">Icon Legend:</div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
+                      </div>
+                    </div>
+                    <div className="pt-2 text-xs text-black">
+                      Sparklines show Target → Actual completion dates
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </CardTitle>
+            <p className="text-sm text-gray-600 mt-1">
+              Track major project phases and completion milestones
+            </p>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              // Define key milestones based on project phases and major tasks
+              const keyMilestones = [
                 {/* Hover Preview Tooltip */}
                 {upcomingTasks.length > 0 && (
                   <div className="absolute top-full left-0 mt-2 p-3 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10 min-w-64 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
