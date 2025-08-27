@@ -5670,10 +5670,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           Budget: {formatCurrency(milestone.budgetSpent || 0)}
                         </div>
                         
-                        <div className="pt-4 space-y-2">
+                        <div className="pt-3">
                           <Button 
                             variant="outline" 
-                            className="w-full rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium" 
+                            size="sm"
+                            className="w-full rounded-md px-3 py-1.5 border hover:bg-gray-800 transition-all duration-200 text-xs font-medium" 
                             style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
                             onClick={() => {
                               console.log('Button clicked for milestone:', milestone.title);
@@ -5682,7 +5683,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                               onViewDetails(enhanced);
                             }}
                           >
-                            <Eye className="mr-2 h-4 w-4" />
+                            <Eye className="mr-1.5 h-3 w-3" />
                             View Details
                           </Button>
                         </div>
