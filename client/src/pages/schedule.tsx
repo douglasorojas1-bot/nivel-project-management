@@ -5203,6 +5203,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 key: 'overdue', 
                 label: 'Overdue',
                 tooltip: 'Show only overdue phases with tasks on the critical path'
+              },
+              { 
+                key: 'completed', 
+                label: 'Completed',
+                tooltip: 'Show completed phases and milestones'
               }
             ].map((filter) => (
               <Button
@@ -5636,8 +5641,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     <Button variant="outline" size="sm">Structural</Button>
                     <Button variant="outline" size="sm">MEP</Button>
                     <Button variant="outline" size="sm">Finishes</Button>
-                    <Button variant="outline" size="sm">Late</Button>
-                    <Button variant="outline" size="sm">Completed</Button>
                   </div>
 
                   {/* Milestones grid */}
