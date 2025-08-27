@@ -206,37 +206,31 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div className="grid grid-cols-2 gap-4 mb-8">
       {/* Percent Complete - Industry-standard cost-weighted metric (EV/Budget) */}
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${progressColors.border} ${progressColors.bg}`} onClick={() => setSelectedCard('progress')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className={`p-2 rounded-full ${progressColors.accent} bg-opacity-10`}>
-                <PieChart className={`h-6 w-6 ${progressColors.icon}`} />
+        <CardContent className="p-4">
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center justify-between">
+              <div className={`p-1.5 rounded-full ${progressColors.accent} bg-opacity-10`}>
+                <PieChart className={`h-4 w-4 ${progressColors.icon}`} />
               </div>
+              {earnedValueMetricsWithTrends?.trends?.percentComplete && (
+                <TrendIndicator 
+                  trend={earnedValueMetricsWithTrends.trends.percentComplete} 
+                  size="sm"
+                  formatValue={(value) => `${value.toFixed(1)}%`}
+                />
+              )}
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground truncate">Percent Complete</span>
-                  <div aria-live="polite" aria-label="Percent Complete trend indicator">
-                    {earnedValueMetricsWithTrends?.trends?.percentComplete && (
-                      <TrendIndicator 
-                        trend={earnedValueMetricsWithTrends.trends.percentComplete} 
-                        size="sm"
-                        formatValue={(value) => `${value.toFixed(1)}%`}
-                      />
-                    )}
-                  </div>
-                </dt>
-                <dd className={`mt-1 text-3xl font-bold ${progressColors.value}`}>
-                  {percentComplete}%
-                </dd>
-                <dd className="text-sm text-muted-foreground">
-                  Cost-weighted completion
-                </dd>
-              </dl>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Percent Complete</p>
+              <p className={`text-2xl font-bold ${progressColors.value}`}>
+                {percentComplete}%
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Cost-weighted completion
+              </p>
             </div>
           </div>
         </CardContent>
@@ -244,25 +238,23 @@ export function HealthCards({ projectId }: HealthCardsProps) {
 
       {/* Project Status - Overall health indicator */}
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${statusColors.border} ${statusColors.bg}`} onClick={() => setSelectedCard('status')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className={`p-2 rounded-full ${statusColors.accent} bg-opacity-10`}>
+        <CardContent className="p-4">
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center justify-between">
+              <div className={`p-1.5 rounded-full ${statusColors.accent} bg-opacity-10`}>
                 <div className={statusColors.icon}>
                   {statusInfo.icon}
                 </div>
               </div>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-muted-foreground truncate">Project Status</dt>
-                <dd className={`mt-1 text-3xl font-bold ${statusColors.value}`}>
-                  {statusInfo.text}
-                </dd>
-                <dd className="text-sm text-muted-foreground">
-                  Based on SPI & CPI
-                </dd>
-              </dl>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Project Status</p>
+              <p className={`text-2xl font-bold ${statusColors.value}`}>
+                {statusInfo.text}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Based on SPI & CPI
+              </p>
             </div>
           </div>
         </CardContent>
@@ -270,34 +262,28 @@ export function HealthCards({ projectId }: HealthCardsProps) {
 
       {/* Budget Usage - Actual spending vs total budget */}
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${budgetColors.border} ${budgetColors.bg}`} onClick={() => setSelectedCard('budget')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className={`p-2 rounded-full ${budgetColors.accent} bg-opacity-10`}>
-                <DollarSign className={`h-6 w-6 ${budgetColors.icon}`} />
+        <CardContent className="p-4">
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center justify-between">
+              <div className={`p-1.5 rounded-full ${budgetColors.accent} bg-opacity-10`}>
+                <DollarSign className={`h-4 w-4 ${budgetColors.icon}`} />
               </div>
+              {earnedValueMetricsWithTrends?.trends?.actualCost && (
+                <TrendIndicator 
+                  trend={earnedValueMetricsWithTrends.trends.actualCost} 
+                  size="sm"
+                  formatValue={(value) => formatCurrency(value)}
+                />
+              )}
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground truncate">Budget Usage</span>
-                  <div aria-live="polite" aria-label="Budget usage trend indicator">
-                    {earnedValueMetricsWithTrends?.trends?.actualCost && (
-                      <TrendIndicator 
-                        trend={earnedValueMetricsWithTrends.trends.actualCost} 
-                        size="sm"
-                        formatValue={(value) => formatCurrency(value)}
-                      />
-                    )}
-                  </div>
-                </dt>
-                <dd className={`mt-1 text-3xl font-bold ${budgetColors.value}`}>
-                  {Math.round(budgetUtilization)}%
-                </dd>
-                <dd className="text-sm text-muted-foreground">
-                  {formatCurrency(earnedValueMetrics?.actualCost || 0)} of {formatCurrency(totalProjectBudget)}
-                </dd>
-              </dl>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Budget Usage</p>
+              <p className={`text-2xl font-bold ${budgetColors.value}`}>
+                {Math.round(budgetUtilization)}%
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {formatCurrency(earnedValueMetrics?.actualCost || 0)} of {formatCurrency(totalProjectBudget)}
+              </p>
             </div>
           </div>
         </CardContent>
@@ -305,34 +291,28 @@ export function HealthCards({ projectId }: HealthCardsProps) {
 
       {/* Schedule - Days remaining until completion */}
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${scheduleColors.border} ${scheduleColors.bg}`} onClick={() => setSelectedCard('schedule')}>
-        <CardContent className="p-5">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <div className={`p-2 rounded-full ${scheduleColors.accent} bg-opacity-10`}>
-                <Clock className={`h-6 w-6 ${scheduleColors.icon}`} />
+        <CardContent className="p-4">
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center justify-between">
+              <div className={`p-1.5 rounded-full ${scheduleColors.accent} bg-opacity-10`}>
+                <Clock className={`h-4 w-4 ${scheduleColors.icon}`} />
               </div>
+              {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
+                <TrendIndicator 
+                  trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
+                  size="sm"
+                  formatValue={(value) => value.toFixed(3)}
+                />
+              )}
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground truncate">Schedule</span>
-                  <div aria-live="polite" aria-label="Schedule performance trend indicator">
-                    {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
-                      <TrendIndicator 
-                        trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
-                        size="sm"
-                        formatValue={(value) => value.toFixed(3)}
-                      />
-                    )}
-                  </div>
-                </dt>
-                <dd className={`mt-1 text-3xl font-bold ${scheduleColors.value}`}>
-                  {daysRemaining}
-                </dd>
-                <dd className="text-sm text-muted-foreground">
-                  {daysRemaining === 1 ? 'day remaining' : 'days remaining'}
-                </dd>
-              </dl>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Schedule</p>
+              <p className={`text-2xl font-bold ${scheduleColors.value}`}>
+                {daysRemaining}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {daysRemaining === 1 ? 'day remaining' : 'days remaining'}
+              </p>
             </div>
           </div>
         </CardContent>

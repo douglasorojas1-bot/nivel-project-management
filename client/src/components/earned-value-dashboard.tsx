@@ -254,27 +254,25 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Core Metrics Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             {/* Planned Value (PV) */}
             <Card 
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${pvColors.border} ${pvColors.bg}`}
               onClick={() => openMetricDialog('pv')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Planned Value (PV)</p>
-                    <p className={`text-2xl font-bold ${pvColors.value}`}>
-                      {formatCurrency(animatedValues.plannedValue)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <div className={`w-12 h-12 rounded-full ${pvColors.circle} flex items-center justify-center`}>
-                      <span className={`${pvColors.circleText} text-sm font-semibold`}>
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Planned Value (PV)</p>
+                    <div className={`w-8 h-8 rounded-full ${pvColors.circle} flex items-center justify-center`}>
+                      <span className={`${pvColors.circleText} text-xs font-semibold`}>
                         {Math.round(progressIndicators.pv || 0)}%
                       </span>
                     </div>
                   </div>
+                  <p className={`text-lg font-bold ${pvColors.value}`}>
+                    {formatCurrency(animatedValues.plannedValue)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -284,11 +282,18 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${evColors.border} ${evColors.bg}`}
               onClick={() => openMetricDialog('ev')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Earned Value (EV)</p>
+                    <div className={`w-8 h-8 rounded-full ${evColors.circle} flex items-center justify-center`}>
+                      <span className={`${evColors.circleText} text-xs font-semibold`}>
+                        {Math.round(progressIndicators.ev || 0)}%
+                      </span>
+                    </div>
+                  </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Earned Value (EV)</p>
-                    <p className={`text-2xl font-bold ${evColors.value}`}>
+                    <p className={`text-lg font-bold ${evColors.value}`}>
                       {formatCurrency(animatedValues.earnedValue)}
                     </p>
                     {trendsData?.trends?.earnedValue && (
@@ -299,13 +304,6 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       />
                     )}
                   </div>
-                  <div className="text-right">
-                    <div className={`w-12 h-12 rounded-full ${evColors.circle} flex items-center justify-center`}>
-                      <span className={`${evColors.circleText} text-sm font-semibold`}>
-                        {Math.round(progressIndicators.ev || 0)}%
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -315,11 +313,18 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${acColors.border} ${acColors.bg}`}
               onClick={() => openMetricDialog('ac')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Actual Cost (AC)</p>
+                    <div className={`w-8 h-8 rounded-full ${acColors.circle} flex items-center justify-center`}>
+                      <span className={`${acColors.circleText} text-xs font-semibold`}>
+                        {Math.round(progressIndicators.ac || 0)}%
+                      </span>
+                    </div>
+                  </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Actual Cost (AC)</p>
-                    <p className={`text-2xl font-bold ${acColors.value}`}>
+                    <p className={`text-lg font-bold ${acColors.value}`}>
                       {formatCurrency(animatedValues.actualCost)}
                     </p>
                     {trendsData?.trends?.actualCost && (
@@ -330,30 +335,29 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       />
                     )}
                   </div>
-                  <div className="text-right">
-                    <div className={`w-12 h-12 rounded-full ${acColors.circle} flex items-center justify-center`}>
-                      <span className={`${acColors.circleText} text-sm font-semibold`}>
-                        {Math.round(progressIndicators.ac || 0)}%
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Performance Indices */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Performance Index (SPI) */}
             <Card 
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${spiColors.border} ${spiColors.bg}`}
               onClick={() => openMetricDialog('spi')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Schedule Performance (SPI)</p>
+                    <div className={`p-1 rounded-full ${spiColors.accent} bg-opacity-10`}>
+                      {animatedValues.spi >= 1.0 ? (
+                        <CheckCircle className={`h-3 w-3 ${spiColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-3 w-3 ${spiColors.icon}`} />
+                      )}
+                    </div>
+                  </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Schedule Performance (SPI)</p>
-                    <p className={`text-2xl font-bold ${spiColors.value}`}>
+                    <p className={`text-lg font-bold ${spiColors.value}`}>
                       {animatedValues.spi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.schedulePerformanceIndex && (
@@ -364,29 +368,32 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       />
                     )}
                   </div>
-                  <div className="flex items-center">
-                    <div className={`p-2 rounded-full ${spiColors.accent} bg-opacity-10`}>
-                      {animatedValues.spi >= 1.0 ? (
-                        <CheckCircle className={`h-6 w-6 ${spiColors.icon}`} />
-                      ) : (
-                        <TriangleAlert className={`h-6 w-6 ${spiColors.icon}`} />
-                      )}
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
+          </div>
 
+          {/* Additional Metrics - CPI and Variance in compact 2x1 grid */}
+          <div className="grid grid-cols-2 gap-3">
             {/* Cost Performance Index (CPI) */}
             <Card 
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cpiColors.border} ${cpiColors.bg}`}
               onClick={() => openMetricDialog('cpi')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Cost Performance (CPI)</p>
+                    <div className={`p-1 rounded-full ${cpiColors.accent} bg-opacity-10`}>
+                      {animatedValues.cpi >= 1.0 ? (
+                        <CheckCircle className={`h-3 w-3 ${cpiColors.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-3 w-3 ${cpiColors.icon}`} />
+                      )}
+                    </div>
+                  </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Cost Performance (CPI)</p>
-                    <p className={`text-2xl font-bold ${cpiColors.value}`}>
+                    <p className={`text-lg font-bold ${cpiColors.value}`}>
                       {animatedValues.cpi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.costPerformanceIndex && (
@@ -397,70 +404,30 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       />
                     )}
                   </div>
-                  <div className="flex items-center">
-                    <div className={`p-2 rounded-full ${cpiColors.accent} bg-opacity-10`}>
-                      {animatedValues.cpi >= 1.0 ? (
-                        <CheckCircle className={`h-6 w-6 ${cpiColors.icon}`} />
-                      ) : (
-                        <TriangleAlert className={`h-6 w-6 ${cpiColors.icon}`} />
-                      )}
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Variance Analysis */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Schedule Variance (SV) */}
             <Card 
               className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${svColors.border} ${svColors.bg}`}
               onClick={() => openMetricDialog('sv')}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Schedule Variance (SV)</p>
-                    <p className={`text-2xl font-bold ${svColors.value}`}>
-                      {formatCurrency(metrics.scheduleVariance)}
-                    </p>
-                  </div>
-                  <div className="flex items-center">
-                    <div className={`p-2 rounded-full ${svColors.accent} bg-opacity-10`}>
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Schedule Variance (SV)</p>
+                    <div className={`p-1 rounded-full ${svColors.accent} bg-opacity-10`}>
                       {metrics.scheduleVariance >= 0 ? (
-                        <TrendingUp className={`h-6 w-6 ${svColors.icon}`} />
+                        <TrendingUp className={`h-3 w-3 ${svColors.icon}`} />
                       ) : (
-                        <TriangleAlert className={`h-6 w-6 ${svColors.icon}`} />
+                        <TriangleAlert className={`h-3 w-3 ${svColors.icon}`} />
                       )}
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Cost Variance (CV) */}
-            <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cvColors.border} ${cvColors.bg}`}
-              onClick={() => openMetricDialog('cv')}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Cost Variance (CV)</p>
-                    <p className={`text-2xl font-bold ${cvColors.value}`}>
-                      {formatCurrency(metrics.costVariance)}
-                    </p>
-                  </div>
-                  <div className="flex items-center">
-                    <div className={`p-2 rounded-full ${cvColors.accent} bg-opacity-10`}>
-                      {metrics.costVariance >= 0 ? (
-                        <TrendingUp className={`h-6 w-6 ${cvColors.icon}`} />
-                      ) : (
-                        <TriangleAlert className={`h-6 w-6 ${cvColors.icon}`} />
-                      )}
-                    </div>
-                  </div>
+                  <p className={`text-lg font-bold ${svColors.value}`}>
+                    {formatCurrency(metrics.scheduleVariance)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
