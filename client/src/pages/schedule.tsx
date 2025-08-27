@@ -3707,7 +3707,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           </div>
           
           {/* View Mode Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Button 
               size="sm" 
               variant="outline" 
@@ -3717,37 +3717,54 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <Settings className="w-4 h-4 mr-1" />
               Columns
             </Button>
-            <div className="flex items-center gap-1 text-sm text-gray-600">
-              View Mode:
+            
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-gray-600 font-medium">View Mode:</span>
+              <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
+                <Button 
+                  size="sm" 
+                  variant={isGanttCollapsed && !isGridCollapsed ? "default" : "ghost"} 
+                  onClick={() => {
+                    setIsGanttCollapsed(true);
+                    setIsGridCollapsed(false);
+                    localStorage.setItem('split3-gantt-collapsed', 'true');
+                    localStorage.setItem('split3-grid-collapsed', 'false');
+                  }}
+                  className={`h-8 px-3 ${isGanttCollapsed && !isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                >
+                  <Grid3X3 className="w-4 h-4 mr-1" />
+                  Grid
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant={!isGanttCollapsed && !isGridCollapsed ? "default" : "ghost"} 
+                  onClick={() => {
+                    setIsGanttCollapsed(false);
+                    setIsGridCollapsed(false);
+                    localStorage.setItem('split3-gantt-collapsed', 'false');
+                    localStorage.setItem('split3-grid-collapsed', 'false');
+                  }}
+                  className={`h-8 px-3 ${!isGanttCollapsed && !isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                >
+                  <Layout className="w-4 h-4 mr-1" />
+                  Both
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant={!isGanttCollapsed && isGridCollapsed ? "default" : "ghost"} 
+                  onClick={() => {
+                    setIsGanttCollapsed(false);
+                    setIsGridCollapsed(true);
+                    localStorage.setItem('split3-gantt-collapsed', 'false');
+                    localStorage.setItem('split3-grid-collapsed', 'true');
+                  }}
+                  className={`h-8 px-3 ${!isGanttCollapsed && isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                >
+                  <BarChart3 className="w-4 h-4 mr-1" />
+                  Gantt
+                </Button>
+              </div>
             </div>
-            <Button 
-              size="sm" 
-              variant={isGanttCollapsed && !isGridCollapsed ? "default" : "outline"} 
-              onClick={() => {
-                setIsGanttCollapsed(true);
-                setIsGridCollapsed(false);
-                localStorage.setItem('split3-gantt-collapsed', 'true');
-                localStorage.setItem('split3-grid-collapsed', 'false');
-              }}
-              className={isGanttCollapsed && !isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
-            >
-              <Grid3X3 className="w-4 h-4 mr-1" />
-              Grid Only
-            </Button>
-            <Button 
-              size="sm" 
-              variant={!isGanttCollapsed && isGridCollapsed ? "default" : "outline"} 
-              onClick={() => {
-                setIsGanttCollapsed(false);
-                setIsGridCollapsed(true);
-                localStorage.setItem('split3-gantt-collapsed', 'false');
-                localStorage.setItem('split3-grid-collapsed', 'true');
-              }}
-              className={!isGanttCollapsed && isGridCollapsed ? "bg-blue-600 text-white" : "bg-white border-gray-300"}
-            >
-              <BarChart3 className="w-4 h-4 mr-1" />
-              Gantt Only
-            </Button>
           </div>
         </div>
       </div>
@@ -6303,10 +6320,10 @@ export default function Schedule() {
                     <button
                       key={view}
                       onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                      className={`whitespace-nowrap py-4 px-3 border-b-2 font-medium text-sm transition-all duration-200 rounded-t-md ${
                         activeView === view
-                          ? 'border-primary text-primary'
-                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                          ? 'border-primary text-primary-foreground bg-primary btn-primary-depth'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border hover:bg-accent/50'
                       }`}
                     >
                       {view === 'split3' ? 'Detail View' : 
@@ -6327,23 +6344,24 @@ export default function Schedule() {
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
               <div className="h-full grid grid-rows-[130px_1fr] bg-white overflow-hidden">
                 <div className="sticky top-0 z-40 bg-white">
-                  {/* Project Header for Calendar View - Compact */}
-                  <div className="px-6 py-3 border-b">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h1 className="text-xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
-                      </div>
-                      <div className="flex items-center space-x-4 text-xs text-muted-foreground">
+                  {/* Project Header for Calendar View - Aligned with other views */}
+                  <div className="px-6 py-4 border-b">
+                    <div>
+                      <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+                      <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
+                      
+                      {/* Project Info */}
+                      <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
                         <div className="flex items-center">
-                          <Calendar className="mr-1 h-3 w-3" />
+                          <Calendar className="mr-2 h-4 w-4" />
                           {formatDate(project.startDate)} - {formatDate(project.endDate)}
                         </div>
                         <div className="flex items-center">
-                          <DollarSign className="mr-1 h-3 w-3" />
-                          {formatCurrency(parseFloat(project.totalBudget))}
+                          <DollarSign className="mr-2 h-4 w-4" />
+                          {formatCurrency(parseFloat(project.totalBudget))} Total Budget
                         </div>
                         <div className="flex items-center">
-                          <Clock className="mr-1 h-3 w-3" />
+                          <Clock className="mr-2 h-4 w-4" />
                           {tasks.length} Tasks
                         </div>
                       </div>
@@ -6351,7 +6369,7 @@ export default function Schedule() {
                   </div>
                   
                   {/* Project Cascade Button for Calendar View */}
-                  <div className="px-6 py-2">
+                  <div className="px-6 py-3">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
@@ -6389,10 +6407,10 @@ export default function Schedule() {
                           <button
                             key={view}
                             onClick={() => setActiveView(view)}
-                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            className={`whitespace-nowrap py-4 px-3 border-b-2 font-medium text-sm transition-all duration-200 rounded-t-md ${
                               activeView === view
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                                ? 'border-primary text-primary-foreground bg-primary btn-primary-depth'
+                                : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border hover:bg-accent/50'
                             }`}
                           >
                             {view === 'split3' ? 'Detail View' : 
