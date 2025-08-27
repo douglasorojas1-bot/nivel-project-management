@@ -188,7 +188,7 @@ export default function MilestoneDetailDrawer({ milestone, isOpen, onClose }: Mi
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-[400px] sm:w-[540px] overflow-y-auto">
+      <SheetContent side="right" className="w-[500px] sm:w-[600px] lg:w-[700px] overflow-y-auto">
         {/* 1) Header (sticky) */}
         <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
           <SheetHeader>
@@ -247,23 +247,23 @@ export default function MilestoneDetailDrawer({ milestone, isOpen, onClose }: Mi
           {/* 3) Budget snapshot (simple, complete) */}
           <div>
             <h3 className="text-sm font-medium mb-3">Budget Snapshot</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-gray-50 p-3 rounded text-center">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-gray-50 p-4 rounded text-center">
                 <div className="text-sm font-medium">${(normalizedMilestone.costBudget || 0).toLocaleString()}</div>
                 <div className="text-xs text-muted-foreground">Budget</div>
               </div>
               {normalizedMilestone.costCommitted && (
-                <div className="bg-gray-50 p-3 rounded text-center">
+                <div className="bg-gray-50 p-4 rounded text-center">
                   <div className="text-sm font-medium">${normalizedMilestone.costCommitted.toLocaleString()}</div>
                   <div className="text-xs text-muted-foreground">Committed</div>
                 </div>
               )}
-              <div className="bg-gray-50 p-3 rounded text-center">
+              <div className="bg-gray-50 p-4 rounded text-center">
                 <div className="text-sm font-medium">${(normalizedMilestone.costSpent || 0).toLocaleString()}</div>
                 <div className="text-xs text-muted-foreground">Spent</div>
               </div>
               {normalizedMilestone.costExposure && (
-                <div className="bg-gray-50 p-3 rounded text-center">
+                <div className="bg-gray-50 p-4 rounded text-center">
                   <div className="text-sm font-medium">${normalizedMilestone.costExposure.toLocaleString()}</div>
                   <div className="text-xs text-muted-foreground">Exposure</div>
                 </div>
