@@ -4391,7 +4391,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             {/* Calendar grid - Enhanced navigation with better space utilization */}
             <div
-              className="relative bg-white overflow-hidden overscroll-contain"
+              className="relative bg-white overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
               onWheelCapture={handleCalendarWheel}
               style={{ height: `calc(100% - ${DAY_HEADER_HEIGHT}px)` }}
             >
@@ -4414,8 +4414,8 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   return (
                     <div 
                       key={date.toISOString()} 
-                      className={`calendar-cell relative ${
-                        isToday ? 'border-2 border-blue-500' :
+                      className={`calendar-cell relative rounded-sm ${
+                        isToday ? 'border-2 border-blue-500 rounded-md' :
                         !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
