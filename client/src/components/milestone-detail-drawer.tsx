@@ -142,7 +142,11 @@ export const MilestoneDetailDrawer: React.FC<MilestoneDetailDrawerProps> = ({
   isOpen,
   onClose
 }) => {
-  if (!isOpen || !milestone) return null;
+  console.log('MilestoneDetailDrawer render:', { milestone, isOpen });
+  if (!isOpen || !milestone) {
+    console.log('Drawer not rendering - isOpen:', isOpen, 'milestone:', milestone);
+    return null;
+  }
 
   const health = calculateHealth(milestone);
   const displayDate = getDisplayDate(milestone);
