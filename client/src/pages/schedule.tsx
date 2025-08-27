@@ -5674,10 +5674,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           <Button 
                             variant="outline" 
                             size="sm"
-                            className="w-full rounded-full px-4 py-1.5 hover:bg-opacity-60 transition-colors text-xs font-medium text-white" 
+                            className="w-full rounded-full px-4 py-1.5 hover:bg-opacity-70 transition-colors text-xs font-medium" 
                             style={{
-                              backgroundColor: 'rgba(71, 85, 105, 0.8)', 
-                              borderColor: 'rgba(71, 85, 105, 0.6)'
+                              backgroundColor: 'rgba(96, 165, 250, 0.15)', 
+                              borderColor: 'rgba(96, 165, 250, 0.3)',
+                              color: '#1e40af'
                             }}
                             onClick={() => {
                               console.log('Button clicked for milestone:', milestone.title);
