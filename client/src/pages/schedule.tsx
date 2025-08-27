@@ -5219,41 +5219,67 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         {/* Key Project Milestones - McKinsey/BCG Professional Styling */}
         <Card className="mt-8 mb-24 bg-white border border-gray-200 rounded-lg shadow-sm">
           <CardHeader className="p-4">
-            <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
-              <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
-              Key Project Milestones
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
+                  <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
+                  Key Project Milestones
+                  
+                  {/* Legend Hover Hint */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
+                        ⓘ
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
+                      <div className="space-y-2">
+                        <div className="font-semibold text-black">Icon Legend:</div>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
+                          </div>
+                        </div>
+                        <div className="pt-2 text-xs text-black">
+                          Sparklines show Target → Actual completion dates
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </CardTitle>
+              </div>
               
-              {/* Legend Hover Hint */}
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
-                    ⓘ
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
-                  <div className="space-y-2">
-                    <div className="font-semibold text-black">Icon Legend:</div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
-                      </div>
-                    </div>
-                    <div className="pt-2 text-xs text-black">
-                      Sparklines show Target → Actual completion dates
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </CardTitle>
+              {/* View Toggle Buttons - Professional UX like Report page */}
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 text-white border-[#001F3F]"
+                  style={{backgroundColor: '#001F3F'}}
+                >
+                  <Calendar className="mr-1 h-3 w-3" />
+                  Timeline
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 text-[#001F3F] border-gray-300 hover:border-[#001F3F]"
+                >
+                  <Eye className="mr-1 h-3 w-3" />
+                  Cards
+                </Button>
+              </div>
+            </div>
+            
             <p className="text-sm text-gray-600 mt-1">
               Track major project phases and completion milestones
             </p>
