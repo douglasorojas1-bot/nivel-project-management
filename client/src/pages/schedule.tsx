@@ -5068,23 +5068,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
             </div>
             
-            {/* View Details Toggle - Top Right */}
-            <div className="absolute top-0 right-0">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => setShowAdvancedMetrics(!showAdvancedMetrics)}
-                className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
-              >
-                <span className="text-sm font-medium">
-                  {showAdvancedMetrics ? 'Hide Details' : 'View Details'}
-                </span>
-                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
-                  showAdvancedMetrics ? 'rotate-180' : ''
-                }`} />
-              </Button>
-            </div>
           </div>
 
           {/* Two Metric Cards - Always Visible */}
@@ -5627,16 +5610,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 };
 
                 return (
-                  <Card 
-                    key={milestone.id} 
-                    className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 h-full cursor-pointer"
-                    onClick={() => {
-                      console.log('Card clicked for milestone:', milestone.title);
-                      const enhanced = enhanceMilestoneForDrawer(milestone);
-                      console.log('Enhanced milestone data:', enhanced);
-                      onViewDetails(enhanced);
-                    }}
-                  >
+                  <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 h-full">
                     <CardContent className="p-4">
                       <div className="space-y-3">
                         {/* Header with status badge */}
@@ -5685,6 +5659,19 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           </div>
                         </div>
 
+                        {/* View details button */}
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            console.log('Button clicked for milestone:', milestone.title);
+                            const enhanced = enhanceMilestoneForDrawer(milestone);
+                            console.log('Enhanced milestone data:', enhanced);
+                            onViewDetails(enhanced);
+                          }}
+                          className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200"
+                        >
+                          View details
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
