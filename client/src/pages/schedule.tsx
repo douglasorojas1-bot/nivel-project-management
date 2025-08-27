@@ -44,6 +44,7 @@ interface ViewProps {
   openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
   openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
   openMetricDialog?: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
+  openMilestoneDrawer?: (milestone: any) => void;
 }
 
 // ============================================================================
@@ -4813,7 +4814,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 // Modern Timeline 2 View Component
 // ============================================================================
 
-const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog }) => {
+const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openMilestoneDrawer }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
@@ -5604,7 +5605,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 };
               };
 
-              const CompactMilestoneCard = ({ milestone }: any) => {
+              const CompactMilestoneCard = ({ milestone, onViewDetails }: any) => {
                 const getStatusBadge = () => {
                   switch (milestone.status) {
                     case 'completed-on-time':
@@ -5676,7 +5677,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
                         {/* View details button */}
                         <button 
-                          onClick={() => openMilestoneDrawerRef.current(enhanceMilestoneForDrawer(milestone))}
+                          onClick={() => onViewDetails(enhanceMilestoneForDrawer(milestone))}
                           className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200"
                         >
                           View details
@@ -5708,7 +5709,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {futureMilestones.map((milestone: any) => (
-                          <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                          <CompactMilestoneCard key={milestone.id} milestone={milestone} onViewDetails={openMilestoneDrawer} />
                         ))}
                       </div>
                     </div>
@@ -5720,7 +5721,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {[...pastMilestones, ...lateMilestones].map((milestone: any) => (
-                          <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                          <CompactMilestoneCard key={milestone.id} milestone={milestone} onViewDetails={openMilestoneDrawer} />
                         ))}
                       </div>
                     </div>
@@ -5733,7 +5734,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {currentMilestones.map((milestone: any) => (
-                            <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                            <CompactMilestoneCard key={milestone.id} milestone={milestone} onViewDetails={openMilestoneDrawer} />
                           ))}
                         </div>
                       </div>
@@ -5771,10 +5772,6 @@ export default function Schedule() {
     setMilestoneDrawerOpen(false);
     setSelectedMilestone(null);
   };
-  
-  // Reference to milestone drawer function for nested components
-  const openMilestoneDrawerRef = useRef(openMilestoneDrawer);
-  openMilestoneDrawerRef.current = openMilestoneDrawer;
 
   // Inject current date into store and set up midnight refresh
   const { 
@@ -6103,7 +6100,7 @@ export default function Schedule() {
               </div>
               
               <CardContent className="p-6">
-                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} />}
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
                 {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
               </CardContent>
             </Card>
@@ -7862,7 +7859,7 @@ export default function Schedule() {
         
         <MilestoneDetailDrawer
           milestone={selectedMilestone}
-          open={milestoneDrawerOpen}
+          isOpen={milestoneDrawerOpen}
           onClose={closeMilestoneDrawer}
         />
     </div>
