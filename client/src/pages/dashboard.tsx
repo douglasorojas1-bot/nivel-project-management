@@ -543,7 +543,7 @@ export default function Dashboard() {
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         {/* Page Header with Project Cascade Button */}
-        <div className="mb-8">
+        <div className="mb-8 border-b border-border pb-6">
           <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Dashboard</h1>
           <div className="flex items-center gap-4 mt-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">

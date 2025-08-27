@@ -6259,7 +6259,7 @@ export default function Schedule() {
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         <div className="space-y-8">
           {/* Page Header */}
-          <div>
+          <div className="border-b border-border pb-6">
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
             <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
             
