@@ -5608,74 +5608,162 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 );
               };
 
-              return (
-                <div>
-                  {/* Professional Header Summary */}
-                  <Card className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm">
+              const CompactMilestoneCard = ({ milestone }: any) => {
+                const getStatusBadge = () => {
+                  switch (milestone.status) {
+                    case 'completed-on-time':
+                      return <Badge className="bg-green-100 text-green-800 text-xs px-2 py-1">Completed</Badge>;
+                    case 'completed-late':
+                      return <Badge className="bg-amber-100 text-amber-800 text-xs px-2 py-1">Completed</Badge>;
+                    case 'in-progress':
+                      return <Badge className="bg-blue-100 text-blue-800 text-xs px-2 py-1">In Progress</Badge>;
+                    case 'upcoming':
+                      return <Badge className="bg-gray-100 text-gray-700 text-xs px-2 py-1">Upcoming</Badge>;
+                  }
+                };
+
+                const getVarianceColor = () => {
+                  if (milestone.status === 'completed-late') return 'text-amber-600';
+                  if (milestone.status === 'completed-on-time') return 'text-green-600';
+                  return 'text-gray-600';
+                };
+
+                return (
+                  <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 h-full">
                     <CardContent className="p-4">
-                      <div className="text-center">
-                        <h3 className="text-2xl font-bold mb-2" style={{ color: '#001F3F' }}>
-                          Project Milestone Overview
-                        </h3>
-                        <div className="text-lg text-gray-700 mb-4">
-                          {completed} of {total} milestones completed
+                      <div className="space-y-3">
+                        {/* Header with status badge */}
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-bold text-gray-900 text-sm leading-tight mb-1">
+                              {milestone.title}
+                            </h4>
+                            <p className="text-xs text-gray-600 mb-2">
+                              {milestone.phase}
+                            </p>
+                          </div>
+                          {getStatusBadge()}
                         </div>
-                        <div className="flex items-center justify-center gap-6 text-sm">
-                          {late > 0 && (
-                            <div className="flex items-center gap-2 text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
-                              <AlertTriangle className="h-4 w-4" />
-                              <span className="font-semibold">{late} late</span>
-                            </div>
-                          )}
-                          {inProgress > 0 && (
-                            <div className="flex items-center gap-2 text-blue-700 bg-blue-100 px-3 py-1 rounded-full">
-                              <Clock className="h-4 w-4" />
-                              <span className="font-semibold">{inProgress} in progress</span>
-                            </div>
-                          )}
-                          {upcoming > 0 && (
-                            <div className="flex items-center gap-2 text-gray-700 bg-gray-100 px-3 py-1 rounded-full">
-                              <Calendar className="h-4 w-4" />
-                              <span className="font-semibold">{upcoming} upcoming</span>
-                            </div>
-                          )}
+
+                        {/* Variance indicator */}
+                        <div className="text-xs">
+                          <span className="text-gray-500">Variance: </span>
+                          <span className={`font-medium ${getVarianceColor()}`}>
+                            {milestone.status === 'completed-late' ? 'Late' : 
+                             milestone.status === 'completed-on-time' ? 'On Time' : '—'}
+                          </span>
                         </div>
+
+                        {/* Date information */}
+                        <div className="space-y-1">
+                          <div className="text-xs">
+                            <span className="text-gray-500">Date: </span>
+                            <div className="font-medium text-gray-900 text-sm">
+                              {milestone.actualDate ? (
+                                <>Completed: {formatDate(milestone.actualDate)}</>
+                              ) : (
+                                <>Forecast: {formatDate(milestone.targetDate)}</>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Cost impact */}
+                        <div className="space-y-1">
+                          <div className="text-xs">
+                            <span className="text-gray-500">Cost impact: </span>
+                            <div className="font-bold text-lg" style={{ color: '#001F3F' }}>
+                              {formatCurrency(milestone.budgetSpent || 0)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* View details button */}
+                        <button className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200">
+                          View details
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
+                );
+              };
 
-                  {/* Milestone Groups */}
-                  <MilestoneGroup 
-                    title="Completed On Time" 
-                    milestones={pastMilestones}
-                    bgColor="bg-white border border-gray-200 border-l-4 border-l-green-500"
-                    textColor="text-green-800"
-                    icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}
-                  />
-                  
-                  <MilestoneGroup 
-                    title="Completed Late" 
-                    milestones={lateMilestones}
-                    bgColor="bg-white border border-gray-200 border-l-4 border-l-amber-500"
-                    textColor="text-amber-800"
-                    icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
-                  />
-                  
-                  <MilestoneGroup 
-                    title="In Progress" 
-                    milestones={currentMilestones}
-                    bgColor="bg-white border border-gray-200 border-l-4 border-l-blue-500"
-                    textColor="text-blue-800"
-                    icon={<Clock className="h-5 w-5 text-blue-600" />}
-                  />
-                  
-                  <MilestoneGroup 
-                    title="Upcoming" 
-                    milestones={futureMilestones}
-                    bgColor="bg-white border border-gray-200 border-l-4 border-l-slate-500"
-                    textColor="text-slate-800"
-                    icon={<Calendar className="h-5 w-5 text-slate-600" />}
-                  />
+              return (
+                <div>
+                  {/* Summary stats bar */}
+                  <div className="mb-6 grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div className="bg-gray-100 rounded-lg p-3 text-center">
+                      <div className="text-sm text-gray-600">% Complete</div>
+                      <div className="text-lg font-bold text-gray-900">{Math.round((completed / total) * 100)}%</div>
+                    </div>
+                    <div className="bg-blue-50 rounded-lg p-3 text-center">
+                      <div className="text-sm text-blue-600">Milestones Remaining</div>
+                      <div className="text-lg font-bold text-blue-800">{total - completed}</div>
+                    </div>
+                    <div className="bg-amber-50 rounded-lg p-3 text-center">
+                      <div className="text-sm text-amber-600">At-Risk Tasks</div>
+                      <div className="text-lg font-bold text-amber-800">{late}</div>
+                    </div>
+                    <div className="bg-orange-50 rounded-lg p-3 text-center">
+                      <div className="text-sm text-orange-600">Schedule Variance</div>
+                      <div className="text-lg font-bold text-orange-800">3.4</div>
+                    </div>
+                    <div className="bg-green-50 rounded-lg p-3 text-center">
+                      <div className="text-sm text-green-600">Forecast Finish</div>
+                      <div className="text-lg font-bold text-green-800">Oct 15, 2025</div>
+                    </div>
+                  </div>
+
+                  {/* Filter buttons */}
+                  <div className="mb-6 flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" className="bg-gray-900 text-white border-gray-900">Planning</Button>
+                    <Button variant="outline" size="sm">Demolition</Button>
+                    <Button variant="outline" size="sm">Structural</Button>
+                    <Button variant="outline" size="sm">MEP</Button>
+                    <Button variant="outline" size="sm">Finishes</Button>
+                  </div>
+
+                  {/* Milestones grid */}
+                  <div>
+                    {/* Section headers and cards */}
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                        <h3 className="font-semibold text-gray-700">Upcoming</h3>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {futureMilestones.map((milestone: any) => (
+                          <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mb-6">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <h3 className="font-semibold text-gray-700">Completed</h3>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {[...pastMilestones, ...lateMilestones].map((milestone: any) => (
+                          <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                        ))}
+                      </div>
+                    </div>
+
+                    {currentMilestones.length > 0 && (
+                      <div className="mb-6">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          <h3 className="font-semibold text-gray-700">In Progress</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {currentMilestones.map((milestone: any) => (
+                            <CompactMilestoneCard key={milestone.id} milestone={milestone} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })()}
