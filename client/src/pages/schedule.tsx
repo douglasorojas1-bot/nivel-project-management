@@ -5677,7 +5677,12 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
                         {/* View details button */}
                         <button 
-                          onClick={() => onViewDetails(enhanceMilestoneForDrawer(milestone))}
+                          onClick={() => {
+                            console.log('Button clicked for milestone:', milestone.title);
+                            const enhanced = enhanceMilestoneForDrawer(milestone);
+                            console.log('Enhanced milestone data:', enhanced);
+                            onViewDetails(enhanced);
+                          }}
                           className="w-full bg-gray-900 text-white text-xs py-2 px-3 rounded hover:bg-gray-800 transition-colors duration-200"
                         >
                           View details
@@ -5764,8 +5769,11 @@ export default function Schedule() {
   const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
   
   const openMilestoneDrawer = (milestone: any) => {
+    console.log('Opening milestone drawer with:', milestone);
+    console.log('Current drawer state:', { milestoneDrawerOpen, selectedMilestone });
     setSelectedMilestone(milestone);
     setMilestoneDrawerOpen(true);
+    console.log('After setting state - drawer should open');
   };
   
   const closeMilestoneDrawer = () => {
