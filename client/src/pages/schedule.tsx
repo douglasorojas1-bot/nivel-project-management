@@ -28,7 +28,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
-import MilestoneDetailDrawer from '@/components/milestone-detail-drawer';
+import TaskDetailDrawer from '@/components/task-detail-drawer';
 import { TaskPhaseSelector } from "@/components/task-phase-selector";
 
 
@@ -5279,7 +5279,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               <div className="flex items-center gap-2">
                 <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
                   <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
-                  Key Project Milestones
+                  Project Progress Overview
                   
                   {/* Legend Hover Hint */}
                   <Popover>
@@ -5320,214 +5320,65 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
             </div>
             
             <p className="text-sm text-gray-600 mt-1">
-              Track major project phases and completion milestones
+              Monitor progress of all 5 project tasks with real-time status and budget tracking
             </p>
           </CardHeader>
           <CardContent>
             {(() => {
-              // Generate TRUE milestones from actual task data - not just tasks
-              const generateKeyMilestones = () => {
-                const today = new Date();
-                
-                // TRUE MILESTONES: Key project decision points and deliverables
-                const trueMilestoneTasks = tasks.filter(task => 
-                  task.name.toLowerCase().includes('milestone') ||
-                  task.name.toLowerCase().includes('approval') ||
-                  task.name.toLowerCase().includes('permit') ||
-                  task.name.toLowerCase().includes('inspection') ||
-                  task.name.toLowerCase().includes('certificate') ||
-                  task.name.toLowerCase().includes('signoff') ||
-                  task.name.toLowerCase().includes('delivery') ||
-                  parseFloat(task.estimatedCost?.toString() || '0') > 75000 // Only very high-value deliverables
-                );
-
-                // Phase-based milestone mapping with better names
-                const phaseGroups = {
-                  'Planning & Permits': {
-                    tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
-                    milestoneTitle: 'Project Authorization Milestone',
-                    description: 'All permits approved and project authorized to proceed'
-                  },
-                  'Site Preparation': {
-                    tasks: tasks.filter(t => t.name.toLowerCase().includes('demolition') || t.name.toLowerCase().includes('site prep')),
-                    milestoneTitle: 'Site Readiness Milestone', 
-                    description: 'Site prepared and ready for construction'
-                  },
-                  'Structural Work': {
-                    tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
-                    milestoneTitle: 'Structural Completion Milestone',
-                    description: 'All structural work completed and approved'
-                  },
-                  'Systems Installation': {
-                    tasks: tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
-                    milestoneTitle: 'Systems Integration Milestone',
-                    description: 'All MEP systems installed and tested'
-                  },
-                  'Final Completion': {
-                    tasks: tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior')),
-                    milestoneTitle: 'Project Delivery Milestone',
-                    description: 'Project completed and ready for occupancy'
-                  }
-                };
-
-                const keyMilestones: any[] = [];
-                let milestoneId = 1;
-
-                // Create TRUE milestones for major phase completions
-                Object.entries(phaseGroups).forEach(([phaseName, phaseData]) => {
-                  if (phaseData.tasks.length > 0) {
-                    // Calculate phase completion status based on actual tasks
-                    const completedTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'complete');
-                    const atRiskTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'at-risk');
-                    const activeTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'active');
-                    
-                    const phaseProgress = completedTasks.length / phaseData.tasks.length;
-                    
-                    // Get latest end date for phase milestone
-                    const latestEndDate = new Date(Math.max(...phaseData.tasks.map(t => new Date(t.endDate).getTime())));
-                    const earliestStartDate = new Date(Math.min(...phaseData.tasks.map(t => new Date(t.startDate).getTime())));
-                    
-                    // Calculate total phase budget
-                    const totalBudget = phaseData.tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost?.toString() || '0'), 0);
-                    const actualSpent = phaseData.tasks.reduce((sum, t) => sum + parseFloat(t.actualCost?.toString() || '0'), 0);
-                    
-                    // FIXED: Proper milestone status logic
-                    let status = 'upcoming';
-                    let actualDate = null;
-                    
-                    if (phaseProgress === 1) {
-                      // All tasks complete
-                      status = 'completed-on-time';
-                      actualDate = latestEndDate.toISOString();
-                      
-                      // Check if milestone was delivered late
-                      if (latestEndDate < today) {
-                        status = 'completed-late';
-                      }
-                    } else if (phaseProgress > 0 || activeTasks.length > 0) {
-                      // Some tasks in progress or active
-                      status = 'in-progress';
-                      
-                      // Check if milestone is now overdue/at-risk
-                      if (latestEndDate < today || atRiskTasks.length > 0) {
-                        status = 'at-risk';
-                      }
-                    } else {
-                      // No tasks started yet
-                      if (latestEndDate < today) {
-                        // Should have started but hasn't - this is at risk
-                        status = 'at-risk';
-                      } else {
-                        status = 'upcoming';
-                      }
-                    }
-
-                    keyMilestones.push({
-                      id: milestoneId++,
-                      title: phaseData.milestoneTitle,
-                      description: phaseData.description,
-                      targetDate: latestEndDate.toISOString(),
-                      actualDate: actualDate,
-                      status: status,
-                      budgetSpent: actualSpent,
-                      totalBudget: totalBudget,
-                      phase: phaseName,
-                      taskCount: phaseData.tasks.length,
-                      completedTasks: completedTasks.length,
-                      atRiskTasks: atRiskTasks.length,
-                      progressPercent: Math.round(phaseProgress * 100),
-                      isMilestone: true // Mark as true milestone, not task
-                    });
-                  }
-                });
-
-                // Add individual TRUE milestone deliverables (not just tasks)
-                trueMilestoneTasks.forEach(task => {
-                  if (!keyMilestones.some(m => m.title.toLowerCase().includes(task.name.toLowerCase().split(' ')[0]))) {
-                    const taskStatus = calculateTaskStatus(task, today);
-                    const taskEndDate = new Date(task.endDate);
-                    let status = 'upcoming';
-                    let actualDate = null;
-
-                    // FIXED: Proper status logic for individual milestones
-                    if (taskStatus === 'complete') {
-                      status = 'completed-on-time';
-                      actualDate = task.endDate;
-                      
-                      // Check if completed after deadline
-                      if (task.progressPercent === 100 && taskEndDate < today) {
-                        status = 'completed-late';
-                      }
-                    } else if (taskStatus === 'active') {
-                      status = 'in-progress';
-                      
-                      // If active but past deadline, it's at risk
-                      if (taskEndDate < today) {
-                        status = 'at-risk';
-                      }
-                    } else if (taskStatus === 'at-risk') {
+              // SIMPLIFIED: Show actual Brooklyn project tasks as progress items
+              const generateTaskProgress = () => {
+                return tasks.map((task, index) => {
+                  const today = new Date();
+                  const taskEndDate = new Date(task.endDate);
+                  
+                  // Simple status mapping based on actual task data
+                  let status = 'upcoming';
+                  if (task.progressPercent === 100) {
+                    status = 'completed-on-time';
+                  } else if (task.progressPercent > 0) {
+                    status = 'in-progress';
+                    if (taskEndDate < today) {
                       status = 'at-risk';
-                    } else {
-                      // Scheduled but not started
-                      if (taskEndDate < today) {
-                        // Past deadline but not started - at risk
-                        status = 'at-risk';
-                      } else {
-                        status = 'upcoming';
-                      }
                     }
-
-                    // Create meaningful milestone title instead of just task name
-                    let milestoneTitle = task.name;
-                    if (task.name.toLowerCase().includes('permit')) {
-                      milestoneTitle = `${task.name} - Approval Milestone`;
-                    } else if (task.name.toLowerCase().includes('inspection')) {
-                      milestoneTitle = `${task.name} - Verification Milestone`;
-                    } else if (parseFloat(task.estimatedCost?.toString() || '0') > 75000) {
-                      milestoneTitle = `${task.name} - Delivery Milestone`;
-                    }
-
-                    keyMilestones.push({
-                      id: milestoneId++,
-                      title: milestoneTitle,
-                      description: `Key deliverable: ${task.name}`,
-                      targetDate: task.endDate,
-                      actualDate: actualDate,
-                      status: status,
-                      budgetSpent: parseFloat(task.actualCost?.toString() || '0'),
-                      totalBudget: parseFloat(task.estimatedCost?.toString() || '0'),
-                      phase: 'Key Deliverable',
-                      taskCount: 1,
-                      completedTasks: taskStatus === 'complete' ? 1 : 0,
-                      atRiskTasks: taskStatus === 'at-risk' ? 1 : 0,
-                      progressPercent: task.progressPercent || 0,
-                      isMilestone: true
-                    });
+                  } else if (taskEndDate < today) {
+                    status = 'at-risk';
                   }
-                });
 
-                return keyMilestones.sort((a: any, b: any) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
+                  return {
+                    id: task.id,
+                    title: task.name,
+                    description: task.description,
+                    targetDate: task.endDate,
+                    actualDate: task.progressPercent === 100 ? task.endDate : null,
+                    status: status,
+                    budgetSpent: parseFloat(task.actualCost?.toString() || '0'),
+                    totalBudget: parseFloat(task.estimatedCost?.toString() || '0'),
+                    phase: `Task ${index + 1}`,
+                    taskCount: 1,
+                    completedTasks: task.progressPercent === 100 ? 1 : 0,
+                    atRiskTasks: status === 'at-risk' ? 1 : 0,
+                    progressPercent: task.progressPercent || 0,
+                    isTask: true
+                  };
+                });
               };
 
-              const allMilestones: any[] = generateKeyMilestones();
-              
-              // Filter milestones based on selectedFilter to match filter buttons
-              const keyMilestones = allMilestones.filter(milestone => {
-                // Handle the additional 'completed' filter
+              const allTaskProgress = generateTaskProgress();
+              const keyMilestones = allTaskProgress.filter(task => {
                 if (selectedFilter === 'completed') {
-                  return milestone.status === 'completed-on-time' || milestone.status === 'completed-late';
+                  return task.status === 'completed-on-time' || task.status === 'completed-late';
                 }
                 
                 switch (selectedFilter) {
                   case 'critical':
-                    return milestone.status === 'at-risk';
+                    return task.status === 'at-risk';
                   case 'current':
-                    return milestone.status === 'in-progress';
+                    return task.status === 'in-progress';
                   case 'overdue':
-                    return milestone.status === 'at-risk' && new Date(milestone.targetDate) < new Date();
+                    return task.status === 'at-risk' && new Date(task.targetDate) < new Date();
                   case 'all':
                   default:
-                    return true; // Show all milestones
+                    return true;
                 }
               });
 
@@ -5748,54 +5599,22 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 );
               };
 
-              // Transform existing milestone data to enhanced format for drawer
-              const enhanceMilestoneForDrawer = (milestone: any) => {
-                const today = new Date().toISOString().split('T')[0]; // Get today in YYYY-MM-DD format
-                
-                // Convert status to new format
-                let status: 'not-started' | 'in-progress' | 'completed' | 'on-hold' = 'not-started';
-                if (milestone.status === 'completed-on-time' || milestone.status === 'completed-late') {
-                  status = 'completed';
-                } else if (milestone.status === 'in-progress') {
-                  status = 'in-progress';
-                } else if (milestone.status === 'upcoming') {
-                  status = 'not-started';
-                }
-                
-                // Create sample enhanced data
+              // Pass real task data directly to drawer without artificial enhancement
+              const enhanceTaskForDrawer = (task: any) => {
+                // Simple, honest mapping of real task data
                 return {
-                  id: milestone.id,
-                  title: milestone.title,
-                  phase: milestone.phase || 'Construction',
-                  status,
-                  targetDate: milestone.targetDate || today,
-                  forecastDate: status !== 'completed' ? milestone.targetDate : undefined,
-                  actualDate: status === 'completed' ? milestone.actualDate : undefined,
-                  costBudget: milestone.budgetSpent ? milestone.budgetSpent * 1.2 : 50000, // Estimate budget from spent
-                  costSpent: milestone.budgetSpent || 0,
-                  blockers: status === 'in-progress' && Math.random() > 0.5 ? [
-                    {
-                      id: '1',
-                      description: 'Waiting for city permit approval',
-                      ownerId: 'user-1',
-                      dueDate: today,
-                      severity: 'high' as const
-                    }
-                  ] : [],
-                  nextActions: status === 'in-progress' ? [
-                    {
-                      id: '1',
-                      action: 'Follow up with permit office',
-                      urgent: true,
-                      assignedToId: 'user-1'
-                    },
-                    {
-                      id: '2',
-                      action: 'Prepare materials for next phase',
-                      urgent: false,
-                      assignedToId: 'user-2'
-                    }
-                  ] : []
+                  id: task.id,
+                  title: task.title,
+                  description: task.description,
+                  phase: task.phase,
+                  status: task.status,
+                  targetDate: task.targetDate,
+                  actualDate: task.actualDate,
+                  costBudget: task.totalBudget,
+                  costSpent: task.budgetSpent,
+                  progressPercent: task.progressPercent,
+                  // Real task data only - no artificial enhancement
+                  isTask: true
                 };
               };
 
@@ -5922,10 +5741,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                               color: '#1e40af'
                             }}
                             onClick={() => {
-                              console.log('Button clicked for milestone:', milestone.title);
-                              const enhanced = enhanceMilestoneForDrawer(milestone);
-                              console.log('Enhanced milestone data:', enhanced);
-                              onViewDetails(enhanced);
+                              console.log('Button clicked for task:', milestone.title);
+                              const taskData = enhanceTaskForDrawer(milestone);
+                              console.log('Real task data:', taskData);
+                              onViewDetails(taskData);
                             }}
                           >
                             <Eye className="mr-1.5 h-3 w-3" />
@@ -6351,7 +6170,7 @@ export default function Schedule() {
                       }`}
                     >
                       {view === 'split3' ? 'Detail View' : 
-                       view === 'timeline2' ? 'Milestones' :
+                       view === 'timeline2' ? 'Project Progress' :
                        view === 'calendar' ? 'Calendar' : view}
                     </button>
                   ))}
@@ -6438,7 +6257,7 @@ export default function Schedule() {
                             }`}
                           >
                             {view === 'split3' ? 'Detail View' : 
-                             view === 'timeline2' ? 'Milestones' :
+                             view === 'timeline2' ? 'Project Progress' :
                              view === 'calendar' ? 'Calendar' : view}
                           </button>
                         ))}
@@ -8116,7 +7935,7 @@ export default function Schedule() {
           </DialogContent>
         </Dialog>
         
-        <MilestoneDetailDrawer
+        <TaskDetailDrawer
           milestone={selectedMilestone}
           isOpen={milestoneDrawerOpen}
           onClose={closeMilestoneDrawer}
