@@ -4818,7 +4818,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openMilestoneDrawer }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue'>('all');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'completed'>('all');
   const [selectedPhase, setSelectedPhase] = useState<string>('All Phases');
   
   // Group tasks into phases based on status and timing  
