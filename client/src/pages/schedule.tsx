@@ -28,7 +28,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
-import MilestoneDetailDrawer from '@/components/milestone-detail-drawer';
+import ProjectProgressDrawer from '@/components/project-progress-drawer';
 import { TaskPhaseSelector } from "@/components/task-phase-selector";
 
 
@@ -8011,8 +8011,8 @@ export default function Schedule() {
           </DialogContent>
         </Dialog>
         
-        <MilestoneDetailDrawer
-          milestone={selectedMilestone}
+        <ProjectProgressDrawer
+          task={selectedMilestone}
           isOpen={milestoneDrawerOpen}
           onClose={closeMilestoneDrawer}
         />
