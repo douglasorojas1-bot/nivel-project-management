@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation, getDaysRemaining } from "@/lib/date-utils";
 import { calculateTaskStatus } from '@/lib/task-status';
-import TaskDetailDrawer from "./task-detail-drawer";
+import { TaskDetailDrawer } from "./task-detail-drawer";
 import { TaskGridChartFixed } from "./task-grid-chart-fixed";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";

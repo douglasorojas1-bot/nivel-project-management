@@ -9,7 +9,7 @@ import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
-import TaskDetailDrawer from "@/components/task-detail-drawer";
+import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";

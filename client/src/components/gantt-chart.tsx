@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate, getMonthAbbreviation } from "@/lib/date-utils";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
-import TaskDetailDrawer from "./task-detail-drawer";
+import { TaskDetailDrawer } from "./task-detail-drawer";
 import { GanttChartDetailed } from "./gantt-chart-detailed";
 import { Edit, XCircle, AlertTriangle, AlertCircle, CheckCircle2, Clock, Layers } from "lucide-react";
 

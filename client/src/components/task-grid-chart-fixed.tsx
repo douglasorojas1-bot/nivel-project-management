@@ -3,7 +3,7 @@ import { Task } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/date-utils";
 import { calculateTaskStatus } from '@/lib/task-status';
-import TaskDetailDrawer from "./task-detail-drawer";
+import { TaskDetailDrawer } from "./task-detail-drawer";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { 
   TrendingUp, TrendingDown, Activity

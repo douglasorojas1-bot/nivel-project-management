@@ -17,8 +17,7 @@ import {
   TrendingUp,
   Users,
   FileText,
-  ExternalLink,
-  Edit
+  ExternalLink
 } from 'lucide-react';
 
 // Updated interface based on user specification
@@ -45,16 +44,9 @@ interface SimpleBlocker {
 }
 
 interface TaskDetailDrawerProps {
-  // For Schedule page (Project Progress) compatibility
-  milestone?: SimpleTask | any | null;  
-  isOpen?: boolean;
-  onClose?: () => void;
-  
-  // For Dashboard page compatibility  
-  task?: SimpleTask | any | null;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  projectId?: number;
+  milestone: SimpleTask | any | null;  // Keep milestone param name for compatibility
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 // Single-source helpers for task data
@@ -120,35 +112,23 @@ const formatDate = (dateStr: string): string => {
   });
 };
 
-export default function TaskDetailDrawer({ 
-  milestone, isOpen, onClose,
-  task, open, onOpenChange, projectId 
-}: TaskDetailDrawerProps) {
-  // Determine which interface is being used and extract the task data
-  const actualTask = task || milestone;
-  const actualIsOpen = open !== undefined ? open : (isOpen || false);
-  const actualOnClose = onOpenChange ? () => onOpenChange(false) : (onClose || (() => {}));
-  
-  // Determine context: Dashboard vs Schedule (Project Progress)
-  const isDashboardContext = task !== undefined; // Dashboard passes 'task', Schedule passes 'milestone'
-  const isScheduleContext = milestone !== undefined && task === undefined;
-
-  if (!actualTask || !actualIsOpen) {
+export default function TaskDetailDrawer({ milestone, isOpen, onClose }: TaskDetailDrawerProps) {
+  if (!milestone || !isOpen) {
     return null;
   }
 
   // Use real task data directly without artificial enhancement  
   const taskData: SimpleTask = {
-    id: actualTask.id?.toString() || '0',
-    title: actualTask.title || actualTask.name,  // Handle both title and name fields
-    description: actualTask.description,
-    phase: actualTask.phase,
-    status: normalizeStatus(actualTask.status || 'upcoming'),
-    targetDate: actualTask.targetDate || actualTask.endDate,  // Handle both field names
-    actualDate: actualTask.actualDate,
-    costBudget: actualTask.costBudget || actualTask.totalBudget || actualTask.estimatedCost || 0,
-    costSpent: actualTask.costSpent || actualTask.budgetSpent || actualTask.actualCost || 0,
-    progressPercent: actualTask.progressPercent || 0,
+    id: milestone.id?.toString() || '0',
+    title: milestone.title,
+    description: milestone.description,
+    phase: milestone.phase,
+    status: normalizeStatus(milestone.status || 'upcoming'),
+    targetDate: milestone.targetDate,
+    actualDate: milestone.actualDate,
+    costBudget: milestone.costBudget || milestone.totalBudget || 0,
+    costSpent: milestone.costSpent || milestone.budgetSpent || 0,
+    progressPercent: milestone.progressPercent || 0,
     isTask: true
   };
 
@@ -175,107 +155,10 @@ export default function TaskDetailDrawer({
     return `Task status: ${task.status}. Progress: ${progress}%.`;
   };
 
-  // Render different content based on context
-  if (isDashboardContext) {
-    return (
-      <Sheet open={actualIsOpen} onOpenChange={actualOnClose}>
-        <SheetContent side="right" className="w-[480px] sm:w-[576px] sm:max-w-[576px] lg:w-[672px] lg:max-w-[672px] overflow-y-auto">
-          {/* Dashboard Task Management Interface */}
-          <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
-            <SheetHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <SheetTitle className="text-xl font-semibold">{taskData.title}</SheetTitle>
-                  <Badge variant={taskData.status === 'at-risk' ? 'destructive' : 
-                                taskData.status === 'completed' ? 'secondary' : 'default'}>
-                    {taskData.status === 'upcoming' ? 'Scheduled' :
-                     taskData.status === 'in-progress' ? 'Active' :
-                     taskData.status === 'at-risk' ? 'At Risk' :
-                     taskData.status === 'completed' ? 'Complete' : taskData.status}
-                  </Badge>
-                </div>
-              </div>
-              
-              <p className="text-sm text-muted-foreground mt-2">
-                {taskData.description || 'Click edit to add task details and manage progress.'}
-              </p>
-            </SheetHeader>
-          </div>
-
-          <div className="space-y-6">
-            {/* Task Management Actions */}
-            <div>
-              <h3 className="text-sm font-medium mb-3">Task Management</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <Button size="sm" variant="outline" className="w-full">
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Task
-                </Button>
-                <Button size="sm" variant="outline" className="w-full">
-                  <TrendingUp className="mr-2 h-4 w-4" />
-                  Update Progress
-                </Button>
-                <Button size="sm" variant="outline" className="w-full">
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  Log Expense
-                </Button>
-                <Button size="sm" variant="outline" className="w-full">
-                  <Calendar className="mr-2 h-4 w-4" />
-                  Reschedule
-                </Button>
-              </div>
-            </div>
-
-            {/* Task Details */}
-            <div>
-              <h3 className="text-sm font-medium mb-3">Task Information</h3>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Progress:</span>
-                  <span className="text-sm font-medium">{taskData.progressPercent || 0}%</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Start Date:</span>
-                  <span className="text-sm font-medium">{formatDate(actualTask.startDate || taskData.targetDate)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">End Date:</span>
-                  <span className="text-sm font-medium">{formatDate(taskData.targetDate)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Estimated Cost:</span>
-                  <span className="text-sm font-medium">${(taskData.costBudget || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Actual Cost:</span>
-                  <span className="text-sm font-medium">${(taskData.costSpent || 0).toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Progress Update */}
-            <div>
-              <h3 className="text-sm font-medium mb-3">Quick Actions</h3>
-              <div className="space-y-2">
-                <Button size="sm" className="w-full">
-                  Mark as Complete
-                </Button>
-                <Button size="sm" variant="outline" className="w-full">
-                  Add Note
-                </Button>
-              </div>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
-    );
-  }
-
-  // Schedule (Project Progress) Interface - Simple milestone-style view
   return (
-    <Sheet open={actualIsOpen} onOpenChange={actualOnClose}>
+    <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent side="right" className="w-[480px] sm:w-[576px] sm:max-w-[576px] lg:w-[672px] lg:max-w-[672px] overflow-y-auto">
-        {/* Schedule Progress Overview Interface */}
+        {/* 1) Header (sticky) */}
         <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
           <SheetHeader>
             <div className="flex items-center justify-between">
