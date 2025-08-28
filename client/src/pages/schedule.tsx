@@ -4886,40 +4886,73 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     }).filter(phase => phase.totalTasks > 0);
   }, [tasks]);
 
-  // Executive summary metrics
+  // Executive summary metrics - synchronized with dashboard and other views
   const executiveSummary = useMemo(() => {
     const totalTasks = tasks.length;
     const completedTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    
+    // Use same calculation logic as dashboard for consistency
     const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
     
-    const totalMilestones = tasks.filter(t => 
+    // Synchronized milestone calculation matching other views
+    const milestoneTasksFilter = (t: Task) => 
       t.name.toLowerCase().includes('milestone') || 
-      parseFloat(t.estimatedCost?.toString() || '0') > 50000
-    ).length;
+      t.name.toLowerCase().includes('complete') ||
+      t.name.toLowerCase().includes('approval') ||
+      t.name.toLowerCase().includes('inspection') ||
+      parseFloat(t.estimatedCost?.toString() || '0') > 50000;
+    
+    const totalMilestones = tasks.filter(milestoneTasksFilter).length;
     const completedMilestones = tasks.filter(t => 
-      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
-      calculateTaskStatus(t, new Date()) === 'complete'
+      milestoneTasksFilter(t) && calculateTaskStatus(t, new Date()) === 'complete'
     ).length;
     const milestonesRemaining = totalMilestones - completedMilestones;
     
-    // Enhanced critical issues analysis
+    // Enhanced critical issues analysis - synchronized with Detail View
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const overdueTasks = tasks.filter(t => {
+      const status = calculateTaskStatus(t, new Date());
+      return status === 'at-risk' && new Date(t.endDate) < new Date();
+    }).length;
+    
     const overdueMilestones = tasks.filter(t => 
-      (t.name.toLowerCase().includes('milestone') || parseFloat(t.estimatedCost?.toString() || '0') > 50000) && 
-      calculateTaskStatus(t, new Date()) === 'at-risk'
+      milestoneTasksFilter(t) && calculateTaskStatus(t, new Date()) === 'at-risk'
     ).length;
-    const criticalPathDelays = atRiskTasks; // Tasks marked as at-risk are likely on critical path
+    
+    // Use same logic as dashboard for critical path calculation
+    const criticalPathDelays = atRiskTasks;
     
     const criticalIssues = {
       total: atRiskTasks,
       criticalPathDelays,
       overdueMilestones,
+      overdueTasks,
       label: overdueMilestones > 0 ? 'Overdue Milestones' : 
              criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
     };
     
-    return { percentComplete, milestonesRemaining, criticalIssues };
-  }, [tasks]);
+    // Include earned value metrics for synchronization
+    const budgetMetrics = {
+      plannedValue: earnedValueMetrics?.plannedValue || 0,
+      earnedValue: earnedValueMetrics?.earnedValue || 0,
+      actualCost: earnedValueMetrics?.actualCost || 0,
+      scheduleVariance: earnedValueMetrics?.scheduleVariance || 0,
+      costVariance: earnedValueMetrics?.costVariance || 0,
+      schedulePerformanceIndex: earnedValueMetrics?.schedulePerformanceIndex || 1,
+      costPerformanceIndex: earnedValueMetrics?.costPerformanceIndex || 1
+    };
+    
+    return { 
+      percentComplete, 
+      milestonesRemaining, 
+      criticalIssues, 
+      budgetMetrics,
+      totalTasks,
+      completedTasks,
+      totalMilestones,
+      completedMilestones
+    };
+  }, [tasks, earnedValueMetrics]);
 
   const togglePhase = (phaseName: string) => {
     const newExpanded = new Set(expandedPhases);
@@ -4976,20 +5009,24 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     }
   };
 
-  // Filter tasks based on selectedFilter to match Detail view behavior
+  // Filter tasks based on selectedFilter to match Detail view behavior - synchronized
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       const status = calculateTaskStatus(task, new Date());
+      const today = new Date();
+      const taskEndDate = new Date(task.endDate);
       
-    switch (selectedFilter) {
-      case 'critical':
+      switch (selectedFilter) {
+        case 'critical':
           return status === 'at-risk';
-      case 'current':
+        case 'current':
           return status === 'active';
-      case 'overdue':
-          return status === 'at-risk' && new Date(task.endDate) < new Date();
-      default:
-          return true;
+        case 'overdue':
+          // More precise overdue logic matching dashboard/detail view
+          return status === 'at-risk' && taskEndDate < today;
+        case 'all':
+        default:
+          return true; // Show all tasks for 'all' filter
       }
     });
   }, [tasks, selectedFilter]);
@@ -5090,7 +5127,6 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const totalProjectDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
               const daysElapsed = Math.max(0, Math.ceil((today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
               const daysRemaining = Math.max(0, Math.ceil((projectEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
-              const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
               
               return (
                 <>
@@ -5115,10 +5151,10 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </Tooltip>
                       </TooltipProvider>
                       <div className="flex items-center justify-center gap-1 mt-2">
-                        <div className="text-2xl font-bold text-orange-600">{atRiskTasks}</div>
+                        <div className="text-2xl font-bold text-orange-600">{executiveSummary.criticalIssues.total}</div>
                         <AlertTriangle className="w-5 h-5 text-orange-600" />
                       </div>
-                      <div className="text-xs text-gray-500 mt-1">{atRiskTasks} of {tasks.length} tasks at risk</div>
+                      <div className="text-xs text-gray-500 mt-1">{executiveSummary.criticalIssues.total} of {executiveSummary.totalTasks} tasks at risk</div>
                     </div>
                   </div>
 
@@ -5142,16 +5178,17 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </Tooltip>
                       </TooltipProvider>
                       <div className="text-lg font-bold text-green-600 mt-2">
-                        {earnedValueMetrics?.scheduleVariance ? 
-                          (earnedValueMetrics.scheduleVariance > 0 ? '+' : '') + 
-                          Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
+                        {executiveSummary.budgetMetrics.scheduleVariance ? 
+                          (executiveSummary.budgetMetrics.scheduleVariance > 0 ? '+' : '') + 
+                          Math.round(executiveSummary.budgetMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
                           : '0 days'
                         }
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
+                        SPI: {executiveSummary.budgetMetrics.schedulePerformanceIndex.toFixed(2)} | 
                         Forecast: {(() => {
-                          const variance = earnedValueMetrics?.scheduleVariance ? 
-                            Math.round(earnedValueMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
+                          const variance = executiveSummary.budgetMetrics.scheduleVariance ? 
+                            Math.round(executiveSummary.budgetMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
                           const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
                           return formatDate(forecastDate.toISOString());
                         })()}
@@ -5211,7 +5248,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               { 
                 key: 'completed', 
                 label: 'Completed',
-                tooltip: 'Show completed phases and milestones'
+                tooltip: 'Show completed milestones and phases'
               }
             ].map((filter) => (
               <Button
@@ -5265,6 +5302,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                             <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
                           </div>
                           <div className="flex items-center gap-2">
+                            <AlertTriangle className="h-4 w-4 text-red-600" /> <span className="text-black">At Risk / Overdue</span>
+                          </div>
+                          <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
                           </div>
                         </div>
@@ -5285,69 +5325,211 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </CardHeader>
           <CardContent>
             {(() => {
-              // Define key milestones based on project phases and major tasks
-              const keyMilestones = [
-                {
-                  id: 1,
-                  title: "Permits & Approvals Complete",
-                  description: "All necessary permits obtained and approved by authorities",
-                  targetDate: "2025-01-15",
-                  actualDate: "2025-01-10",
-                  status: "completed-on-time",
-                  budgetSpent: 15000,
-                  phase: "Planning"
-                },
-                {
-                  id: 2,
-                  title: "Demolition Complete",
-                  description: "Interior demolition and site preparation finished",
-                  targetDate: "2025-02-28",
-                  actualDate: "2025-02-25",
-                  status: "completed-on-time",
-                  budgetSpent: 45000,
-                  phase: "Demolition"
-                },
-                {
-                  id: 3,
-                  title: "Structural Work Complete",
-                  description: "Foundation work and structural modifications completed",
-                  targetDate: "2025-05-15",
-                  actualDate: "2025-05-20",
-                  status: "completed-late",
-                  budgetSpent: 125000,
-                  phase: "Structural"
-                },
-                {
-                  id: 4,
-                  title: "MEP Rough-In Complete",
-                  description: "Mechanical, electrical, and plumbing rough-in finished",
-                  targetDate: "2025-07-30",
-                  actualDate: null,
-                  status: "in-progress",
-                  budgetSpent: 32000,
-                  phase: "MEP"
-                },
-                {
-                  id: 5,
-                  title: "Interior Finishes Complete",
-                  description: "All interior finishes, fixtures, and final touches completed",
-                  targetDate: "2025-10-15",
-                  actualDate: null,
-                  status: "upcoming",
-                  budgetSpent: 0,
-                  phase: "Finishes"
-                },
-                {
-                  id: 6,
-                  title: "Final Inspection & Certificate of Occupancy",
-                  description: "Final building inspection passed and CO issued",
-                  targetDate: "2025-11-01",
-                  actualDate: null,
-                  status: "upcoming",
-                  budgetSpent: 0,
-                  phase: "Final"
+              // Generate TRUE milestones from actual task data - not just tasks
+              const generateKeyMilestones = () => {
+                const today = new Date();
+                
+                // TRUE MILESTONES: Key project decision points and deliverables
+                const trueMilestoneTasks = tasks.filter(task => 
+                  task.name.toLowerCase().includes('milestone') ||
+                  task.name.toLowerCase().includes('approval') ||
+                  task.name.toLowerCase().includes('permit') ||
+                  task.name.toLowerCase().includes('inspection') ||
+                  task.name.toLowerCase().includes('certificate') ||
+                  task.name.toLowerCase().includes('signoff') ||
+                  task.name.toLowerCase().includes('delivery') ||
+                  parseFloat(task.estimatedCost?.toString() || '0') > 75000 // Only very high-value deliverables
+                );
+
+                // Phase-based milestone mapping with better names
+                const phaseGroups = {
+                  'Planning & Permits': {
+                    tasks: tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
+                    milestoneTitle: 'Project Authorization Milestone',
+                    description: 'All permits approved and project authorized to proceed'
+                  },
+                  'Site Preparation': {
+                    tasks: tasks.filter(t => t.name.toLowerCase().includes('demolition') || t.name.toLowerCase().includes('site prep')),
+                    milestoneTitle: 'Site Readiness Milestone', 
+                    description: 'Site prepared and ready for construction'
+                  },
+                  'Structural Work': {
+                    tasks: tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
+                    milestoneTitle: 'Structural Completion Milestone',
+                    description: 'All structural work completed and approved'
+                  },
+                  'Systems Installation': {
+                    tasks: tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
+                    milestoneTitle: 'Systems Integration Milestone',
+                    description: 'All MEP systems installed and tested'
+                  },
+                  'Final Completion': {
+                    tasks: tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior')),
+                    milestoneTitle: 'Project Delivery Milestone',
+                    description: 'Project completed and ready for occupancy'
+                  }
+                };
+
+                const keyMilestones: any[] = [];
+                let milestoneId = 1;
+
+                // Create TRUE milestones for major phase completions
+                Object.entries(phaseGroups).forEach(([phaseName, phaseData]) => {
+                  if (phaseData.tasks.length > 0) {
+                    // Calculate phase completion status based on actual tasks
+                    const completedTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'complete');
+                    const atRiskTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'at-risk');
+                    const activeTasks = phaseData.tasks.filter(t => calculateTaskStatus(t, today) === 'active');
+                    
+                    const phaseProgress = completedTasks.length / phaseData.tasks.length;
+                    
+                    // Get latest end date for phase milestone
+                    const latestEndDate = new Date(Math.max(...phaseData.tasks.map(t => new Date(t.endDate).getTime())));
+                    const earliestStartDate = new Date(Math.min(...phaseData.tasks.map(t => new Date(t.startDate).getTime())));
+                    
+                    // Calculate total phase budget
+                    const totalBudget = phaseData.tasks.reduce((sum, t) => sum + parseFloat(t.estimatedCost?.toString() || '0'), 0);
+                    const actualSpent = phaseData.tasks.reduce((sum, t) => sum + parseFloat(t.actualCost?.toString() || '0'), 0);
+                    
+                    // FIXED: Proper milestone status logic
+                    let status = 'upcoming';
+                    let actualDate = null;
+                    
+                    if (phaseProgress === 1) {
+                      // All tasks complete
+                      status = 'completed-on-time';
+                      actualDate = latestEndDate.toISOString();
+                      
+                      // Check if milestone was delivered late
+                      if (latestEndDate < today) {
+                        status = 'completed-late';
+                      }
+                    } else if (phaseProgress > 0 || activeTasks.length > 0) {
+                      // Some tasks in progress or active
+                      status = 'in-progress';
+                      
+                      // Check if milestone is now overdue/at-risk
+                      if (latestEndDate < today || atRiskTasks.length > 0) {
+                        status = 'at-risk';
+                      }
+                    } else {
+                      // No tasks started yet
+                      if (latestEndDate < today) {
+                        // Should have started but hasn't - this is at risk
+                        status = 'at-risk';
+                      } else {
+                        status = 'upcoming';
+                      }
+                    }
+
+                    keyMilestones.push({
+                      id: milestoneId++,
+                      title: phaseData.milestoneTitle,
+                      description: phaseData.description,
+                      targetDate: latestEndDate.toISOString(),
+                      actualDate: actualDate,
+                      status: status,
+                      budgetSpent: actualSpent,
+                      totalBudget: totalBudget,
+                      phase: phaseName,
+                      taskCount: phaseData.tasks.length,
+                      completedTasks: completedTasks.length,
+                      atRiskTasks: atRiskTasks.length,
+                      progressPercent: Math.round(phaseProgress * 100),
+                      isMilestone: true // Mark as true milestone, not task
+                    });
+                  }
+                });
+
+                // Add individual TRUE milestone deliverables (not just tasks)
+                trueMilestoneTasks.forEach(task => {
+                  if (!keyMilestones.some(m => m.title.toLowerCase().includes(task.name.toLowerCase().split(' ')[0]))) {
+                    const taskStatus = calculateTaskStatus(task, today);
+                    const taskEndDate = new Date(task.endDate);
+                    let status = 'upcoming';
+                    let actualDate = null;
+
+                    // FIXED: Proper status logic for individual milestones
+                    if (taskStatus === 'complete') {
+                      status = 'completed-on-time';
+                      actualDate = task.endDate;
+                      
+                      // Check if completed after deadline
+                      if (task.progressPercent === 100 && taskEndDate < today) {
+                        status = 'completed-late';
+                      }
+                    } else if (taskStatus === 'active') {
+                      status = 'in-progress';
+                      
+                      // If active but past deadline, it's at risk
+                      if (taskEndDate < today) {
+                        status = 'at-risk';
+                      }
+                    } else if (taskStatus === 'at-risk') {
+                      status = 'at-risk';
+                    } else {
+                      // Scheduled but not started
+                      if (taskEndDate < today) {
+                        // Past deadline but not started - at risk
+                        status = 'at-risk';
+                      } else {
+                        status = 'upcoming';
+                      }
+                    }
+
+                    // Create meaningful milestone title instead of just task name
+                    let milestoneTitle = task.name;
+                    if (task.name.toLowerCase().includes('permit')) {
+                      milestoneTitle = `${task.name} - Approval Milestone`;
+                    } else if (task.name.toLowerCase().includes('inspection')) {
+                      milestoneTitle = `${task.name} - Verification Milestone`;
+                    } else if (parseFloat(task.estimatedCost?.toString() || '0') > 75000) {
+                      milestoneTitle = `${task.name} - Delivery Milestone`;
+                    }
+
+                    keyMilestones.push({
+                      id: milestoneId++,
+                      title: milestoneTitle,
+                      description: `Key deliverable: ${task.name}`,
+                      targetDate: task.endDate,
+                      actualDate: actualDate,
+                      status: status,
+                      budgetSpent: parseFloat(task.actualCost?.toString() || '0'),
+                      totalBudget: parseFloat(task.estimatedCost?.toString() || '0'),
+                      phase: 'Key Deliverable',
+                      taskCount: 1,
+                      completedTasks: taskStatus === 'complete' ? 1 : 0,
+                      atRiskTasks: taskStatus === 'at-risk' ? 1 : 0,
+                      progressPercent: task.progressPercent || 0,
+                      isMilestone: true
+                    });
+                  }
+                });
+
+                return keyMilestones.sort((a: any, b: any) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
+              };
+
+              const allMilestones: any[] = generateKeyMilestones();
+              
+              // Filter milestones based on selectedFilter to match filter buttons
+              const keyMilestones = allMilestones.filter(milestone => {
+                // Handle the additional 'completed' filter
+                if (selectedFilter === 'completed') {
+                  return milestone.status === 'completed-on-time' || milestone.status === 'completed-late';
                 }
-              ];
+                
+                switch (selectedFilter) {
+                  case 'critical':
+                    return milestone.status === 'at-risk';
+                  case 'current':
+                    return milestone.status === 'in-progress';
+                  case 'overdue':
+                    return milestone.status === 'at-risk' && new Date(milestone.targetDate) < new Date();
+                  case 'all':
+                  default:
+                    return true; // Show all milestones
+                }
+              });
 
               // Calculate summary stats
               const completed = keyMilestones.filter(m => m.status === 'completed-on-time' || m.status === 'completed-late').length;
@@ -5360,6 +5542,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               const pastMilestones = keyMilestones.filter(m => m.status === 'completed-on-time');
               const lateMilestones = keyMilestones.filter(m => m.status === 'completed-late');
               const currentMilestones = keyMilestones.filter(m => m.status === 'in-progress');
+              const atRiskMilestones = keyMilestones.filter(m => m.status === 'at-risk');
               const futureMilestones = keyMilestones.filter(m => m.status === 'upcoming');
               
 
@@ -5371,6 +5554,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     return <AlertTriangle className="h-6 w-6 text-yellow-600" aria-label="Completed late" />;
                   case 'in-progress':
                     return <Clock className="h-6 w-6 text-blue-600" aria-label="In progress" />;
+                  case 'at-risk':
+                    return <AlertTriangle className="h-6 w-6 text-red-600" aria-label="At risk" />;
                   case 'upcoming':
                     return <Calendar className="h-6 w-6 text-gray-600" aria-label="Upcoming" />;
                   default:
@@ -5615,18 +5800,45 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               };
 
               const CompactMilestoneCard = ({ milestone, onViewDetails }: any) => {
+                // Enhanced status info with synchronized data
                 const getStatusInfo = () => {
                   switch (milestone.status) {
                     case 'completed-on-time':
-                      return { status: 'Completed', color: 'bg-green-100 text-green-800' };
+                      return { 
+                        status: 'Completed', 
+                        color: 'bg-green-100 text-green-800',
+                        icon: <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      };
                     case 'completed-late':
-                      return { status: 'Completed Late', color: 'bg-amber-100 text-amber-800' };
+                      return { 
+                        status: 'Completed Late', 
+                        color: 'bg-amber-100 text-amber-800',
+                        icon: <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      };
                     case 'in-progress':
-                      return { status: 'In Progress', color: 'bg-blue-100 text-blue-800' };
+                      return { 
+                        status: 'In Progress', 
+                        color: 'bg-blue-100 text-blue-800',
+                        icon: <Clock className="h-4 w-4 text-blue-600" />
+                      };
+                    case 'at-risk':
+                      return { 
+                        status: 'At Risk', 
+                        color: 'bg-red-100 text-red-800',
+                        icon: <AlertTriangle className="h-4 w-4 text-red-600" />
+                      };
                     case 'upcoming':
-                      return { status: 'Upcoming', color: 'bg-gray-100 text-gray-700' };
+                      return { 
+                        status: 'Upcoming', 
+                        color: 'bg-gray-100 text-gray-700',
+                        icon: <Calendar className="h-4 w-4 text-gray-600" />
+                      };
                     default:
-                      return { status: 'Scheduled', color: 'bg-gray-100 text-gray-700' };
+                      return { 
+                        status: 'Scheduled', 
+                        color: 'bg-gray-100 text-gray-700',
+                        icon: <Target className="h-4 w-4 text-gray-600" />
+                      };
                   }
                 };
 
@@ -5668,6 +5880,36 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                           <DollarSign className="mr-2 h-4 w-4" />
                           Budget: {formatCurrency(milestone.budgetSpent || 0)}
                         </div>
+                        
+                        {/* Synchronized task and progress info */}
+                        {milestone.taskCount && (
+                          <div className="flex items-center text-sm text-gray-600">
+                            <CheckSquare className="mr-2 h-4 w-4" />
+                            Tasks: {milestone.completedTasks || 0}/{milestone.taskCount}
+                          </div>
+                        )}
+                        
+                        {milestone.progressPercent !== undefined && (
+                          <div className="flex items-center text-sm text-gray-600">
+                            <Activity className="mr-2 h-4 w-4" />
+                            Progress: {milestone.progressPercent}%
+                          </div>
+                        )}
+                        
+                        {/* Progress bar */}
+                        {milestone.progressPercent !== undefined && (
+                          <div className="mt-2">
+                            <div className="w-full bg-gray-200 rounded-full h-1.5">
+                              <div 
+                                className={`h-1.5 rounded-full transition-all duration-300 ${
+                                  milestone.progressPercent === 100 ? 'bg-green-500' : 
+                                  milestone.progressPercent > 0 ? 'bg-blue-500' : 'bg-gray-300'
+                                }`}
+                                style={{ width: `${Math.max(milestone.progressPercent, 2)}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        )}
                         
                         <div className="pt-3">
                           <Button 
@@ -5734,6 +5976,20 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {currentMilestones.map((milestone: any) => (
+                            <CompactMilestoneCard key={milestone.id} milestone={milestone} onViewDetails={openMilestoneDrawer} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {atRiskMilestones.length > 0 && (
+                      <div className="mb-6">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                          <h3 className="font-semibold text-gray-700">At Risk / Overdue</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {atRiskMilestones.map((milestone: any) => (
                             <CompactMilestoneCard key={milestone.id} milestone={milestone} onViewDetails={openMilestoneDrawer} />
                           ))}
                         </div>
@@ -6095,7 +6351,7 @@ export default function Schedule() {
                       }`}
                     >
                       {view === 'split3' ? 'Detail View' : 
-                       view === 'timeline2' ? 'Gantt View' :
+                       view === 'timeline2' ? 'Milestones' :
                        view === 'calendar' ? 'Calendar' : view}
                     </button>
                   ))}
@@ -6182,7 +6438,7 @@ export default function Schedule() {
                             }`}
                           >
                             {view === 'split3' ? 'Detail View' : 
-                             view === 'timeline2' ? 'Gantt View' :
+                             view === 'timeline2' ? 'Milestones' :
                              view === 'calendar' ? 'Calendar' : view}
                           </button>
                         ))}
