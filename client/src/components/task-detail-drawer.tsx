@@ -37,9 +37,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { 
-  Calendar, 
+  Calendar,
   Clock,
-  DollarSign, 
+  DollarSign,
   Target, 
   Edit, 
   Save,
@@ -390,7 +390,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
       <DrawerContent className="h-[90vh] max-w-2xl ml-auto task-detail-drawer">
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <div className={`p-2 rounded-lg ${getStatusColor(currentStatus)}`}>
                   {getStatusIcon(currentStatus)}
@@ -624,12 +624,12 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                                   />
                                 </div>
                               </FormControl>
-                            </div>
+            </div>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                    </div>
+        </div>
 
                     {/* Progress and Status Section */}
                     <div className="grid grid-cols-2 gap-4">
@@ -677,8 +677,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                             <FormMessage />
                           </FormItem>
                         )}
-                      />
-                    </div>
+                />
+              </div>
 
                     <div className="flex justify-end space-x-2 pt-4">
                       <Button
@@ -733,9 +733,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                       <div>
                         <div className="text-sm text-muted-foreground mb-1">End Date</div>
                         <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
-                      </div>
-                    </div>
-                  </div>
+              </div>
+            </div>
+          </div>
                 </CardContent>
               </Card>
             </>
@@ -764,7 +764,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
                     {isEditingProgress ? (
                       <div className="space-y-4">
-                        <div>
+          <div>
                           <div className="text-sm text-muted-foreground mb-2">Adjust Progress</div>
                           <Slider
                             value={[localProgress]}
@@ -775,8 +775,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                           />
                           <div className="text-xs text-muted-foreground mt-1">
                             Drag to adjust: {localProgress}%
-                          </div>
-                        </div>
+              </div>
+              </div>
                         
                         <div>
                           <div className="text-sm text-muted-foreground mb-2">Progress Comment (Optional)</div>
@@ -786,7 +786,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                             placeholder="Add a comment about this progress update..."
                             className="min-h-[80px]"
                           />
-                        </div>
+              </div>
                         
                         <div className="flex gap-2">
                           <Button 
@@ -873,11 +873,11 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                                 onChange={(e) => setLocalActualCost(e.target.value)}
                                 placeholder="0.00"
                                 className="pl-8 h-10"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                        
+                />
+              </div>
+            </div>
+          </div>
+
                         <div className="flex gap-2">
                           <Button 
                             onClick={handleBudgetUpdate}
@@ -916,21 +916,21 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                             <div className="text-sm text-muted-foreground mb-1">Allocated Budget</div>
                             <div className="text-lg font-semibold">{formatCurrency(budgetAllocated)}</div>
                           </div>
-                          <div>
+          <div>
                             <div className="text-sm text-muted-foreground mb-1">Spent to Date</div>
                             <div className="text-lg font-semibold">{formatCurrency(budgetUsed)}</div>
                           </div>
-                          <div>
+                <div>
                             <div className="text-sm text-muted-foreground mb-1">Remaining Budget</div>
                             <div className={`text-lg font-semibold ${budgetRemaining < 0 ? 'text-red-600' : 'text-green-600'}`}>
                               {formatCurrency(budgetRemaining)}
                             </div>
-                          </div>
+                </div>
                           <div>
                             <div className="text-sm text-muted-foreground mb-1">Budget Utilization</div>
                             <div className="text-lg font-semibold">{budgetUtilization.toFixed(1)}%</div>
-                          </div>
-                        </div>
+              </div>
+            </div>
 
                         <div>
                           <div className="flex justify-between text-sm text-muted-foreground mb-2">
@@ -946,7 +946,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                               Over budget by {formatCurrency(budgetUsed - budgetAllocated)}
                             </div>
                           )}
-                        </div>
+          </div>
 
                         <Button 
                           onClick={() => setIsEditingBudget(true)}
@@ -1023,14 +1023,14 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                         <DollarSign className="h-4 w-4 text-white" />
                       </div>
                       Log Expense
-                    </Button>
+              </Button>
                     <Button className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md">
                       <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
                         <MessageSquare className="h-4 w-4 text-white" />
                       </div>
                       Add Comment
-                    </Button>
-                  </div>
+              </Button>
+            </div>
                   
                   {/* Delete confirmation is now handled by handleDeleteTask function */}
                 </CardContent>

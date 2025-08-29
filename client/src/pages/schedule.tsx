@@ -357,6 +357,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     });
   }, [tasks]);
 
+  
+
   // Advanced filtering logic  
   const filteredTasks = useMemo(() => {
     let filtered = enhancedTasks;
@@ -1626,6 +1628,252 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       };
     });
   }, [tasks]);
+
+  // Narrative signals and helper for Executive Summary dialogs (Schedule scope)
+  const scheduleSignals = useMemo(() => {
+    const total = tasks?.length || 0;
+    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
+    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const today = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const start = project ? new Date(project.startDate) : today;
+    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
+    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
+    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
+    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
+
+    let status: 'healthy' | 'watch' | 'risk' | 'critical';
+    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
+    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
+    else if (atRisk <= 2) status = 'watch';
+    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
+    else status = 'risk';
+
+    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
+  }, [tasks, project]);
+
+  const getCardNarrative = useCallback(
+    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
+      const s = scheduleSignals;
+      const pct = s.percentComplete;
+      const ar = s.atRisk;
+      const dr = s.daysRemaining;
+
+      switch (card) {
+        case 'completedTasks':
+          if (section === 'what') {
+            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
+            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
+            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
+            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
+          } else {
+            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
+            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
+            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
+            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
+          }
+        case 'totalTasks':
+          if (section === 'what') {
+            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
+          } else {
+            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
+            return 'Scope looks stable; continue grooming and close out low‑risk items.';
+          }
+        case 'atRiskTasks':
+          if (section === 'what') {
+            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
+            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
+            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
+            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
+          } else {
+            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
+            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
+            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
+            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
+          }
+        case 'daysRemaining':
+          if (section === 'what') {
+            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
+            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
+            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
+            return `${dr} days remain — extreme urgency; focus only on critical path.`;
+          } else {
+            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
+            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
+            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
+            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
+          }
+      }
+      return '';
+    },
+    [scheduleSignals]
+  );
+
+  // Dynamic narratives for Executive Summary dialogs (Schedule scope)
+  const scheduleSignals = useMemo(() => {
+    const total = tasks?.length || 0;
+    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
+    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const today = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const start = project ? new Date(project.startDate) : today;
+    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
+    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
+    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
+    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
+
+    let status: 'healthy' | 'watch' | 'risk' | 'critical';
+    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
+    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
+    else if (atRisk <= 2) status = 'watch';
+    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
+    else status = 'risk';
+
+    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
+  }, [tasks, project]);
+
+  const getCardNarrative = useCallback(
+    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
+      const s = scheduleSignals;
+      const pct = s.percentComplete;
+      const ar = s.atRisk;
+      const dr = s.daysRemaining;
+
+      switch (card) {
+        case 'completedTasks':
+          if (section === 'what') {
+            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
+            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
+            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
+            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
+          } else {
+            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
+            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
+            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
+            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
+          }
+        case 'totalTasks':
+          if (section === 'what') {
+            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
+          } else {
+            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
+            return 'Scope looks stable; continue grooming and close out low‑risk items.';
+          }
+        case 'atRiskTasks':
+          if (section === 'what') {
+            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
+            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
+            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
+            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
+          } else {
+            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
+            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
+            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
+            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
+          }
+        case 'daysRemaining':
+          if (section === 'what') {
+            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
+            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
+            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
+            return `${dr} days remain — extreme urgency; focus only on critical path.`;
+          } else {
+            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
+            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
+            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
+            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
+          }
+      }
+      return '';
+    },
+    [scheduleSignals]
+  );
+
+  // Executive-summary dynamic narratives (computed in Schedule scope)
+  const projectSignals = useMemo(() => {
+    const total = tasks?.length || 0;
+    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
+    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const today = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const start = project ? new Date(project.startDate) : today;
+    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
+    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
+    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
+    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
+
+    let status: 'healthy' | 'watch' | 'risk' | 'critical';
+    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
+    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
+    else if (atRisk <= 2) status = 'watch';
+    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
+    else status = 'risk';
+
+    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
+  }, [tasks, project]);
+
+  const getCardNarrative = useCallback(
+    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
+      const s = projectSignals;
+      const pct = s.percentComplete;
+      const ar = s.atRisk;
+      const dr = s.daysRemaining;
+
+      switch (card) {
+        case 'completedTasks':
+          if (section === 'what') {
+            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
+            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
+            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
+            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
+          } else {
+            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
+            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
+            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
+            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
+          }
+        case 'totalTasks':
+          if (section === 'what') {
+            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
+          } else {
+            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
+            return 'Scope looks stable; continue grooming and close out low‑risk items.';
+          }
+        case 'atRiskTasks':
+          if (section === 'what') {
+            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
+            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
+            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
+            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
+          } else {
+            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
+            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
+            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
+            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
+          }
+        case 'daysRemaining':
+          if (section === 'what') {
+            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
+            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
+            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
+            return `${dr} days remain — extreme urgency; focus only on critical path.`;
+          } else {
+            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
+            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
+            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
+            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
+          }
+      }
+      return '';
+    },
+    [projectSignals]
+  );
 
   // Analytics for split view header
   const analytics = useMemo(() => {
@@ -3891,9 +4139,9 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     
     // For month view, calculate how many complete weeks we can fit
     if (calendarView === 'month') {
-      // Minimum row height for usability - reduced to fit more weeks
-      const MIN_ROW_HEIGHT = 60;
-      const IDEAL_ROW_HEIGHT = 100;
+      // Minimum row height for usability - optimized to show full calendar
+      const MIN_ROW_HEIGHT = 45; // Reduced to fit more weeks
+      const IDEAL_ROW_HEIGHT = 80; // Reduced ideal height
       
       // Calculate how many weeks we can fit with different heights
       const idealWeeks = Math.floor(availableHeight / IDEAL_ROW_HEIGHT);
@@ -3906,7 +4154,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
       } else if (maxWeeks >= 5) {
         optimalWeeks = 5; // At least 5 weeks for most months
       } else {
-        optimalWeeks = Math.max(4, maxWeeks); // Fallback to available space, minimum 4
+        optimalWeeks = Math.max(5, maxWeeks); // Always try to show at least 5 weeks, prefer 6
       }
       
       const optimalRowHeight = Math.floor(availableHeight / optimalWeeks);
@@ -4419,7 +4667,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       key={date.toISOString()} 
                       className={`calendar-cell relative rounded-sm ${
                         isToday ? 'border-2 border-blue-500 rounded-md' :
-                        !isCurrentMonth ? 'bg-gray-50/50' : 'bg-white'
+                        !isCurrentMonth ? 'bg-orange-50/30' : 'bg-orange-50/10'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
                         paddingTop: `${DAY_LABEL_AREA}px`,
@@ -4429,7 +4677,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         borderBottom: isToday ? '2px solid #3b82f6' : '1px solid #dadce0',
                         borderLeft: isToday ? '2px solid #3b82f6' : undefined,
                         borderTop: isToday ? '2px solid #3b82f6' : undefined,
-                        backgroundColor: isWeekend && showFilters.showWeekends ? '#fafafa' : undefined
+                        backgroundColor: isWeekend && showFilters.showWeekends ? '#fef7ed' : undefined
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
@@ -4815,11 +5063,11 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 // Modern Timeline 2 View Component
 // ============================================================================
 
-const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openMilestoneDrawer }) => {
+const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openDetailCardDialog, openMilestoneDrawer }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'completed'>('all');
-  const [selectedPhase, setSelectedPhase] = useState<string>('All Phases');
+  const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
   
   // Group tasks into phases based on status and timing  
   const phases = useMemo(() => {
@@ -4838,12 +5086,17 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       phaseGroups['Other'] = unassignedTasks;
     }
     
-    // Filter by selected phase if not 'All Phases'
-    if (selectedPhase !== 'All Phases') {
+    // Filter by selected phase if not 'All Tasks'
+    if (selectedPhase !== 'All Tasks') {
+      // Handle specific phase selection
       const selectedPhaseTasks = phaseGroups[selectedPhase] || [];
+      if (selectedPhaseTasks.length > 0) {
       return {
         [selectedPhase]: selectedPhaseTasks
       };
+      }
+      // If no tasks found for selected phase, show all tasks
+      return Object.entries(phaseGroups);
     }
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
@@ -4894,19 +5147,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     // Use same calculation logic as dashboard for consistency
     const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
     
-    // Synchronized milestone calculation matching other views
-    const milestoneTasksFilter = (t: Task) => 
-      t.name.toLowerCase().includes('milestone') || 
-      t.name.toLowerCase().includes('complete') ||
-      t.name.toLowerCase().includes('approval') ||
-      t.name.toLowerCase().includes('inspection') ||
-      parseFloat(t.estimatedCost?.toString() || '0') > 50000;
-    
-    const totalMilestones = tasks.filter(milestoneTasksFilter).length;
-    const completedMilestones = tasks.filter(t => 
-      milestoneTasksFilter(t) && calculateTaskStatus(t, new Date()) === 'complete'
-    ).length;
-    const milestonesRemaining = totalMilestones - completedMilestones;
+    // Simplified task calculation - sync with Project Progress cards
+    const incompleteTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) !== 'complete').length;
+    const milestonesRemaining = incompleteTasks; // Show actual remaining tasks, not artificial milestones
     
     // Enhanced critical issues analysis - synchronized with Detail View
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
@@ -4915,9 +5158,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       return status === 'at-risk' && new Date(t.endDate) < new Date();
     }).length;
     
-    const overdueMilestones = tasks.filter(t => 
-      milestoneTasksFilter(t) && calculateTaskStatus(t, new Date()) === 'at-risk'
-    ).length;
+    const overdueTasksCount = overdueTasks; // Simple count of overdue tasks
     
     // Use same logic as dashboard for critical path calculation
     const criticalPathDelays = atRiskTasks;
@@ -4925,9 +5166,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
     const criticalIssues = {
       total: atRiskTasks,
       criticalPathDelays,
-      overdueMilestones,
+      overdueTasksCount,
       overdueTasks,
-      label: overdueMilestones > 0 ? 'Overdue Milestones' : 
+      label: overdueTasksCount > 0 ? 'Overdue Tasks' : 
              criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
     };
     
@@ -4948,9 +5189,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       criticalIssues, 
       budgetMetrics,
       totalTasks,
-      completedTasks,
-      totalMilestones,
-      completedMilestones
+      completedTasks
     };
   }, [tasks, earnedValueMetrics]);
 
@@ -5100,25 +5339,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {/* First Row - Project Performance */}
-          <div className="grid grid-cols-3 gap-6 relative">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600">
-                {executiveSummary.percentComplete.toFixed(0)}%
-              </div>
-              <div className="text-sm font-medium text-gray-600">Complete</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-orange-600">
-                {executiveSummary.milestonesRemaining}
-              </div>
-              <div className="text-sm font-medium text-gray-600">Milestones Remaining</div>
-            </div>
-            
-          </div>
-
-          {/* Two Metric Cards - Always Visible */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          {/* Executive Summary - Four Cards in One Row */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {(() => {
               // Calculate detailed metrics
               const today = new Date();
@@ -5130,70 +5352,46 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               
               return (
                 <>
-
-                  {/* At Risk Tasks Card - Orange with warning icon */}
+                                    {/* Project Complete - Simple */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                    className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg p-3 cursor-pointer hover:shadow-sm transition-shadow text-center"
+                    onClick={() => openDetailCardDialog?.('completedTasks')}
                   >
-                    <div className="text-center">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center justify-center space-x-1 cursor-help">
-                              <span className="text-sm font-medium text-gray-600">At Risk Tasks</span>
-                              <Info className="h-3 w-3 text-gray-400" />
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs">Tasks that are overdue or have passed their end date but are not yet complete. These require immediate attention. Click for detailed breakdown.</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <div className="flex items-center justify-center gap-1 mt-2">
-                        <div className="text-2xl font-bold text-orange-600">{executiveSummary.criticalIssues.total}</div>
-                        <AlertTriangle className="w-5 h-5 text-orange-600" />
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">{executiveSummary.criticalIssues.total} of {executiveSummary.totalTasks} tasks at risk</div>
+                    <div className="text-lg font-bold text-blue-600">
+                      {executiveSummary.percentComplete.toFixed(0)}%
                     </div>
+                    <div className="text-xs font-medium text-gray-600">Complete</div>
                   </div>
 
-                  {/* Schedule Variance Card - Green */}
+                  {/* Total Tasks - keep click target consistent */}
                   <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg shadow-sm p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                    className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg p-3 cursor-pointer hover:shadow-sm transition-shadow text-center"
+                    onClick={() => openDetailCardDialog?.('totalTasks')}
+                  >
+                    <div className="text-lg font-bold text-orange-600">
+                      {executiveSummary.totalTasks}
+                    </div>
+                    <div className="text-xs font-medium text-gray-600">Total Tasks</div>
+                  </div>
+
+                                    {/* At Risk Tasks - Simple */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg p-3 cursor-pointer hover:shadow-sm transition-shadow text-center"
+                    onClick={() => openScheduleCardDialog?.('atRiskTasks')}
+                  >
+                    <div className="text-lg font-bold text-red-600">{executiveSummary.criticalIssues.total}</div>
+                    <div className="text-xs font-medium text-gray-600">At Risk</div>
+                  </div>
+
+                  {/* Days Remaining - matches dialog content */}
+                  <div 
+                    className="bg-white border border-gray-200 border-l-4 border-l-green-500 rounded-lg p-3 cursor-pointer hover:shadow-sm transition-shadow text-center"
                     onClick={() => openScheduleCardDialog?.('daysRemaining')}
                   >
-                    <div className="text-center">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center justify-center space-x-1 cursor-help">
-                              <span className="text-sm font-medium text-gray-600">Schedule Variance</span>
-                              <Info className="h-3 w-3 text-gray-400" />
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs">Schedule variance in days and forecast completion date. Shows how far ahead or behind schedule the project is running. Click for detailed breakdown.</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <div className="text-lg font-bold text-green-600 mt-2">
-                        {executiveSummary.budgetMetrics.scheduleVariance ? 
-                          (executiveSummary.budgetMetrics.scheduleVariance > 0 ? '+' : '') + 
-                          Math.round(executiveSummary.budgetMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) + ' days'
-                          : '0 days'
-                        }
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        SPI: {executiveSummary.budgetMetrics.schedulePerformanceIndex.toFixed(2)} | 
-                        Forecast: {(() => {
-                          const variance = executiveSummary.budgetMetrics.scheduleVariance ? 
-                            Math.round(executiveSummary.budgetMetrics.scheduleVariance / (parseFloat(project.totalBudget) / totalProjectDays)) : 0;
-                          const forecastDate = new Date(projectEnd.getTime() + (variance * 24 * 60 * 60 * 1000));
-                          return formatDate(forecastDate.toISOString());
-                        })()}
-                      </div>
+                    <div className="text-lg font-bold text-green-600">
+                      {daysRemaining}d
                     </div>
+                    <div className="text-xs font-medium text-gray-600">Days Remaining</div>
                   </div>
                 </>
               );
@@ -5280,47 +5478,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 <CardTitle className="text-xl flex items-center gap-2 font-semibold" style={{ color: '#001F3F' }}>
                   <Calendar className="h-6 w-6" style={{ color: '#001F3F' }} />
                   Project Progress Overview
-                  
-                  {/* Legend Hover Hint */}
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button className="ml-2 w-4 h-4 rounded-full bg-blue-100 text-blue-600 text-xs flex items-center justify-center hover:bg-blue-200 hover:text-blue-700 transition-colors">
-                        ⓘ
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-3 text-sm bg-white border border-blue-200">
-                      <div className="space-y-2">
-                        <div className="font-semibold text-black">Icon Legend:</div>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="text-black">Completed On Time</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <AlertTriangle className="h-4 w-4 text-yellow-600" /> <span className="text-black">Completed Late</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-blue-600" /> <span className="text-black">In Progress</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <AlertTriangle className="h-4 w-4 text-red-600" /> <span className="text-black">At Risk / Overdue</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-blue-600" /> <span className="text-black">Upcoming</span>
-                          </div>
-                        </div>
-                        <div className="pt-2 text-xs text-black">
-                          Sparklines show Target → Actual completion dates
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
                 </CardTitle>
               </div>
               
             </div>
             
             <p className="text-sm text-gray-600 mt-1">
-              Monitor progress of all 5 project tasks with real-time status and budget tracking
+              Monitor progress of all {tasks.length} project tasks with real-time status and budget tracking
             </p>
           </CardHeader>
           <CardContent>
@@ -5328,7 +5492,24 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               // Show actual Brooklyn project tasks as progress items - honest task progress approach
               // SIMPLIFIED: Show actual Brooklyn project tasks as progress items
               const generateTaskProgress = () => {
-                return tasks.map((task, index) => {
+                // Filter tasks based on selected phase
+                let filteredTasks = tasks;
+                if (selectedPhase !== 'All Tasks') {
+                  // Helper function to determine task phase (same as TaskPhaseSelector)
+                  const getTaskPhase = (taskName: string) => {
+                    const name = taskName.toLowerCase();
+                    if (name.includes('permit') || name.includes('planning')) return 'Planning';
+                    if (name.includes('demolition')) return 'Demolition';
+                    if (name.includes('structural') || name.includes('foundation')) return 'Structural';
+                    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing')) return 'MEP';
+                    if (name.includes('finish') || name.includes('interior')) return 'Finishes';
+                    return 'General';
+                  };
+                  
+                  filteredTasks = tasks.filter(task => getTaskPhase(task.name) === selectedPhase);
+                }
+                
+                return filteredTasks.map((task, index) => {
                 const today = new Date();
                     const taskEndDate = new Date(task.endDate);
                   
@@ -5339,20 +5520,20 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   } else if (task.progressPercent > 0) {
                     // Task has started
                     status = 'active'; // Falls through to default case (generic but acceptable)
-                    if (taskEndDate < today) {
+                      if (taskEndDate < today) {
                       status = 'overdue'; // Task started but past deadline
-                    }
+                      }
                   } else if (taskEndDate < today) {
                     // Task not started and past deadline
                     status = 'overdue'; // Clear overdue status
-                  } else {
+                    } else {
                     // Task not started but check how close to deadline
                     const daysUntilDeadline = Math.ceil((taskEndDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
                     if (daysUntilDeadline <= 7) {
                       status = 'at-risk'; // Approaching deadline
                     } else if (daysUntilDeadline <= 30) {
                       status = 'upcoming'; // Within a month
-                    } else {
+                      } else {
                       status = 'planned'; // Far future
                     }
                   }
@@ -5738,7 +5919,16 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 const statusInfo = getStatusInfo();
 
                 return (
-                  <Card key={milestone.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6">
+                  <Card key={milestone.id} className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6 border-l-4 ${
+                    milestone.status === 'completed-on-time' ? 'border-l-green-500' :
+                    milestone.status === 'completed-late' ? 'border-l-amber-500' :
+                    milestone.status === 'active' ? 'border-l-blue-500' :
+                    milestone.status === 'overdue' ? 'border-l-red-500' :
+                    milestone.status === 'at-risk' ? 'border-l-orange-500' :
+                    milestone.status === 'upcoming' ? 'border-l-blue-400' :
+                    milestone.status === 'planned' ? 'border-l-gray-400' :
+                    'border-l-gray-300'
+                  }`}>
                     <CardHeader className="p-4">
                       <div className="flex items-start justify-between">
                         <CardTitle className="text-lg font-semibold text-gray-900">{milestone.title}</CardTitle>
@@ -6117,7 +6307,87 @@ export default function Schedule() {
     };
   }, [tasks]);
 
+  // Schedule-scoped narratives for Executive Summary dialogs
+  const scheduleSignals = useMemo(() => {
+    const total = tasks?.length || 0;
+    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
+    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const today = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const start = project ? new Date(project.startDate) : today;
+    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
+    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
+    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
+    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
 
+    let status: 'healthy' | 'watch' | 'risk' | 'critical';
+    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
+    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
+    else if (atRisk <= 2) status = 'watch';
+    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
+    else status = 'risk';
+
+    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
+  }, [tasks, project]);
+
+  const getCardNarrative = useCallback(
+    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
+      const s = scheduleSignals;
+      const pct = s.percentComplete;
+      const ar = s.atRisk;
+      const dr = s.daysRemaining;
+
+      switch (card) {
+        case 'completedTasks':
+          if (section === 'what') {
+            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
+            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
+            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
+            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
+          } else {
+            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
+            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
+            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
+            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
+          }
+        case 'totalTasks':
+          if (section === 'what') {
+            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
+          } else {
+            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
+            return 'Scope looks stable; continue grooming and close out low‑risk items.';
+          }
+        case 'atRiskTasks':
+          if (section === 'what') {
+            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
+            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
+            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
+            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
+          } else {
+            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
+            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
+            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
+            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
+          }
+        case 'daysRemaining':
+          if (section === 'what') {
+            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
+            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
+            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
+            return `${dr} days remain — extreme urgency; focus only on critical path.`;
+          } else {
+            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
+            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
+            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
+            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
+          }
+      }
+      return '';
+    },
+    [scheduleSignals]
+  );
 
   if (isLoading || projectsLoading) {
     return <SkeletonLoader />;
@@ -6254,7 +6524,7 @@ export default function Schedule() {
               </div>
               
               <CardContent className="p-6">
-                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
+                {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openDetailCardDialog={openDetailCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
                 {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
               </CardContent>
             </Card>
@@ -6547,10 +6817,7 @@ export default function Schedule() {
               <>
                 <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
                   <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-2">What This Means</h3>
-                  <p className="text-orange-800 dark:text-orange-200 text-sm">
-                    At-risk tasks are those that have passed their planned end date but are not yet complete. 
-                    These tasks require immediate attention to prevent further project delays.
-                  </p>
+                  <p className="text-orange-800 dark:text-orange-200 text-sm">{getCardNarrative('atRiskTasks', 'what')}</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -6601,6 +6868,8 @@ export default function Schedule() {
                   </Card>
                 </div>
 
+                {/* Replaced breakdown with details; interpretation will follow below */}
+
                 {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length > 0 && (
                   <Card>
                     <CardContent className="p-4">
@@ -6632,6 +6901,12 @@ export default function Schedule() {
                   </Card>
                 )}
 
+                {/* Interpretation - placed after details list */}
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
+                  <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                  <p className="text-sm text-gray-700">{getCardNarrative('atRiskTasks', 'interpretation')}</p>
+                </div>
+
                 {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length === 0 && (
                   <Card>
                     <CardContent className="p-4">
@@ -6650,10 +6925,7 @@ export default function Schedule() {
               <>
                 <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
                   <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
-                  <p className="text-green-800 dark:text-green-200 text-sm">
-                    Days remaining shows how many calendar days are left until the planned project completion date. 
-                    This helps track project urgency and plan resource allocation.
-                  </p>
+                  <p className="text-green-800 dark:text-green-200 text-sm">{getCardNarrative('daysRemaining', 'what')}</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -6696,6 +6968,34 @@ export default function Schedule() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+
+                {/* Detailed Calculation Breakdown + Interpretation (match other cards) */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-green-600" />
+                    Detailed Calculation Breakdown
+                  </h4>
+                  <div className="space-y-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <h5 className="font-medium text-green-900 mb-2">How This Number is Calculated</h5>
+                      <div className="space-y-2 text-sm">
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Method:</strong> Project End Date − Today
+                        </div>
+                        <div className="bg-white border border-green-200 rounded-lg p-3">
+                          <strong>Calendar Basis:</strong> Uses calendar days (includes weekends and holidays)
+                        </div>
+                        <div className="bg-green-100 border border-green-300 rounded-lg p-3 font-bold text-green-900">
+                          <strong>Days Remaining:</strong> {Math.max(0, Math.ceil((new Date(project.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} days
+                        </div>
+                      </div>
+                    </div>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
+                      <p className="text-sm text-gray-700">{getCardNarrative('daysRemaining', 'interpretation')}</p>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -6832,10 +7132,7 @@ export default function Schedule() {
               <>
                 <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
                   <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">What This Means</h3>
-                  <p className="text-blue-800 dark:text-blue-200 text-sm">
-                    Total tasks represents the complete count of all project activities, including planning, execution, and completion phases.
-                    This metric helps track project scope and workload distribution.
-                  </p>
+                  <p className="text-blue-800 dark:text-blue-200 text-sm">{getCardNarrative('totalTasks', 'what')}</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -6903,9 +7200,7 @@ export default function Schedule() {
                     
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                       <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
-                      <p className="text-sm text-gray-700">
-                        This represents the total scope of work for the project. Each task contributes to the overall project objectives and timeline.
-                      </p>
+                      <p className="text-sm text-gray-700">{getCardNarrative('totalTasks', 'interpretation')}</p>
                     </div>
                   </div>
                 </div>
@@ -6917,10 +7212,7 @@ export default function Schedule() {
               <>
                 <div className="p-4 bg-green-50 dark:bg-green-950 rounded-lg">
                   <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">What This Means</h3>
-                  <p className="text-green-800 dark:text-green-200 text-sm">
-                    Completed tasks represent work that has been finished and delivered. This metric shows project progress
-                    and helps track team productivity and milestone achievement.
-                  </p>
+                  <p className="text-green-800 dark:text-green-200 text-sm">{getCardNarrative('completedTasks', 'what')}</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -6984,9 +7276,7 @@ export default function Schedule() {
                     
                     <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                       <h5 className="font-medium text-gray-900 mb-2">Interpretation</h5>
-                      <p className="text-sm text-gray-700">
-                        Tasks are considered complete when their progress percentage reaches or exceeds 100%. This indicates finished deliverables.
-                      </p>
+                      <p className="text-sm text-gray-700">{getCardNarrative('completedTasks', 'interpretation')}</p>
                     </div>
                   </div>
                 </div>

@@ -6,16 +6,9 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { 
-  Calendar,
   Clock,
-  DollarSign,
-  AlertTriangle,
-  CheckCircle2,
-  TrendingUp,
-  FileText,
-  Eye
+  AlertTriangle
 } from 'lucide-react';
 
 interface ProjectProgressTask {
@@ -109,21 +102,37 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
   const isOverBudget = (task.costSpent || 0) > (task.costBudget || 0);
 
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-[480px] sm:w-[576px] sm:max-w-[576px] lg:w-[672px] lg:max-w-[672px] overflow-y-auto">
+    // Scoped wrapper ensures any overlay/position overrides only affect this drawer
+    <div className="task-detail-drawer">
+      <Sheet open={isOpen} onOpenChange={onClose}>
+        {/*
+          Positioning + width adjustments (Schedule page only):
+          - Center horizontally with left-1/2 translate-x
+          - Set fixed content width with responsive max width
+          - Use top spacing and max height instead of full-height side sheet
+          This avoids affecting other sheets (e.g., Dashboard) since it's scoped here.
+        */}
+        <SheetContent
+          side="right"
+          className="drawer-content
+            left-auto right-4 md:right-6 top-auto bottom-4 md:bottom-6 translate-x-0
+            w-[621px] sm:w-[694px] md:w-[752px] max-w-[96vw] sm:max-w-none md:max-w-none lg:max-w-none
+            h-auto max-h-[82vh]
+            rounded-xl overflow-y-auto shadow-xl border
+            pt-8 pr-12
+          "
+        >
         {/* Header */}
-        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10">
+        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-4 pr-16">
           <SheetHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <SheetTitle className="text-xl font-semibold">{task.title}</SheetTitle>
-                {task.phase && (
-                  <Badge variant="outline" className="text-xs rounded-full">{task.phase}</Badge>
-                )}
-                <Badge className={`text-xs rounded-full border ${getStatusColor(task.status)}`}>
-                  {getStatusLabel(task.status)}
-                </Badge>
-              </div>
+            <div className="flex items-center gap-3">
+              <SheetTitle className="text-xl font-semibold">{task.title}</SheetTitle>
+              {task.phase && (
+                <Badge variant="outline" className="text-xs rounded-full">{task.phase}</Badge>
+              )}
+              <Badge className={`text-xs rounded-full border ${getStatusColor(task.status)}`}>
+                {getStatusLabel(task.status)}
+              </Badge>
             </div>
             
             {/* Progress narrative */}
@@ -131,114 +140,151 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
               {task.progressNarrative || task.description || 'Task progress overview'}
             </p>
             
-            {/* Progress and status chips */}
-            <div className="flex items-center gap-3 mt-3">
-              <Badge variant="outline" className="text-xs rounded-full">
-                Progress: {progress}%
+            {/* Professional status indicators */}
+            <div className="flex items-center gap-2 mt-3">
+              <Badge variant="outline" className="text-xs rounded-full border-gray-300">
+                {progress}% Complete
               </Badge>
-              <Badge variant="outline" className="text-xs rounded-full">
-                Target: {formatDate(task.targetDate)}
+              <Badge variant="outline" className="text-xs rounded-full border-gray-300">
+                {task.actualDate ? `Done: ${formatDate(task.actualDate)}` : `Due: ${formatDate(task.targetDate)}`}
               </Badge>
-              {task.actualDate && (
-                <Badge variant="outline" className="text-xs rounded-full">
-                  Completed: {formatDate(task.actualDate)}
-                </Badge>
-              )}
             </div>
           </SheetHeader>
         </div>
 
         <div className="space-y-6">
-          {/* Progress Visualization */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h3 className="text-sm font-medium mb-3">Task Progress</h3>
-            <div className="space-y-3">
-              <div className="w-full bg-gray-200 rounded-full h-3">
-                <div 
-                  className={`h-3 rounded-full transition-all duration-300 ${
-                    progress === 100 ? 'bg-green-500' : 
-                    progress > 0 ? 'bg-blue-500' : 'bg-gray-300'
-                  }`}
-                  style={{ width: `${Math.max(progress, 2)}%` }}
-                />
-              </div>
-              <div className="text-xs text-muted-foreground text-center">
-                {progress}% Complete
-                {task.actualDate ? ` · Completed ${formatDate(task.actualDate)}` : ` · Target ${formatDate(task.targetDate)}`}
-              </div>
+          {/* Slim Progress Overview */}
+          <div className="border border-gray-200 p-3 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-medium text-gray-700">Progress</h3>
+              <div className="text-lg font-semibold text-gray-800">{progress}%</div>
+            </div>
+            
+            {/* Slim Progress Bar */}
+            <div className="w-full bg-gray-100 rounded-full h-1.5 mb-2">
+              <div 
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  progress === 100 ? 'bg-green-500' : 
+                  progress >= 75 ? 'bg-blue-500' :
+                  progress >= 50 ? 'bg-blue-400' :
+                  progress > 0 ? 'bg-blue-300' : 'bg-gray-300'
+                }`}
+                style={{ width: `${Math.max(progress, 2)}%` }}
+              />
+            </div>
+            
+            <div className="text-xs text-gray-500 text-center">
+              {task.actualDate ? `Completed: ${formatDate(task.actualDate)}` : `Target: ${formatDate(task.targetDate)}`}
             </div>
           </div>
 
-          {/* Budget Information */}
-          <div>
-            <h3 className="text-sm font-medium mb-3">Budget Overview</h3>
+          {/* Slim Budget Analysis */}
+          <div className="border border-gray-200 p-3 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-medium text-gray-700">Budget</h3>
+              <div className={`text-sm font-medium ${isOverBudget ? 'text-red-600' : 'text-gray-600'}`}>
+                {budgetUtilization.toFixed(1)}% used
+              </div>
+            </div>
+            
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Budgeted:</span>
-                <span className="text-sm font-medium">{formatCurrency(task.costBudget || 0)}</span>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-500">Budgeted:</span>
+                <span className="font-medium text-gray-800">{formatCurrency(task.costBudget || 0)}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Spent:</span>
-                <span className="text-sm font-medium">{formatCurrency(task.costSpent || 0)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Remaining:</span>
-                <span className={`text-sm font-medium ${isOverBudget ? 'text-red-600' : 'text-green-600'}`}>
-                  {formatCurrency(Math.abs((task.costBudget || 0) - (task.costSpent || 0)))}
-                  {isOverBudget ? ' (over budget)' : ''}
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-500">Spent:</span>
+                <span className={`font-medium ${isOverBudget ? 'text-red-600' : 'text-gray-800'}`}>
+                  {formatCurrency(task.costSpent || 0)}
                 </span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+              
+              {/* Slim Budget Bar */}
+              <div className="w-full bg-gray-100 rounded-full h-1.5">
                 <div 
-                  className={`h-2 rounded-full ${isOverBudget ? 'bg-red-500' : 'bg-green-500'}`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    isOverBudget ? 'bg-red-500' : 
+                    budgetUtilization >= 80 ? 'bg-orange-400' :
+                    'bg-blue-500'
+                  }`}
                   style={{ width: `${Math.min(100, budgetUtilization)}%` }}
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Task Status & Next Steps */}
-          <div>
-            <h3 className="text-sm font-medium mb-3">Status & Next Steps</h3>
-            <div className="space-y-2">
-              <div className="text-sm">
-                <span className="text-muted-foreground">Status: </span>
-                <span className="font-medium">{getStatusLabel(task.status)}</span>
+              
+              <div className="text-xs text-gray-500 text-center">
+                {isOverBudget ? 'Over budget: ' : 'Remaining: '}
+                <span className={isOverBudget ? 'text-red-600 font-medium' : 'text-gray-700'}>
+                  {formatCurrency(Math.abs((task.costBudget || 0) - (task.costSpent || 0)))}
+                </span>
               </div>
-              {task.nextStep && (
-                <div className="text-sm">
-                  <span className="text-muted-foreground">Next Step: </span>
-                  <span>{task.nextStep}</span>
-                </div>
-              )}
-              {task.lastNote && (
-                <div className="text-sm p-3 bg-blue-50 rounded-lg border-l-2 border-blue-200">
-                  {task.lastNote}
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Project Progress Actions */}
-          <div className="pt-4 border-t">
-            <h3 className="text-sm font-medium mb-3">Progress Actions</h3>
-            <div className="space-y-2">
-              <Button size="sm" className="w-full rounded-full" variant="outline">
-                <Eye className="mr-2 h-4 w-4" />
-                View in Schedule
-              </Button>
-              <Button size="sm" className="w-full rounded-full" variant="outline">
-                <TrendingUp className="mr-2 h-4 w-4" />
-                Track Progress
-              </Button>
-              <Button size="sm" className="w-full rounded-full" variant="outline">
-                <FileText className="mr-2 h-4 w-4" />
-                View Task Details
-              </Button>
+          {/* Dynamic Status & Alerts */}
+          <div>
+            <h3 className="text-sm font-medium mb-3 text-gray-700">Status & Actions</h3>
+            <div className="space-y-3">
+              {/* Dynamic Status Display */}
+              <div className={`p-3 rounded-lg border-l-4 ${
+                task.status === 'overdue' ? 'bg-red-50 border-red-500' :
+                task.status === 'at-risk' ? 'bg-orange-50 border-orange-500' :
+                task.status === 'active' ? 'bg-blue-50 border-blue-500' :
+                task.status === 'completed-on-time' ? 'bg-green-50 border-green-500' :
+                'bg-gray-50 border-gray-300'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-700">Current Status</span>
+                  <Badge className={`text-xs rounded-full ${getStatusColor(task.status)}`}>
+                    {getStatusLabel(task.status)}
+                  </Badge>
+                </div>
+                
+                {/* Alert Messages for Critical Statuses */}
+                {task.status === 'overdue' && (
+                  <div className="mt-2 text-sm text-red-700 font-medium flex items-center">
+                    <AlertTriangle className="mr-1.5 h-4 w-4 text-red-600" />
+                    ALERT: Task is past deadline and requires immediate attention
+                  </div>
+                )}
+                
+                {task.status === 'at-risk' && (
+                  <div className="mt-2 text-sm text-orange-700 font-medium flex items-center">
+                    <Clock className="mr-1.5 h-4 w-4 text-orange-600" />
+                    WARNING: Deadline approaching within 7 days
+                  </div>
+                )}
+              </div>
+              
+              {/* Next Step with Dynamic Styling */}
+              {task.nextStep && (
+                <div className={`p-3 rounded-lg ${
+                  task.status === 'overdue' ? 'bg-red-50 border border-red-200' :
+                  task.status === 'at-risk' ? 'bg-orange-50 border border-orange-200' :
+                  'bg-blue-50 border border-blue-200'
+                }`}>
+                  <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">Recommended Action</div>
+                  <div className={`text-sm font-medium ${
+                    task.status === 'overdue' ? 'text-red-700' :
+                    task.status === 'at-risk' ? 'text-orange-700' :
+                    'text-blue-700'
+                  }`}>
+                    {task.nextStep}
+                  </div>
+                </div>
+              )}
+              
+              {/* Progress Note */}
+              {task.lastNote && (
+                <div className="text-sm p-2 bg-white rounded border border-gray-200">
+                  <span className="text-xs text-gray-500 uppercase tracking-wide">Latest Update</span>
+                  <div className="mt-1 text-gray-700">{task.lastNote}</div>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+        </SheetContent>
+      </Sheet>
+    </div>
   );
 }

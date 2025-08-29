@@ -772,6 +772,43 @@
   background: transparent !important;
 }
 
+/* Task detail drawer: centered panel animation from bottom-right (Schedule only) */
+.task-detail-drawer .drawer-content[data-state="open"] {
+  /* Override shadcn default sheet animations for this drawer only */
+  animation: task-drawer-in 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+.task-detail-drawer .drawer-content[data-state="closed"] {
+  animation: task-drawer-out 220ms ease forwards !important;
+}
+
+@keyframes task-drawer-in {
+  from {
+    opacity: 0;
+    transform: translate(24px, 32px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes task-drawer-out {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(24px, 32px) scale(0.98);
+  }
+}
+
+/* Ensure the close button sits above sticky content inside the drawer */
+.task-detail-drawer .drawer-content > button {
+  z-index: 50 !important;
+}
+
 /* NAVY THEME ACTIVE STATE CONSISTENCY - OUTLINE ONLY */
   .text-blue-600 {
     color: #001F3F !important; /* Navy blue for active text */
