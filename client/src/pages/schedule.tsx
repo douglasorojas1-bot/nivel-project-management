@@ -1711,87 +1711,6 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     [scheduleSignals]
   );
 
-  // Dynamic narratives for Executive Summary dialogs (Schedule scope)
-  const scheduleSignals = useMemo(() => {
-    const total = tasks?.length || 0;
-    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
-    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
-    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
-    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
-    const today = new Date();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const start = project ? new Date(project.startDate) : today;
-    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
-    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
-    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
-    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
-
-    let status: 'healthy' | 'watch' | 'risk' | 'critical';
-    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
-    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
-    else if (atRisk <= 2) status = 'watch';
-    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
-    else status = 'risk';
-
-    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
-  }, [tasks, project]);
-
-  const getCardNarrative = useCallback(
-    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
-      const s = scheduleSignals;
-      const pct = s.percentComplete;
-      const ar = s.atRisk;
-      const dr = s.daysRemaining;
-
-      switch (card) {
-        case 'completedTasks':
-          if (section === 'what') {
-            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
-            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
-            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
-            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
-          } else {
-            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
-            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
-            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
-            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
-          }
-        case 'totalTasks':
-          if (section === 'what') {
-            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
-          } else {
-            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
-            return 'Scope looks stable; continue grooming and close out low‑risk items.';
-          }
-        case 'atRiskTasks':
-          if (section === 'what') {
-            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
-            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
-            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
-            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
-          } else {
-            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
-            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
-            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
-            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
-          }
-        case 'daysRemaining':
-          if (section === 'what') {
-            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
-            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
-            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
-            return `${dr} days remain — extreme urgency; focus only on critical path.`;
-          } else {
-            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
-            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
-            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
-            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
-          }
-      }
-      return '';
-    },
-    [scheduleSignals]
-  );
 
   // Executive-summary dynamic narratives (computed in Schedule scope)
   const projectSignals = useMemo(() => {
@@ -1818,7 +1737,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
   }, [tasks, project]);
 
-  const getCardNarrative = useCallback(
+  const getProjectCardNarrative = useCallback(
     (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
       const s = projectSignals;
       const pct = s.percentComplete;
@@ -6307,87 +6226,6 @@ export default function Schedule() {
     };
   }, [tasks]);
 
-  // Schedule-scoped narratives for Executive Summary dialogs
-  const scheduleSignals = useMemo(() => {
-    const total = tasks?.length || 0;
-    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
-    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
-    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
-    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
-    const today = new Date();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const start = project ? new Date(project.startDate) : today;
-    const end = project ? new Date(project.endDate) : new Date(today.getTime() + dayMs);
-    const daysRemaining = Math.max(0, Math.ceil((end.getTime() - today.getTime()) / dayMs));
-    const daysElapsed = Math.max(0, Math.ceil((today.getTime() - start.getTime()) / dayMs));
-    const duration = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
-
-    let status: 'healthy' | 'watch' | 'risk' | 'critical';
-    const expectedPct = Math.min(100, Math.round((daysElapsed / duration) * 100));
-    if (atRisk === 0 && percentComplete >= Math.max(0, expectedPct - 5)) status = 'healthy';
-    else if (atRisk <= 2) status = 'watch';
-    else if (atRisk >= 5 || daysRemaining <= 14) status = 'critical';
-    else status = 'risk';
-
-    return { total, completed, active, atRisk, percentComplete, daysRemaining, daysElapsed, duration, status };
-  }, [tasks, project]);
-
-  const getCardNarrative = useCallback(
-    (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'daysRemaining', section: 'what' | 'interpretation') => {
-      const s = scheduleSignals;
-      const pct = s.percentComplete;
-      const ar = s.atRisk;
-      const dr = s.daysRemaining;
-
-      switch (card) {
-        case 'completedTasks':
-          if (section === 'what') {
-            if (s.status === 'healthy') return `High completion (${pct}%) shows strong momentum with ${ar} at-risk tasks.`;
-            if (s.status === 'watch') return `Completion at ${pct}% with ${ar} at-risk tasks; maintain pace to hit target date.`;
-            if (s.status === 'risk') return `Completion at ${pct}% and ${ar} at-risk tasks — pace needs attention.`;
-            return `Only ${pct}% complete with ${ar} at-risk and ${dr} days remaining — timeline risk is high.`;
-          } else {
-            if (s.status === 'healthy') return 'Sustain throughput; keep the critical path clear and approve quickly.';
-            if (s.status === 'watch') return 'Focus on near-term milestones; unblock dependencies and maintain daily progress.';
-            if (s.status === 'risk') return 'Re-sequence or add capacity on blockers to regain momentum.';
-            return 'Escalate now: fast-track critical tasks, add resources, and consider rebaselining.';
-          }
-        case 'totalTasks':
-          if (section === 'what') {
-            return `Scope contains ${s.total} tasks (${s.completed} complete, ${s.active} in progress, ${ar} at risk).`;
-          } else {
-            if (ar > 0) return 'Balance workload on at‑risk areas and confirm owners for remaining scope.';
-            return 'Scope looks stable; continue grooming and close out low‑risk items.';
-          }
-        case 'atRiskTasks':
-          if (section === 'what') {
-            if (ar === 0) return 'No tasks are currently at risk; schedule is on track.';
-            if (ar <= 2) return `${ar} task(s) at risk — monitor closely and clear blockers.`;
-            if (ar <= 5) return `${ar} tasks at risk — prioritize fixes to protect the critical path.`;
-            return `${ar} tasks at risk with ${dr} days remaining — schedule is critical.`;
-          } else {
-            if (ar === 0) return 'Keep daily checks; maintain buffer and avoid new dependencies near deadlines.';
-            if (ar <= 2) return 'Assign owners and due dates; verify predecessors and adjust sequencing.';
-            if (ar <= 5) return 'Run a short recovery plan: add capacity, split work, or extend working windows.';
-            return 'Launch a recovery plan now: crash/fast‑track critical tasks and align stakeholders.';
-          }
-        case 'daysRemaining':
-          if (section === 'what') {
-            if (dr > 30) return `${dr} days remain — sufficient time if momentum stays steady.`;
-            if (dr > 14) return `${dr} days remain — window tightening; validate critical milestones.`;
-            if (dr > 7) return `${dr} days remain — high urgency; de‑risk critical tasks.`;
-            return `${dr} days remain — extreme urgency; focus only on critical path.`;
-          } else {
-            if (dr > 30) return 'Maintain cadence and keep buffers intact; avoid scope creep.';
-            if (dr > 14) return 'Lock the plan, reduce thrash, and monitor slip indicators daily.';
-            if (dr > 7) return 'Reprioritize to critical tasks and add coverage where needed.';
-            return 'Escalate: timebox decisions, cut non-critical scope, and crash schedule.';
-          }
-      }
-      return '';
-    },
-    [scheduleSignals]
-  );
 
   if (isLoading || projectsLoading) {
     return <SkeletonLoader />;
