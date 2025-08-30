@@ -610,6 +610,12 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
       case 'overdue':
         setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
         break;
+      case 'upcoming':
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        setDateRangeFilter({ start: new Date().toISOString().split('T')[0], end: nextWeek.toISOString().split('T')[0] });
+        setFilters({ status: 'scheduled' });
+        break;
       case 'active':
         setFilters({ status: 'active' });
         break;
@@ -1116,7 +1122,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
               variant="outline"
               size="sm"
               onClick={exportToCSV}
-              className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+              className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
             >
               <Download className="w-4 h-4" />
               <span>Export</span>
@@ -1126,7 +1132,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                 variant="outline"
                 size="sm"
                 onClick={() => setShowColumnSettings(!showColumnSettings)}
-                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+                className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
               >
                 <Settings className="w-4 h-4" />
                 <span>Columns</span>
@@ -1208,50 +1214,25 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
           </div>
         </div>
 
-        {/* Quick Filter Buttons */}
-        <div className="flex flex-wrap gap-2 mb-3">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => applyQuickFilter('at-risk')}
-            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
-          >
+        {/* Quick Filter Buttons (status-colored chips) */}
+        <div className="flex flex-wrap gap-2 mb-3 schedule-toolbar">
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('at-risk')} className="chip chip-atrisk">
             <AlertCircle className="w-3 h-3" />
             <span>At Risk</span>
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => applyQuickFilter('overdue')}
-            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
-          >
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('overdue')} className="chip chip-overdue">
             <Clock className="w-3 h-3" />
             <span>Overdue</span>
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => applyQuickFilter('active')}
-            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
-          >
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('active')} className="chip chip-active">
             <Users className="w-3 h-3" />
             <span>Active</span>
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => applyQuickFilter('completed')}
-            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
-          >
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('completed')} className="chip chip-completed">
             <CheckSquare className="w-3 h-3" />
             <span>Completed</span>
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => applyQuickFilter('all')}
-            className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
-          >
+          <Button size="sm" variant="outline" onClick={() => applyQuickFilter('all')} className="chip chip-all">
             <TrendingUp className="w-3 h-3" />
             <span>All Tasks</span>
           </Button>
@@ -1330,7 +1311,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   size="sm" 
                   onClick={() => bulkUpdateStatus('complete')}
                   disabled={bulkOperationLoading}
-                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckSquare className="w-3 h-3" />}
                   <span>Complete</span>
@@ -1340,7 +1321,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkUpdateStatus('active')}
                   disabled={bulkOperationLoading}
-                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Users className="w-3 h-3" />}
                   <span>Active</span>
@@ -1350,7 +1331,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkAdjustDates(7)}
                   disabled={bulkOperationLoading}
-                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Calendar className="w-3 h-3" />}
                   <span>+7 Days</span>
@@ -1360,7 +1341,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                   variant="outline" 
                   onClick={() => bulkAdjustDates(-7)}
                   disabled={bulkOperationLoading}
-                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium shadow-sm flex items-center space-x-1"
+                  className="rounded-full px-6 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium flex items-center space-x-1"
                 >
                   {bulkOperationLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
                   <span>-7 Days</span>
@@ -1819,7 +1800,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   }, [enhancedTasks]);
 
   // Split view filtering state
-  const [splitFilters, setSplitFilters] = useState<{[key: string]: string}>({});
+  const [splitFilters, setSplitFilters] = useState<{[key: string]: any}>({});
   const [splitSearchTerm, setSplitSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -1829,6 +1810,9 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     if (filterType === 'all') {
       setActiveFilters([]);
       setSplitFilters({});
+    } else if (filterType === 'upcoming') {
+      setActiveFilters([filterType]);
+      setSplitFilters({ upcoming: true });
     } else {
       setActiveFilters([filterType]);
       setSplitFilters({ status: filterType });
@@ -1843,6 +1827,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       }
       
       if (splitFilters.status && calculateTaskStatus(task, new Date()) !== splitFilters.status) return false;
+      if (splitFilters.upcoming) {
+        const today = new Date();
+        const nextWeek = new Date();
+        nextWeek.setDate(today.getDate() + 7);
+        const taskStart = new Date(task.startDate);
+        const taskStatus = calculateTaskStatus(task, today);
+        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+      }
       if (splitFilters.risk && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (splitFilters.overdue && task.daysRemaining >= 0) return false;
       if (splitFilters.active && calculateTaskStatus(task, new Date()) !== 'active') return false;
@@ -1934,48 +1926,27 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
       {/* Filters and Search */}
       <div className="flex items-center justify-between space-x-4">
-        <div className="flex items-center space-x-2">
-          <Button
-            variant={!activeFilters.length ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveFilters([])}
-            className="text-xs"
-          >
+        <div className="flex items-center space-x-2 schedule-toolbar">
+          <Button size="sm" onClick={() => setActiveFilters([])} className={`text-xs chip chip-all ${!activeFilters.length ? 'is-active' : ''}`}>
             All Tasks
           </Button>
-          <Button
-            variant={activeFilters.includes('at-risk') ? "default" : "outline"}
-            size="sm"
-            onClick={() => applyQuickFilter('at-risk')}
-            className="text-xs"
-          >
+          <Button size="sm" onClick={() => applyQuickFilter('at-risk')} className={`text-xs chip chip-atrisk ${activeFilters.includes('at-risk') ? 'is-active' : ''}`}>
             <AlertCircle className="w-3 h-3 mr-1" />
             At Risk
           </Button>
-          <Button
-            variant={activeFilters.includes('overdue') ? "default" : "outline"}
-            size="sm"
-            onClick={() => applyQuickFilter('overdue')}
-            className="text-xs"
-          >
+          <Button size="sm" onClick={() => applyQuickFilter('overdue')} className={`text-xs chip chip-overdue ${activeFilters.includes('overdue') ? 'is-active' : ''}`}>
             <Clock className="w-3 h-3 mr-1" />
             Overdue
           </Button>
-          <Button
-            variant={activeFilters.includes('active') ? "default" : "outline"}
-            size="sm"
-            onClick={() => applyQuickFilter('active')}
-            className="text-xs"
-          >
+          <Button size="sm" onClick={() => applyQuickFilter('upcoming')} className={`text-xs chip chip-active ${activeFilters.includes('upcoming') ? 'is-active' : ''}`}>
+            <Calendar className="w-3 h-3 mr-1" />
+            Upcoming
+          </Button>
+          <Button size="sm" onClick={() => applyQuickFilter('active')} className={`text-xs chip chip-active ${activeFilters.includes('active') ? 'is-active' : ''}`}>
             <Activity className="w-3 h-3 mr-1" />
             Active
           </Button>
-          <Button
-            variant={activeFilters.includes('completed') ? "default" : "outline"}
-            size="sm"
-            onClick={() => applyQuickFilter('completed')}
-            className="text-xs"
-          >
+          <Button size="sm" onClick={() => applyQuickFilter('completed')} className={`text-xs chip chip-completed ${activeFilters.includes('completed') ? 'is-active' : ''}`}>
             <CheckSquare className="w-3 h-3 mr-1" />
             Completed
           </Button>
@@ -2392,15 +2363,6 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGanttPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Gantt"
-              >
-                <PanelLeftOpen className="w-3 h-3" />
-              </Button>
             </div>
             {/* Compact Controls (above charts) */}
             <div className="flex flex-wrap items-center justify-between mb-3">
@@ -2435,15 +2397,6 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGridPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Grid"
-              >
-                <PanelLeftClose className="w-3 h-3" />
-              </Button>
             </div>
             {/* Compact Controls (above charts) */}
             <div className="flex flex-wrap items-center justify-between mb-3">
@@ -2599,6 +2552,14 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       // Quick filters with debugging for Timeline 2
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
+      if (activeFilters.includes('upcoming')) {
+        const today = new Date();
+        const nextWeek = new Date();
+        nextWeek.setDate(today.getDate() + 7);
+        const taskStart = new Date(task.startDate);
+        const taskStatus = calculateTaskStatus(task, today);
+        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+      }
       if (activeFilters.includes('active')) {
         const status = calculateTaskStatus(task, new Date());
         console.log(`🎯 TIMELINE 2 DEBUG - Task: ${task.name || 'UNNAMED'}, Calculated Status: ${status}, Raw Status: ${task.status}, Progress: ${task.progressPercent}%`);
@@ -2644,7 +2605,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   return (
     <div className="h-full space-y-4">
       {/* Complete Grid Header Above Split Panels */}
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+      <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 schedule-toolbar">
         {/* Title and Action Buttons */}
         <div className="flex justify-between items-start mb-4">
           <div>
@@ -2784,12 +2745,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         </div>
 
         {/* Quick Filter Buttons */}
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-3 schedule-toolbar">
           <Button
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('at-risk')}
-            className="flex items-center space-x-1"
+            className={`chip chip-atrisk ${activeFilters?.includes?.('at-risk') ? 'is-active' : ''}`}
           >
             <AlertCircle className="w-3 h-3" />
             <span>At Risk</span>
@@ -2798,7 +2759,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('overdue')}
-            className="flex items-center space-x-1"
+            className={`chip chip-overdue ${activeFilters?.includes?.('overdue') ? 'is-active' : ''}`}
           >
             <Clock className="w-3 h-3" />
             <span>Overdue</span>
@@ -2807,7 +2768,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('active')}
-            className="flex items-center space-x-1"
+            className={`chip chip-active ${activeFilters?.includes?.('active') ? 'is-active' : ''}`}
           >
             <Users className="w-3 h-3" />
             <span>Active</span>
@@ -2816,7 +2777,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('completed')}
-            className="flex items-center space-x-1"
+            className={`chip chip-completed ${activeFilters?.includes?.('completed') ? 'is-active' : ''}`}
           >
             <CheckSquare className="w-3 h-3" />
             <span>Completed</span>
@@ -2825,7 +2786,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             size="sm"
             variant="outline"
             onClick={() => applyQuickFilter('all')}
-            className="flex items-center space-x-1"
+            className={`chip chip-all ${(!activeFilters || activeFilters.length === 0) ? 'is-active' : ''}`}
           >
             <TrendingUp className="w-3 h-3" />
             <span>All Tasks</span>
@@ -2902,15 +2863,6 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGanttPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Gantt"
-              >
-                <PanelLeftOpen className="w-3 h-3" />
-              </Button>
             </div>
             {/* Compact Controls (above charts) */}
             <div className="flex flex-wrap items-center justify-between mb-3">
@@ -2945,15 +2897,6 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGridPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Grid"
-              >
-                <PanelLeftClose className="w-3 h-3" />
-              </Button>
             </div>
             {/* Compact Controls (above charts) */}
             <div className="flex flex-wrap items-center justify-between mb-3">
@@ -3382,9 +3325,16 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
     const parallelActivities = activeTasks.length;
     
-    // Risk score calculation
-    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
-    const riskScore = (atRiskTasks / Math.max(tasks.length, 1)) * 10;
+    // Enhanced risk score calculation tied to risk register count/severity - use enhancedTasks for consistency
+    const atRiskTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && calculateTaskStatus(t, new Date()) !== 'complete').length;
+    const criticalTasksOnPath = criticalPathTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    
+    // Calculate comprehensive risk score (0-10 scale) - use enhancedTasks.length for consistency
+    const scheduleRisk = (atRiskTasks / Math.max(enhancedTasks.length, 1)) * 4; // 40% weight
+    const overdueRisk = (overdueTasks / Math.max(enhancedTasks.length, 1)) * 3; // 30% weight  
+    const criticalPathRisk = (criticalTasksOnPath / Math.max(criticalPathTasks.length, 1)) * 3; // 30% weight
+    const riskScore = Math.min(10, scheduleRisk + overdueRisk + criticalPathRisk);
     
     return {
       criticalPathLength: Math.round(criticalPathLength),
@@ -3392,7 +3342,7 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       parallelActivities,
       riskScore
     };
-  }, [tasks]);
+  }, [tasks, enhancedTasks]);
 
   // Analytics calculations (simplified from GridView)
   const analytics = useMemo(() => {
@@ -3436,6 +3386,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       // Quick filters
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
+      if (activeFilters.includes('upcoming')) {
+        const today = new Date();
+        const nextWeek = new Date();
+        nextWeek.setDate(today.getDate() + 7);
+        const taskStart = new Date(task.startDate);
+        const taskStatus = calculateTaskStatus(task, today);
+        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+      }
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
       
@@ -3581,243 +3539,189 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   return (
     <div className="h-full space-y-4">
 
-      {/* Analytics Panel - Engineering Metrics */}
+      {/* Analytics & Task Metrics - Unified Section */}
       <div className="bg-card rounded-lg border border-border shadow-sm">
         <div className="p-4">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-foreground">Analytics</h3>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsAnalyticsExpanded(!isAnalyticsExpanded)}
-              className="flex items-center space-x-2 rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-              style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
-            >
-              <span className="text-sm font-medium">
-                Analytics
-              </span>
-              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
-                isAnalyticsExpanded ? 'rotate-180' : ''
-              }`} />
-            </Button>
-          </div>
-          
-          {isAnalyticsExpanded && (
-            <div className="grid grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
-              {/* Critical Path Length */}
-              <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                onClick={() => openMetricDialog?.('criticalPath')}
-              >
-                <p className="text-xs font-medium text-gray-600">Critical Path Length</p>
-                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.criticalPathLength} days</p>
-              </div>
-              
-              {/* Total Float */}
-              <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                onClick={() => openMetricDialog?.('totalFloat')}
-              >
-                <p className="text-xs font-medium text-gray-600">Total Float</p>
-                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.totalFloat} days</p>
-              </div>
-              
-              {/* Parallel Activities */}
-              <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                onClick={() => openMetricDialog?.('parallelActivities')}
-              >
-                <p className="text-xs font-medium text-gray-600">Parallel Activities</p>
-                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.parallelActivities}</p>
-              </div>
-              
-              {/* Risk Score */}
-              <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                onClick={() => openMetricDialog?.('riskScore')}
-              >
-                <p className="text-xs font-medium text-gray-600">Risk Score</p>
-                <p className="text-lg font-bold text-gray-900">{scheduleMetrics.riskScore.toFixed(1)}/10</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Detail View Strip - Task & Finance Metrics */}
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">Task & Finance Metrics</h3>
+            <h3 className="text-lg font-semibold text-foreground">Analytics Summary</h3>
             <span className="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600 font-medium">
-              Metrics (8)
-            </span>
+              Metrics (3)
+              </span>
           </div>
           <div className="w-full h-px bg-gray-200 mb-4"></div>
           
-          {/* Row 1: Task Metrics */}
-          <div className="grid grid-cols-4 gap-4 mb-4">
+          {/* Unified Metrics Grid */}
+          <div className="grid grid-cols-3 gap-4">
+              {/* Critical Path Length */}
+              <div 
+              className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+                onClick={() => openMetricDialog?.('criticalPath')}
+              >
+              <div className="flex justify-end mb-1">
+                <span className="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-medium">CRITICAL</span>
+              </div>
+              <p className="text-xs font-medium text-gray-600 mb-0.5">Critical Path Length</p>
+              <p className="text-lg font-bold text-gray-900 mb-0.5">{scheduleMetrics.criticalPathLength} <span className="text-sm text-gray-500">days</span></p>
+              <p className="text-xs text-gray-500">{((scheduleMetrics.criticalPathLength / Math.max(enhancedTasks.length * 5, 1)) * 100).toFixed(0)}% project duration</p>
+              </div>
+              
+            {/* At Risk */}
             <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-              onClick={() => openDetailCardDialog?.('totalTasks')}
-            >
-              <p className="text-xs font-medium text-gray-600">Total Tasks</p>
-              <p className="text-lg font-bold text-gray-900">{analytics.totalTasks}</p>
-              <p className="text-xs text-gray-400">All project tasks</p>
-            </div>
-            <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-green-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-              onClick={() => openDetailCardDialog?.('completedTasks')}
-            >
-              <p className="text-xs font-medium text-gray-600">Completed</p>
-              <p className="text-lg font-bold text-gray-900">{analytics.completedTasks}</p>
-              <p className="text-xs text-gray-400">Progress ≥ 100%</p>
-            </div>
-            <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              className={`p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
+                analytics.atRiskTasks > 0 
+                  ? 'bg-white border border-gray-200 border-l-4 border-l-red-500'
+                  : 'bg-white border border-gray-200 border-l-4 border-l-green-500'
+              }`}
               onClick={() => openDetailCardDialog?.('atRiskTasks')}
             >
-              <p className="text-xs font-medium text-gray-600">At Risk</p>
-              <p className="text-lg font-bold text-gray-900">{analytics.atRiskTasks}</p>
-              <p className="text-xs text-gray-400">Status = 'at-risk'</p>
-            </div>
+              <div className="flex justify-end mb-1">
+                {analytics.atRiskTasks > 0 && (
+                  <span className="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-medium">ALERT</span>
+          )}
+        </div>
+              <p className="text-xs font-medium text-gray-600 mb-0.5">At Risk</p>
+              <p className={`text-lg font-bold mb-0.5 ${analytics.atRiskTasks > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {analytics.atRiskTasks} <span className="text-sm text-gray-500">tasks</span>
+              </p>
+              <p className="text-xs text-gray-500">
+                {((analytics.atRiskTasks / Math.max(analytics.totalTasks, 1)) * 100).toFixed(0)}% of {analytics.totalTasks} total
+              </p>
+      </div>
+
+            {/* Overdue */}
             <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-orange-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
+              className={`p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
+                analytics.overdueTasks > 0 
+                  ? 'bg-white border border-gray-200 border-l-4 border-l-orange-500'
+                  : 'bg-white border border-gray-200 border-l-4 border-l-green-500'
+              }`}
               onClick={() => openDetailCardDialog?.('overdueTasks')}
             >
-              <p className="text-xs font-medium text-gray-600">Overdue</p>
-              <p className="text-lg font-bold text-gray-900">{analytics.overdueTasks}</p>
-              <p className="text-xs text-gray-400">End date &lt; today</p>
-            </div>
-          </div>
-
-          {/* Row 2: Finance Metrics - Responsive Design */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {/* Responsive Budget Group - Mobile/Tablet */}
-            <div className="md:hidden col-span-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsBudgetExpanded(!isBudgetExpanded)}
-                className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-white border border-gray-200 hover:bg-gray-50"
-              >
-                <span className="text-sm font-medium text-gray-700">Budget</span>
-                <ChevronDown className={`w-4 h-4 text-gray-600 transition-transform duration-200 ${
-                  isBudgetExpanded ? 'rotate-180' : ''
-                }`} />
-              </Button>
-              
-              {isBudgetExpanded && (
-                <div className="grid grid-cols-2 gap-4 mt-4 animate-in slide-in-from-top-2 duration-200">
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => openDetailCardDialog?.('estBudget')}
-                  >
-                    <p className="text-xs font-medium text-gray-600">Est. Budget</p>
-                    <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
-                    <p className="text-xs text-gray-400">Sum(estimatedCost)</p>
-                  </div>
-                  <div 
-                    className="bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                    onClick={() => openDetailCardDialog?.('actualCost')}
-                  >
-                    <p className="text-xs font-medium text-gray-600">Actual Cost</p>
-                    <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
-                    <p className="text-xs text-gray-400">Sum(actualCost)</p>
-                  </div>
-                </div>
+              <div className="flex justify-end mb-1">
+                {analytics.overdueTasks > 0 && (
+                  <span className="text-xs bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full font-medium">OVERDUE</span>
               )}
             </div>
-            
-            {/* Desktop Finance Metrics */}
-            <div 
-              className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-purple-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-              onClick={() => openDetailCardDialog?.('estBudget')}
-            >
-              <p className="text-xs font-medium text-gray-600">Est. Budget</p>
-              <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalEstimated)}</p>
-              <p className="text-xs text-gray-400">Sum(estimatedCost)</p>
+              <p className="text-xs font-medium text-gray-600 mb-0.5">Overdue</p>
+              <p className={`text-lg font-bold mb-0.5 ${analytics.overdueTasks > 0 ? 'text-orange-600' : 'text-green-600'}`}>
+                {analytics.overdueTasks} <span className="text-sm text-gray-500">tasks</span>
+              </p>
+              <p className="text-xs text-gray-500">
+                {((analytics.overdueTasks / Math.max(analytics.totalTasks, 1)) * 100).toFixed(0)}% of {analytics.totalTasks} total
+              </p>
             </div>
-            <div 
-              className="hidden md:block bg-white border border-gray-200 border-l-4 border-l-indigo-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-              onClick={() => openDetailCardDialog?.('actualCost')}
-            >
-              <p className="text-xs font-medium text-gray-600">Actual Cost</p>
-              <p className="text-lg font-bold text-gray-900">{formatCurrency(analytics.totalActual)}</p>
-              <p className="text-xs text-gray-400">Sum(actualCost)</p>
             </div>
-            
-            <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-3 rounded-lg shadow-sm min-h-[5rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-              onClick={() => openDetailCardDialog?.('avgProgress')}
-            >
-              <p className="text-xs font-medium text-gray-600">Avg Progress</p>
-              <p className="text-lg font-bold text-gray-900">{analytics.avgProgress.toFixed(1)}%</p>
-              <p className="text-xs text-gray-400">Avg(progressPercent)</p>
-            </div>
-            <div 
-              className={`p-3 rounded-lg border min-h-[5rem] flex flex-col justify-center shadow-sm cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
-              analytics.budgetVariance > 0 
-                ? 'bg-white border-gray-200 border-l-4 border-l-red-500' 
-                : 'bg-white border-gray-200 border-l-4 border-l-green-500'
-              }`}
-              onClick={() => openDetailCardDialog?.('budgetVariance')}
-            >
-              <p className="text-xs font-medium text-gray-600">Budget Var</p>
-              <p className={`text-lg font-bold ${
-                analytics.budgetVariance > 0 ? 'text-red-600' : 'text-green-600'
-              }`}>{analytics.budgetVariance.toFixed(1)}%</p>
-              <p className="text-xs text-gray-400">(Actual - Est) ÷ Est</p>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Enhanced Toolbar - matching the provided design */}
-      <div className="mb-6 space-y-4">
+      {/* Enhanced Toolbar - align filter button styling with Project Progress tab */}
+      <div className="mb-6 space-y-4 schedule-toolbar">
         {/* Filter Buttons Row */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button 
-            size="sm" 
-            variant={activeFilters.length ? "outline" : "default"} 
+        <div className="flex flex-wrap items-center gap-2 schedule-toolbar">
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => setActiveFilters([])}
-            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.length === 0
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.length === 0 ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
           >
             <Check className="w-4 h-4 mr-1" />
             All Tasks
           </Button>
-          <Button 
-            size="sm" 
-            variant={activeFilters.includes('at-risk') ? "default" : "outline"} 
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => applyQuickFilter('at-risk')}
-            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.includes('at-risk')
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.includes('at-risk') ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
           >
             <AlertTriangle className="w-4 h-4 mr-1" />
             At-Risk
           </Button>
-          <Button 
-            size="sm" 
-            variant={activeFilters.includes('overdue') ? "default" : "outline"} 
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => applyQuickFilter('overdue')}
-            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.includes('overdue')
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.includes('overdue') ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
           >
             <Clock className="w-4 h-4 mr-1" />
             Overdue
           </Button>
-          <Button 
-            size="sm" 
-            variant={activeFilters.includes('active') ? "default" : "outline"} 
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => applyQuickFilter('upcoming')}
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.includes('upcoming')
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.includes('upcoming') ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
+          >
+            <Calendar className="w-4 h-4 mr-1" />
+            Upcoming
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => applyQuickFilter('active')}
-            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.includes('active')
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.includes('active') ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
           >
             <Zap className="w-4 h-4 mr-1" />
             Active
           </Button>
-          <Button 
-            size="sm" 
-            variant={activeFilters.includes('completed') ? "default" : "outline"} 
+          <Button
+            size="sm"
+            variant="outline"
             onClick={() => applyQuickFilter('completed')}
-            className="rounded-full bg-white border border-gray-300 hover:bg-gray-50"
+            className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+              activeFilters.includes('completed')
+                ? ''
+                : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+            }`}
+            style={activeFilters.includes('completed') ? {
+              backgroundColor: 'rgba(96, 165, 250, 0.15)',
+              borderColor: 'rgba(96, 165, 250, 0.30)',
+              color: '#1e40af'
+            } : undefined}
           >
             <CheckCircle2 className="w-4 h-4 mr-1" />
             Completed
@@ -3856,9 +3760,14 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               />
               <Button 
                 size="sm" 
-                variant="outline" 
+                variant="outline"
                 onClick={() => setDateRangeFilter({ start: '', end: '' })}
-                className="bg-white border-gray-300"
+                className="border"
+                style={{
+                  backgroundColor: 'white',
+                  borderColor: '#000',
+                  color: '#000'
+                }}
               >
                 Clear All
               </Button>
@@ -3866,9 +3775,18 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <span className="text-sm text-gray-600">Sync Scroll</span>
                 <Button
                   size="sm"
-                  variant={syncScroll ? "default" : "outline"}
+                  variant="outline"
                   onClick={() => setSyncScroll(!syncScroll)}
-                  className="bg-white border-gray-300"
+                  className="border"
+                  style={syncScroll ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
                 >
                   {syncScroll ? 'On' : 'Off'}
                 </Button>
@@ -3880,9 +3798,10 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="flex items-center gap-4">
             <Button 
               size="sm" 
-              variant="outline" 
+              variant="outline"
               onClick={() => setShowColumnSettings(true)}
-              className="bg-white border-gray-300"
+              className="border"
+              style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
             >
               <Settings className="w-4 h-4 mr-1" />
               Columns
@@ -3893,42 +3812,69 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
                 <Button 
                   size="sm" 
-                  variant={isGanttCollapsed && !isGridCollapsed ? "default" : "ghost"} 
+                  variant="outline"
                   onClick={() => {
                     setIsGanttCollapsed(true);
                     setIsGridCollapsed(false);
                     localStorage.setItem('split3-gantt-collapsed', 'true');
                     localStorage.setItem('split3-grid-collapsed', 'false');
                   }}
-                  className={`h-8 px-3 ${isGanttCollapsed && !isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                  className="h-8 px-3 border"
+                  style={isGanttCollapsed && !isGridCollapsed ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
                 >
                   <Grid3X3 className="w-4 h-4 mr-1" />
                   Grid
                 </Button>
                 <Button 
                   size="sm" 
-                  variant={!isGanttCollapsed && !isGridCollapsed ? "default" : "ghost"} 
+                  variant="outline"
                   onClick={() => {
                     setIsGanttCollapsed(false);
                     setIsGridCollapsed(false);
                     localStorage.setItem('split3-gantt-collapsed', 'false');
                     localStorage.setItem('split3-grid-collapsed', 'false');
                   }}
-                  className={`h-8 px-3 ${!isGanttCollapsed && !isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                  className="h-8 px-3 border"
+                  style={!isGanttCollapsed && !isGridCollapsed ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
                 >
                   <Layout className="w-4 h-4 mr-1" />
                   Both
                 </Button>
                 <Button 
                   size="sm" 
-                  variant={!isGanttCollapsed && isGridCollapsed ? "default" : "ghost"} 
+                  variant="outline"
                   onClick={() => {
                     setIsGanttCollapsed(false);
                     setIsGridCollapsed(true);
                     localStorage.setItem('split3-gantt-collapsed', 'false');
                     localStorage.setItem('split3-grid-collapsed', 'true');
                   }}
-                  className={`h-8 px-3 ${!isGanttCollapsed && isGridCollapsed ? "bg-white text-blue-600 shadow-sm border" : "hover:bg-gray-200"}`}
+                  className="h-8 px-3 border"
+                  style={!isGanttCollapsed && isGridCollapsed ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
                 >
                   <BarChart3 className="w-4 h-4 mr-1" />
                   Gantt
@@ -3945,15 +3891,6 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGanttPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Gantt"
-              >
-                <PanelLeftOpen className="w-3 h-3" />
-              </Button>
             </div>
             <div className="h-[340px]">
               <GanttViewContent />
@@ -3965,15 +3902,6 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={toggleGridPanel}
-                className="h-6 w-6 p-0 hover:bg-muted"
-                title="Hide Grid"
-              >
-                <PanelLeftClose className="w-3 h-3" />
-              </Button>
             </div>
             <div className="max-h-[calc(100vh-520px)] overflow-auto">
               <GridViewContent />
@@ -4985,7 +4913,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openDetailCardDialog, openMilestoneDrawer }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'completed'>('all');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'upcoming' | 'completed'>('all');
   const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
   
   // Group tasks into phases based on status and timing  
@@ -5173,6 +5101,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
       const status = calculateTaskStatus(task, new Date());
       const today = new Date();
       const taskEndDate = new Date(task.endDate);
+      const taskStartDate = new Date(task.startDate);
       
       switch (selectedFilter) {
         case 'critical':
@@ -5182,6 +5111,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
         case 'overdue':
           // More precise overdue logic matching dashboard/detail view
           return status === 'at-risk' && taskEndDate < today;
+        case 'upcoming':
+          // Show tasks starting within the next 7 days
+          const nextWeek = new Date();
+          nextWeek.setDate(today.getDate() + 7);
+          return taskStartDate >= today && taskStartDate <= nextWeek && (status === 'scheduled' || status === 'active');
+        case 'completed':
+          return status === 'complete';
         case 'all':
         default:
           return true; // Show all tasks for 'all' filter
@@ -5324,7 +5260,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
 
       {/* Filter Controls with Tooltips - Fixed Position */}
-      <div className="my-4 p-4 rounded-lg bg-white border border-gray-200 shadow-sm">
+      <div className="my-4 p-4 rounded-lg bg-white border border-gray-200 shadow-sm schedule-toolbar">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -5363,6 +5299,11 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 tooltip: 'Show only overdue phases with tasks on the critical path'
               },
               { 
+                key: 'upcoming', 
+                label: 'Upcoming',
+                tooltip: 'Show tasks starting within the next 7 days'
+              },
+              { 
                 key: 'completed', 
                 label: 'Completed',
                 tooltip: 'Show completed milestones and phases'
@@ -5373,11 +5314,16 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 size="sm"
                 variant="outline"
                 onClick={() => setSelectedFilter(filter.key as any)}
-                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm ${
+                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
                   selectedFilter === filter.key
-                    ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700' 
-                    : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                    ? ''
+                    : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
                 }`}
+                style={selectedFilter === filter.key ? {
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',  // match phase selector tint
+                  borderColor: 'rgba(96, 165, 250, 0.30)',      // match phase selector border
+                  color: '#1e40af'                               // match phase selector text blue
+                } : undefined}
                 title={filter.tooltip}
               >
                 <span className="text-sm font-medium">{filter.label}</span>
@@ -5489,6 +5435,13 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     return task.status === 'active'; // Currently in progress
                   case 'overdue':
                     return task.status === 'overdue'; // Past deadline
+                  case 'upcoming':
+                    // Show tasks starting within the next 7 days
+                    const today = new Date();
+                    const nextWeek = new Date();
+                    nextWeek.setDate(today.getDate() + 7);
+                    const taskStartDate = new Date(task.targetDate);
+                    return taskStartDate >= today && taskStartDate <= nextWeek && (task.status === 'scheduled' || task.status === 'active');
                   case 'all':
                   default:
                     return true;
@@ -5745,6 +5698,44 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   progressNarrative = `Task is planned for future execution. Currently ${progress}% ready.`;
                   nextStep = 'Monitor planning progress and resource allocation';
                 }
+
+                // Compute predecessors and successors from real task data
+                // Match against the original full tasks list by id
+                const fullBaseTask = tasks.find((t) => t.id === task.id);
+                let predecessors: Array<{ id: number; title: string; status: string; targetDate: string }> = [];
+                let successors: Array<{ id: number; title: string; status: string; targetDate: string }> = [];
+                if (fullBaseTask) {
+                  const depIds = (fullBaseTask.dependencies || '')
+                    .split(',')
+                    .map((s) => parseInt(s.trim(), 10))
+                    .filter((n) => !isNaN(n));
+
+                  // Predecessors: tasks this task depends on
+                  predecessors = tasks
+                    .filter((t) => depIds.includes(t.id))
+                    .map((t) => ({
+                      id: t.id,
+                      title: t.name,
+                      status: calculateTaskStatus(t, new Date()),
+                      targetDate: t.endDate as unknown as string,
+                    }));
+
+                  // Successors: tasks that depend on this task
+                  successors = tasks
+                    .filter((t) => {
+                      const tDeps = (t.dependencies || '')
+                        .split(',')
+                        .map((s) => parseInt(s.trim(), 10))
+                        .filter((n) => !isNaN(n));
+                      return tDeps.includes(fullBaseTask.id);
+                    })
+                    .map((t) => ({
+                      id: t.id,
+                      title: t.name,
+                      status: calculateTaskStatus(t, new Date()),
+                      targetDate: t.endDate as unknown as string,
+                    }));
+                }
                 
                 return {
                   id: task.id,
@@ -5764,7 +5755,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   // Explicitly prevent artificial data generation
                   blockers: [], // No fake blockers
                   risks: [], // No fake risks  
-                  predecessors: [], // No fake dependencies
+                  predecessors,
+                  successors,
                   nextMilestone: null, // No fake next milestones
                   lastUpdated: new Date().toISOString().split('T')[0], // Real current date
                   lastNote: task.status === 'overdue' ? `OVERDUE: Task past deadline with ${progress}% progress.` :

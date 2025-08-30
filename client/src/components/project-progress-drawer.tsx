@@ -6,6 +6,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { 
   Clock,
   AlertTriangle
@@ -25,6 +26,8 @@ interface ProjectProgressTask {
   progressNarrative?: string;
   nextStep?: string;
   lastNote?: string;
+  predecessors?: Array<{ id: number; title: string; status: string; targetDate: string }>;
+  successors?: Array<{ id: number; title: string; status: string; targetDate: string }>;
 }
 
 interface ProjectProgressDrawerProps {
@@ -56,6 +59,7 @@ const getStatusColor = (status: string): string => {
       return 'bg-green-100 text-green-800 border-green-200';
     case 'completed-late':
       return 'bg-amber-100 text-amber-800 border-amber-200';
+    case 'in-progress':
     case 'active':
       return 'bg-blue-100 text-blue-800 border-blue-200';
     case 'overdue':
@@ -77,8 +81,9 @@ const getStatusLabel = (status: string): string => {
       return 'Completed';
     case 'completed-late':
       return 'Completed Late';
+    case 'in-progress':
     case 'active':
-      return 'Active';
+      return 'In Progress';
     case 'overdue':
       return 'Overdue';
     case 'at-risk':
@@ -282,6 +287,49 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
               )}
             </div>
           </div>
+
+          {/* Dependencies (Project Progress tab only) */}
+          {(task.predecessors?.length || task.successors?.length) && (
+            <div className="border border-gray-200 p-3 rounded-lg">
+              <h3 className="text-sm font-medium text-gray-700 mb-3">Dependencies</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Predecessors */}
+                {task.predecessors?.length ? (
+                  <div>
+                    <div className="text-xs font-semibold text-gray-600 mb-2">Predecessors</div>
+                    <div className="space-y-2">
+                      {task.predecessors.map((p) => (
+                        <div key={`pred-${p.id}`} className="flex items-center justify-between text-sm p-2 bg-white rounded border border-gray-200">
+                          <div className="truncate">
+                            <div className="truncate text-gray-800" title={p.title}>{p.title}</div>
+                            <div className="text-xs text-gray-500">Due: {formatDate(p.targetDate)}</div>
+                          </div>
+                          <Badge className={`text-xs ml-2 ${getStatusColor(p.status)}`}>{getStatusLabel(p.status)}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {/* Successors */}
+                {task.successors?.length ? (
+                  <div>
+                    <div className="text-xs font-semibold text-gray-600 mb-2">Successors</div>
+                    <div className="space-y-2">
+                      {task.successors.map((s) => (
+                        <div key={`succ-${s.id}`} className="flex items-center justify-between text-sm p-2 bg-white rounded border border-gray-200">
+                          <div className="truncate">
+                            <div className="truncate text-gray-800" title={s.title}>{s.title}</div>
+                            <div className="text-xs text-gray-500">Due: {formatDate(s.targetDate)}</div>
+                          </div>
+                          <Badge className={`text-xs ml-2 ${getStatusColor(s.status)}`}>{getStatusLabel(s.status)}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
         </SheetContent>
       </Sheet>

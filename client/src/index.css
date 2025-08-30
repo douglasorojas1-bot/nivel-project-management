@@ -589,7 +589,7 @@
     background-color: hsl(var(--secondary));
     border: 1px solid hsl(var(--border));
     color: hsl(var(--secondary-foreground));
-    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
+    box-shadow: 0 1px 2px 0 hsla(var(--shadow-soft));
     transform: translateY(0);
     transition: all 0.2s ease-in-out;
   }
@@ -597,8 +597,8 @@
   .btn-secondary-depth:hover {
     background-color: hsl(var(--surface-hover));
     border-color: hsl(var(--border));
-    box-shadow: 0 4px 8px 0 hsla(var(--shadow-medium)), 0 2px 4px 0 hsla(var(--shadow-medium));
-    transform: translateY(-1px);
+    box-shadow: 0 2px 4px 0 hsla(var(--shadow-soft)), 0 1px 2px 0 hsla(var(--shadow-soft));
+    transform: translateY(-0.5px);
   }
 
   /* Enhanced input depth and interactivity */
@@ -857,3 +857,79 @@
   .selected-gray-button:hover {
     background-color: rgba(0, 31, 63, 0.05) !important;
   }
+
+  /* Schedule toolbar: remove any button/segment shadows that obscure pills */
+  .schedule-toolbar button,
+  .schedule-toolbar .btn-primary-depth,
+  .schedule-toolbar .btn-secondary-depth,
+  .schedule-toolbar .shadow,
+  .schedule-toolbar .shadow-sm,
+  .schedule-toolbar .shadow-md,
+  .schedule-toolbar [role="tab"],
+  .schedule-toolbar .toggle,
+  .schedule-toolbar .toggle-group-item {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  /* Ensure toolbar content renders above any adjacent card shadows */
+  .schedule-toolbar {
+    position: relative;
+    z-index: 1;
+    background: inherit;
+  }
+
+  /* Marine blue palette for schedule toolbar selections */
+  .schedule-toolbar .bg-blue-600 {
+    background-color: #006994 !important; /* marine blue */
+  }
+  .schedule-toolbar .hover\:bg-blue-700:hover {
+    background-color: #005a7d !important; /* deeper marine on hover */
+  }
+  .schedule-toolbar .border-blue-600 {
+    border-color: #006994 !important;
+  }
+  .schedule-toolbar .text-blue-600,
+  .schedule-toolbar .text-blue-700 {
+    color: #006994 !important;
+  }
+  .schedule-toolbar .border-blue-200,
+  .schedule-toolbar .border-blue-300 {
+    border-color: #7fb3c7 !important; /* light marine outline */
+  }
+  /* Dark mode tweaks for marine shade variants */
+  .dark .schedule-toolbar [class*="border-blue-800"] {
+    border-color: #00435a !important;
+  }
+  .dark .schedule-toolbar [class*="bg-blue-900"] {
+    background-color: rgba(0, 105, 148, 0.20) !important;
+  }
+
+  /* Consistent status chips for Schedule toolbar (match Project Progress) */
+  .schedule-toolbar .chip {
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    box-shadow: none !important;
+  }
+  .schedule-toolbar .chip-all { background: #fff; color: #2b2b2b; border-color: #cfd4dc; }
+  .schedule-toolbar .chip-all.is-active { background: #006994; color: #fff; border-color: #006994; }
+
+  .schedule-toolbar .chip-atrisk { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+  .schedule-toolbar .chip-atrisk.is-active { background: #ea580c; color: #fff; border-color: #ea580c; }
+
+  .schedule-toolbar .chip-overdue { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .schedule-toolbar .chip-overdue.is-active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+  .schedule-toolbar .chip-active { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .schedule-toolbar .chip-active.is-active { background: #006994; color: #fff; border-color: #006994; }
+
+  .schedule-toolbar .chip-completed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .schedule-toolbar .chip-completed.is-active { background: #16a34a; color: #fff; border-color: #16a34a; }
