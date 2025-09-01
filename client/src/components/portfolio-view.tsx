@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -660,7 +660,7 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
           {tasks.length===0 && (<div className="text-xs text-muted-foreground">No tasks yet.</div>)}
         </div>
       </div>
-      </div>
+
       <div className="flex items-center justify-end gap-2 pt-2">
         {!editing ? (
           <button onClick={()=>setEditing(true)} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Edit</button>
