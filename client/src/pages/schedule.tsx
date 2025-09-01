@@ -18,6 +18,7 @@ import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
@@ -63,6 +64,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const today = new Date();
   const projectRange = projectEnd.getTime() - projectStart.getTime();
   const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
+  const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
   // Generate month headers
   const generateMonthHeaders = () => {
@@ -134,16 +136,23 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                 </div>
               ))}
               
-              {/* Today line */}
-              {todayPosition >= 0 && todayPosition <= 100 && (
-                <div 
-                  className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
-                  style={{ left: `${todayPosition}%` }}
-                >
-                  <div className="absolute -top-1 text-xs font-semibold text-red-500 whitespace-nowrap transform -translate-x-1/2">
-                    Today
-                  </div>
-                </div>
+              {/* Today line with hover tooltip */}
+              {clampedToday >= 0 && clampedToday <= 100 && (
+                <>
+                  {/* Visible line */}
+                  <div 
+                    className="absolute top-0 h-full w-0.5 bg-red-500 z-20"
+                    style={{ left: `${clampedToday}%` }}
+                  />
+                  {/* Invisible hover zone for easier tooltip targeting */}
+                  <div
+                    className="absolute top-0 bottom-0 w-4 -translate-x-1/2 z-30"
+                    style={{ left: `${clampedToday}%` }}
+                    title={formatDate(today, 'long')}
+                    aria-label={formatDate(today, 'long')}
+                    role="presentation"
+                  />
+                </>
               )}
             </div>
           </div>
@@ -2235,6 +2244,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const today = new Date();
     const projectRange = projectEnd.getTime() - projectStart.getTime();
     const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
+    const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
     // Generate month headers
     const generateMonthHeaders = () => {
@@ -2286,16 +2296,23 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               </div>
             ))}
             
-            {/* Today line */}
-            {todayPosition >= 0 && todayPosition <= 100 && (
-              <div 
-                className="absolute top-0 h-full w-0.5 bg-red-500 z-10"
-                style={{ left: `${todayPosition}%` }}
-              >
-                <div className="absolute -top-1 text-xs font-semibold text-red-500 whitespace-nowrap transform -translate-x-1/2">
-                  Today
-                </div>
-              </div>
+            {/* Today line with hover tooltip */}
+            {clampedToday >= 0 && clampedToday <= 100 && (
+              <>
+                {/* Visible line */}
+                <div 
+                  className="absolute top-0 h-full w-0.5 bg-red-500 z-20"
+                  style={{ left: `${clampedToday}%` }}
+                />
+                {/* Invisible hover zone for easier tooltip targeting */}
+                <div
+                  className="absolute top-0 bottom-0 w-4 -translate-x-1/2 z-30"
+                  style={{ left: `${clampedToday}%` }}
+                  title={formatDate(today, 'long')}
+                  aria-label={formatDate(today, 'long')}
+                  role="presentation"
+                />
+              </>
             )}
           </div>
         </div>
@@ -2934,7 +2951,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Split 3 View - Enhanced Split View with Advanced Collapse/Expand Features
 // ============================================================================
 
-const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
+  const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
   
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -2945,9 +2962,11 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const [showColumnSettings, setShowColumnSettings] = useState(false);
   const [isAnalyticsExpanded, setIsAnalyticsExpanded] = useState(false);
   const [isBudgetExpanded, setIsBudgetExpanded] = useState(false);
+  // Critical Path Drawer state
+  const [cpDrawerOpen, setCpDrawerOpen] = useState(false);
   
   // Grid editing state
-  const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
+    const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set([
     'name', 'startDate', 'endDate', 'duration', 'progressPercent', 'status', 'estimatedCost', 'actualCost'
@@ -3539,81 +3558,6 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   return (
     <div className="h-full space-y-4">
 
-      {/* Analytics & Task Metrics - Unified Section */}
-      <div className="bg-card rounded-lg border border-border shadow-sm">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-foreground">Analytics Summary</h3>
-            <span className="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600 font-medium">
-              Metrics (3)
-              </span>
-          </div>
-          <div className="w-full h-px bg-gray-200 mb-4"></div>
-          
-          {/* Unified Metrics Grid */}
-          <div className="grid grid-cols-3 gap-4">
-              {/* Critical Path Length */}
-              <div 
-              className="bg-white border border-gray-200 border-l-4 border-l-red-500 p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105"
-                onClick={() => openMetricDialog?.('criticalPath')}
-              >
-              <div className="flex justify-end mb-1">
-                <span className="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-medium">CRITICAL</span>
-              </div>
-              <p className="text-xs font-medium text-gray-600 mb-0.5">Critical Path Length</p>
-              <p className="text-lg font-bold text-gray-900 mb-0.5">{scheduleMetrics.criticalPathLength} <span className="text-sm text-gray-500">days</span></p>
-              <p className="text-xs text-gray-500">{((scheduleMetrics.criticalPathLength / Math.max(enhancedTasks.length * 5, 1)) * 100).toFixed(0)}% project duration</p>
-              </div>
-              
-            {/* At Risk */}
-            <div 
-              className={`p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
-                analytics.atRiskTasks > 0 
-                  ? 'bg-white border border-gray-200 border-l-4 border-l-red-500'
-                  : 'bg-white border border-gray-200 border-l-4 border-l-green-500'
-              }`}
-              onClick={() => openDetailCardDialog?.('atRiskTasks')}
-            >
-              <div className="flex justify-end mb-1">
-                {analytics.atRiskTasks > 0 && (
-                  <span className="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-medium">ALERT</span>
-          )}
-        </div>
-              <p className="text-xs font-medium text-gray-600 mb-0.5">At Risk</p>
-              <p className={`text-lg font-bold mb-0.5 ${analytics.atRiskTasks > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                {analytics.atRiskTasks} <span className="text-sm text-gray-500">tasks</span>
-              </p>
-              <p className="text-xs text-gray-500">
-                {((analytics.atRiskTasks / Math.max(analytics.totalTasks, 1)) * 100).toFixed(0)}% of {analytics.totalTasks} total
-              </p>
-      </div>
-
-            {/* Overdue */}
-            <div 
-              className={`p-3 rounded-lg shadow-sm min-h-[4rem] flex flex-col justify-center cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 ${
-                analytics.overdueTasks > 0 
-                  ? 'bg-white border border-gray-200 border-l-4 border-l-orange-500'
-                  : 'bg-white border border-gray-200 border-l-4 border-l-green-500'
-              }`}
-              onClick={() => openDetailCardDialog?.('overdueTasks')}
-            >
-              <div className="flex justify-end mb-1">
-                {analytics.overdueTasks > 0 && (
-                  <span className="text-xs bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full font-medium">OVERDUE</span>
-              )}
-            </div>
-              <p className="text-xs font-medium text-gray-600 mb-0.5">Overdue</p>
-              <p className={`text-lg font-bold mb-0.5 ${analytics.overdueTasks > 0 ? 'text-orange-600' : 'text-green-600'}`}>
-                {analytics.overdueTasks} <span className="text-sm text-gray-500">tasks</span>
-              </p>
-              <p className="text-xs text-gray-500">
-                {((analytics.overdueTasks / Math.max(analytics.totalTasks, 1)) * 100).toFixed(0)}% of {analytics.totalTasks} total
-              </p>
-            </div>
-            </div>
-        </div>
-      </div>
-
       {/* Enhanced Toolbar - align filter button styling with Project Progress tab */}
       <div className="mb-6 space-y-4 schedule-toolbar">
         {/* Filter Buttons Row */}
@@ -3725,6 +3669,55 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           >
             <CheckCircle2 className="w-4 h-4 mr-1" />
             Completed
+          </Button>
+          {/* Inline Info Pill for selections */}
+          {(() => {
+            const today = new Date();
+            const nextWeek = new Date();
+            nextWeek.setDate(today.getDate() + 7);
+            const isAtRisk = activeFilters.includes('at-risk');
+            const isOverdue = activeFilters.includes('overdue');
+            const isUpcoming = activeFilters.includes('upcoming');
+            const isActive = activeFilters.includes('active');
+            const isCompleted = activeFilters.includes('completed');
+            if (!(isAtRisk || isOverdue || isUpcoming || isActive || isCompleted)) return null;
+            let label = '';
+            let count = 0;
+            if (isAtRisk) { label = 'At Risk'; count = analytics.atRiskTasks; }
+            else if (isOverdue) { label = 'Overdue'; count = analytics.overdueTasks; }
+            else if (isActive) { label = 'Active'; count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === 'active').length; }
+            else if (isCompleted) { label = 'Completed'; count = analytics.completedTasks; }
+            else if (isUpcoming) { 
+              label = 'Upcoming';
+              count = enhancedTasks.filter(t => {
+                const taskStart = new Date(t.startDate);
+                const status = calculateTaskStatus(t, today);
+                return taskStart >= today && taskStart <= nextWeek && (status === 'scheduled' || status === 'active');
+              }).length;
+            }
+            return (
+              <div
+                className="inline-flex items-center ml-2 px-3 py-1 border border-black rounded-full text-sm bg-white text-black"
+                title={`${label} tasks count`}
+              >
+                {label}: {count}
+              </div>
+            );
+          })()}
+
+          {/* Push Critical Path button to far right of the row */}
+          <div className="ml-auto" />
+          {/* Critical Path Length button (red outline) */}
+          <Button 
+            size="sm"
+            variant="outline"
+            onClick={() => setCpDrawerOpen(true)}
+            className="border rounded-md px-4"
+            style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
+            title="View Critical Path Length details"
+          >
+            <Calculator className="w-4 h-4 mr-2" />
+            Critical Path Length
           </Button>
         </div>
 
@@ -3950,6 +3943,143 @@ const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Critical Path Length Drawer */}
+      <Drawer open={cpDrawerOpen} onOpenChange={setCpDrawerOpen}>
+        <DrawerContent className="h-[85vh] max-w-3xl ml-auto">
+          <DrawerHeader className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b">
+            <DrawerTitle className="flex items-center gap-3">
+              <Calculator className="w-5 h-5 text-red-500" />
+              <span>Critical Path Length</span>
+              <span className="ml-2 text-2xl font-bold text-red-600">{scheduleMetrics.criticalPathLength} days</span>
+              <span className="text-xs font-mono bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-200">Max EF - Min ES</span>
+            </DrawerTitle>
+            <DrawerDescription className="text-sm text-gray-600">
+              Longest sequence of dependent tasks determining minimum project duration.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="p-4 space-y-4 overflow-y-auto">
+            {/* Compact KPI row (removed Efficiency per UX) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="bg-white border border-red-200 rounded-md p-3">
+                <div className="text-xs text-gray-600">Path Length</div>
+                <div className="text-xl font-bold text-red-600">{scheduleMetrics.criticalPathLength}d</div>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-md p-3">
+                <div className="text-xs text-gray-600">Project Duration</div>
+                <div className="text-xl font-bold text-gray-900">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))}d</div>
+              </div>
+            </div>
+            {/* Progress bar */}
+            <div className="bg-gray-100 rounded-full h-3 w-full overflow-hidden">
+              {(() => {
+                const duration = Math.max(1, Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24)));
+                const pct = Math.min(100, Math.max(0, (scheduleMetrics.criticalPathLength / duration) * 100));
+                return <div className="h-full bg-red-500" style={{ width: pct + '%' }} />;
+              })()}
+            </div>
+
+            {/* Why the project duration equals N days */}
+            <div className="mt-3 text-xs text-gray-700 bg-white border border-gray-200 rounded-md p-3">
+              {(() => {
+                const start = new Date(project.startDate);
+                const end = new Date(project.endDate);
+                const MS_PER_DAY = 1000 * 60 * 60 * 24;
+                const rawDays = (end.getTime() - start.getTime()) / MS_PER_DAY;
+                const durationDays = Math.ceil(rawDays);
+                return (
+                  <div>
+                    <div className="font-semibold mb-1">How project duration is calculated</div>
+                    <div>
+                      From <span className="font-medium">{start.toLocaleDateString()}</span> to <span className="font-medium">{end.toLocaleDateString()}</span>
+                      : ({rawDays.toFixed(1)} days) → <span className="font-bold">{durationDays} days</span> (rounded up)
+                    </div>
+                    <div className="text-gray-600 mt-1">Includes weekends and holidays (calendar days).</div>
+                  </div>
+                );
+              })()}
+            </div>
+            <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
+              <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
+              <p className="text-red-800 dark:text-red-200 text-sm">
+                Any delay in critical path tasks extends the overall project timeline. Monitor and mitigate risks on these tasks first.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <h4 className="font-medium text-black mb-2">Critical Path Analysis</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-black">Path Length:</span>
+                      <span className="font-medium text-red-600">{scheduleMetrics.criticalPathLength} days</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-black">Project Duration:</span>
+                      <span className="font-medium text-black">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
+                    </div>
+                    {/* Removed Schedule Efficiency equation per UX request */}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <h4 className="font-medium text-black mb-2">Impact & Recommendations</h4>
+                  <div className="text-sm text-black">
+                    <p className="mb-2">• Monitor critical tasks closely</p>
+                    <p className="mb-2">• Allocate best resources to CP tasks</p>
+                    <p className="mb-2">• Plan buffers and fast-track where possible</p>
+                    <p>• Address overdue risks immediately</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            {/* Detailed calculation breakdown (condensed) */}
+            <Card>
+              <CardHeader className="bg-white rounded-t-lg">
+                <CardTitle className="text-lg flex items-center gap-2 text-red-700">
+                  <Calculator className="h-5 w-5" />
+                  Step-by-Step Calculation
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="bg-white p-4 rounded-lg font-mono text-sm">
+                  {(() => {
+                    const cmpTasks = calculateCPM(tasks);
+                    const criticalTasks = cmpTasks.filter(t => t.isCritical);
+                    const maxEF = criticalTasks.length > 0 ? Math.max(...cmpTasks.map(t => t.ef)) : 0;
+                    const minES = criticalTasks.length > 0 ? Math.min(...cmpTasks.map(t => t.es)) : 0;
+                    return (
+                      <div className="space-y-2">
+                        <div className="font-bold text-red-600">Critical Path Analysis - Complete Task Breakdown:</div>
+                        <div className="max-h-64 overflow-y-auto space-y-2 pr-2">
+                          {criticalTasks.map((task, index) => {
+                            const originalTask = tasks.find(t => t.id === task.id);
+                            const taskDays = originalTask ? Math.ceil((new Date(originalTask.endDate).getTime() - new Date(originalTask.startDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+                            return (
+                              <div key={task.id} className="pl-4 border-l-2 border-red-600/30 bg-red-50/30 rounded-r p-2">
+                                <div className="flex justify-between items-center">
+                                  <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
+                                  <div className="text-xs bg-red-100 px-2 py-1 rounded">{taskDays} days</div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-3">
+                          <div>Max EF: <span className="font-bold text-red-700">{maxEF}</span></div>
+                          <div>Min ES: <span className="font-bold text-red-700">{minES}</span></div>
+                          <div>CP Length = Max EF - Min ES = <span className="font-bold text-red-700">{scheduleMetrics.criticalPathLength} days</span></div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 };
@@ -4024,7 +4154,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
     return { weeksInView: 1, rowHeight: availableHeight };
   }, [calendarView, headerless]);
 
-  const { weeksInView: WEEKS_IN_VIEW, rowHeight: ROW_HEIGHT } = getOptimalWeeksAndRowHeight();
+    const { weeksInView: WEEKS_IN_VIEW, rowHeight: ROW_HEIGHT } = getOptimalWeeksAndRowHeight();
   const DAY_LABEL_AREA = Math.max(26, Math.floor(ROW_HEIGHT * 0.32)); // 32% of row height, minimum 26px for date numbers
   const BAR_HEIGHT = Math.max(12, Math.floor(ROW_HEIGHT * 0.18));     // 18% of row height, minimum 12px for better visibility
   const BAR_GAP = Math.max(2, Math.floor(ROW_HEIGHT * 0.025));        // 2.5% of row height, minimum 2px for separation
@@ -4489,7 +4619,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
             
             {/* Calendar grid - Enhanced navigation with better space utilization */}
             <div
-              className="relative bg-stone-100 overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
+              className="relative bg-stone-50 overflow-hidden overscroll-contain border border-gray-200 rounded-md shadow-sm"
               onWheelCapture={handleCalendarWheel}
               style={{ height: `calc(100% - ${DAY_HEADER_HEIGHT}px)` }}
             >
@@ -4514,7 +4644,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                       key={date.toISOString()} 
                       className={`calendar-cell relative rounded-sm ${
                         isToday ? 'border-2 border-blue-500 rounded-md' :
-                        !isCurrentMonth ? 'bg-orange-50/30' : 'bg-orange-50/10'
+                        !isCurrentMonth ? 'bg-orange-50/15' : 'bg-orange-50/5'
                       } hover:bg-blue-50 transition-colors cursor-pointer`}
                       style={{ 
                         paddingTop: `${DAY_LABEL_AREA}px`,
@@ -4524,7 +4654,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         borderBottom: isToday ? '2px solid #3b82f6' : '1px solid #dadce0',
                         borderLeft: isToday ? '2px solid #3b82f6' : undefined,
                         borderTop: isToday ? '2px solid #3b82f6' : undefined,
-                        backgroundColor: isWeekend && showFilters.showWeekends ? '#fef7ed' : undefined
+                        backgroundColor: isWeekend && showFilters.showWeekends ? '#fffaf2' : undefined
                       }}
                     >
                       {/* Day number - Google Calendar authentic style */}
@@ -5871,6 +6001,31 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                             <>Target: {formatDate(milestone.targetDate)}</>
                           )}
                         </div>
+                        {/* Dependencies summary (dynamic, synced with drawer) */}
+                        {(() => {
+                          const baseTask = tasks.find((t) => t.id === milestone.id);
+                          if (!baseTask) return null;
+                          const predIds = (baseTask.dependencies || '')
+                            .split(',')
+                            .map((s) => parseInt(s.trim(), 10))
+                            .filter((n) => !isNaN(n));
+                          const predecessors = tasks.filter((t) => predIds.includes(t.id));
+                          const successors = tasks.filter((t) => {
+                            const deps = (t.dependencies || '')
+                              .split(',')
+                              .map((s) => parseInt(s.trim(), 10))
+                              .filter((n) => !isNaN(n));
+                            return deps.includes(baseTask.id);
+                          });
+                          return (
+                            <div className="flex items-center text-xs text-gray-600">
+                              <GitBranch className="mr-2 h-3 w-3" />
+                              <span title={`Depends on: ${predecessors.map(p=>p.name).join(', ') || 'None'} | Blocks: ${successors.map(s=>s.name).join(', ') || 'None'}`}>
+                                Depends on {predecessors.length} · Blocks {successors.length}
+                              </span>
+                            </div>
+                          );
+                        })()}
                         
                         <div className="flex items-center text-sm text-gray-600">
                           <DollarSign className="mr-2 h-4 w-4" />
@@ -6337,7 +6492,7 @@ export default function Schedule() {
             {/* Project Selector */}
             <div className="flex items-center space-x-4">
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                <SelectTrigger className="w-64">
+                <SelectTrigger className="w-64 rounded-full">
                   <SelectValue placeholder="Select project" />
                 </SelectTrigger>
                 <SelectContent>
@@ -6393,7 +6548,7 @@ export default function Schedule() {
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">Project:</span>
                 <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                  <SelectTrigger className="w-[280px] h-9">
+                  <SelectTrigger className="w-[280px] h-9 rounded-full">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
@@ -6481,7 +6636,7 @@ export default function Schedule() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">Project:</span>
                         <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                          <SelectTrigger className="w-[280px] h-9">
+                          <SelectTrigger className="w-[280px] h-9 rounded-full">
                             <SelectValue placeholder="Select a project" />
                           </SelectTrigger>
                           <SelectContent>
@@ -7787,12 +7942,7 @@ export default function Schedule() {
                           <span className="text-black">Project Duration:</span>
                           <span className="font-medium text-black">{Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</span>
                         </div>
-                        <div className="flex justify-between border-t border-red-200 pt-2">
-                          <span className="text-black">Schedule Efficiency:</span>
-                          <span className="font-bold text-red-600">
-                            {Math.round((scheduleMetrics.criticalPathLength / Math.ceil((new Date(project.endDate).getTime() - new Date(project.startDate).getTime()) / (1000 * 60 * 60 * 24))) * 100)}%
-                          </span>
-                        </div>
+                        {/* Removed Schedule Efficiency per UX request */}
                       </div>
                     </CardContent>
                   </Card>

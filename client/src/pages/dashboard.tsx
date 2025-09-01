@@ -555,7 +555,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Project:</span>
               <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
-                <SelectTrigger className="w-[280px] h-9">
+                <SelectTrigger className="w-[280px] h-9 rounded-full">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>

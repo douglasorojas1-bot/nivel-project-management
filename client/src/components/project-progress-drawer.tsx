@@ -54,6 +54,8 @@ const formatCurrency = (amount: number): string => {
 
 const getStatusColor = (status: string): string => {
   switch (status) {
+    case 'complete':
+      return 'bg-green-100 text-green-800 border-green-200';
     case 'completed-on-time':
       return 'bg-green-100 text-green-800 border-green-200';
     case 'completed-late':
@@ -65,6 +67,7 @@ const getStatusColor = (status: string): string => {
       return 'bg-red-100 text-red-800 border-red-200';
     case 'at-risk':
       return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'scheduled':
     case 'upcoming':
       return 'bg-blue-100 text-blue-700 border-blue-200';
     case 'planned':
@@ -76,6 +79,8 @@ const getStatusColor = (status: string): string => {
 
 const getStatusLabel = (status: string): string => {
   switch (status) {
+    case 'complete':
+      return 'Completed';
     case 'completed-on-time':
       return 'Completed';
     case 'completed-late':
@@ -87,6 +92,7 @@ const getStatusLabel = (status: string): string => {
       return 'Overdue';
     case 'at-risk':
       return 'At Risk';
+    case 'scheduled':
     case 'upcoming':
       return 'Upcoming';
     case 'planned':
@@ -119,10 +125,10 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
         <SheetContent
           side="right"
           className="drawer-content
-            left-auto right-4 md:right-6 top-auto bottom-4 md:bottom-6 translate-x-0
+            left-auto right-4 md:right-6 top-0 bottom-0 translate-x-0
             w-[621px] sm:w-[694px] md:w-[752px] max-w-[96vw] sm:max-w-none md:max-w-none lg:max-w-none
-            h-auto max-h-[82vh]
-            rounded-xl overflow-y-auto shadow-xl border
+            h-screen max-h-screen
+            rounded-none md:rounded-xl overflow-y-auto shadow-xl border
             pt-8 pr-12
           "
         >
@@ -156,7 +162,7 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
           </SheetHeader>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6 pb-4 h-full">
           {/* Slim Progress Overview */}
           <div className="border border-gray-200 p-3 rounded-lg">
             <div className="flex items-center justify-between mb-2">

@@ -112,6 +112,13 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
   const projectEnd = allDates.length > 0 ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date('2025-08-29');
   const projectDuration = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
   const today = new Date();
+  // Clamp today's position within project range (0–100%) for consistent rendering
+  const todayPercent = (() => {
+    const denom = projectEnd.getTime() - projectStart.getTime();
+    if (denom <= 0) return 0;
+    const raw = ((today.getTime() - projectStart.getTime()) / denom) * 100;
+    return Math.max(0, Math.min(100, raw));
+  })();
   
   // Generate month labels
   const months: string[] = [];
@@ -549,15 +556,14 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                             </div>
                           ))}
                         </div>
-                        {/* Today marker */}
+                        {/* Today marker (red, clamped) */}
                         <div 
-                          className="absolute top-0 bottom-0 w-0.5 bg-blue-500 z-10"
-                          style={{ left: `${((today.getTime() - projectStart.getTime()) / (projectEnd.getTime() - projectStart.getTime())) * 100}%` }}
-                        >
-                          <div className="absolute -top-1 -left-2 text-xs bg-blue-500 text-white px-1 rounded text-[10px]">
-                            Today
-                          </div>
-                        </div>
+                          className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                          style={{ left: `${todayPercent}%` }}
+                          title={formatDate(today, 'long')}
+                          aria-label={formatDate(today, 'long')}
+                          role="presentation"
+                        />
                       </div>
                     </div>
 
@@ -664,8 +670,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                 <div className="col-span-4 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                                    {/* Baseline */}
-                                    {baselinePosition && (
+                                      {/* Baseline */}
+                                      {baselinePosition && (
                                       <div 
                                         className="absolute top-6 h-0.5 border-t border-dashed border-slate-400"
                                         style={{
@@ -674,9 +680,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                         }}
                                       />
                                     )}
-                                    
-                                    {/* Main Task Bar */}
+                                    {/* Today line overlay */}
                                     <div 
+                                      className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                                      style={{ left: `${todayPercent}%` }}
+                                      title={formatDate(today, 'long')}
+                                      aria-label={formatDate(today, 'long')}
+                                      role="presentation"
+                                    />
+                                    
+                                      {/* Main Task Bar */}
+                                      <div 
                                       className={`absolute top-1 h-6 rounded border ${finalStatusColor}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
@@ -807,8 +821,8 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                 <div className="col-span-5 relative">
                                   {/* Timeline Container with improved height */}
                                   <div className="relative h-8 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                                    {/* Baseline */}
-                                    {baselinePosition && (
+                                      {/* Baseline */}
+                                      {baselinePosition && (
                                       <div 
                                         className="absolute top-6 h-0.5 border-t border-dashed border-slate-400"
                                         style={{
@@ -817,9 +831,17 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                         }}
                                       />
                                     )}
+                                    {/* Today line overlay */}
+                                    <div 
+                                      className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                                      style={{ left: `${todayPercent}%` }}
+                                      title={formatDate(today, 'long')}
+                                      aria-label={formatDate(today, 'long')}
+                                      role="presentation"
+                                    />
                                     
-                                    {/* Main Task Bar */}
-                                     <div 
+                                      {/* Main Task Bar */}
+                                       <div 
                                        className={`absolute top-1 h-6 rounded border ${getStatusColor()}`}
                                       style={{
                                         left: `${taskPosition.left}%`,
