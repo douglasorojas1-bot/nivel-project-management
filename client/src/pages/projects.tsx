@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot, Building2 } from "lucide-react";
+import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
@@ -17,6 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
 import { AIBAR } from "@/components/frigade-ai-widget";
+// Removed info dialog per request; using only standard actions
 
 // NEW: Modern Server Cache Architecture
 import { useQuery } from "@tanstack/react-query";
@@ -25,22 +26,6 @@ import { usePortfolioData } from "@/hooks/use-portfolio-data";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [viewMode, setViewMode] = useState<'portfolio' | 'cards'>(() => {
-    // Check localStorage for saved view mode preference, default to portfolio
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('portfolioViewMode') as 'portfolio' | 'cards';
-      return saved || 'portfolio';
-    }
-    return 'portfolio';
-  });
-
-  // Save view mode preference when it changes
-  const handleViewModeChange = (mode: 'portfolio' | 'cards') => {
-    setViewMode(mode);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('portfolioViewMode', mode);
-    }
-  };
   
   // NEW: Modern Server Cache Architecture with Real-time Sync
   const { data: projects, isLoading } = useQuery<Project[]>({
@@ -199,36 +184,6 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex gap-3 md:mt-0 md:ml-4">
-            <div className="flex border rounded-full p-1 bg-muted">
-              <Button
-                variant={viewMode === 'portfolio' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => handleViewModeChange('portfolio')}
-                className={`text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 ${
-                  viewMode === 'portfolio' 
-                    ? 'text-white border-[#001F3F]' 
-                    : 'text-[#001F3F] border-gray-300 hover:border-[#001F3F]'
-                }`}
-                style={viewMode === 'portfolio' ? {backgroundColor: '#001F3F'} : {}}
-              >
-                <Building2 className="mr-1 h-3 w-3" />
-                Portfolio
-              </Button>
-              <Button
-                variant={viewMode === 'cards' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => handleViewModeChange('cards')}
-                className={`text-xs rounded-full px-4 py-2 border font-medium transition-all duration-200 ${
-                  viewMode === 'cards' 
-                    ? 'text-white border-[#001F3F]' 
-                    : 'text-[#001F3F] border-gray-300 hover:border-[#001F3F]'
-                }`}
-                style={viewMode === 'cards' ? {backgroundColor: '#001F3F'} : {}}
-              >
-                <Eye className="mr-1 h-3 w-3" />
-                Cards
-              </Button>
-            </div>
             <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium" style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}>
               <Plus className="mr-2 h-4 w-4" />
               New Project
@@ -238,71 +193,15 @@ export default function Projects() {
 
         {isLoading ? (
           <SkeletonLoader />
-        ) : viewMode === 'portfolio' ? (
-          <PortfolioView 
-            projects={projects?.map(transformToPortfolioProject) || []} 
-            loading={isLoading}
-          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects?.map((project: Project) => {
-              const statusInfo = getProjectStatus(project);
-              return (
-                <Card key={project.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6">
-                  <CardHeader className="p-4">
-                    <div className="flex items-start justify-between">
-                      <CardTitle className="text-lg font-semibold text-gray-900">{project.name}</CardTitle>
-                      <Badge className={statusInfo.color}>
-                        {statusInfo.status}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0">
-                    <div className="space-y-3">
-                      {project.description && (
-                        <p className="text-sm text-gray-600 line-clamp-2">
-                          {project.description}
-                        </p>
-                      )}
-                      
-                      <div className="flex items-center text-sm text-gray-600">
-                        <MapPin className="mr-2 h-4 w-4" />
-                        {project.location || 'Location not specified'}
-                      </div>
-                      
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {formatDate(project.startDate)} - {formatDate(project.endDate)}
-                      </div>
-                      
-                      <div className="flex items-center text-sm text-gray-600">
-                        <DollarSign className="mr-2 h-4 w-4" />
-                        Budget: {formatCurrency(parseFloat(project.totalBudget))}
-                      </div>
-                      
-                      <div className="pt-4 space-y-2">
-                        <Link href={`/project/${project.id}`}>
-                          <Button variant="outline" className="w-full rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium" style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}>
-                            <Eye className="mr-2 h-4 w-4" />
-                            View Dashboard
-                          </Button>
-                        </Link>
-                        <Button 
-                          variant="ghost" 
-                          className="w-full rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium" 
-                          style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
-                          onClick={() => setEditingProject(project)}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit Project
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+          <PortfolioView 
+            projects={projects?.map(transformToPortfolioProject) || []}
+            loading={isLoading}
+            onEditProject={(id) => {
+              const p = projects?.find(pr => pr.id === id) || null;
+              if (p) setEditingProject(p);
+            }}
+          />
         )}
       </main>
       
@@ -332,6 +231,8 @@ export default function Projects() {
 
         showChatButton={false}
       />
+
+      {/* Removed info dialog per request */}
 
       {/* AI Analysis Widget */}
       <AIBAR onClick={() => setDialogOpen('showAIDialog', true)} />

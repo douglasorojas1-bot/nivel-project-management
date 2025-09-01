@@ -25,7 +25,9 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
     endDate: '',
     totalBudget: '',
     location: '',
+    client: ''
   });
+  const [tasks, setTasks] = useState<any[]>([]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -39,7 +41,30 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       );
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (created: any) => {
+      try {
+        // Attach client field if provided
+        if (formData.client) {
+          await apiRequest('PATCH', `/api/projects/${created.id}`, { client: formData.client });
+        }
+        // Create tasks if provided
+        for (const t of tasks) {
+          const payload = {
+            name: t.name,
+            description: t.description || '',
+            startDate: t.startDate,
+            endDate: t.endDate,
+            estimatedCost: String(t.estimatedCost || '0'),
+            actualCost: String(t.actualCost || '0'),
+            progressPercent: t.progressPercent || 0,
+            contractor: t.contractor || '',
+            subcontractor: t.subcontractor || ''
+          };
+          await apiRequest('POST', `/api/projects/${created.id}/tasks`, payload);
+        }
+      } catch (e) {
+        console.error('Post-create actions failed', e);
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
       toast({
         title: "Success",
@@ -52,7 +77,9 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         endDate: '',
         totalBudget: '',
         location: '',
+        client: ''
       });
+      setTasks([]);
       onOpenChange(false);
     },
     onError: (error) => {
@@ -169,6 +196,16 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   placeholder="Project location"
                 />
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="client" className="text-sm font-medium">Client</Label>
+                <Input
+                  id="client"
+                  value={formData.client}
+                  onChange={(e) => handleInputChange('client', e.target.value)}
+                  placeholder="Client name"
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -227,6 +264,38 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                     Budget: {formatCurrency(formData.totalBudget)}
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Tasks Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Tasks (optional)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '', subcontractor: '' }]))} className="rounded-full px-3 py-1 text-xs">Add Task</Button>
+              </div>
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {tasks.map((t, idx) => (
+                  <div key={idx} className="grid grid-cols-6 gap-2 text-xs items-center">
+                    <Input value={t.name} onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} placeholder="Task name" className="col-span-2" />
+                    <Input type="date" value={t.startDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} />
+                    <Input type="date" value={t.endDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} />
+                    <Input type="number" step="0.01" value={t.estimatedCost} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} placeholder="Est. $" />
+                    <Input value={t.contractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} placeholder="Contractor/Sub" />
+                    <div className="col-span-6 flex gap-2">
+                      <Input value={t.subcontractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,subcontractor:e.target.value}:x))} placeholder="Subcontractor (optional)" />
+                      <Input value={t.description} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} placeholder="Description (optional)" />
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}>Remove</Button>
+                    </div>
+                  </div>
+                ))}
+                {tasks.length===0 && (<div className="text-xs text-muted-foreground">No tasks added.</div>)}
               </div>
             </CardContent>
           </Card>

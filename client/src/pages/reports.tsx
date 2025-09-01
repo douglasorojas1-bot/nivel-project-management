@@ -29,7 +29,16 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function Reports() {
-  const [selectedProject, setSelectedProject] = useState<number>(1);
+  const [selectedProject, setSelectedProject] = useState<number>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('project');
+      const parsed = q ? parseInt(q, 10) : NaN;
+      return isNaN(parsed) ? 1 : parsed;
+    } catch {
+      return 1;
+    }
+  });
   const [exporting, setExporting] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [selectedCharts, setSelectedCharts] = useState({
@@ -67,6 +76,32 @@ export default function Reports() {
   useEffect(() => {
     console.log('📊 Reports Page init', { selectedProject, hasError, isLoading });
   }, [selectedProject, hasError, isLoading]);
+
+  // Initialize selected project from query string (?project=ID) once projects are loaded
+  useEffect(() => {
+    if (!projects || (projects as any).length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('project');
+    if (!q) return;
+    const parsed = parseInt(q, 10);
+    if (!isNaN(parsed)) {
+      const exists = (projects as any).some((p: any) => p.id === parsed);
+      if (exists && parsed !== selectedProject) {
+        setSelectedProject(parsed);
+      }
+    }
+  }, [projects]);
+
+  // Keep URL query param in sync when user switches project in the dropdown
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const current = params.get('project');
+    if (String(selectedProject) !== current) {
+      params.set('project', String(selectedProject));
+      const url = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState({}, '', url);
+    }
+  }, [selectedProject]);
 
   const handleKPICardClick = (cardType: 'status' | 'progress' | 'budget' | 'schedule') => {
     setSelectedKPICard(cardType);
@@ -176,7 +211,7 @@ export default function Reports() {
             <h1 className="text-3xl font-bold text-foreground mb-2">Project Analytics & Reports</h1>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href="/dashboard/1" className="hover:text-foreground transition-colors">Dashboard</Link>
+                <Link href={`/dashboard/${selectedProject}`} className="hover:text-foreground transition-colors">Dashboard</Link>
                 <span>/</span>
                 <span className="text-foreground font-medium">Reports</span>
               </div>

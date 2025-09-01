@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link } from "wouter";
+import { Link, useParams, useLocation } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
 import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
@@ -52,6 +52,18 @@ export default function Dashboard() {
   // Get validated project ID
   const [projectId, setProjectId] = useState(() => getStoredProjectId());
   const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const params = useParams<{ id?: string }>();
+  const [, setLocation] = useLocation();
+
+  // Sync route param /project/:id -> selected project
+  useEffect(() => {
+    const rid = params?.id ? parseInt(params.id, 10) : NaN;
+    if (!isNaN(rid) && rid > 0 && rid !== selectedProjectId) {
+      setSelectedProjectId(rid);
+      setProjectId(rid);
+      saveProjectId(rid);
+    }
+  }, [params?.id]);
 
   // Fetch all projects for cascade dropdown
   const { data: projects } = useQuery({
@@ -62,12 +74,8 @@ export default function Dashboard() {
     refetchOnReconnect: true,
   });
 
-  // Update localStorage when projectId changes with validation
+  // Persist current project selection without reading back to avoid flip/flop
   useEffect(() => {
-    const validatedId = getStoredProjectId();
-    if (validatedId !== projectId) {
-      setProjectId(validatedId);
-    }
     saveProjectId(projectId);
   }, [projectId]);
 
@@ -554,7 +562,7 @@ export default function Dashboard() {
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Project:</span>
-              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+              <Select value={selectedProjectId.toString()} onValueChange={(value) => { const id = parseInt(value); setSelectedProjectId(id); setLocation(`/project/${id}`); }}>
                 <SelectTrigger className="w-[280px] h-9 rounded-full">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>

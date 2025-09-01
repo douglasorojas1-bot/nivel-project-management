@@ -7,6 +7,8 @@ import { Sparkles, TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import { AIAnalysisDialog } from './ai-analysis-dialog';
 import { VarianceModal } from './variance-modal';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useState as useReactState } from 'react';
 
 interface ProjectHealth {
   id: number;
@@ -27,6 +29,7 @@ interface ProjectHealth {
 interface PortfolioViewProps {
   projects: ProjectHealth[];
   loading?: boolean;
+  onEditProject?: (projectId: number) => void;
 }
 
 const getHealthColor = (health: 'red' | 'yellow' | 'green') => {
@@ -56,8 +59,10 @@ const getRiskIcon = (riskLevel: 'low' | 'medium' | 'high') => {
   }
 };
 
-export function PortfolioView({ projects, loading = false }: PortfolioViewProps) {
+export function PortfolioView({ projects, loading = false, onEditProject }: PortfolioViewProps) {
   const [showAIDialog, setShowAIDialog] = useState(false);
+  const [metricInfo, setMetricInfo] = useState<null | 'totalBudget' | 'avgProgress' | 'avgSPI' | 'highRisk'>(null);
+  const [infoProject, setInfoProject] = useState<ProjectHealth | null>(null);
   const { toast } = useToast();
 
   const generatePortfolioReport = async (): Promise<string> => {
@@ -184,7 +189,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
 
       {/* Portfolio Metrics Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+        <Card onClick={() => setMetricInfo('totalBudget')} className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
           <CardContent className="p-4">
             <div className="text-sm text-blue-600 font-medium">Total Portfolio</div>
             <div className="text-2xl font-bold text-gray-900">
@@ -192,7 +197,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+        <Card onClick={() => setMetricInfo('avgProgress')} className="bg-white border border-gray-200 border-l-4 border-l-teal-500 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
           <CardContent className="p-4">
             <div className="text-sm text-teal-600 font-medium">Avg Progress</div>
             <div className="text-2xl font-bold text-gray-900">
@@ -200,7 +205,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+        <Card onClick={() => setMetricInfo('avgSPI')} className="bg-white border border-gray-200 border-l-4 border-l-violet-500 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
           <CardContent className="p-4">
             <div className="text-sm text-violet-600 font-medium">Avg SPI</div>
             <div className="text-2xl font-bold text-gray-900">
@@ -208,7 +213,7 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+        <Card onClick={() => setMetricInfo('highRisk')} className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
           <CardContent className="p-4">
             <div className="text-sm text-orange-600 font-medium">High Risk</div>
             <div className="text-2xl font-bold text-gray-900">
@@ -235,16 +240,16 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
               <p className="text-sm text-gray-600 line-clamp-2">{project.description}</p>
               
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Budget:</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Budget</span>
                   <span className="font-medium">${project.budget.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Progress:</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Progress</span>
                   <span className="font-medium">{project.progressPercent}%</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Timeline:</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Timeline</span>
                   <span className="font-medium">{project.timeline}</span>
                 </div>
                 {project.location && (
@@ -255,13 +260,14 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
                 )}
                 <div className="flex justify-between">
                   <span className="text-gray-600">Baseline:</span>
-                  <a 
+                  <a
                     href={`/reports?project=${project.id}`}
                     className="text-blue-600 hover:text-blue-800 text-sm underline"
                   >
                     View History
                   </a>
                 </div>
+                {/* Removed extra lone View Dashboard button to avoid duplication */}
               </div>
 
               {/* Health Indicators with Clickable Variance Modals */}
@@ -317,6 +323,33 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
                   <span className="text-xs text-gray-500">CPI: {project.cpi.toFixed(2)}</span>
                 </div>
               </div>
+
+              {/* Actions row: View Dashboard, Edit (merged with Info) */}
+              <div className="flex items-center justify-end gap-2 pt-3">
+                <a href={`/project/${project.id}`}>
+                  <button
+                    className="rounded-full px-3 py-1.5 border text-xs font-medium hover:bg-opacity-70 transition-colors"
+                    style={{
+                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                      borderColor: 'rgba(96, 165, 250, 0.3)',
+                      color: '#1e40af'
+                    }}
+                  >
+                    View Dashboard
+                  </button>
+                </a>
+                <button
+                  className="rounded-full px-3 py-1.5 border text-xs font-medium hover:bg-opacity-70 transition-colors"
+                  style={{
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.3)',
+                    color: '#1e40af'
+                  }}
+                  onClick={() => { setInfoProject(project); /* start in edit mode flag updated below */ }}
+                >
+                  Edit Project
+                </button>
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -340,6 +373,304 @@ export function PortfolioView({ projects, loading = false }: PortfolioViewProps)
           </p>
         </div>
       </AIAnalysisDialog>
+
+      {/* Metric Info Dialog */}
+      <Dialog open={metricInfo !== null} onOpenChange={(o) => !o && setMetricInfo(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {metricInfo === 'totalBudget' && 'Total Portfolio Budget'}
+              {metricInfo === 'avgProgress' && 'Average Progress'}
+              {metricInfo === 'avgSPI' && 'Average SPI'}
+              {metricInfo === 'highRisk' && 'High-Risk Projects'}
+            </DialogTitle>
+            <DialogDescription>
+              {metricInfo === 'totalBudget' && (
+                <div className="space-y-1">
+                  <div>Why you see this: It’s the total budget of all projects shown.</div>
+                  <div className="text-xs text-muted-foreground">Projects counted: {projects.length}. Largest budgets: {
+                    projects
+                      .slice()
+                      .sort((a,b)=>b.budget-a.budget)
+                      .slice(0,2)
+                      .map(p=>p.name)
+                      .join(', ') || 'n/a'}.
+                  </div>
+                  <div className="mt-2 p-2 bg-gray-50 border rounded text-xs">
+                    <div className="font-medium mb-1">Calculation</div>
+                    Sum(budgets) = {projects.map(p=>`$${p.budget.toLocaleString()}`).join(' + ') || '0'} = <span className="font-semibold">${portfolioMetrics.totalBudget.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
+              {metricInfo === 'avgProgress' && (
+                <div className="space-y-1">
+                  <div>Why you see this: It’s the average completion % across projects.</div>
+                  <div className="text-xs text-muted-foreground">Range: {
+                    (()=>{
+                      if (projects.length===0) return 'n/a';
+                      const vals = projects.map(p=>p.progressPercent);
+                      return `${Math.min(...vals)}% – ${Math.max(...vals)}%`;
+                    })()
+                  }.</div>
+                  <div className="mt-2 p-2 bg-gray-50 border rounded text-xs">
+                    <div className="font-medium mb-1">Calculation</div>
+                    Avg(progress) = ({projects.map(p=>`${p.progressPercent}%`).join(' + ')}) / {projects.length || 1} = <span className="font-semibold">{portfolioMetrics.averageProgress.toFixed(1)}%</span>
+                  </div>
+                </div>
+              )}
+              {metricInfo === 'avgSPI' && (
+                <div className="space-y-1">
+                  <div>Why you see this: It’s the average SPI (schedule efficiency) across projects.</div>
+                  <div className="text-xs text-muted-foreground">On/ahead of schedule: {projects.filter(p=>p.spi>=1.0).length}. Behind schedule: {projects.filter(p=>p.spi<1.0).length}.</div>
+                  <div className="mt-2 p-2 bg-gray-50 border rounded text-xs">
+                    <div className="font-medium mb-1">Calculation</div>
+                    Avg(SPI) = ({projects.map(p=>p.spi.toFixed(2)).join(' + ')}) / {projects.length || 1} = <span className="font-semibold">{portfolioMetrics.averageSPI.toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
+              {metricInfo === 'highRisk' && (
+                <div className="space-y-1">
+                  <div>Why you see this: Projects flagged as high risk based on schedule/cost signals.</div>
+                  <div className="text-xs text-muted-foreground">High-risk examples: {
+                    (()=>{
+                      const names = projects.filter(p=>p.riskLevel==='high').slice(0,3).map(p=>p.name);
+                      return names.length? names.join(', '): 'none';
+                    })()
+                  }.</div>
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+
+      {/* Project Info Dialog with edit capability */}
+      <Dialog open={!!infoProject} onOpenChange={(o)=>!o && setInfoProject(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{infoProject?.name || 'Project Details'}</DialogTitle>
+            <DialogDescription>Overview and key contacts. Edit as needed.</DialogDescription>
+          </DialogHeader>
+          {infoProject && (
+            <ProjectInfoEditor project={infoProject} onClose={() => setInfoProject(null)} />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Removed project field info dialog per request */}
     </section>
+  );
+}
+
+// Inline editor component for project info
+function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project: any; onClose: () => void; startInEdit?: boolean }) {
+  const { toast } = useToast();
+  const [editing, setEditing] = useReactState(startInEdit);
+  const [loading, setLoading] = useReactState(true);
+  const [form, setForm] = useReactState({
+    name: project.name || '',
+    location: project.location || '',
+    description: project.description || '',
+    client: (project.client as string) || '',
+    projectManager: (project.projectManager as string) || '',
+    notes: (project.notes as string) || '',
+    totalBudget: project.budget?.toString() || '',
+    startDate: '',
+    endDate: ''
+  });
+  const [tasks, setTasks] = useReactState<any[]>([]);
+
+  // Load precise project data and tasks
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const [pRes, tRes] = await Promise.all([
+          fetch(`/api/projects/${project.id}`),
+          fetch(`/api/projects/${project.id}/tasks`)
+        ]);
+        const p = await pRes.json();
+        const t = await tRes.json();
+        if (!mounted) return;
+        setForm(prev => ({
+          ...prev,
+          name: p.name || prev.name,
+          location: p.location || prev.location,
+          description: p.description || prev.description,
+          totalBudget: p.totalBudget?.toString() || prev.totalBudget,
+          startDate: p.startDate ? new Date(p.startDate).toISOString().split('T')[0] : prev.startDate,
+          endDate: p.endDate ? new Date(p.endDate).toISOString().split('T')[0] : prev.endDate
+        }));
+        setTasks(t.map((task: any) => ({ ...task, _dirty: false })));
+      } catch (e) {
+        console.error('Failed to load project/tasks', e);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [project.id]);
+
+  const onChange = (key: keyof typeof form, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+
+  const handleDiscard = () => {
+    setForm({
+      name: project.name || '',
+      location: project.location || '',
+      description: project.description || '',
+      client: (project.client as string) || '',
+      projectManager: (project.projectManager as string) || '',
+      notes: (project.notes as string) || '',
+      totalBudget: project.budget?.toString() || '',
+      startDate: '',
+      endDate: ''
+    });
+    setEditing(false);
+  };
+
+  const handleSave = async () => {
+    try {
+      const payload: any = {
+        name: form.name,
+        location: form.location,
+        description: form.description,
+        client: form.client,
+        projectManager: form.projectManager,
+        notes: form.notes,
+        totalBudget: form.totalBudget,
+        startDate: form.startDate,
+        endDate: form.endDate
+      };
+      const res = await fetch(`/api/projects/${project.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to update project');
+
+      // Apply task changes
+      for (const task of tasks) {
+        if (task._deleted) {
+          await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
+        } else if (task.id < 0) {
+          const newTask = { 
+            name: task.name, description: task.description || '',
+            startDate: task.startDate, endDate: task.endDate,
+            estimatedCost: String(task.estimatedCost || '0'),
+            actualCost: String(task.actualCost || '0'),
+            progressPercent: task.progressPercent || 0,
+            dependencies: task.dependencies || '',
+            contractor: task.contractor || '',
+            subcontractor: task.subcontractor || ''
+          };
+          await fetch(`/api/projects/${project.id}/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newTask) });
+        } else if (task._dirty) {
+          const updates: any = {
+            name: task.name,
+            description: task.description,
+            startDate: task.startDate,
+            endDate: task.endDate,
+            estimatedCost: String(task.estimatedCost || '0'),
+            actualCost: String(task.actualCost || '0'),
+            progressPercent: task.progressPercent || 0,
+            dependencies: task.dependencies || '',
+            contractor: task.contractor || '',
+            subcontractor: task.subcontractor || ''
+          };
+          await fetch(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+        }
+      }
+      toast({ title: 'Project updated', description: 'Details were saved successfully.' });
+      setEditing(false);
+      onClose();
+    } catch (e: any) {
+      toast({ title: 'Update failed', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {loading ? (
+        <div className="text-sm text-muted-foreground">Loading project details…</div>
+      ) : (
+      <div className="grid grid-cols-2 gap-3 text-sm">
+        <label className="space-y-1 col-span-2">
+          <span className="text-gray-600">Name</span>
+          <input disabled={!editing} value={form.name} onChange={e=>onChange('name', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-gray-600">Location</span>
+          <input disabled={!editing} value={form.location} onChange={e=>onChange('location', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-gray-600">Project Manager</span>
+          <input disabled={!editing} value={form.projectManager} onChange={e=>onChange('projectManager', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1 col-span-2">
+          <span className="text-gray-600">Client</span>
+          <input disabled={!editing} value={form.client} onChange={e=>onChange('client', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1 col-span-2">
+          <span className="text-gray-600">Description / Notes</span>
+          <textarea disabled={!editing} value={form.description} onChange={e=>onChange('description', e.target.value)} rows={3} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1 col-span-2">
+          <span className="text-gray-600">Additional Notes</span>
+          <textarea disabled={!editing} value={form.notes} onChange={e=>onChange('notes', e.target.value)} rows={2} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-gray-600">Start Date</span>
+          <input disabled={!editing} type="date" value={form.startDate} onChange={e=>onChange('startDate', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-gray-600">End Date</span>
+          <input disabled={!editing} type="date" value={form.endDate} onChange={e=>onChange('endDate', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+        <label className="space-y-1 col-span-2">
+          <span className="text-gray-600">Total Budget</span>
+          <input disabled={!editing} type="number" step="0.01" value={form.totalBudget} onChange={e=>onChange('totalBudget', e.target.value)} className="w-full border rounded px-2 py-1 disabled:bg-gray-50" />
+        </label>
+      </div>
+      )}
+
+      {/* Tasks editor */}
+      <div className="pt-2 border-t">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-medium">Tasks</span>
+          {editing && (
+            <button onClick={() => setTasks(prev => ([{ id: -Date.now(), name: '', description: '', startDate: form.startDate, endDate: form.endDate, estimatedCost: 0, actualCost: 0, progressPercent: 0, contractor: '', subcontractor: '', _dirty: true }, ...prev]))} className="rounded-full px-3 py-1 border text-xs" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Add Task</button>
+          )}
+        </div>
+        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {tasks.map((t, idx) => (
+            <div key={t.id} className={`grid grid-cols-6 gap-2 items-center text-xs ${t._deleted ? 'opacity-50 line-through' : ''}`}>
+              <input disabled={!editing || t._deleted} value={t.name || ''} onChange={e=>{ const v=e.target.value; setTasks(arr=>arr.map(x=>x.id===t.id?{...x,name:v,_dirty:true}:x)); }} className="col-span-2 border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Task name" />
+              <input disabled={!editing || t._deleted} type="date" value={(t.startDate||'').toString().slice(0,10)} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,startDate:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" />
+              <input disabled={!editing || t._deleted} type="date" value={(t.endDate||'').toString().slice(0,10)} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,endDate:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" />
+              <input disabled={!editing || t._deleted} type="number" step="0.01" value={t.estimatedCost || 0} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,estimatedCost:parseFloat(e.target.value),_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Est. Cost" />
+              <input disabled={!editing || t._deleted} value={t.contractor || ''} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,contractor:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Contractor/Sub" />
+              {editing && (
+                <div className="col-span-6 flex justify-end gap-2 mt-1">
+                  {!t._deleted && <button onClick={()=>setTasks(a=>a.map(x=>x.id===t.id?{...x,_deleted:true}:x))} className="rounded-full px-3 py-1 border" style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color:'#991b1b' }}>Remove</button>}
+                  {t._deleted && <button onClick={()=>setTasks(a=>a.map(x=>x.id===t.id?{...x,_deleted:false}:x))} className="rounded-full px-3 py-1 border" style={{ backgroundColor: 'rgba(234,179,8,0.12)', borderColor: 'rgba(234,179,8,0.3)', color:'#92400e' }}>Undo</button>}
+                </div>
+              )}
+            </div>
+          ))}
+          {tasks.length===0 && (<div className="text-xs text-muted-foreground">No tasks yet.</div>)}
+        </div>
+      </div>
+      </div>
+      <div className="flex items-center justify-end gap-2 pt-2">
+        {!editing ? (
+          <button onClick={()=>setEditing(true)} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Edit</button>
+        ) : (
+          <>
+            <button onClick={handleDiscard} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color: '#991b1b' }}>Discard</button>
+            <button onClick={handleSave} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.12)', borderColor: 'rgba(34,197,94,0.3)', color: '#166534' }}>Save</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
