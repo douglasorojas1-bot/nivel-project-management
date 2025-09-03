@@ -370,7 +370,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
             </div>
           </DialogHeader>
           
-          <div className="flex-1 overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(95vh - 100px)' }}>
+          <div className="flex-1 overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(85vh - 100px)', minHeight: '600px' }}>
             {/* Engineering Metrics Dashboard */}
             <div className="grid grid-cols-4 gap-4 mb-6">
               <Card 

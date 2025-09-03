@@ -1828,13 +1828,18 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     }
   };
 
-  // Apply filters for split view
-  const filteredSplitTasks = useMemo(() => {
+  // UNIFIED FILTERING: Apply filters to both Timeline2View and Split3View
+  const filteredTasks = useMemo(() => {
     return enhancedTasks.filter(task => {
+      // Search filter (both search terms)
       if (splitSearchTerm && !task.name.toLowerCase().includes(splitSearchTerm.toLowerCase())) {
         return false;
       }
+      if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+        return false;
+      }
       
+      // Status filters
       if (splitFilters.status && calculateTaskStatus(task, new Date()) !== splitFilters.status) return false;
       if (splitFilters.upcoming) {
         const today = new Date();
@@ -1851,7 +1856,10 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       
       return true;
     });
-  }, [enhancedTasks, splitSearchTerm, splitFilters]);
+  }, [enhancedTasks, splitSearchTerm, searchTerm, splitFilters]);
+
+  // Keep backward compatibility for components that still expect this name
+  const filteredSplitTasks = filteredTasks;
 
   // Split View Header Component
   const SplitViewHeader = () => (
