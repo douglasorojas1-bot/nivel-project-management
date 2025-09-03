@@ -383,7 +383,12 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
           {/* Enhanced Tasks Section */}
           <div className="border border-gray-200 p-4 rounded-lg">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-gray-700">Project Tasks</h3>
+              <div>
+                <h3 className="text-sm font-medium text-gray-700">Project Tasks</h3>
+                {tasks.length > 0 && (
+                  <p className="text-xs text-gray-500 mt-1">{tasks.length} task{tasks.length !== 1 ? 's' : ''} added</p>
+                )}
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -402,68 +407,83 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   <div className="text-xs">Tasks help organize project phases and track progress</div>
                 </div>
               ) : (
-                <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {tasks.map((t, idx) => (
-                    <div key={idx} className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+                <div className="space-y-2">
+                  {/* Task Summary for many tasks */}
+                  {tasks.length > 3 && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex-1">
+                        <div className="text-sm font-medium text-blue-700">
+                          {tasks.length} Tasks Added
+                        </div>
+                        <div className="text-xs text-blue-600">
+                          {tasks.filter(t => t.name.trim()).length} named
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="max-h-80 overflow-y-auto space-y-2 pr-2">
+                    {tasks.map((t, idx) => (
+                      <div key={idx} className="bg-white border border-gray-200 rounded-lg p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-medium text-gray-500">Task {idx + 1}</div>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="rounded-full px-2 py-1 text-xs border-gray-300 h-6" 
+                            onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}
+                          >
+                            ×
+                          </Button>
+                        </div>
+                        <Input 
+                          value={t.name} 
+                          onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} 
+                          placeholder="Task name"
+                          className="font-medium rounded-full text-sm"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
                           <Input 
-                            value={t.name} 
-                            onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} 
-                            placeholder="Task name"
-                            className="font-medium rounded-full"
+                            type="date" 
+                            value={t.startDate} 
+                            onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} 
+                            className="rounded-full text-xs"
+                            placeholder="Start date"
+                          />
+                          <Input 
+                            type="date" 
+                            value={t.endDate} 
+                            onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} 
+                            className="rounded-full text-xs"
+                            placeholder="End date"
                           />
                         </div>
-                        <Button 
-                          type="button" 
-                          variant="outline" 
-                          size="sm" 
-                          className="ml-2 rounded-full px-3 py-1 text-xs border-gray-300" 
-                          onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            value={t.estimatedCost} 
+                            onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} 
+                            placeholder="Budget" 
+                            className="rounded-full text-xs"
+                          />
+                          <Input 
+                            value={t.contractor} 
+                            onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} 
+                            placeholder="Contractor" 
+                            className="rounded-full text-xs"
+                          />
+                        </div>
                         <Input 
-                          type="date" 
-                          value={t.startDate} 
-                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} 
-                          className="rounded-full text-xs"
-                          placeholder="Start date"
-                        />
-                        <Input 
-                          type="date" 
-                          value={t.endDate} 
-                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} 
-                          className="rounded-full text-xs"
-                          placeholder="End date"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={t.estimatedCost} 
-                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} 
-                          placeholder="Budget (e.g., 25000)" 
-                          className="rounded-full text-xs"
-                        />
-                        <Input 
-                          value={t.contractor} 
-                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} 
-                          placeholder="Contractor name" 
+                          value={t.description} 
+                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} 
+                          placeholder="Description (optional)" 
                           className="rounded-full text-xs"
                         />
                       </div>
-                      <Input 
-                        value={t.description} 
-                        onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} 
-                        placeholder="Task description (optional)" 
-                        className="rounded-full text-xs"
-                      />
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -485,7 +505,11 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                 type="submit" 
                 disabled={createProjectMutation.isPending}
                 className="rounded-full px-6 py-2" 
-                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+                style={{
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.3)',
+                  color: '#1e40af'
+                }}
               >
                 {createProjectMutation.isPending ? "Creating..." : "Create Project"}
               </Button>
