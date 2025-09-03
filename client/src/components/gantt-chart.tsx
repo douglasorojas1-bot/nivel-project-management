@@ -309,7 +309,19 @@ export function GanttChart({ tasks }: GanttChartProps) {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 relative">
+        {/* TODAY LINE ACROSS ENTIRE CHART - RED DASHED */}
+        <div 
+          className="absolute top-0 bottom-0 w-1 z-50 pointer-events-none"
+          style={{ 
+            left: '45%', // Position roughly where January ends
+            borderLeft: '4px dashed #ef4444'
+          }}
+          title="TODAY"
+          aria-label="TODAY" 
+          role="presentation"
+        />
+        
         {/* Enhanced Timeline Header */}
         <div className="bg-muted/30 border-b border-border px-6 py-3">
           <div className="grid grid-cols-16 gap-2">
@@ -320,6 +332,17 @@ export function GanttChart({ tasks }: GanttChartProps) {
                   <div key={index} className="flex-1 text-center">{month}</div>
                 ))}
               </div>
+              {/* TODAY LINE - RED DASHED EXTENDS FULL HEIGHT */}
+              <div 
+                className="absolute top-0 bottom-0 w-1 z-50 pointer-events-none"
+                style={{ 
+                  left: '50%', // Position at middle for now
+                  borderLeft: '3px dashed #ef4444'
+                }}
+                title="TODAY"
+                aria-label="TODAY"
+                role="presentation"
+              />
             </div>
             <div className="col-span-1 text-sm font-semibold text-foreground text-center">Progress</div>
             <div className="col-span-1 text-sm font-semibold text-foreground text-center">Effort</div>

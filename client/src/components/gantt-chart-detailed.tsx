@@ -543,7 +543,18 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">Analytical view with variance and performance metrics</p>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="relative">
+                    {/* Full-height Today Line - RED DASHED LINE EXTENDS THROUGH ENTIRE CHART */}
+                    <div 
+                      className="absolute top-0 bottom-0 w-1 z-50 pointer-events-none"
+                      style={{ 
+                        left: `${todayPercent}%`,
+                        borderLeft: '3px dashed #ef4444'
+                      }}
+                      title={`TODAY: ${formatDate(today, 'long')}`}
+                      aria-label={`TODAY: ${formatDate(today, 'long')}`}
+                      role="presentation"
+                    />
                     {/* Timeline Scale Header */}
                     <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg">
                       <h4 className="font-medium mb-3">Project Timeline Scale</h4>
@@ -558,8 +569,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </div>
                         {/* Today marker (red, clamped) */}
                         <div 
-                          className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
-                          style={{ left: `${todayPercent}%` }}
+                          className="absolute top-0 bottom-0 w-0.5 z-20"
+                          style={{ 
+                            left: `${todayPercent}%`,
+                            background: 'repeating-linear-gradient(to bottom, #ef4444 0px, #ef4444 8px, transparent 8px, transparent 16px)'
+                          }}
                           title={formatDate(today, 'long')}
                           aria-label={formatDate(today, 'long')}
                           role="presentation"
@@ -682,8 +696,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     )}
                                     {/* Today line overlay */}
                                     <div 
-                                      className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
-                                      style={{ left: `${todayPercent}%` }}
+                                      className="absolute top-0 bottom-0 w-0.5 z-20"
+                                      style={{ 
+                                        left: `${todayPercent}%`,
+                                        background: 'repeating-linear-gradient(to bottom, #ef4444 0px, #ef4444 8px, transparent 8px, transparent 16px)'
+                                      }}
                                       title={formatDate(today, 'long')}
                                       aria-label={formatDate(today, 'long')}
                                       role="presentation"
@@ -833,8 +850,11 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     )}
                                     {/* Today line overlay */}
                                     <div 
-                                      className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
-                                      style={{ left: `${todayPercent}%` }}
+                                      className="absolute top-0 bottom-0 w-0.5 z-20"
+                                      style={{ 
+                                        left: `${todayPercent}%`,
+                                        background: 'repeating-linear-gradient(to bottom, #ef4444 0px, #ef4444 8px, transparent 8px, transparent 16px)'
+                                      }}
                                       title={formatDate(today, 'long')}
                                       aria-label={formatDate(today, 'long')}
                                       role="presentation"
