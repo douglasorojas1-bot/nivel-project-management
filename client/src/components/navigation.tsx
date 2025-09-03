@@ -21,7 +21,7 @@ const navItems = [
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
   { to: '/permissions', icon: Settings, label: 'Permissions' },
-  { to: '/login', icon: LogIn, label: 'Login' },
+  { to: '/login', icon: LogIn, label: 'Sign In' },
 ];
 
 export default function Navigation() {

@@ -48,7 +48,7 @@ export function UserProfileDropdown({
     }
     
     toast({
-      title: "Signed out",
+      title: "Signed Out",
       description: "You have been successfully signed out.",
     });
     
@@ -172,7 +172,7 @@ export function UserProfileDropdown({
         >
           <div className="flex items-center gap-3">
             <LogOut className="h-4 w-4" />
-            <span className="text-sm font-medium">Sign out</span>
+            <span className="text-sm font-medium">Sign Out</span>
           </div>
         </DropdownMenuItem>
       </DropdownMenuContent>

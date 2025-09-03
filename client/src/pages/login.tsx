@@ -50,7 +50,7 @@ export default function Login() {
       }, 1500);
     } catch (error) {
       toast({
-        title: "Sign in failed",
+        title: "Sign In failed",
         description: "Please check your credentials and try again.",
         variant: "destructive",
       });
@@ -78,7 +78,7 @@ export default function Login() {
           <Card className="shadow-lg border-0 bg-card/50 backdrop-blur-sm">
             <CardHeader className="space-y-1 pb-6">
               <CardTitle className="text-2xl font-semibold text-center text-foreground">
-                Sign in to your account
+                Sign In to your account
               </CardTitle>
               <p className="text-sm text-muted-foreground text-center">
                 Welcome back! Please enter your details
@@ -166,11 +166,11 @@ export default function Login() {
                   {isLoading ? (
                     <div className="flex items-center">
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
-                      Signing in...
+                      Signing In...
                     </div>
                   ) : (
                     <div className="flex items-center">
-                      Sign in
+                      Sign In
                       <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </div>
                   )}
