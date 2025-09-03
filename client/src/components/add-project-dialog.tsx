@@ -7,10 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { InsertProject } from "@shared/schema";
-import { Building2, Calendar, MapPin, DollarSign, FileText, Plus, Settings } from "lucide-react";
+import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, FileText, Plus, Settings, ChevronDown } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface AddProjectDialogProps {
   open: boolean;
@@ -25,8 +29,15 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
     endDate: '',
     totalBudget: '',
     location: '',
+    address: '',
+    city: '',
+    state: '',
+    zipCode: '',
     client: ''
   });
+  
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [endDateOpen, setEndDateOpen] = useState(false);
   const [tasks, setTasks] = useState<any[]>([]);
 
   // Seed one empty task row when opening to make the section discoverable
@@ -84,6 +95,10 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         endDate: '',
         totalBudget: '',
         location: '',
+        address: '',
+        city: '',
+        state: '',
+        zipCode: '',
         client: ''
       });
       setTasks([]);
@@ -136,21 +151,22 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        {/* Header Section */}
-        <div className="p-6 border-b bg-white">
+        {/* Header Section - Matching schedule page drawer */}
+        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-6 pr-16">
           <DrawerHeader>
-            <DrawerTitle className="text-lg font-semibold tracking-tight">Create New Project</DrawerTitle>
+            <DrawerTitle className="text-xl font-semibold">Create New Project</DrawerTitle>
+            <p className="text-sm text-muted-foreground mt-2">
+              Set up a new construction or real estate project with timeline and budget tracking
+            </p>
           </DrawerHeader>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-20">
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Project Information Section */}
-          <Card className="shadow-sm border-gray-200">
-            <CardHeader>
-              <CardTitle className="text-sm font-semibold text-gray-900">Project Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          {/* Project Information Section - Matching schedule page style */}
+          <div className="border border-gray-200 p-4 rounded-lg">
+            <h3 className="text-sm font-medium text-gray-700 mb-4">Project Information</h3>
+            <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-sm font-medium">Project Name *</Label>
                 <Input
@@ -159,7 +175,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   onChange={(e) => handleInputChange('name', e.target.value)}
                   placeholder="Enter project name"
                   required
-                  className="font-medium"
+                  className="font-medium rounded-full"
                 />
               </div>
 
@@ -174,21 +190,68 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   onChange={(e) => handleInputChange('description', e.target.value)}
                   placeholder="Project description"
                   rows={3}
-                  className="resize-none"
+                  className="resize-none rounded-lg"
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
                   <MapPin className="w-4 h-4" />
-                  Location
+                  Project Name/Site
                 </Label>
                 <Input
                   id="location"
                   value={formData.location}
                   onChange={(e) => handleInputChange('location', e.target.value)}
-                  placeholder="Project location"
+                  placeholder="Project site name or identifier"
+                  className="rounded-full"
                 />
+              </div>
+              
+              {/* Enhanced Location Section */}
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="address" className="text-sm font-medium">Street Address</Label>
+                  <Input
+                    id="address"
+                    value={formData.address}
+                    onChange={(e) => handleInputChange('address', e.target.value)}
+                    placeholder="123 Main Street"
+                    className="rounded-full"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="city" className="text-sm font-medium">City</Label>
+                    <Input
+                      id="city"
+                      value={formData.city}
+                      onChange={(e) => handleInputChange('city', e.target.value)}
+                      placeholder="New York"
+                      className="rounded-full"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="state" className="text-sm font-medium">State</Label>
+                    <Input
+                      id="state"
+                      value={formData.state}
+                      onChange={(e) => handleInputChange('state', e.target.value)}
+                      placeholder="NY"
+                      className="rounded-full"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="zipCode" className="text-sm font-medium">ZIP Code</Label>
+                    <Input
+                      id="zipCode"
+                      value={formData.zipCode}
+                      onChange={(e) => handleInputChange('zipCode', e.target.value)}
+                      placeholder="10001"
+                      className="rounded-full"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -198,37 +261,95 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   value={formData.client}
                   onChange={(e) => handleInputChange('client', e.target.value)}
                   placeholder="Client name"
+                  className="rounded-full"
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Schedule & Budget Section */}
-          <Card className="shadow-sm border-gray-200">
-            <CardHeader>
-              <CardTitle className="text-sm font-semibold text-gray-900">Schedule & Budget</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          {/* Schedule & Budget Section with Calendar Popups */}
+          <div className="border border-gray-200 p-4 rounded-lg">
+            <h3 className="text-sm font-medium text-gray-700 mb-4">Schedule & Budget</h3>
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="startDate" className="text-sm font-medium">Start Date *</Label>
-                  <Input
-                    id="startDate"
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) => handleInputChange('startDate', e.target.value)}
-                    required
-                  />
+                  <Label htmlFor="startDate" className="text-sm font-medium flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4" />
+                    Start Date *
+                  </Label>
+                  <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal rounded-full",
+                          !formData.startDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {formData.startDate ? (
+                          format(new Date(formData.startDate), "MMM dd, yyyy")
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={formData.startDate ? new Date(formData.startDate) : undefined}
+                        onSelect={(date) => {
+                          if (date) {
+                            handleInputChange('startDate', format(date, 'yyyy-MM-dd'));
+                            setStartDateOpen(false);
+                          }
+                        }}
+                        disabled={(date) => date < new Date("1900-01-01")}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="endDate" className="text-sm font-medium">End Date *</Label>
-                  <Input
-                    id="endDate"
-                    type="date"
-                    value={formData.endDate}
-                    onChange={(e) => handleInputChange('endDate', e.target.value)}
-                    required
-                  />
+                  <Label htmlFor="endDate" className="text-sm font-medium flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4" />
+                    End Date *
+                  </Label>
+                  <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal rounded-full",
+                          !formData.endDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {formData.endDate ? (
+                          format(new Date(formData.endDate), "MMM dd, yyyy")
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={formData.endDate ? new Date(formData.endDate) : undefined}
+                        onSelect={(date) => {
+                          if (date) {
+                            handleInputChange('endDate', format(date, 'yyyy-MM-dd'));
+                            setEndDateOpen(false);
+                          }
+                        }}
+                        disabled={(date) => 
+                          date < new Date("1900-01-01") || 
+                          (formData.startDate ? date < new Date(formData.startDate) : false)
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
 
@@ -246,89 +367,130 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                     onChange={(e) => handleInputChange('totalBudget', e.target.value)}
                     placeholder="0.00"
                     required
-                    className="pl-8"
+                    className="pl-8 rounded-full"
                   />
-                  <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 </div>
                 {formData.totalBudget && (
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-sm text-muted-foreground mt-1">
                     Budget: {formatCurrency(formData.totalBudget)}
                   </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Tasks Section */}
-          <Card className="shadow-sm border-gray-200">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-semibold text-gray-900">Tasks</CardTitle>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '' }]))}
-                  className="rounded-md px-3 py-1 text-xs border-gray-300"
-                >
-                  Add Task
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {/* Column headers */}
-              <div className="grid grid-cols-12 gap-2 text-[11px] text-gray-600">
-                <div className="col-span-3">Task Name</div>
-                <div className="col-span-2">Start</div>
-                <div className="col-span-2">End</div>
-                <div className="col-span-2">Est. Budget</div>
-                <div className="col-span-2">Contractor</div>
-                <div className="col-span-1 text-right">Actions</div>
-              </div>
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {tasks.map((t, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
-                    <Input value={t.name} onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} placeholder="Task name" className="col-span-3" />
-                    <Input type="date" value={t.startDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} className="col-span-2" />
-                    <Input type="date" value={t.endDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} className="col-span-2" />
-                    <Input type="number" step="0.01" value={t.estimatedCost} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} placeholder="0.00" className="col-span-2" />
-                    <Input value={t.contractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} placeholder="Company" className="col-span-2" />
-                    <div className="col-span-1 flex justify-end">
-                      <Button type="button" variant="outline" size="sm" className="px-2 py-1 text-[11px] border-gray-300" onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}>Remove</Button>
+          {/* Enhanced Tasks Section */}
+          <div className="border border-gray-200 p-4 rounded-lg">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-medium text-gray-700">Project Tasks</h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '' }]))}
+                className="rounded-full px-4 py-2 text-xs border-gray-300 hover:bg-gray-50"
+              >
+                <Plus className="w-3 h-3 mr-1" />
+                Add Task
+              </Button>
+            </div>
+            <div className="space-y-3">
+              {tasks.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <div className="text-sm mb-2">No tasks added yet</div>
+                  <div className="text-xs">Tasks help organize project phases and track progress</div>
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-80 overflow-y-auto">
+                  {tasks.map((t, idx) => (
+                    <div key={idx} className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <Input 
+                            value={t.name} 
+                            onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} 
+                            placeholder="Task name"
+                            className="font-medium rounded-full"
+                          />
+                        </div>
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          size="sm" 
+                          className="ml-2 rounded-full px-3 py-1 text-xs border-gray-300" 
+                          onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input 
+                          type="date" 
+                          value={t.startDate} 
+                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} 
+                          className="rounded-full text-xs"
+                          placeholder="Start date"
+                        />
+                        <Input 
+                          type="date" 
+                          value={t.endDate} 
+                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} 
+                          className="rounded-full text-xs"
+                          placeholder="End date"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input 
+                          type="number" 
+                          step="0.01" 
+                          value={t.estimatedCost} 
+                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} 
+                          placeholder="Budget (e.g., 25000)" 
+                          className="rounded-full text-xs"
+                        />
+                        <Input 
+                          value={t.contractor} 
+                          onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} 
+                          placeholder="Contractor name" 
+                          className="rounded-full text-xs"
+                        />
+                      </div>
+                      <Input 
+                        value={t.description} 
+                        onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} 
+                        placeholder="Task description (optional)" 
+                        className="rounded-full text-xs"
+                      />
                     </div>
-                    <div className="col-span-12">
-                      <Input value={t.description} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} placeholder="Description (optional)" />
-                    </div>
-                  </div>
-                ))}
-                {tasks.length===0 && (<div className="text-xs text-muted-foreground">Add at least one task to continue.</div>)}
-              </div>
-            </CardContent>
-          </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
 
-          {/* Action Buttons */}
-          <Card className="shadow-sm border-gray-200">
-            <CardContent className="pt-6">
-              <div className="flex justify-end space-x-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => onOpenChange(false)}
-                  disabled={createProjectMutation.isPending}
-                  className="rounded-md px-4 py-2 border-gray-300"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={createProjectMutation.isPending}
-                  className="rounded-md px-4 py-2 border-gray-300"
-                >
-                  {createProjectMutation.isPending ? "Creating..." : "Create Project"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Action Buttons - Pill shaped */}
+          <div className="border border-gray-200 p-4 rounded-lg">
+            <div className="flex justify-end space-x-3">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => onOpenChange(false)}
+                disabled={createProjectMutation.isPending}
+                className="rounded-full px-6 py-2 border-gray-300 hover:bg-gray-50"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createProjectMutation.isPending}
+                className="rounded-full px-6 py-2" 
+                style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
+              >
+                {createProjectMutation.isPending ? "Creating..." : "Create Project"}
+              </Button>
+            </div>
+          </div>
         </form>
         </div>
       </DrawerContent>
