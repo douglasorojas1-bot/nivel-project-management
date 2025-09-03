@@ -57,6 +57,16 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         '/api/projects',
         projectData
       );
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('API Error Response:', errorData);
+        throw new Error(errorData.details ? 
+          errorData.details.map((d: any) => `${d.field}: ${d.message}`).join(', ') :
+          errorData.error || 'Unknown error'
+        );
+      }
+      
       return response.json();
     },
     onSuccess: async (created: any) => {
@@ -104,10 +114,15 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       setTasks([]);
       onOpenChange(false);
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error('Project creation error:', error);
+      let errorMessage = "Failed to create project";
+      if (error?.message) {
+        errorMessage = error.message;
+      }
       toast({
         title: "Error",
-        description: "Failed to create project",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -144,14 +159,17 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         : 'TBD';
     }
 
-    createProjectMutation.mutate({
+    const projectData = {
       name: formData.name,
       description: finalDescription,
       startDate: new Date(formData.startDate),
       endDate: new Date(formData.endDate),
       totalBudget: formData.totalBudget,
       location: finalLocation,
-    });
+    };
+    
+    console.log('Sending project data:', projectData);
+    createProjectMutation.mutate(projectData);
   };
 
   const handleInputChange = (field: string, value: string) => {

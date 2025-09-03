@@ -28,12 +28,18 @@ export const createValidationMiddleware = (schema: z.ZodSchema) => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error('Zod validation error:', {
+          requestBody: req.body,
+          errors: error.errors
+        });
         return res.status(400).json({
           error: "Data validation failed",
           details: error.errors.map(err => ({
             field: err.path.join('.'),
             message: err.message,
             code: err.code,
+            received: err.code === 'invalid_type' ? (err as any).received : undefined,
+            expected: err.code === 'invalid_type' ? (err as any).expected : undefined,
           })),
         });
       }
