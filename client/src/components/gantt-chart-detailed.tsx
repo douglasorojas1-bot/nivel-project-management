@@ -558,7 +558,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                         </div>
                         {/* Today marker (red, clamped) */}
                         <div 
-                          className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                          className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
                           style={{ left: `${todayPercent}%` }}
                           title={formatDate(today, 'long')}
                           aria-label={formatDate(today, 'long')}
@@ -682,7 +682,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     )}
                                     {/* Today line overlay */}
                                     <div 
-                                      className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                                      className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
                                       style={{ left: `${todayPercent}%` }}
                                       title={formatDate(today, 'long')}
                                       aria-label={formatDate(today, 'long')}
@@ -833,7 +833,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
                                     )}
                                     {/* Today line overlay */}
                                     <div 
-                                      className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
+                                      className="absolute top-0 bottom-0 w-full border-l-2 border-dashed border-red-500 z-20"
                                       style={{ left: `${todayPercent}%` }}
                                       title={formatDate(today, 'long')}
                                       aria-label={formatDate(today, 'long')}
