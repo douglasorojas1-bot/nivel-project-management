@@ -79,12 +79,7 @@ export default function Dashboard() {
     saveProjectId(projectId);
   }, [projectId]);
 
-  // Handle project selection change
-  useEffect(() => {
-    if (selectedProjectId !== projectId) {
-      setProjectId(selectedProjectId);
-    }
-  }, [selectedProjectId, projectId]);
+  // Remove secondary sync to avoid flip-flop; use single state projectId
 
   // NEW: Unified Data Management - Single Source of Truth with Dynamic Behavior
   const {
@@ -562,7 +557,7 @@ export default function Dashboard() {
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Project:</span>
-              <Select value={selectedProjectId.toString()} onValueChange={(value) => { const id = parseInt(value); setSelectedProjectId(id); setLocation(`/project/${id}`); }}>
+              <Select value={projectId.toString()} onValueChange={(value) => { const id = parseInt(value); if (!isNaN(id)) { setProjectId(id); saveProjectId(id); setLocation(`/project/${id}`); } }}>
                 <SelectTrigger className="w-[280px] h-9 rounded-full">
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>

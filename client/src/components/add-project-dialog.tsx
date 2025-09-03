@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +28,13 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
     client: ''
   });
   const [tasks, setTasks] = useState<any[]>([]);
+
+  // Seed one empty task row when opening to make the section discoverable
+  useEffect(() => {
+    if (open && tasks.length === 0) {
+      setTasks([{ name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '', subcontractor: '' }]);
+    }
+  }, [open]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -127,34 +134,21 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
         {/* Header Section */}
-        <div className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg p-6 mb-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl">
-              <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
-                <Plus className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span>Create New Project</span>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className="bg-green-100 text-green-800 text-xs">New Project</Badge>
-                  <span className="text-sm text-muted-foreground">Project Management</span>
-                </div>
-              </div>
-            </DialogTitle>
-          </DialogHeader>
+        <div className="p-6 border-b bg-white">
+          <DrawerHeader>
+            <DrawerTitle className="text-lg font-semibold tracking-tight">Create New Project</DrawerTitle>
+          </DrawerHeader>
         </div>
 
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-20">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Project Information Section */}
-          <Card>
+          <Card className="shadow-sm border-gray-200">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="w-4 h-4" />
-                Project Information
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold text-gray-900">Project Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -210,12 +204,9 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
           </Card>
 
           {/* Schedule & Budget Section */}
-          <Card>
+          <Card className="shadow-sm border-gray-200">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="w-4 h-4" />
-                Schedule & Budget
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold text-gray-900">Schedule & Budget</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -269,39 +260,54 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
           </Card>
 
           {/* Tasks Section */}
-          <Card>
+          <Card className="shadow-sm border-gray-200">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-4 h-4" />
-                Tasks (optional)
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-semibold text-gray-900">Tasks</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '' }]))}
+                  className="rounded-md px-3 py-1 text-xs border-gray-300"
+                >
+                  Add Task
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex justify-end">
-                <Button type="button" variant="outline" size="sm" onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '', subcontractor: '' }]))} className="rounded-full px-3 py-1 text-xs">Add Task</Button>
+              {/* Column headers */}
+              <div className="grid grid-cols-12 gap-2 text-[11px] text-gray-600">
+                <div className="col-span-3">Task Name</div>
+                <div className="col-span-2">Start</div>
+                <div className="col-span-2">End</div>
+                <div className="col-span-2">Est. Budget</div>
+                <div className="col-span-2">Contractor</div>
+                <div className="col-span-1 text-right">Actions</div>
               </div>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
+              <div className="space-y-2 max-h-72 overflow-y-auto">
                 {tasks.map((t, idx) => (
-                  <div key={idx} className="grid grid-cols-6 gap-2 text-xs items-center">
-                    <Input value={t.name} onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} placeholder="Task name" className="col-span-2" />
-                    <Input type="date" value={t.startDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} />
-                    <Input type="date" value={t.endDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} />
-                    <Input type="number" step="0.01" value={t.estimatedCost} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} placeholder="Est. $" />
-                    <Input value={t.contractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} placeholder="Contractor/Sub" />
-                    <div className="col-span-6 flex gap-2">
-                      <Input value={t.subcontractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,subcontractor:e.target.value}:x))} placeholder="Subcontractor (optional)" />
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
+                    <Input value={t.name} onChange={e=>{ const v=e.target.value; setTasks(a=>a.map((x,i)=>i===idx?{...x,name:v}:x)); }} placeholder="Task name" className="col-span-3" />
+                    <Input type="date" value={t.startDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,startDate:e.target.value}:x))} className="col-span-2" />
+                    <Input type="date" value={t.endDate} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,endDate:e.target.value}:x))} className="col-span-2" />
+                    <Input type="number" step="0.01" value={t.estimatedCost} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,estimatedCost:e.target.value}:x))} placeholder="0.00" className="col-span-2" />
+                    <Input value={t.contractor} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,contractor:e.target.value}:x))} placeholder="Company" className="col-span-2" />
+                    <div className="col-span-1 flex justify-end">
+                      <Button type="button" variant="outline" size="sm" className="px-2 py-1 text-[11px] border-gray-300" onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}>Remove</Button>
+                    </div>
+                    <div className="col-span-12">
                       <Input value={t.description} onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,description:e.target.value}:x))} placeholder="Description (optional)" />
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setTasks(a=>a.filter((_,i)=>i!==idx))}>Remove</Button>
                     </div>
                   </div>
                 ))}
-                {tasks.length===0 && (<div className="text-xs text-muted-foreground">No tasks added.</div>)}
+                {tasks.length===0 && (<div className="text-xs text-muted-foreground">Add at least one task to continue.</div>)}
               </div>
             </CardContent>
           </Card>
 
           {/* Action Buttons */}
-          <Card>
+          <Card className="shadow-sm border-gray-200">
             <CardContent className="pt-6">
               <div className="flex justify-end space-x-3">
                 <Button 
@@ -309,14 +315,14 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   variant="outline" 
                   onClick={() => onOpenChange(false)}
                   disabled={createProjectMutation.isPending}
-                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                  className="rounded-md px-4 py-2 border-gray-300"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit" 
                   disabled={createProjectMutation.isPending}
-                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
+                  className="rounded-md px-4 py-2 border-gray-300"
                 >
                   {createProjectMutation.isPending ? "Creating..." : "Create Project"}
                 </Button>
@@ -324,7 +330,8 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
             </CardContent>
           </Card>
         </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

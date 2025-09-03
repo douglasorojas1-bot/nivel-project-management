@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AIAnalysisDialog } from './ai-analysis-dialog';
 import { VarianceModal } from './variance-modal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useState as useReactState } from 'react';
 
 interface ProjectHealth {
@@ -444,18 +445,20 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
         </DialogContent>
       </Dialog>
 
-      {/* Project Info Dialog with edit capability */}
-      <Dialog open={!!infoProject} onOpenChange={(o)=>!o && setInfoProject(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{infoProject?.name || 'Project Details'}</DialogTitle>
-            <DialogDescription>Overview and key contacts. Edit as needed.</DialogDescription>
-          </DialogHeader>
-          {infoProject && (
-            <ProjectInfoEditor project={infoProject} onClose={() => setInfoProject(null)} />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Project Info Drawer with edit capability */}
+      <Drawer open={!!infoProject} onOpenChange={(o)=>!o && setInfoProject(null)}>
+        <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
+          <DrawerHeader>
+            <DrawerTitle>{infoProject?.name || 'Project Details'}</DrawerTitle>
+            <DrawerDescription>Overview and key properties. Edit as needed.</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto px-6 pb-20">
+            {infoProject && (
+              <ProjectInfoEditor project={infoProject} onClose={() => setInfoProject(null)} />
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* Removed project field info dialog per request */}
     </section>
@@ -478,19 +481,15 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
     startDate: '',
     endDate: ''
   });
-  const [tasks, setTasks] = useReactState<any[]>([]);
+  // No inline task editing in drawer per UX; link out to Dashboard tasks
 
-  // Load precise project data and tasks
+  // Load precise project data (schedule, budget). Tasks not edited here.
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const [pRes, tRes] = await Promise.all([
-          fetch(`/api/projects/${project.id}`),
-          fetch(`/api/projects/${project.id}/tasks`)
-        ]);
+        const pRes = await fetch(`/api/projects/${project.id}`);
         const p = await pRes.json();
-        const t = await tRes.json();
         if (!mounted) return;
         setForm(prev => ({
           ...prev,
@@ -501,7 +500,6 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
           startDate: p.startDate ? new Date(p.startDate).toISOString().split('T')[0] : prev.startDate,
           endDate: p.endDate ? new Date(p.endDate).toISOString().split('T')[0] : prev.endDate
         }));
-        setTasks(t.map((task: any) => ({ ...task, _dirty: false })));
       } catch (e) {
         console.error('Failed to load project/tasks', e);
       } finally {
@@ -548,38 +546,6 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
       });
       if (!res.ok) throw new Error('Failed to update project');
 
-      // Apply task changes
-      for (const task of tasks) {
-        if (task._deleted) {
-          await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
-        } else if (task.id < 0) {
-          const newTask = { 
-            name: task.name, description: task.description || '',
-            startDate: task.startDate, endDate: task.endDate,
-            estimatedCost: String(task.estimatedCost || '0'),
-            actualCost: String(task.actualCost || '0'),
-            progressPercent: task.progressPercent || 0,
-            dependencies: task.dependencies || '',
-            contractor: task.contractor || '',
-            subcontractor: task.subcontractor || ''
-          };
-          await fetch(`/api/projects/${project.id}/tasks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newTask) });
-        } else if (task._dirty) {
-          const updates: any = {
-            name: task.name,
-            description: task.description,
-            startDate: task.startDate,
-            endDate: task.endDate,
-            estimatedCost: String(task.estimatedCost || '0'),
-            actualCost: String(task.actualCost || '0'),
-            progressPercent: task.progressPercent || 0,
-            dependencies: task.dependencies || '',
-            contractor: task.contractor || '',
-            subcontractor: task.subcontractor || ''
-          };
-          await fetch(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
-        }
-      }
       toast({ title: 'Project updated', description: 'Details were saved successfully.' });
       setEditing(false);
       onClose();
@@ -633,31 +599,13 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
       </div>
       )}
 
-      {/* Tasks editor */}
-      <div className="pt-2 border-t">
-        <div className="flex items-center justify-between mb-2">
+      {/* Tasks CTA */}
+      <div className="pt-3 border-t">
+        <div className="flex items-center justify-between">
           <span className="text-sm font-medium">Tasks</span>
-          {editing && (
-            <button onClick={() => setTasks(prev => ([{ id: -Date.now(), name: '', description: '', startDate: form.startDate, endDate: form.endDate, estimatedCost: 0, actualCost: 0, progressPercent: 0, contractor: '', subcontractor: '', _dirty: true }, ...prev]))} className="rounded-full px-3 py-1 border text-xs" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Add Task</button>
-          )}
-        </div>
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-          {tasks.map((t, idx) => (
-            <div key={t.id} className={`grid grid-cols-6 gap-2 items-center text-xs ${t._deleted ? 'opacity-50 line-through' : ''}`}>
-              <input disabled={!editing || t._deleted} value={t.name || ''} onChange={e=>{ const v=e.target.value; setTasks(arr=>arr.map(x=>x.id===t.id?{...x,name:v,_dirty:true}:x)); }} className="col-span-2 border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Task name" />
-              <input disabled={!editing || t._deleted} type="date" value={(t.startDate||'').toString().slice(0,10)} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,startDate:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" />
-              <input disabled={!editing || t._deleted} type="date" value={(t.endDate||'').toString().slice(0,10)} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,endDate:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" />
-              <input disabled={!editing || t._deleted} type="number" step="0.01" value={t.estimatedCost || 0} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,estimatedCost:parseFloat(e.target.value),_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Est. Cost" />
-              <input disabled={!editing || t._deleted} value={t.contractor || ''} onChange={e=>setTasks(a=>a.map(x=>x.id===t.id?{...x,contractor:e.target.value,_dirty:true}:x))} className="border rounded px-2 py-1 disabled:bg-gray-50" placeholder="Contractor/Sub" />
-              {editing && (
-                <div className="col-span-6 flex justify-end gap-2 mt-1">
-                  {!t._deleted && <button onClick={()=>setTasks(a=>a.map(x=>x.id===t.id?{...x,_deleted:true}:x))} className="rounded-full px-3 py-1 border" style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color:'#991b1b' }}>Remove</button>}
-                  {t._deleted && <button onClick={()=>setTasks(a=>a.map(x=>x.id===t.id?{...x,_deleted:false}:x))} className="rounded-full px-3 py-1 border" style={{ backgroundColor: 'rgba(234,179,8,0.12)', borderColor: 'rgba(234,179,8,0.3)', color:'#92400e' }}>Undo</button>}
-                </div>
-              )}
-            </div>
-          ))}
-          {tasks.length===0 && (<div className="text-xs text-muted-foreground">No tasks yet.</div>)}
+          <a href={`/project/${project.id}`}>
+            <button className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>View Tasks</button>
+          </a>
         </div>
       </div>
 
