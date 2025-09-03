@@ -20,10 +20,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UserProfileDropdown } from "@/components/user-profile-dropdown";
+import { useUser } from "@/contexts/user-context";
 import { Link } from "wouter";
 
 export default function Permissions() {
   const [activeTab, setActiveTab] = useState("permissions");
+  const { user, isLoggedIn } = useUser();
   
   // Fetch real audit logs from API
   const { data: auditLogs = [], isLoading: auditLoading, error, refetch } = useQuery({
@@ -95,9 +98,15 @@ export default function Permissions() {
             </div>
             <div className="flex items-center space-x-4">
               <ThemeToggle />
-              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
-                <span className="text-primary-foreground text-sm font-medium">JD</span>
-              </div>
+              {isLoggedIn && user ? (
+                <UserProfileDropdown user={user} />
+              ) : (
+                <Link href="/login">
+                  <span className="text-primary hover:text-primary/90 cursor-pointer font-medium transition-colors">
+                    Sign In
+                  </span>
+                </Link>
+              )}
             </div>
           </div>
         </div>

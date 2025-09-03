@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useUser } from "@/contexts/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Login() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { login } = useUser();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,6 +29,18 @@ export default function Login() {
     try {
       // For now, just simulate a successful login
       setTimeout(() => {
+        // Create mock user data
+        const userData = {
+          id: "1",
+          name: email === "admin@projectrojas.com" ? "Development Admin" : "John Doe",
+          email: email,
+          initials: email === "admin@projectrojas.com" ? "DA" : "JD",
+          role: "Admin"
+        };
+        
+        // Set user in context
+        login(userData);
+        
         toast({
           title: "Welcome back!",
           description: "Successfully signed in to your account.",
