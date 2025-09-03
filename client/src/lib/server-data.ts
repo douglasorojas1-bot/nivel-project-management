@@ -314,8 +314,8 @@ export function useUpdateTask() {
           name: z.string(),
           projectId: z.number(),
           progressPercent: z.number().min(0).max(100),
-          estimatedCost: z.number().min(0),
-          actualCost: z.number().min(0),
+          estimatedCost: z.string(), // Fix: Server returns strings for decimal fields
+          actualCost: z.string(), // Fix: Server returns strings for decimal fields
           status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
           startDate: z.string(),
           endDate: z.string(),
@@ -590,8 +590,8 @@ export function useCreateTask() {
           name: z.string(),
           projectId: z.number(),
           progressPercent: z.number().min(0).max(100),
-          estimatedCost: z.number().min(0),
-          actualCost: z.number().min(0),
+          estimatedCost: z.string(), // Fix: Server returns strings for decimal fields
+          actualCost: z.string(), // Fix: Server returns strings for decimal fields
           status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
           startDate: z.string(),
           endDate: z.string(),
