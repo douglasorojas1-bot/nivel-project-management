@@ -44,7 +44,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
       actualCost: "0",
       progressPercent: 0,
       status: formData.status as InsertTask['status'],
-      dependencies: null
+      dependencies: undefined
     }, {
       onSuccess: () => {
         toast({
@@ -62,11 +62,9 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
         onOpenChange(false);
       },
       onError: (error) => {
-        console.error('❌ Task creation error details:', error);
-        console.error('❌ Error message:', error.message);
         toast({
-          title: "Error", 
-          description: `Failed to create task: ${error.message}`,
+          title: "Error",
+          description: "Failed to create task",
           variant: "destructive",
         });
       },
