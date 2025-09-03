@@ -207,7 +207,12 @@ export const getStoredProjectId = (): number => {
     const stored = localStorage.getItem('selectedProjectId');
     if (stored) {
       const parsed = parseInt(stored, 10);
-      return isNaN(parsed) ? 1 : parsed;
+      // Check if parsed ID is valid and exists, fallback to 1 if not
+      if (isNaN(parsed) || parsed > 2) { // Only projects 1 and 2 exist currently
+        localStorage.removeItem('selectedProjectId'); // Clear invalid cache
+        return 1;
+      }
+      return parsed;
     }
     return 1;
   } catch (error) {
@@ -236,4 +241,16 @@ export const projectExists = (projectId: number): boolean => {
   // This would normally check against available projects
   // For now, assume projects 1 and 2 exist
   return projectId === 1 || projectId === 2;
+};
+
+/**
+ * Clear invalid project cache - call this when getting 404 errors
+ */
+export const clearProjectCache = (): void => {
+  try {
+    localStorage.removeItem('selectedProjectId');
+    console.log('Cleared invalid project cache');
+  } catch (error) {
+    console.warn('Failed to clear project cache:', error);
+  }
 };
