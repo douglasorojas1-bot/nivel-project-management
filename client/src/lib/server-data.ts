@@ -599,8 +599,13 @@ export function useCreateTask() {
           dependencies: z.string().optional(),
         });
         
-        return taskSchema.parse(responseData);
+        console.log('Server response data:', responseData);
+        const result = taskSchema.parse(responseData);
+        console.log('Parsed task successfully:', result);
+        return result;
       } catch (error: any) {
+        console.error('Task validation error in useCreateTask:', error);
+        console.error('Server response data:', responseData);
         throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
