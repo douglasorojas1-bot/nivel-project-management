@@ -580,7 +580,7 @@ export function useCreateTask() {
         }
       }
       
-      const response = await apiRequest('POST', API_ENDPOINTS.TASKS, data);
+      const response = await apiRequest('POST', `/api/projects/${data.projectId}/tasks`, data);
       const responseData = await response.json();
       
       // Enhanced type safety with Zod parsing
@@ -599,13 +599,8 @@ export function useCreateTask() {
           dependencies: z.string().optional(),
         });
         
-        console.log('Server response data:', responseData);
-        const result = taskSchema.parse(responseData);
-        console.log('Parsed task successfully:', result);
-        return result;
+        return taskSchema.parse(responseData);
       } catch (error: any) {
-        console.error('Task validation error in useCreateTask:', error);
-        console.error('Server response data:', responseData);
         throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
