@@ -116,22 +116,41 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate required fields
     if (!formData.name || !formData.startDate || !formData.endDate || !formData.totalBudget) {
       toast({
         title: "Validation Error",
-        description: "Please fill in all required fields",
+        description: "Please fill in all required fields (name, dates, and budget)",
         variant: "destructive",
       });
       return;
     }
 
+    // Build description from location fields if main description is empty
+    let finalDescription = formData.description;
+    if (!finalDescription.trim()) {
+      const locationParts = [formData.address, formData.city, formData.state, formData.zipCode].filter(Boolean);
+      finalDescription = locationParts.length > 0 
+        ? `Project located at ${locationParts.join(', ')}`
+        : 'Construction/Real estate project';
+    }
+
+    // Build location from location field or address components
+    let finalLocation = formData.location;
+    if (!finalLocation.trim()) {
+      const locationParts = [formData.address, formData.city, formData.state].filter(Boolean);
+      finalLocation = locationParts.length > 0 
+        ? locationParts.join(', ')
+        : 'TBD';
+    }
+
     createProjectMutation.mutate({
       name: formData.name,
-      description: formData.description || '',
+      description: finalDescription,
       startDate: new Date(formData.startDate),
       endDate: new Date(formData.endDate),
       totalBudget: formData.totalBudget,
-      location: formData.location || '',
+      location: finalLocation,
     });
   };
 
@@ -188,7 +207,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   id="description"
                   value={formData.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="Project description"
+                  placeholder="Brief project description (auto-generated from location if left empty)"
                   rows={3}
                   className="resize-none rounded-lg"
                 />
@@ -203,7 +222,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   id="location"
                   value={formData.location}
                   onChange={(e) => handleInputChange('location', e.target.value)}
-                  placeholder="Project site name or identifier"
+                  placeholder="Project site name (auto-generated from address if left empty)"
                   className="rounded-full"
                 />
               </div>
