@@ -197,15 +197,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         
-        // Transform the request data to match schema expectations
-        const projectData = {
-          ...req.body,
-          startDate: new Date(req.body.startDate),
-          endDate: new Date(req.body.endDate),
-          totalBudget: req.body.totalBudget.toString(),
-        };
-
-        const project = await storage.createProject(projectData);
+        // The validation middleware has already transformed dates and validated the data
+        const project = await storage.createProject(req.body);
         
         // Audit log the project creation
         await AuditService.logAction({

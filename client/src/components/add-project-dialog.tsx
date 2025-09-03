@@ -162,8 +162,8 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
     const projectData = {
       name: formData.name,
       description: finalDescription,
-      startDate: new Date(formData.startDate),
-      endDate: new Date(formData.endDate),
+      startDate: formData.startDate,
+      endDate: formData.endDate,
       totalBudget: formData.totalBudget,
       location: finalLocation,
     };

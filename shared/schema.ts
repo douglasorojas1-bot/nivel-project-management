@@ -64,13 +64,23 @@ export const insertProjectSchema = createInsertSchema(projects).omit({
   name: z.string().min(1, "Project name is required").max(255, "Project name too long"),
   description: z.string().min(1, "Project description is required").max(1000, "Description too long"),
   location: z.string().min(1, "Project location is required").max(255, "Location too long"),
-  startDate: z.date().min(new Date(2020, 0, 1), "Start date must be after 2020"),
-  endDate: z.date().max(new Date(2030, 11, 31), "End date must be before 2030"),
+  startDate: z.union([
+    z.date(),
+    z.string().transform((str) => new Date(str))
+  ]).refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.union([
+    z.date(),
+    z.string().transform((str) => new Date(str))
+  ]).refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
   totalBudget: z.string().refine(val => {
     const num = parseFloat(val);
     return !isNaN(num) && num > 0 && num <= 10000000;
   }, "Budget must be a positive number up to $10M"),
-}).refine(data => new Date(data.endDate) > new Date(data.startDate), {
+}).refine(data => {
+  const startDate = data.startDate instanceof Date ? data.startDate : new Date(data.startDate);
+  const endDate = data.endDate instanceof Date ? data.endDate : new Date(data.endDate);
+  return endDate > startDate;
+}, {
   message: "End date must be after start date",
   path: ["endDate"],
 });
