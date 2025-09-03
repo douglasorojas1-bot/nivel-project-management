@@ -30,7 +30,7 @@ export default function Navigation() {
   const { user, isLoggedIn } = useUser();
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-card border-b border-border z-50">
+    <nav className="fixed top-0 left-0 right-0 bg-card shadow-medium border-b border-border backdrop-blur-sm z-50">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
@@ -45,10 +45,10 @@ export default function Navigation() {
               <Link
                 key={to}
                 to={to}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   location === to
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                 }`}
               >
                 <Icon className="inline-block w-4 h-4 mr-2" />
@@ -101,10 +101,10 @@ export default function Navigation() {
                 key={to}
                 to={to}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                className={`block px-4 py-2 rounded-lg text-base font-medium transition-all duration-200 ${
                   location === to
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                 }`}
               >
                 <Icon className="inline-block w-4 h-4 mr-3" />
