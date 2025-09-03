@@ -14,6 +14,7 @@ import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import Permissions from "@/pages/permissions";
+import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/schedule/:id?" component={Schedule} />
       <Route path="/reports/:id?" component={Reports} />
       <Route path="/permissions" component={Permissions} />
+      <Route path="/login" component={Login} />
       <Route path="/project/:id" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>

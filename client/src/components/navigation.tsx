@@ -7,6 +7,7 @@ import {
   Calendar, 
   BarChart3, 
   Settings,
+  LogIn,
   Menu,
   X
 } from 'lucide-react';
@@ -18,6 +19,7 @@ const navItems = [
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
   { to: '/permissions', icon: Settings, label: 'Permissions' },
+  { to: '/login', icon: LogIn, label: 'Login' },
 ];
 
 export default function Navigation() {
