@@ -45,7 +45,7 @@ export default function Navigation() {
               <Link
                 key={to}
                 to={to}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                   location === to
                     ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
@@ -101,7 +101,7 @@ export default function Navigation() {
                 key={to}
                 to={to}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block px-4 py-2 rounded-lg text-base font-medium transition-all duration-200 ${
+                className={`block px-4 py-2 rounded-md text-base font-medium transition-all duration-200 ${
                   location === to
                     ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
