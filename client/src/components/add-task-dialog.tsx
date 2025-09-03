@@ -62,9 +62,11 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
         onOpenChange(false);
       },
       onError: (error) => {
+        console.error('❌ Task creation error details:', error);
+        console.error('❌ Error message:', error.message);
         toast({
-          title: "Error",
-          description: "Failed to create task",
+          title: "Error", 
+          description: `Failed to create task: ${error.message}`,
           variant: "destructive",
         });
       },
