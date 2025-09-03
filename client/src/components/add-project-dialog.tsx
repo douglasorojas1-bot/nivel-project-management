@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { InsertProject } from "@shared/schema";
+import { InsertProjectInput } from "@shared/schema";
 import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, FileText, Plus, Settings, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   const queryClient = useQueryClient();
 
   const createProjectMutation = useMutation({
-    mutationFn: async (projectData: InsertProject) => {
+    mutationFn: async (projectData: InsertProjectInput) => {
       const response = await apiRequest(
         'POST',
         '/api/projects',

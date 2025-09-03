@@ -64,22 +64,26 @@ export const insertProjectSchema = createInsertSchema(projects).omit({
   name: z.string().min(1, "Project name is required").max(255, "Project name too long"),
   description: z.string().min(1, "Project description is required").max(1000, "Description too long"),
   location: z.string().min(1, "Project location is required").max(255, "Location too long"),
-  startDate: z.union([
-    z.date(),
-    z.string().transform((str) => new Date(str))
-  ]).refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
-  endDate: z.union([
-    z.date(),
-    z.string().transform((str) => new Date(str))
-  ]).refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
+  startDate: z.string().transform((str) => {
+    const date = new Date(str);
+    if (isNaN(date.getTime())) {
+      throw new Error("Invalid date format");
+    }
+    return date;
+  }).refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.string().transform((str) => {
+    const date = new Date(str);
+    if (isNaN(date.getTime())) {
+      throw new Error("Invalid date format");
+    }
+    return date;
+  }).refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
   totalBudget: z.string().refine(val => {
     const num = parseFloat(val);
     return !isNaN(num) && num > 0 && num <= 10000000;
   }, "Budget must be a positive number up to $10M"),
 }).refine(data => {
-  const startDate = data.startDate instanceof Date ? data.startDate : new Date(data.startDate);
-  const endDate = data.endDate instanceof Date ? data.endDate : new Date(data.endDate);
-  return endDate > startDate;
+  return data.endDate > data.startDate;
 }, {
   message: "End date must be after start date",
   path: ["endDate"],
@@ -280,6 +284,17 @@ export const insertScenarioSchema = createInsertSchema(scenarios).omit({
   }, "Results must be valid JSON"),
 });
 
+// Type for the input data (before transformation)
+export type InsertProjectInput = {
+  name: string;
+  description: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  totalBudget: string;
+};
+
+// Type for the output data (after transformation)
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
