@@ -290,13 +290,46 @@ export function PermissionsManager() {
     }
   });
 
-  // Debug all state
-  console.log("🔍 PermissionsManager Debug:");
-  console.log("  Users count:", users.length);
-  console.log("  Users:", users.map(u => ({ id: u.id, name: u.name })));
-  console.log("  editingUserId:", editingUserId);
-  console.log("  editingUserRoleId:", editingUserRoleId);
-  console.log("  Dialog should be open:", !!editingUserId);
+  // NEW: Mutation for updating roles
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ roleId, updates }: { roleId: number; updates: Partial<Role> }) => {
+      const response = await fetch(`/api/roles/${roleId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error('Failed to update role');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/roles'] });
+      toast({
+        title: "Role Updated",
+        description: "Role permissions have been successfully updated"
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update role",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // NEW: Mutation for creating audit logs
+  const createAuditLogMutation = useMutation({
+    mutationFn: async (auditData: { action: string; entityType: string; entityId: string; newValue?: any; oldValue?: any }) => {
+      const response = await fetch('/api/audit-logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(auditData),
+      });
+      if (!response.ok) throw new Error('Failed to create audit log');
+      return response.json();
+    }
+  });
+
 
   const handleAddUser = () => {
     if (!newUserData.name || !newUserData.email) {
@@ -362,21 +395,17 @@ export function PermissionsManager() {
     
     const user = users.find(u => u.id.toString() === editingUserId);
     const newRole = roles.find(r => r.id.toString() === editingUserRoleId);
+    const oldRole = roles.find(r => r.id === user?.roleId);
     if (!newRole || !user) return;
     
-    // Log to audit trail
-    const auditEntry = {
-      id: Date.now().toString(),
-      timestamp: new Date().toISOString(),
-      user: "John Doe",
-      action: "Role Changed",
-      details: `Changed ${user.name}'s role from ${user.roleId} to ${newRole.name}`,
-      category: "permissions" as const
-    };
-    
-    // Get existing audit logs
-    const existingLogs = JSON.parse(localStorage.getItem('auditLogs') || '[]');
-    localStorage.setItem('auditLogs', JSON.stringify([auditEntry, ...existingLogs]));
+    // Log to audit trail using backend API
+    createAuditLogMutation.mutate({
+      action: 'ROLE_CHANGE',
+      entityType: 'User',
+      entityId: user.id.toString(),
+      oldValue: { roleId: user.roleId, roleName: oldRole?.name },
+      newValue: { roleId: newRole.id, roleName: newRole.name }
+    });
     
     updateUserMutation.mutate({ userId: user.id, updates: { roleId: newRole.id } });
     
@@ -391,43 +420,31 @@ export function PermissionsManager() {
     const permission = defaultPermissions.find(p => p.id === permissionId);
     if (!permission) return;
 
-         const currentPermissions = JSON.parse(role.permissions);
-     const hasPermission = currentPermissions.some((p: any) => p.id === permissionId);
+    const currentPermissions = JSON.parse(role.permissions);
+    const hasPermission = currentPermissions.some((p: any) => p.id === permissionId);
 
-     const newPermissions = hasPermission
-       ? currentPermissions.filter((p: any) => p.id !== permissionId)
-       : [...currentPermissions, permission];
+    const newPermissions = hasPermission
+      ? currentPermissions.filter((p: any) => p.id !== permissionId)
+      : [...currentPermissions, permission];
 
-     // Note: This should update the role, not the user
-     toast({
-       title: "Permission Updated", 
-       description: `${permission.name} ${hasPermission ? 'removed from' : 'added to'} ${role.name} role`
-     });
+    // Update role permissions via API
+    updateRoleMutation.mutate({ 
+      roleId: role.id, 
+      updates: { permissions: JSON.stringify(newPermissions) } 
+    });
+
+    // Log to audit trail
+    createAuditLogMutation.mutate({
+      action: hasPermission ? 'PERMISSION_REMOVED' : 'PERMISSION_ADDED',
+      entityType: 'Role',
+      entityId: role.id.toString(),
+      oldValue: { permissions: currentPermissions },
+      newValue: { permissions: newPermissions, permissionName: permission.name }
+    });
   };
 
   return (
     <div className="space-y-6" data-testid="permissions-manager">
-      {/* Test Button for Debugging */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Debug Test</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button
-            onClick={() => {
-              console.log("🧪 TEST BUTTON: Opening role manager for user1");
-              handleManageRole("1");
-            }}
-            className="mr-4 rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
-          >
-            Test: Manage John Doe's Role
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Dialog should open: {!!editingUserId ? "YES" : "NO"}
-          </span>
-        </CardContent>
-      </Card>
-
       {/* User Management Section */}
       <Card>
         <CardHeader>

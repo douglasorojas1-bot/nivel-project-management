@@ -1992,6 +1992,21 @@ Format your response as a clear, professional summary suitable for executive rev
     }
   });
 
+  // Update role
+  app.patch("/api/roles/:id", async (req, res) => {
+    try {
+      const roleId = parseInt(req.params.id);
+      const role = await storage.updateRole(roleId, req.body);
+      if (!role) {
+        return res.status(404).json({ error: "Role not found" });
+      }
+      res.json(role);
+    } catch (error) {
+      console.error("Failed to update role:", error);
+      res.status(500).json({ error: "Failed to update role" });
+    }
+  });
+
   // =========================================================================
   // NEW: DYNAMIC CHAT MESSAGE PERSISTENCE API
   // =========================================================================

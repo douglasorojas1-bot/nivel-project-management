@@ -30,6 +30,7 @@ export interface IStorage {
   // NEW: Roles Management
   getAllRoles(): Promise<Role[]>;
   createRole(role: InsertRole): Promise<Role>;
+  updateRole(id: number, role: Partial<InsertRole>): Promise<Role | undefined>;
 
   // NEW: Chat Messages
   getChatMessages(projectId: number): Promise<ChatMessage[]>;
@@ -444,6 +445,18 @@ export class MemStorage implements IStorage {
     };
     this.roles.set(role.id, role);
     return role;
+  }
+
+  async updateRole(id: number, roleData: Partial<InsertRole>): Promise<Role | undefined> {
+    const existingRole = this.roles.get(id);
+    if (!existingRole) return undefined;
+
+    const updatedRole: Role = {
+      ...existingRole,
+      ...roleData,
+    };
+    this.roles.set(id, updatedRole);
+    return updatedRole;
   }
 
   // =========================================================================
