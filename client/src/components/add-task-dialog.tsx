@@ -134,7 +134,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-6 pr-16">
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #3b82f6'}}>
           <DrawerHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -372,7 +372,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
           </div>
 
           {/* Action Buttons - Pill shaped */}
-          <div className="border border-gray-200 p-4 rounded-lg">
+          <div className="p-4">
             <div className="flex justify-end space-x-3">
               <Button 
                 type="button" 

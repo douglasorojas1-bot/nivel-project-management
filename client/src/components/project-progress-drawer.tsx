@@ -133,7 +133,7 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
           "
         >
         {/* Header */}
-        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-4 pr-16">
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-4 pr-16" style={{borderBottom: '2px solid #3b82f6'}}>
           <SheetHeader>
             <div className="flex items-center gap-3">
               <SheetTitle className="text-xl font-semibold">{task.title}</SheetTitle>
