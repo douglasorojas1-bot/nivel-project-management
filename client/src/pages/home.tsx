@@ -133,9 +133,9 @@ export default function Home() {
     },
     {
       icon: <Brain className="h-8 w-8 text-purple-600" />,
-      title: "AI-Powered Insights (Upcoming)",
+      title: "AI-Powered Insights (In Development)",
       description: "Advanced AI analysis for predictive modeling, what-if scenarios, variance analysis, and intelligent recovery plans. Coming soon.",
-      category: "Upcoming"
+      category: "In Development"
     },
     {
       icon: <Calendar className="h-8 w-8 text-green-600" />,
@@ -183,7 +183,7 @@ export default function Home() {
     { name: "TanStack Query", description: "Advanced state management" },
     { name: "shadcn/ui", description: "Professional component library" },
     { name: "Tailwind CSS", description: "Utility-first styling" },
-    { name: "AI Integration", description: "Upcoming intelligent features" }
+    { name: "AI Integration", description: "Intelligent features in development" }
   ];
 
   const solutions = [
@@ -424,7 +424,7 @@ export default function Home() {
               <CardContent className="pt-6">
                 <h3 className="font-semibold text-foreground mb-3">When will AI features be available?</h3>
                 <p className="text-sm text-muted-foreground">
-                  AI-powered insights and predictive analytics are currently in development. These upcoming features will provide 
+                  AI-powered insights and predictive analytics are currently in development. These advanced features will provide 
                   intelligent project recommendations, risk prediction, and automated scenario planning.
                 </p>
               </CardContent>
