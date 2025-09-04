@@ -3920,10 +3920,22 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             if (!(isAtRisk || isOverdue || isUpcoming || isActive || isCompleted)) return null;
             let label = '';
             let count = 0;
-            if (isAtRisk) { label = 'At Risk'; count = analytics.atRiskTasks; }
-            else if (isOverdue) { label = 'Overdue'; count = analytics.overdueTasks; }
-            else if (isActive) { label = 'Active'; count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === 'active').length; }
-            else if (isCompleted) { label = 'Completed'; count = analytics.completedTasks; }
+            if (isAtRisk) { 
+              label = 'At Risk'; 
+              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === 'at-risk').length; 
+            }
+            else if (isOverdue) { 
+              label = 'Overdue'; 
+              count = enhancedTasks.filter(t => new Date(t.endDate) < today && calculateTaskStatus(t, today) !== 'complete').length; 
+            }
+            else if (isActive) { 
+              label = 'Active'; 
+              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === 'active').length; 
+            }
+            else if (isCompleted) { 
+              label = 'Completed'; 
+              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === 'complete').length; 
+            }
             else if (isUpcoming) { 
               label = 'Upcoming';
               count = enhancedTasks.filter(t => isUpcomingByStart(t as any)).length;
