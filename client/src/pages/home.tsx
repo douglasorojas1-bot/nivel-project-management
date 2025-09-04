@@ -196,8 +196,8 @@ export default function Home() {
     {
       icon: <Construction className="h-6 w-6" />,
       title: "Construction Management", 
-      problems: ["Resource coordination", "Quality control", "Risk management"],
-      solutions: ["Critical path analysis", "Multi-project views", "Automated reporting"]
+      problems: ["Resource coordination", "Schedule management", "Risk management"],
+      solutions: ["Critical path analysis", "Timeline visualization", "Risk alerts"]
     },
     {
       icon: <TrendingUp className="h-6 w-6" />,
@@ -284,11 +284,8 @@ export default function Home() {
             {features.map((feature, index) => (
               <Card key={index} className="border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="mb-4">
                     {feature.icon}
-                    <Badge variant="outline" className="text-xs">
-                      {feature.category}
-                    </Badge>
                   </div>
                   <CardTitle className="text-lg">{feature.title}</CardTitle>
                 </CardHeader>
