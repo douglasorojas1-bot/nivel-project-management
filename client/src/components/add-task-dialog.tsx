@@ -15,11 +15,12 @@ import { InsertTask } from "@shared/schema";
 
 interface AddTaskDialogProps {
   projectId: number;
+  projectName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogProps) {
+export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: AddTaskDialogProps) {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -149,7 +150,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
                 </div>
               </div>
               <Badge variant="outline" className="text-xs">
-                Project #{projectId}
+                {projectName || `Project #${projectId}`}
               </Badge>
             </div>
           </DrawerHeader>

@@ -634,6 +634,7 @@ export default function Dashboard() {
       {/* Dialogs */}
       <AddTaskDialog 
         projectId={projectId}
+        projectName={project?.name}
         open={showAddTaskDialog}
         onOpenChange={setShowAddTaskDialog}
       />
