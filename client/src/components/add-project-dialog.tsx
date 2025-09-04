@@ -401,106 +401,106 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   Start Date 
                   <span className="text-red-500">*</span>
                 </Label>
-                  <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal rounded-full",
-                          !formData.startDate && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {formData.startDate ? (
-                          format(new Date(formData.startDate), "MMM dd, yyyy")
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={formData.startDate ? new Date(formData.startDate) : undefined}
-                        onSelect={(date) => {
-                          if (date) {
-                            handleInputChange('startDate', format(date, 'yyyy-MM-dd'));
-                            setStartDateOpen(false);
-                          }
-                        }}
-                        disabled={(date) => date < new Date("1900-01-01")}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="endDate" className="text-sm font-medium flex items-center gap-2">
-                    <CalendarIcon className="w-4 h-4" />
-                    End Date *
-                  </Label>
-                  <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal rounded-full",
-                          !formData.endDate && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {formData.endDate ? (
-                          format(new Date(formData.endDate), "MMM dd, yyyy")
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={formData.endDate ? new Date(formData.endDate) : undefined}
-                        onSelect={(date) => {
-                          if (date) {
-                            handleInputChange('endDate', format(date, 'yyyy-MM-dd'));
-                            setEndDateOpen(false);
-                          }
-                        }}
-                        disabled={(date) => 
-                          date < new Date("1900-01-01") || 
-                          (formData.startDate ? date < new Date(formData.startDate) : false)
+                <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal rounded-full",
+                        !formData.startDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formData.startDate ? (
+                        format(new Date(formData.startDate), "MMM dd, yyyy")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={formData.startDate ? new Date(formData.startDate) : undefined}
+                      onSelect={(date) => {
+                        if (date) {
+                          handleInputChange('startDate', format(date, 'yyyy-MM-dd'));
+                          setStartDateOpen(false);
                         }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
+                      }}
+                      disabled={(date) => date < new Date("1900-01-01")}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
-
+              
               <div className="space-y-2">
-                <Label htmlFor="totalBudget" className="text-sm font-medium flex items-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  Total Budget *
+                <Label htmlFor="endDate" className="text-sm font-medium flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4" />
+                  End Date *
                 </Label>
-                <div className="relative">
-                  <Input
-                    id="totalBudget"
-                    type="number"
-                    step="0.01"
-                    value={formData.totalBudget}
-                    onChange={(e) => handleInputChange('totalBudget', e.target.value)}
-                    placeholder="0.00"
-                    required
-                    className="pl-8 rounded-full"
-                  />
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                </div>
-                {formData.totalBudget && (
-                  <div className="text-sm text-muted-foreground mt-1">
-                    Budget: {formatCurrency(formData.totalBudget)}
-                  </div>
-                )}
+                <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal rounded-full",
+                        !formData.endDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formData.endDate ? (
+                        format(new Date(formData.endDate), "MMM dd, yyyy")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={formData.endDate ? new Date(formData.endDate) : undefined}
+                      onSelect={(date) => {
+                        if (date) {
+                          handleInputChange('endDate', format(date, 'yyyy-MM-dd'));
+                          setEndDateOpen(false);
+                        }
+                      }}
+                      disabled={(date) => 
+                        date < new Date("1900-01-01") || 
+                        (formData.startDate ? date < new Date(formData.startDate) : false)
+                      }
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="totalBudget" className="text-sm font-medium flex items-center gap-2">
+                <DollarSign className="w-4 h-4" />
+                Total Budget *
+              </Label>
+              <div className="relative">
+                <Input
+                  id="totalBudget"
+                  type="number"
+                  step="0.01"
+                  value={formData.totalBudget}
+                  onChange={(e) => handleInputChange('totalBudget', e.target.value)}
+                  placeholder="0.00"
+                  required
+                  className="pl-8 rounded-full"
+                />
+                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              </div>
+              {formData.totalBudget && (
+                <div className="text-sm text-muted-foreground mt-1">
+                  Budget: {formatCurrency(formData.totalBudget)}
+                </div>
+              )}
             </div>
           </div>
 
