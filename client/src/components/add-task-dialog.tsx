@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarIcon, Clock, DollarSign, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { CalendarIcon, Clock, DollarSign, TrendingUp, Plus, X, Info, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useCreateTask } from "@/lib/server-data";
@@ -28,16 +29,54 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
     status: 'scheduled',
   });
 
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const { toast } = useToast();
   const createTaskMutation = useCreateTask();
+
+  // Form validation
+  const validateForm = () => {
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.name.trim()) {
+      errors.name = 'Task name is required';
+    }
+    
+    if (!formData.startDate) {
+      errors.startDate = 'Start date is required';
+    }
+    
+    if (!formData.endDate) {
+      errors.endDate = 'End date is required';
+    }
+    
+    if (formData.startDate && formData.endDate && new Date(formData.startDate) >= new Date(formData.endDate)) {
+      errors.endDate = 'End date must be after start date';
+    }
+    
+    if (!formData.estimatedCost || parseFloat(formData.estimatedCost) <= 0) {
+      errors.estimatedCost = 'Budget must be greater than 0';
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!validateForm()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fix the errors before creating the task",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     createTaskMutation.mutate({
       projectId,
-      name: formData.name,
-      description: formData.description || undefined,
+      name: formData.name.trim(),
+      description: formData.description.trim() || undefined,
       startDate: new Date(formData.startDate),
       endDate: new Date(formData.endDate),
       estimatedCost: formData.estimatedCost,
@@ -48,8 +87,8 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
     }, {
       onSuccess: () => {
         toast({
-          title: "Success",
-          description: "Task created successfully",
+          title: "Task Created",
+          description: "Your new task has been added successfully",
         });
         setFormData({
           name: '',
@@ -59,12 +98,13 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
           estimatedCost: '',
           status: 'scheduled',
         });
+        setValidationErrors({});
         onOpenChange(false);
       },
       onError: (error) => {
         toast({
-          title: "Error",
-          description: "Failed to create task",
+          title: "Failed to Create Task",
+          description: "Please check your inputs and try again",
           variant: "destructive",
         });
       },
@@ -73,143 +113,294 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear validation error when user starts typing
+    if (validationErrors[field]) {
+      setValidationErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  // Calculate task duration
+  const getTaskDuration = () => {
+    if (formData.startDate && formData.endDate) {
+      const start = new Date(formData.startDate);
+      const end = new Date(formData.endDate);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays;
+    }
+    return 0;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Add New Task</DialogTitle>
-          <DialogDescription>
-            Create a new task with detailed information. All fields will be displayed in the task cards.
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="space-y-3 pb-6 border-b">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <Plus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-semibold">Create New Task</DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground mt-1">
+                  Add a new task to your project with detailed planning information
+                </DialogDescription>
+              </div>
+            </div>
+            <Badge variant="outline" className="text-xs">
+              Project #{projectId}
+            </Badge>
+          </div>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Task Header */}
-          <div>
-            <Label htmlFor="name" className="text-base font-semibold">Task Name *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="Enter task name"
-              className="text-base"
-              required
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-6 pt-6">
+          {/* Basic Information Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-blue-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Basic Information</h3>
+            </div>
+            
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="name" className="text-sm font-medium flex items-center gap-2">
+                  Task Name 
+                  <span className="text-red-500">*</span>
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  placeholder="e.g., Install electrical wiring, Complete foundation work"
+                  className={`mt-1 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
+                />
+                {validationErrors.name && (
+                  <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {validationErrors.name}
+                  </div>
+                )}
+              </div>
 
-          <div>
-            <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Enter task description"
-              className="resize-none h-16 text-sm"
-            />
-          </div>
-
-          {/* Compact 4-column info grid matching task cards */}
-          <div className="grid grid-cols-4 gap-3">
-            <div className="bg-gray-50 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-gray-500 mb-2">
-                <CalendarIcon className="h-3 w-3" />
-                <Label htmlFor="startDate" className="text-xs font-medium m-0">Start Date *</Label>
-              </div>
-              <Input
-                id="startDate"
-                type="date"
-                value={formData.startDate}
-                onChange={(e) => handleInputChange('startDate', e.target.value)}
-                className="h-8 text-xs font-semibold"
-                required
-              />
-            </div>
-            
-            <div className="bg-gray-50 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-gray-500 mb-2">
-                <Clock className="h-3 w-3" />
-                <Label htmlFor="endDate" className="text-xs font-medium m-0">End Date *</Label>
-              </div>
-              <Input
-                id="endDate"
-                type="date"
-                value={formData.endDate}
-                onChange={(e) => handleInputChange('endDate', e.target.value)}
-                className="h-8 text-xs font-semibold"
-                required
-              />
-            </div>
-            
-            <div className="bg-blue-50 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-blue-600 mb-2">
-                <DollarSign className="h-3 w-3" />
-                <Label htmlFor="estimatedCost" className="text-xs font-medium m-0">Budget *</Label>
-              </div>
-              <Input
-                id="estimatedCost"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.estimatedCost}
-                onChange={(e) => handleInputChange('estimatedCost', e.target.value)}
-                placeholder="0"
-                className="h-8 text-xs font-semibold border-blue-200 focus:border-blue-400"
-                required
-              />
-            </div>
-            
-            <div className="bg-orange-50 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-orange-600 mb-2">
-                <TrendingUp className="h-3 w-3" />
-                <Label className="text-xs font-medium m-0">Actual Cost</Label>
-              </div>
-              <div className="h-8 px-2 text-xs font-semibold text-orange-900 bg-orange-100 rounded border flex items-center">
-                $0 (starts at 0)
+              <div>
+                <Label htmlFor="description" className="text-sm font-medium">
+                  Description <span className="text-muted-foreground">(Optional)</span>
+                </Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => handleInputChange('description', e.target.value)}
+                  placeholder="Provide additional details about this task, requirements, or special notes..."
+                  className="resize-none h-20 text-sm mt-1"
+                />
+                <div className="text-xs text-muted-foreground mt-1">
+                  This will appear in task cards and help team members understand the scope
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Progress and Status Section */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-gray-50 rounded-lg p-3">
-              <Label className="text-sm font-medium text-gray-700 mb-2 block">Progress</Label>
-              <div className="h-8 px-2 text-sm font-semibold text-gray-900 bg-gray-100 rounded border flex items-center">
-                0% (starts at 0%)
+          {/* Schedule & Budget Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-green-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Schedule & Budget</h3>
+            </div>
+            
+            {/* Date Range */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="startDate" className="text-sm font-medium flex items-center gap-2">
+                  <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                  Start Date 
+                  <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="startDate"
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => handleInputChange('startDate', e.target.value)}
+                  className={`${validationErrors.startDate ? 'border-red-500' : ''}`}
+                />
+                {validationErrors.startDate && (
+                  <div className="flex items-center gap-1 text-sm text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {validationErrors.startDate}
+                  </div>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="endDate" className="text-sm font-medium flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  End Date 
+                  <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="endDate"
+                  type="date"
+                  value={formData.endDate}
+                  onChange={(e) => handleInputChange('endDate', e.target.value)}
+                  className={`${validationErrors.endDate ? 'border-red-500' : ''}`}
+                />
+                {validationErrors.endDate && (
+                  <div className="flex items-center gap-1 text-sm text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {validationErrors.endDate}
+                  </div>
+                )}
               </div>
             </div>
             
-            <div>
-              <Label htmlFor="status" className="text-sm font-medium">Status</Label>
-              <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="scheduled">Scheduled</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="at-risk">At Risk</SelectItem>
-                  <SelectItem value="complete">Complete</SelectItem>
-                </SelectContent>
-              </Select>
+            {/* Duration Display */}
+            {formData.startDate && formData.endDate && !validationErrors.endDate && (
+              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
+                  <Clock className="h-4 w-4" />
+                  <span className="text-sm font-medium">
+                    Duration: {getTaskDuration()} day{getTaskDuration() !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              </div>
+            )}
+            
+            {/* Budget Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="estimatedCost" className="text-sm font-medium flex items-center gap-2">
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                  Estimated Budget 
+                  <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                  <Input
+                    id="estimatedCost"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={formData.estimatedCost}
+                    onChange={(e) => handleInputChange('estimatedCost', e.target.value)}
+                    placeholder="0.00"
+                    className={`pl-8 ${validationErrors.estimatedCost ? 'border-red-500' : ''}`}
+                  />
+                </div>
+                {validationErrors.estimatedCost && (
+                  <div className="flex items-center gap-1 text-sm text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {validationErrors.estimatedCost}
+                  </div>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  Actual Cost
+                </Label>
+                <div className="h-10 px-3 text-sm text-muted-foreground bg-muted/50 rounded-md border flex items-center">
+                  Starts at $0.00
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Track actual spending as the task progresses
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => onOpenChange(false)}
-              disabled={createTaskMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={createTaskMutation.isPending}
-            >
-              {createTaskMutation.isPending ? "Creating..." : "Create Task"}
-            </Button>
+          {/* Status & Progress Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-purple-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Status & Progress</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="status" className="text-sm font-medium">Initial Status</Label>
+                <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder="Select initial status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="scheduled">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                        Scheduled
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="active">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        Active
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="at-risk">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        At Risk
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="complete">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        Complete
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="text-xs text-muted-foreground">
+                  You can update this later as work progresses
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Progress</Label>
+                <div className="h-10 px-3 text-sm text-muted-foreground bg-muted/50 rounded-md border flex items-center justify-between">
+                  <span>Starts at 0%</span>
+                  <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Update progress percentage as the task is completed
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center justify-between pt-6 border-t">
+            <div className="text-xs text-muted-foreground">
+              All required fields (*) must be completed
+            </div>
+            <div className="flex gap-3">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => onOpenChange(false)}
+                disabled={createTaskMutation.isPending}
+                className="min-w-20"
+              >
+                <X className="h-4 w-4 mr-2" />
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createTaskMutation.isPending}
+                className="min-w-32 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {createTaskMutation.isPending ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Task
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>
