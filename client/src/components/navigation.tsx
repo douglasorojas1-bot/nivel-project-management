@@ -37,7 +37,7 @@ export default function Navigation() {
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <span className="text-xl font-bold text-foreground">ProjectRojas</span>
+              <span className="text-xl font-bold text-foreground">Yavin</span>
             </div>
           </div>
 

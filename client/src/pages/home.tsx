@@ -125,7 +125,7 @@ export default function Home() {
               Next-Generation Project Management
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-              ProjectRojas
+              Yavin
             </h1>
             <p className="text-xl sm:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto">
               Integrated Budget & Schedule Management for Real Estate and Construction Projects
@@ -322,7 +322,7 @@ export default function Home() {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-border">
         <div className="max-w-7xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © 2025 ProjectRojas. Next-generation project management for construction and real estate.
+            © 2025 Yavin. Next-generation project management for construction and real estate.
           </p>
         </div>
       </footer>

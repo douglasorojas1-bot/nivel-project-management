@@ -6729,7 +6729,7 @@ export default function Schedule() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer">Yavin</h1>
               </Link>
               <Navigation />
             </div>
