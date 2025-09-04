@@ -139,7 +139,7 @@ export default function Home() {
       icon: <Building2 className="h-6 w-6" />,
       title: "Real Estate Development",
       problems: ["Complex project oversight", "Budget overruns", "Schedule delays"],
-      solutions: ["Earned value tracking", "Predictive analytics (upcoming)", "Real-time alerts"]
+      solutions: ["Earned value tracking", "Critical path analysis", "Real-time alerts"]
     },
     {
       icon: <Construction className="h-6 w-6" />,
@@ -151,7 +151,7 @@ export default function Home() {
       icon: <TrendingUp className="h-6 w-6" />,
       title: "Executive Decision Making",
       problems: ["Data fragmentation", "Manual reporting", "Limited visibility"],
-      solutions: ["Executive dashboards", "AI-powered insights (upcoming)", "Real-time KPIs"]
+      solutions: ["Executive dashboards", "Performance analytics", "Real-time KPIs"]
     }
   ];
 
@@ -167,14 +167,14 @@ export default function Home() {
               Construction & Real Estate Project Management
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-              AI-Powered Project Management for Construction & Real Estate
+              Construction & Real Estate Project Management Software
             </h1>
             <p className="text-xl sm:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto">
-              Real-time earned value tracking, budget control, and predictive insights
+              PMI-compliant earned value management, real-time budget tracking, and advanced project oversight
             </p>
             <p className="text-lg text-muted-foreground mb-10 max-w-3xl mx-auto">
               Transform complex construction and real estate projects into successful outcomes with PMI-compliant 
-              earned value management, critical path analysis, and intelligent project oversight.
+              earned value management, critical path analysis, and comprehensive project control tools.
             </p>
           </div>
 
@@ -200,8 +200,8 @@ export default function Home() {
               <p className="text-sm text-muted-foreground">Compliant EVM</p>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600 mb-2">AI</div>
-              <p className="text-sm text-muted-foreground">Upcoming Features</p>
+              <div className="text-3xl font-bold text-purple-600 mb-2">CPM</div>
+              <p className="text-sm text-muted-foreground">Critical Path Analysis</p>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-green-600 mb-2">Real-Time</div>
