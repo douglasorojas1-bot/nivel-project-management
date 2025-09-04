@@ -218,27 +218,27 @@ export default function Home() {
             <Badge variant="outline" className="mb-4 px-4 py-2 text-sm">
               Construction & Real Estate Project Management
             </Badge>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6">
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-executive text-slate-900 mb-8 leading-tight">
               Construction & Real Estate Project Management Software
             </h1>
-            <p className="text-xl sm:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto">
+            <p className="text-2xl sm:text-3xl text-slate-700 mb-8 max-w-5xl mx-auto font-light leading-relaxed">
               PMI-compliant earned value management, real-time budget tracking, and advanced project oversight
             </p>
-            <p className="text-lg text-muted-foreground mb-10 max-w-3xl mx-auto">
+            <p className="text-xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
               Transform complex construction and real estate projects into successful outcomes with PMI-compliant 
               earned value management, critical path analysis, and comprehensive project control tools.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
+          <div className="flex flex-col sm:flex-row gap-6 justify-center mb-20">
             <Link href="/dashboard">
-              <Button size="lg" className="px-8 py-3 text-lg rounded-full">
+              <Button size="lg" className="px-12 py-4 text-lg font-semibold bg-slate-900 hover:bg-slate-800 text-white border-none shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5">
                 <Play className="mr-2 h-5 w-5" />
                 Launch Dashboard
               </Button>
             </Link>
             <Link href="/projects">
-              <Button variant="outline" size="lg" className="px-8 py-3 text-lg rounded-full">
+              <Button variant="outline" size="lg" className="px-12 py-4 text-lg font-semibold border-2 border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white transition-all duration-300 transform hover:-translate-y-0.5">
                 <Eye className="mr-2 h-5 w-5" />
                 View Projects
               </Button>
@@ -246,51 +246,51 @@ export default function Home() {
           </div>
 
           {/* Key Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600 mb-2">PMI</div>
-              <p className="text-sm text-muted-foreground">Compliant EVM</p>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-6xl mx-auto mt-16">
+            <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
+              <div className="text-4xl font-data text-slate-800 mb-3">PMI</div>
+              <p className="text-base text-slate-600 font-medium">Compliant EVM</p>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600 mb-2">CPM</div>
-              <p className="text-sm text-muted-foreground">Critical Path Analysis</p>
+            <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
+              <div className="text-4xl font-data text-slate-800 mb-3">CPM</div>
+              <p className="text-base text-slate-600 font-medium">Critical Path Analysis</p>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-green-600 mb-2">Real-Time</div>
-              <p className="text-sm text-muted-foreground">Data Sync</p>
+            <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
+              <div className="text-4xl font-data text-slate-800 mb-3">Real-Time</div>
+              <p className="text-base text-slate-600 font-medium">Data Sync</p>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-orange-600 mb-2">Multi-Project</div>
-              <p className="text-sm text-muted-foreground">Portfolio View</p>
+            <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
+              <div className="text-4xl font-data text-slate-800 mb-3">Multi-Project</div>
+              <p className="text-base text-slate-600 font-medium">Portfolio View</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
               Professional Construction Project Management Software Features
             </h2>
-            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+            <p className="text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
               Professional-grade capabilities for construction companies, real estate developers, 
               and project managers who need PMI-compliant earned value management and predictive project intelligence.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {features.map((feature, index) => (
-              <Card key={index} className="border-0 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-4">
-                  <div className="mb-4">
+              <Card key={index} className="border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 bg-white rounded-lg overflow-hidden group hover:-translate-y-1">
+                <CardHeader className="pb-6 pt-8">
+                  <div className="mb-6 transform group-hover:scale-110 transition-transform duration-300">
                     {feature.icon}
                   </div>
-                  <CardTitle className="text-lg">{feature.title}</CardTitle>
+                  <CardTitle className="text-xl font-heading text-slate-900">{feature.title}</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-sm leading-relaxed">
+                <CardContent className="pb-8">
+                  <CardDescription className="text-base text-slate-600 leading-relaxed">
                     {feature.description}
                   </CardDescription>
                 </CardContent>
@@ -301,26 +301,26 @@ export default function Home() {
       </section>
 
       {/* Solutions Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
               Construction & Real Estate Project Management Solutions
             </h2>
-            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+            <p className="text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
               Addressing critical challenges across construction and real estate development projects.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
             {solutions.map((solution, index) => (
-              <Card key={index} className="border-0 shadow-sm">
+              <Card key={index} className="border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 bg-white rounded-lg overflow-hidden">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <div className="p-3 bg-slate-100 rounded-lg">
                       {solution.icon}
                     </div>
-                    <CardTitle className="text-xl">{solution.title}</CardTitle>
+                    <CardTitle className="text-2xl font-heading text-slate-900">{solution.title}</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -360,23 +360,23 @@ export default function Home() {
       </section>
 
       {/* Technology Stack */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
               Enterprise Project Management Technology Stack
             </h2>
-            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+            <p className="text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
               Enterprise-grade technology stack ensuring reliability, performance, and scalability.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {technologies.map((tech, index) => (
-              <Card key={index} className="border-0 shadow-sm text-center">
-                <CardContent className="pt-6">
-                  <h3 className="font-semibold text-foreground mb-2">{tech.name}</h3>
-                  <p className="text-sm text-muted-foreground">{tech.description}</p>
+              <Card key={index} className="border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 bg-white rounded-lg text-center">
+                <CardContent className="pt-8 pb-8">
+                  <h3 className="font-heading text-lg text-slate-900 mb-3">{tech.name}</h3>
+                  <p className="text-base text-slate-600">{tech.description}</p>
                 </CardContent>
               </Card>
             ))}
@@ -385,52 +385,52 @@ export default function Home() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
               Construction Project Management Software FAQ
             </h2>
-            <p className="text-lg text-muted-foreground">
+            <p className="text-xl text-slate-600">
               Common questions about Yavin's construction and real estate project management platform.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Card className="border-0 shadow-sm">
-              <CardContent className="pt-6">
-                <h3 className="font-semibold text-foreground mb-3">What is earned value management (EVM)?</h3>
-                <p className="text-sm text-muted-foreground">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardContent className="pt-8 pb-8">
+                <h3 className="font-heading text-xl text-slate-900 mb-4">What is earned value management (EVM)?</h3>
+                <p className="text-base text-slate-600 leading-relaxed">
                   EVM is a PMI-compliant project management methodology that integrates scope, schedule, and cost to measure project performance. 
                   It provides objective metrics like SPI and CPI to track project health.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-sm">
-              <CardContent className="pt-6">
-                <h3 className="font-semibold text-foreground mb-3">Is Yavin suitable for construction companies?</h3>
-                <p className="text-sm text-muted-foreground">
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardContent className="pt-8 pb-8">
+                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Yavin suitable for construction companies?</h3>
+                <p className="text-base text-slate-600 leading-relaxed">
                   Yes, Yavin is specifically designed for construction and real estate projects. It includes features like 
                   critical path analysis, resource management, and budget tracking tailored for the construction industry.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-sm">
-              <CardContent className="pt-6">
-                <h3 className="font-semibold text-foreground mb-3">When will AI features be available?</h3>
-                <p className="text-sm text-muted-foreground">
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardContent className="pt-8 pb-8">
+                <h3 className="font-heading text-xl text-slate-900 mb-4">When will AI features be available?</h3>
+                <p className="text-base text-slate-600 leading-relaxed">
                   AI-powered insights and predictive analytics are currently in development. These advanced features will provide 
                   intelligent project recommendations, risk prediction, and automated scenario planning.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-sm">
-              <CardContent className="pt-6">
-                <h3 className="font-semibold text-foreground mb-3">How does Yavin compare to other project management tools?</h3>
-                <p className="text-sm text-muted-foreground">
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardContent className="pt-8 pb-8">
+                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Yavin compare to other project management tools?</h3>
+                <p className="text-base text-slate-600 leading-relaxed">
                   Unlike general project management tools, Yavin specializes in construction and real estate with PMI-compliant EVM, 
                   industry-specific workflows, and executive-level project intelligence.
                 </p>
@@ -441,23 +441,23 @@ export default function Home() {
       </section>
 
       {/* Call to Action */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-6">
+          <h2 className="text-5xl sm:text-6xl font-executive text-slate-900 mb-8 leading-tight">
             Transform Your Construction Project Management Today
           </h2>
-          <p className="text-lg text-muted-foreground mb-8">
+          <p className="text-2xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
             Experience PMI-compliant earned value management with real-time budget tracking and schedule control for construction and real estate projects.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <Link href="/dashboard">
-              <Button size="lg" className="px-8 py-3 text-lg rounded-full">
+              <Button size="lg" className="px-12 py-4 text-lg font-semibold bg-slate-900 hover:bg-slate-800 text-white border-none shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5">
                 Get Started
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </Link>
             <Link href="/projects">
-              <Button variant="outline" size="lg" className="px-8 py-3 text-lg rounded-full">
+              <Button variant="outline" size="lg" className="px-12 py-4 text-lg font-semibold border-2 border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white transition-all duration-300 transform hover:-translate-y-0.5">
                 Explore Features
               </Button>
             </Link>
