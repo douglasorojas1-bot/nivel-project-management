@@ -275,7 +275,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   value={formData.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
                   placeholder="e.g., Brooklyn Heights Renovation, Manhattan Office Complex"
-                  className={`mt-1 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
+                  className={`mt-1 rounded-full ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
                 />
                 {validationErrors.name && (
                   <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
@@ -311,7 +311,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                   value={formData.location}
                   onChange={(e) => handleInputChange('location', e.target.value)}
                   placeholder="e.g., Brooklyn Heights, Manhattan Midtown"
-                  className="mt-1"
+                  className="mt-1 rounded-full"
                 />
                 <div className="text-xs text-muted-foreground mt-1">
                   High-level site location or area name
@@ -378,7 +378,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                     value={formData.client}
                     onChange={(e) => handleInputChange('client', e.target.value)}
                     placeholder="e.g., ABC Construction Company"
-                    className="mt-1"
+                    className="mt-1 rounded-full"
                   />
                   <div className="text-xs text-muted-foreground">
                     Optional - client or company name for this project

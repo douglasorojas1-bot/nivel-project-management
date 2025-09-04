@@ -133,9 +133,9 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-[95vh]">
-        <div className="mx-auto w-full max-w-4xl">
-          <DrawerHeader className="space-y-3 pb-6 border-b">
+      <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
+        <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-6 pr-16">
+          <DrawerHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -153,7 +153,9 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
               </Badge>
             </div>
           </DrawerHeader>
-          <div className="flex-1 overflow-y-auto px-6 pb-6">
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
             <form onSubmit={handleSubmit} className="space-y-6 pt-6">
               {/* Basic Information Section */}
               <div className="space-y-4">
@@ -174,7 +176,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
                   value={formData.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
                   placeholder="e.g., Install electrical wiring, Complete foundation work"
-                  className={`mt-1 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
+                  className={`mt-1 rounded-full ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
                 />
                 {validationErrors.name && (
                   <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
@@ -222,7 +224,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => handleInputChange('startDate', e.target.value)}
-                  className={`${validationErrors.startDate ? 'border-red-500' : ''}`}
+                  className={`rounded-full ${validationErrors.startDate ? 'border-red-500' : ''}`}
                 />
                 {validationErrors.startDate && (
                   <div className="flex items-center gap-1 text-sm text-red-600">
@@ -243,7 +245,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
                   type="date"
                   value={formData.endDate}
                   onChange={(e) => handleInputChange('endDate', e.target.value)}
-                  className={`${validationErrors.endDate ? 'border-red-500' : ''}`}
+                  className={`rounded-full ${validationErrors.endDate ? 'border-red-500' : ''}`}
                 />
                 {validationErrors.endDate && (
                   <div className="flex items-center gap-1 text-sm text-red-600">
@@ -284,7 +286,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
                     value={formData.estimatedCost}
                     onChange={(e) => handleInputChange('estimatedCost', e.target.value)}
                     placeholder="0.00"
-                    className={`pl-8 ${validationErrors.estimatedCost ? 'border-red-500' : ''}`}
+                    className={`pl-8 rounded-full ${validationErrors.estimatedCost ? 'border-red-500' : ''}`}
                   />
                 </div>
                 {validationErrors.estimatedCost && (
@@ -321,7 +323,7 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
               <div className="space-y-2">
                 <Label htmlFor="status" className="text-sm font-medium">Initial Status</Label>
                 <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
-                  <SelectTrigger className="h-10">
+                  <SelectTrigger className="h-10 rounded-full">
                     <SelectValue placeholder="Select initial status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -369,43 +371,33 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
             </div>
           </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between pt-6 border-t">
-                <div className="text-xs text-muted-foreground">
-                  All required fields (*) must be completed
-                </div>
-                <div className="flex gap-3">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => onOpenChange(false)}
-                    disabled={createTaskMutation.isPending}
-                    className="min-w-20"
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createTaskMutation.isPending}
-                    className="min-w-32 bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    {createTaskMutation.isPending ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Creating...
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-4 w-4 mr-2" />
-                        Create Task
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </form>
+          {/* Action Buttons - Pill shaped */}
+          <div className="border border-gray-200 p-4 rounded-lg">
+            <div className="flex justify-end space-x-3">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => onOpenChange(false)}
+                disabled={createTaskMutation.isPending}
+                className="rounded-full px-6 py-2 border-gray-300 hover:bg-gray-50"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createTaskMutation.isPending}
+                className="rounded-full px-6 py-2" 
+                style={{
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.3)',
+                  color: '#1e40af'
+                }}
+              >
+                {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+              </Button>
+            </div>
           </div>
+        </form>
         </div>
       </DrawerContent>
     </Drawer>
