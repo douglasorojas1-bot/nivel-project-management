@@ -43,6 +43,10 @@ interface ViewProps {
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
   headerless?: boolean;
   gridId?: string;
+  // Optional signal to recenter the gantt view to "today"
+  resetToTodayKey?: number;
+  // Notify parent when user manually pans the calendar header
+  onUserPan?: () => void;
   openScheduleCardDialog?: (card: 'plannedDuration' | 'daysInProgress' | 'atRiskTasks' | 'daysRemaining') => void;
   openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
   openMetricDialog?: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
@@ -53,28 +57,83 @@ interface ViewProps {
 // Child View Components
 // ============================================================================
 
+// Shared helper: determine if a task is upcoming within a window (based on start date)
+function isUpcomingByStart(task: { startDate?: string; progressPercent?: number }, windowDays?: number) {
+  try {
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    let endOfWindow: Date | null = null;
+    if (windowDays && windowDays > 0) {
+      endOfWindow = new Date(now);
+      endOfWindow.setDate(endOfWindow.getDate() + windowDays);
+      endOfWindow.setHours(23, 59, 59, 999);
+    }
+    const start = new Date(task.startDate as string);
+    if (isNaN(start.getTime())) return false;
+    // Not completed and starts within window, including today
+    const progress = task.progressPercent ?? 0;
+    const afterToday = start >= startOfToday;
+    const withinWindow = endOfWindow ? start <= endOfWindow : true;
+    return progress < 100 && afterToday && withinWindow;
+  } catch {
+    return false;
+  }
+}
+
 // Network Diagram View removed per user request to avoid component linking errors
 
 // Advanced Gantt Chart View - Simplified Implementation
-const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default" }) => {
+const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default", resetToTodayKey, onUserPan }) => {
+  const rowsRef = useRef<HTMLDivElement | null>(null);
+  const [autoRevealNew, setAutoRevealNew] = useState(true);
   
   // Build a proper Gantt chart since GanttChartDetailed has different interface
-  const projectStart = new Date(project.startDate);
-  const projectEnd = new Date(project.endDate);
+  // Use actual task range to align the today marker precisely with visible timeline
+  const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
   const today = new Date();
-  const projectRange = projectEnd.getTime() - projectStart.getTime();
-  const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
+  const initialStart = allDates.length ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date(project.startDate);
+  const initialEnd = allDates.length ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date(project.endDate);
+  // Manage a visible window so header can pan with the cursor (no scrollbars)
+  const [viewStart, setViewStart] = useState<Date>(new Date(Math.min(initialStart.getTime(), today.getTime())));
+  const [viewEnd, setViewEnd] = useState<Date>(new Date(Math.max(initialEnd.getTime(), today.getTime())));
+  // Helper: center the view around Today with a fixed window
+  const resetViewToTodayWindow = useCallback(() => {
+    const daysBefore = 30;
+    const daysAfter = 30;
+    const s = new Date(today);
+    s.setDate(s.getDate() - daysBefore);
+    const e = new Date(today);
+    e.setDate(e.getDate() + daysAfter);
+    setViewStart(s);
+    setViewEnd(e);
+  }, [today]);
+
+  // Reset view to a Today-centered window whenever task list changes (filters)
+  useEffect(() => {
+    resetViewToTodayWindow();
+  }, [tasks, resetViewToTodayWindow]);
+
+  // Imperative-like: when resetToTodayKey changes, center around Today
+  useEffect(() => {
+    if (resetToTodayKey === undefined) return;
+    resetViewToTodayWindow();
+  }, [resetToTodayKey, resetViewToTodayWindow]);
+  const timelineStart = viewStart;
+  const timelineEnd = viewEnd;
+  const timelineRange = Math.max(1, timelineEnd.getTime() - timelineStart.getTime());
+  const todayPosition = ((today.getTime() - timelineStart.getTime()) / timelineRange) * 100;
   const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
   // Generate month headers
   const generateMonthHeaders = () => {
     const headers = [];
-    const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
+    const totalMonths = Math.ceil(timelineRange / (1000 * 60 * 60 * 24 * 30));
     
     for (let i = 0; i <= totalMonths; i++) {
-      const headerDate = new Date(projectStart);
+      const headerDate = new Date(timelineStart);
       headerDate.setMonth(headerDate.getMonth() + i);
-      const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
+      const position = ((headerDate.getTime() - timelineStart.getTime()) / timelineRange) * 100;
       
       if (position >= 0 && position <= 100) {
         headers.push({
@@ -87,6 +146,68 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   };
 
   const monthHeaders = generateMonthHeaders();
+
+  // Generate weekly minor ticks to make spacing feel tighter
+  const weekTicks = (() => {
+    const ticks: { position: number }[] = [];
+    const start = new Date(timelineStart);
+    // align to week boundary (Sunday)
+    const first = new Date(start);
+    first.setDate(first.getDate() + ((7 - first.getDay()) % 7));
+    for (let d = new Date(first); d <= timelineEnd; d.setDate(d.getDate() + 7)) {
+      const pos = ((d.getTime() - timelineStart.getTime()) / timelineRange) * 100;
+      if (pos >= 0 && pos <= 100) ticks.push({ position: pos });
+    }
+    return ticks;
+  })();
+
+  // Cursor-only panning on the header (no scrollbars)
+  const isPanningRef = useRef(false);
+  const didPanRef = useRef(false);
+  const timelineHeaderRef = useRef<HTMLDivElement | null>(null);
+  const panStartRef = useRef<{ x: number; start: number; end: number } | null>(null);
+  const shiftViewByDays = (days: number) => {
+    const ms = days * 24 * 60 * 60 * 1000;
+    setViewStart(prev => new Date(prev.getTime() + ms));
+    setViewEnd(prev => new Date(prev.getTime() + ms));
+  };
+  const handleHeaderWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const visibleDays = Math.max(1, Math.round(timelineRange / (1000 * 60 * 60 * 24)));
+    const step = Math.max(1, Math.round(((e.deltaY || e.deltaX) / 100) * Math.ceil(visibleDays * 0.15)));
+    if (step !== 0) onUserPan?.();
+    shiftViewByDays(step);
+  };
+  const handleHeaderMouseDown = (e: React.MouseEvent) => {
+    isPanningRef.current = true;
+    didPanRef.current = false;
+    panStartRef.current = { x: e.clientX, start: timelineStart.getTime(), end: timelineEnd.getTime() };
+  };
+  const handleHeaderMouseMove = (e: React.MouseEvent) => {
+    if (!isPanningRef.current || !panStartRef.current || !rowsRef.current) return;
+    const dx = e.clientX - panStartRef.current.x;
+    const px = (timelineHeaderRef.current?.clientWidth || (rowsRef.current.clientWidth - 256)) || 1; // subtract name column (w-64 ≈ 256px)
+    const msPerPx = timelineRange / px;
+    const msShift = -dx * msPerPx;
+    if (!didPanRef.current && Math.abs(dx) > 4) {
+      didPanRef.current = true;
+      onUserPan?.();
+    }
+    setViewStart(new Date(panStartRef.current.start + msShift));
+    setViewEnd(new Date(panStartRef.current.end + msShift));
+  };
+  const endPan = () => { isPanningRef.current = false; panStartRef.current = null; };
+
+  // When tasks list changes, auto-reveal the newest tasks (scroll to bottom)
+  useEffect(() => {
+    if (!rowsRef.current || !autoRevealNew) return;
+    const id = window.setTimeout(() => {
+      try {
+        rowsRef.current?.scrollTo({ top: rowsRef.current.scrollHeight, behavior: 'smooth' });
+      } catch {}
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [tasks, autoRevealNew]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -109,7 +230,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
             <div>
               <h3 className="text-lg font-semibold mb-2 text-gray-900">Gantt Chart</h3>
               <div className="text-sm text-gray-600">
-                Project duration: {Math.ceil(projectRange / (1000 * 60 * 60 * 24))} days
+                Project duration: {Math.ceil(timelineRange / (1000 * 60 * 60 * 24))} days
               </div>
             </div>
           </div>
@@ -117,12 +238,20 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
       )}
 
       {/* Gantt Chart */}
-      <div className={`border border-gray-200 rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
+      <div className={`relative border border-gray-200 rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
         {/* Timeline Header */}
-        <div className="bg-gray-50 border-b border-gray-200" style={{ height: '48px' }}>
+        <div className="bg-gray-50 border-b border-gray-200 select-none" style={{ height: '48px' }}>
           <div className="flex h-full">
             <div className="w-64 p-3 border-r border-gray-200 bg-white font-medium flex items-center text-gray-900">Task Name</div>
-            <div className="flex-1 relative p-3 flex items-center">
+            <div 
+              className="flex-1 relative p-3 flex items-center cursor-ew-resize select-none"
+              ref={timelineHeaderRef}
+              onWheel={handleHeaderWheel}
+              onMouseDown={handleHeaderMouseDown}
+              onMouseMove={handleHeaderMouseMove}
+              onMouseUp={endPan}
+              onMouseLeave={endPan}
+            >
               {monthHeaders.map((header, index) => (
                 <div 
                   key={index}
@@ -130,46 +259,107 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                   style={{ left: `${header.position}%` }}
                 >
                   <div className="w-px h-full bg-gray-200"></div>
-                  <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap ml-1">
+                  <div className="absolute top-1 text-[10px] text-gray-600 whitespace-nowrap ml-0.5">
                     {header.label}
                   </div>
                 </div>
               ))}
-              
-              {/* Today line with hover tooltip */}
+              {weekTicks.map((tick, i) => (
+                <div key={`week-${i}`} className="absolute top-0 h-full" style={{ left: `${tick.position}%` }}>
+                  <div className="w-px h-full bg-gray-200/60"></div>
+                </div>
+              ))}
+              {/* Today line and hover zone within the timeline header area (avoids being hidden by name column) */}
               {clampedToday >= 0 && clampedToday <= 100 && (
                 <>
-                  {/* Visible line */}
-                  <div 
-                    className="absolute top-0 h-full w-0.5 bg-red-500 z-20"
-                    style={{ left: `${clampedToday}%` }}
-                  />
-                  {/* Invisible hover zone for easier tooltip targeting */}
                   <div
-                    className="absolute top-0 bottom-0 w-4 -translate-x-1/2 z-30"
-                    style={{ left: `${clampedToday}%` }}
-                    title={formatDate(today, 'long')}
-                    aria-label={formatDate(today, 'long')}
-                    role="presentation"
+                    className="pointer-events-none absolute top-0 bottom-0 z-30"
+                    style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                    aria-hidden
                   />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          className="absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                          style={{ left: `${clampedToday}%` }}
+                          title={formatDate(today, 'long')}
+                          aria-label={formatDate(today, 'long')}
+                          role="presentation"
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent side="top">
+                        <span>Today: {formatDate(today, 'long')}</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </>
               )}
             </div>
           </div>
         </div>
 
-        {/* Task Rows */}
-        <div className="bg-white relative">
+        {/* Task Rows - no inner scrolling; outer container handles overflow */}
+        <div 
+          ref={rowsRef} 
+          className="bg-white relative cursor-ew-resize select-none"
+          onMouseDown={handleHeaderMouseDown}
+          onMouseMove={handleHeaderMouseMove}
+          onMouseUp={endPan}
+          onMouseLeave={endPan}
+        >
+          {/* Today dashed line and hover zone inside rows area, aligned to timeline (after name column) */}
+          {clampedToday >= 0 && clampedToday <= 100 && (
+            <div className="pointer-events-none absolute inset-y-0 left-64 right-0 z-30">
+              {/* Dashed line positioned within the timeline track */}
+              <div
+                className="absolute top-0 bottom-0"
+                style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                aria-hidden
+              />
+              {/* Wider invisible hover zone for tooltip */}
+              <div
+                className="absolute top-0 bottom-0 w-12 -translate-x-1/2"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+            </div>
+          )}
           {tasks.map((task, index) => {
             // CRITICAL FIX: Calculate current status for React key uniqueness  
             const currentStatus = calculateTaskStatus(task, new Date());
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
-            const left = Math.max(0, ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100);
-            const width = Math.min(100 - left, ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100);
+            // Clip task bar to visible window so it aligns with dates correctly
+            const visibleStartMs = timelineStart.getTime();
+            const visibleEndMs = timelineEnd.getTime();
+            const startMs = taskStart.getTime();
+            const endMs = taskEnd.getTime();
+            const clampedStartMs = Math.max(startMs, visibleStartMs);
+            const clampedEndMs = Math.min(endMs, visibleEndMs);
+
+            // Skip bars completely outside the view window
+            if (clampedEndMs <= visibleStartMs || clampedStartMs >= visibleEndMs) {
+              return (
+                <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+                  <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
+                    <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
+                    <div className="text-xs text-gray-600 truncate">
+                      {formatDate(task.startDate)} - {formatDate(task.endDate)}
+                    </div>
+                  </div>
+                  <div className="flex-1 relative flex items-center" style={{ height: '60px' }} />
+                </div>
+              );
+            }
+
+            const left = ((clampedStartMs - visibleStartMs) / timelineRange) * 100;
+            const width = Math.max(0, ((clampedEndMs - clampedStartMs) / timelineRange) * 100);
             
             return (
-              <div key={`${gridId}-${task.id}-${currentStatus}`} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+              <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                   <div className="text-xs text-gray-600 truncate">
@@ -181,7 +371,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                   {/* Task Bar Background */}
                   <div 
                     className="absolute h-6 rounded bg-gray-100 border border-gray-300 shadow-sm z-20 transition-all duration-200"
-                    style={{ left: `${left}%`, width: `${width}%` }}
+                    style={{ left: `${left}%`, width: `${width}%`, minWidth: '2px' }}
                   >
                     {/* Progress Fill */}
                     <div 
@@ -224,13 +414,15 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
                         transform: 'translateY(-8px)'
                       }}
                     >
-                      {Math.ceil((new Date(task.endDate).getTime() - new Date(task.startDate).getTime()) / (1000 * 60 * 60 * 24))}d
+                      {Math.ceil((clampedEndMs - clampedStartMs) / (1000 * 60 * 60 * 24))}d
                     </div>
                   )}
                 </div>
               </div>
             );
           })}
+          {/* small spacer to ensure last row is scrollable without creating excess empty space */}
+          <div className="h-4" />
         </div>
       </div>
     </div>
@@ -620,9 +812,9 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         setDateRangeFilter({ start: '', end: new Date().toISOString().split('T')[0] });
         break;
       case 'upcoming':
-        const nextWeek = new Date();
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        setDateRangeFilter({ start: new Date().toISOString().split('T')[0], end: nextWeek.toISOString().split('T')[0] });
+        const nextWindow = new Date();
+        nextWindow.setDate(nextWindow.getDate() + 30);
+        setDateRangeFilter({ start: new Date().toISOString().split('T')[0], end: nextWindow.toISOString().split('T')[0] });
         setFilters({ status: 'scheduled' });
         break;
       case 'active':
@@ -1842,12 +2034,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       // Status filters
       if (splitFilters.status && calculateTaskStatus(task, new Date()) !== splitFilters.status) return false;
       if (splitFilters.upcoming) {
-        const today = new Date();
-        const nextWeek = new Date();
-        nextWeek.setDate(today.getDate() + 7);
-        const taskStart = new Date(task.startDate);
-        const taskStatus = calculateTaskStatus(task, today);
-        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+        return isUpcomingByStart(task as any);
       }
       if (splitFilters.risk && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (splitFilters.overdue && task.daysRemaining >= 0) return false;
@@ -1860,6 +2047,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
   // Keep backward compatibility for components that still expect this name
   const filteredSplitTasks = filteredTasks;
+
+  // Stay in Today mode whenever filters/search/date range change; user pan will deactivate it
+  useEffect(() => {
+    setIsTodayPinned(true);
+    setTodayResetKey(k => k + 1); // recenters the gantt to include Today
+  }, [activeFilters, splitFilters, searchTerm, splitSearchTerm, dateRangeFilter]);
 
   // Split View Header Component
   const SplitViewHeader = () => (
@@ -2111,7 +2304,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         <div 
           ref={gridScrollRef}
           onScroll={handleGridScroll}
-          className="flex-1 overflow-auto"
+          className="flex-1 overflow-auto scrollbar-dark"
         >
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-gray-50 border-b border-gray-200 z-10">
@@ -2247,10 +2440,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
   // Split Gantt View Component
   const SplitGanttView = () => {
-    const projectStart = new Date(project.startDate);
-    const projectEnd = new Date(project.endDate);
+    // Use actual task range; always include today so the marker is visible
+    const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
     const today = new Date();
-    const projectRange = projectEnd.getTime() - projectStart.getTime();
+    const initialStart = allDates.length ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date(project.startDate);
+    const initialEnd = allDates.length ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date(project.endDate);
+    const projectStart = new Date(Math.min(initialStart.getTime(), today.getTime()));
+    const projectEnd = new Date(Math.max(initialEnd.getTime(), today.getTime()));
+    const projectRange = Math.max(1, projectEnd.getTime() - projectStart.getTime());
     const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
     const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
@@ -2286,8 +2483,24 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       }
     };
 
+    // Auto-reveal newest rows when the filtered list grows
+    useEffect(() => {
+      if (!ganttScrollRef.current) return;
+      try {
+        ganttScrollRef.current.scrollTo({ top: ganttScrollRef.current.scrollHeight, behavior: 'smooth' });
+      } catch {}
+    }, [filteredSplitTasks?.length]);
+
     return (
-      <div className="h-full flex flex-col">
+      <div className="relative h-full flex flex-col">
+        {/* Full-height dashed Today line across header + rows */}
+        {clampedToday >= 0 && clampedToday <= 100 && (
+          <div
+            className="pointer-events-none absolute top-0 bottom-0 z-30"
+            style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+            aria-hidden
+          />
+        )}
         {/* Timeline Header */}
         <div className="bg-gray-50 border-b border-gray-200">
           <div className="h-12 relative">
@@ -2304,23 +2517,24 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               </div>
             ))}
             
-            {/* Today line with hover tooltip */}
+            {/* Today hover zone for tooltip */}
             {clampedToday >= 0 && clampedToday <= 100 && (
-              <>
-                {/* Visible line */}
-                <div 
-                  className="absolute top-0 h-full w-0.5 bg-red-500 z-20"
-                  style={{ left: `${clampedToday}%` }}
-                />
-                {/* Invisible hover zone for easier tooltip targeting */}
-                <div
-                  className="absolute top-0 bottom-0 w-4 -translate-x-1/2 z-30"
-                  style={{ left: `${clampedToday}%` }}
-                  title={formatDate(today, 'long')}
-                  aria-label={formatDate(today, 'long')}
-                  role="presentation"
-                />
-              </>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+              <div
+                className="absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    <span>Today: {formatDate(today, 'long')}</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
           </div>
         </div>
@@ -2329,8 +2543,27 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
         <div 
           ref={ganttScrollRef}
           onScroll={handleGanttScroll}
-          className="flex-1 overflow-auto bg-white"
+          className="relative flex-1 overflow-auto bg-white scrollbar-dark"
         >
+          {/* Today hover zone inside rows area as well */}
+          {clampedToday >= 0 && clampedToday <= 100 && (
+            <>
+              {/* Visible dashed Today line inside scroll area to ensure it appears over rows */}
+              <div
+                className="pointer-events-none absolute top-0 bottom-0 z-40"
+                style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                aria-hidden
+              />
+              {/* Wider invisible hover zone for easier tooltip target */}
+              <div
+                className="pointer-events-none absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+            </>
+          )}
           {filteredSplitTasks.map((task) => {
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
@@ -2412,7 +2645,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 </div>
               </div>
             </div>
-            <div className="h-[420px]">
+            <div className="max-h-[calc(100vh-520px)]">
               <SplitGanttView />
             </div>
           </div>
@@ -2578,12 +2811,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('upcoming')) {
-        const today = new Date();
-        const nextWeek = new Date();
-        nextWeek.setDate(today.getDate() + 7);
-        const taskStart = new Date(task.startDate);
-        const taskStatus = calculateTaskStatus(task, today);
-        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+        return isUpcomingByStart(task as any);
       }
       if (activeFilters.includes('active')) {
         const status = calculateTaskStatus(task, new Date());
@@ -2912,7 +3140,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 </div>
               </div>
             </div>
-            <div className="h-[420px]">
+            <div className="max-h-[calc(100vh-520px)] overflow-auto scrollbar-dark">
               <GanttViewContent />
             </div>
           </div>
@@ -2946,7 +3174,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 </div>
               </div>
             </div>
-            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+            <div className="max-h-[calc(100vh-520px)] overflow-auto scrollbar-dark">
               <GridViewContent />
             </div>
           </div>
@@ -3377,13 +3605,14 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     const completedTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
     const atRiskTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
     const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && calculateTaskStatus(t, new Date()) !== 'complete').length;
+    const upcomingTasks = enhancedTasks.filter(t => isUpcomingByStart(t as any)).length;
     const totalEstimated = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.estimatedCost) || 0), 0);
     const totalActual = enhancedTasks.reduce((sum, t) => sum + (parseFloat(t.actualCost) || 0), 0);
     const avgProgress = enhancedTasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / Math.max(totalTasks, 1);
     const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
 
     return {
-      totalTasks, completedTasks, atRiskTasks, overdueTasks,
+      totalTasks, completedTasks, atRiskTasks, overdueTasks, upcomingTasks,
       totalEstimated, totalActual, avgProgress, budgetVariance,
       totalBudget: formatCurrency(totalEstimated)
     };
@@ -3414,12 +3643,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
       if (activeFilters.includes('upcoming')) {
-        const today = new Date();
-        const nextWeek = new Date();
-        nextWeek.setDate(today.getDate() + 7);
-        const taskStart = new Date(task.startDate);
-        const taskStatus = calculateTaskStatus(task, today);
-        return taskStart >= today && taskStart <= nextWeek && (taskStatus === 'scheduled' || taskStatus === 'active');
+        return isUpcomingByStart(task as any);
       }
       if (activeFilters.includes('active') && calculateTaskStatus(task, new Date()) !== 'active') return false;
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
@@ -3548,6 +3772,9 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   };
 
   // Gantt without header component - with consistent alignment
+  const [todayResetKey, setTodayResetKey] = useState(0);
+  const [isTodayPinned, setIsTodayPinned] = useState(true);
+
   const GanttViewContent: React.FC = () => (
     <div className="h-full flex flex-col">
       <div className="flex-1 overflow-hidden">
@@ -3557,6 +3784,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           earnedValueMetrics={earnedValueMetrics} 
           updateTask={updateTask}
           headerless={true}
+          resetToTodayKey={todayResetKey}
+          onUserPan={() => setIsTodayPinned(false)}
         />
       </div>
     </div>
@@ -3640,7 +3869,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             } : undefined}
           >
             <Calendar className="w-4 h-4 mr-1" />
-            Upcoming
+            Upcoming: {analytics.upcomingTasks}
           </Button>
           <Button
             size="sm"
@@ -3681,8 +3910,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           {/* Inline Info Pill for selections */}
           {(() => {
             const today = new Date();
-            const nextWeek = new Date();
-            nextWeek.setDate(today.getDate() + 7);
+            const nextWindow = new Date();
+            nextWindow.setDate(today.getDate() + 30);
             const isAtRisk = activeFilters.includes('at-risk');
             const isOverdue = activeFilters.includes('overdue');
             const isUpcoming = activeFilters.includes('upcoming');
@@ -3700,7 +3929,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               count = enhancedTasks.filter(t => {
                 const taskStart = new Date(t.startDate);
                 const status = calculateTaskStatus(t, today);
-                return taskStart >= today && taskStart <= nextWeek && (status === 'scheduled' || status === 'active');
+                return taskStart >= today && taskStart <= nextWindow && (status === 'scheduled' || status === 'active');
               }).length;
             }
             return (
@@ -3773,13 +4002,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 Clear All
               </Button>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600">Sync Scroll</span>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setSyncScroll(!syncScroll)}
+                  onClick={() => { setTodayResetKey(k => k + 1); setIsTodayPinned(true); }}
                   className="border"
-                  style={syncScroll ? {
+                  style={isTodayPinned ? {
                     backgroundColor: 'rgba(96, 165, 250, 0.15)',
                     borderColor: 'rgba(96, 165, 250, 0.30)',
                     color: '#1e40af'
@@ -3789,7 +4017,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     color: '#000'
                   }}
                 >
-                  {syncScroll ? 'On' : 'Off'}
+                  <Calendar className="w-4 h-4 mr-2" />
+                  Today
                 </Button>
               </div>
             </div>
@@ -3893,7 +4122,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
             </div>
-            <div className="h-[340px]">
+            <div className="max-h-[calc(100vh-520px)] overflow-auto">
               <GanttViewContent />
             </div>
           </div>
@@ -5250,10 +5479,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           // More precise overdue logic matching dashboard/detail view
           return status === 'at-risk' && taskEndDate < today;
         case 'upcoming':
-          // Show tasks starting within the next 7 days
-          const nextWeek = new Date();
-          nextWeek.setDate(today.getDate() + 7);
-          return taskStartDate >= today && taskStartDate <= nextWeek && (status === 'scheduled' || status === 'active');
+          return isUpcomingByStart(task as any);
         case 'completed':
           return status === 'complete';
         case 'all':
@@ -5439,7 +5665,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
               { 
                 key: 'upcoming', 
                 label: 'Upcoming',
-                tooltip: 'Show tasks starting within the next 7 days'
+                tooltip: 'Show tasks starting today or later'
               },
               { 
                 key: 'completed', 
@@ -5546,6 +5772,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                     title: task.name,
                     description: task.description,
                       targetDate: task.endDate,
+                      startDate: task.startDate,
                     actualDate: task.progressPercent === 100 ? task.endDate : null,
                       status: status,
                       budgetSpent: parseFloat(task.actualCost?.toString() || '0'),
@@ -5574,12 +5801,14 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                   case 'overdue':
                     return task.status === 'overdue'; // Past deadline
                   case 'upcoming':
-                    // Show tasks starting within the next 7 days
-                    const today = new Date();
-                    const nextWeek = new Date();
-                    nextWeek.setDate(today.getDate() + 7);
-                    const taskStartDate = new Date(task.targetDate);
-                    return taskStartDate >= today && taskStartDate <= nextWeek && (task.status === 'scheduled' || task.status === 'active');
+                    {
+                      const start = new Date((task as any).startDate || task.targetDate);
+                      if (isNaN(start.getTime())) return false;
+                      const progress = (task as any).progressPercent ?? 0;
+                      const startOfToday = new Date();
+                      startOfToday.setHours(0, 0, 0, 0);
+                      return progress < 100 && start >= startOfToday;
+                    }
                   case 'all':
                   default:
                     return true;

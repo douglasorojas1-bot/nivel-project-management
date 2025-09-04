@@ -480,6 +480,12 @@
   /* Smooth transitions for row color changes */
   .task-grid-row {
     transition: background-color 200ms ease-in-out, border-left-color 200ms ease-in-out;
+    height: 48px; /* Match Gantt row height (h-12) for synced scrolling */
+  }
+
+  /* Ensure grid cell content centers within fixed row height */
+  .task-grid-row > td {
+    vertical-align: middle;
   }
 
   /* Enhanced inline editing styles */
