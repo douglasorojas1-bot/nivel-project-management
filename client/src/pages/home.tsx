@@ -33,37 +33,89 @@ import {
 export default function Home() {
   // SEO Optimization: Set page title and meta description
   useEffect(() => {
-    document.title = "Yavin - Construction & Real Estate Project Management Software";
+    document.title = "Yavin - Construction Project Management Software | Real Estate EVM Platform";
     
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
     metaDescription.setAttribute('name', 'description');
-    metaDescription.setAttribute('content', 'AI-powered project management platform for construction and real estate. Real-time earned value tracking, budget management, and predictive analytics. Start free trial.');
+    metaDescription.setAttribute('content', 'Construction project management software with PMI-compliant earned value management. Real-time budget tracking, critical path analysis, and executive dashboards for real estate projects.');
     if (!document.querySelector('meta[name="description"]')) {
       document.head.appendChild(metaDescription);
     }
 
-    // Add structured data for SEO
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Yavin",
-      "description": "AI-powered project management platform for construction and real estate with earned value tracking",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web-based",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD",
-        "name": "Free Trial"
-      },
-      "manufacturer": {
-        "@type": "Organization",
-        "name": "Yavin"
+    // Add comprehensive meta tags for SEO
+    const metaTags = [
+      { name: 'keywords', content: 'construction project management software, real estate project management, earned value management, PMI compliant, construction software, project management platform, EVM software, critical path analysis' },
+      { name: 'robots', content: 'index, follow' },
+      { name: 'author', content: 'Yavin' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
+      { property: 'og:title', content: 'Yavin - Construction Project Management Software | Real Estate EVM Platform' },
+      { property: 'og:description', content: 'Professional construction project management software with PMI-compliant earned value management, real-time budget tracking, and critical path analysis for real estate projects.' },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:site_name', content: 'Yavin' },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: 'Yavin - Construction Project Management Software' },
+      { name: 'twitter:description', content: 'PMI-compliant earned value management for construction and real estate projects.' }
+    ];
+
+    metaTags.forEach(tag => {
+      const existingTag = document.querySelector(`meta[${tag.name ? 'name' : 'property'}="${tag.name || tag.property}"]`);
+      if (!existingTag) {
+        const meta = document.createElement('meta');
+        if (tag.name) meta.setAttribute('name', tag.name);
+        if (tag.property) meta.setAttribute('property', tag.property);
+        meta.setAttribute('content', tag.content);
+        document.head.appendChild(meta);
       }
     });
+
+    // Add comprehensive structured data for SEO
+    const structuredData = [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Yavin",
+        "description": "Construction and real estate project management software with PMI-compliant earned value tracking and critical path analysis",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web-based",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "name": "Free Trial"
+        },
+        "manufacturer": {
+          "@type": "Organization",
+          "name": "Yavin"
+        }
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is earned value management (EVM)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "EVM is a PMI-compliant project management methodology that integrates scope, schedule, and cost to measure project performance. It provides objective metrics like SPI and CPI to track project health."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Yavin suitable for construction companies?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, Yavin is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
+            }
+          }
+        ]
+      }
+    ];
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.text = JSON.stringify(structuredData);
     
     // Remove existing structured data to avoid duplicates
     const existingScript = document.querySelector('script[type="application/ld+json"]');
@@ -220,7 +272,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-              Construction & Real Estate Project Management Features
+              Professional Construction Project Management Software Features
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               Professional-grade capabilities for construction companies, real estate developers, 
@@ -256,7 +308,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-              Industry Solutions
+              Construction & Real Estate Project Management Solutions
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               Addressing critical challenges across construction and real estate development projects.
@@ -315,7 +367,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-              Built with Modern Technology
+              Enterprise Project Management Technology Stack
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               Enterprise-grade technology stack ensuring reliability, performance, and scalability.
@@ -340,7 +392,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-              Frequently Asked Questions
+              Construction Project Management Software FAQ
             </h2>
             <p className="text-lg text-muted-foreground">
               Common questions about Yavin's construction and real estate project management platform.
@@ -395,7 +447,7 @@ export default function Home() {
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-6">
-            Ready to Transform Your Project Management?
+            Transform Your Construction Project Management Today
           </h2>
           <p className="text-lg text-muted-foreground mb-8">
             Experience PMI-compliant earned value management with real-time budget tracking and schedule control for construction and real estate projects.
