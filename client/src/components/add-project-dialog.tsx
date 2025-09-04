@@ -12,7 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { InsertProjectInput } from "@shared/schema";
-import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, FileText, Plus, Settings, ChevronDown } from "lucide-react";
+import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, FileText, Plus, Settings, ChevronDown, Info, AlertCircle, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +36,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
     client: ''
   });
   
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
   const [tasks, setTasks] = useState<any[]>([]);
@@ -49,6 +50,34 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Form validation
+  const validateForm = () => {
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.name.trim()) {
+      errors.name = 'Project name is required';
+    }
+    
+    if (!formData.startDate) {
+      errors.startDate = 'Start date is required';
+    }
+    
+    if (!formData.endDate) {
+      errors.endDate = 'End date is required';
+    }
+    
+    if (formData.startDate && formData.endDate && new Date(formData.startDate) >= new Date(formData.endDate)) {
+      errors.endDate = 'End date must be after start date';
+    }
+    
+    if (!formData.totalBudget || parseFloat(formData.totalBudget) <= 0) {
+      errors.totalBudget = 'Budget must be greater than 0';
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const createProjectMutation = useMutation({
     mutationFn: async (projectData: InsertProjectInput) => {
@@ -131,11 +160,10 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate required fields
-    if (!formData.name || !formData.startDate || !formData.endDate || !formData.totalBudget) {
+    if (!validateForm()) {
       toast({
         title: "Validation Error",
-        description: "Please fill in all required fields (name, dates, and budget)",
+        description: "Please fix the errors before creating the project",
         variant: "destructive",
       });
       return;
@@ -174,6 +202,22 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear validation error when user starts typing
+    if (validationErrors[field]) {
+      setValidationErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  // Calculate project duration
+  const getProjectDuration = () => {
+    if (formData.startDate && formData.endDate) {
+      const start = new Date(formData.startDate);
+      const end = new Date(formData.endDate);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays;
+    }
+    return 0;
   };
 
   const formatCurrency = (amount: string) => {
@@ -188,65 +232,102 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        {/* Header Section - Matching schedule page drawer */}
+        {/* Enhanced Header Section */}
         <div className="sticky top-0 bg-background border-b pb-4 mb-6 z-10 pt-6 pl-6 pr-16">
-          <DrawerHeader>
-            <DrawerTitle className="text-xl font-semibold">Create New Project</DrawerTitle>
-            <p className="text-sm text-muted-foreground mt-2">
-              Set up a new construction or real estate project with timeline and budget tracking
-            </p>
+          <DrawerHeader className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <DrawerTitle className="text-xl font-semibold">Create New Project</DrawerTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Set up a new construction or real estate project with comprehensive planning
+                  </p>
+                </div>
+              </div>
+              <Badge variant="outline" className="text-xs">
+                New Project
+              </Badge>
+            </div>
           </DrawerHeader>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 pb-20">
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Project Information Section - Matching schedule page style */}
-          <div className="border border-gray-200 p-4 rounded-lg">
-            <h3 className="text-sm font-medium text-gray-700 mb-4">Project Information</h3>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium">Project Name *</Label>
+          {/* Basic Information Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-blue-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Basic Information</h3>
+            </div>
+            
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="name" className="text-sm font-medium flex items-center gap-2">
+                  Project Name 
+                  <span className="text-red-500">*</span>
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
-                  placeholder="Enter project name"
-                  required
-                  className="font-medium rounded-full"
+                  placeholder="e.g., Brooklyn Heights Renovation, Manhattan Office Complex"
+                  className={`mt-1 ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
                 />
+                {validationErrors.name && (
+                  <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {validationErrors.name}
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  Description
+              <div>
+                <Label htmlFor="description" className="text-sm font-medium">
+                  Description <span className="text-muted-foreground">(Optional)</span>
                 </Label>
                 <Textarea
                   id="description"
                   value={formData.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="Brief project description (auto-generated from location if left empty)"
-                  rows={3}
-                  className="resize-none rounded-lg"
+                  placeholder="Provide project overview, scope, or special requirements..."
+                  className="resize-none h-20 text-sm mt-1"
                 />
+                <div className="text-xs text-muted-foreground mt-1">
+                  Auto-generated from location if left empty
+                </div>
               </div>
 
-              <div className="space-y-2">
+              <div>
                 <Label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  Project Name/Site
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                  Project Site Location
                 </Label>
                 <Input
                   id="location"
                   value={formData.location}
                   onChange={(e) => handleInputChange('location', e.target.value)}
-                  placeholder="Project site name (auto-generated from address if left empty)"
-                  className="rounded-full"
+                  placeholder="e.g., Brooklyn Heights, Manhattan Midtown"
+                  className="mt-1"
                 />
+                <div className="text-xs text-muted-foreground mt-1">
+                  High-level site location or area name
+                </div>
               </div>
-              
-              {/* Enhanced Location Section */}
-              <div className="grid grid-cols-1 gap-4">
+            </div>
+          </div>
+
+          {/* Address Details Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-green-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Address Details</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="address" className="text-sm font-medium">Street Address</Label>
                   <Input
@@ -289,31 +370,37 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                     />
                   </div>
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="client" className="text-sm font-medium">Client</Label>
-                <Input
-                  id="client"
-                  value={formData.client}
-                  onChange={(e) => handleInputChange('client', e.target.value)}
-                  placeholder="Client name"
-                  className="rounded-full"
-                />
-              </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="client" className="text-sm font-medium">Client Name</Label>
+                  <Input
+                    id="client"
+                    value={formData.client}
+                    onChange={(e) => handleInputChange('client', e.target.value)}
+                    placeholder="e.g., ABC Construction Company"
+                    className="mt-1"
+                  />
+                  <div className="text-xs text-muted-foreground">
+                    Optional - client or company name for this project
+                  </div>
+                </div>
             </div>
           </div>
 
-          {/* Schedule & Budget Section with Calendar Popups */}
-          <div className="border border-gray-200 p-4 rounded-lg">
-            <h3 className="text-sm font-medium text-gray-700 mb-4">Schedule & Budget</h3>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="startDate" className="text-sm font-medium flex items-center gap-2">
-                    <CalendarIcon className="w-4 h-4" />
-                    Start Date *
-                  </Label>
+          {/* Schedule & Budget Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-purple-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Schedule & Budget</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="startDate" className="text-sm font-medium flex items-center gap-2">
+                  <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                  Start Date 
+                  <span className="text-red-500">*</span>
+                </Label>
                   <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
                     <PopoverTrigger asChild>
                       <Button

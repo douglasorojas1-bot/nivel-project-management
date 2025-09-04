@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -132,33 +132,35 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="space-y-3 pb-6 border-b">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                <Plus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="h-[95vh]">
+        <div className="mx-auto w-full max-w-4xl">
+          <DrawerHeader className="space-y-3 pb-6 border-b">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <Plus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <DrawerTitle className="text-xl font-semibold">Create New Task</DrawerTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Add a new task to your project with detailed planning information
+                  </p>
+                </div>
               </div>
-              <div>
-                <DialogTitle className="text-xl font-semibold">Create New Task</DialogTitle>
-                <DialogDescription className="text-sm text-muted-foreground mt-1">
-                  Add a new task to your project with detailed planning information
-                </DialogDescription>
-              </div>
+              <Badge variant="outline" className="text-xs">
+                Project #{projectId}
+              </Badge>
             </div>
-            <Badge variant="outline" className="text-xs">
-              Project #{projectId}
-            </Badge>
-          </div>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-6 pt-6">
-          {/* Basic Information Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="h-1 w-8 bg-blue-500 rounded"></div>
-              <h3 className="text-sm font-semibold text-foreground">Basic Information</h3>
-            </div>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
+            <form onSubmit={handleSubmit} className="space-y-6 pt-6">
+              {/* Basic Information Section */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-8 bg-blue-500 rounded"></div>
+                  <h3 className="text-sm font-semibold text-foreground">Basic Information</h3>
+                </div>
             
             <div className="space-y-3">
               <div>
@@ -367,43 +369,45 @@ export function AddTaskDialog({ projectId, open, onOpenChange }: AddTaskDialogPr
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-6 border-t">
-            <div className="text-xs text-muted-foreground">
-              All required fields (*) must be completed
-            </div>
-            <div className="flex gap-3">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => onOpenChange(false)}
-                disabled={createTaskMutation.isPending}
-                className="min-w-20"
-              >
-                <X className="h-4 w-4 mr-2" />
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={createTaskMutation.isPending}
-                className="min-w-32 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {createTaskMutation.isPending ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Task
-                  </>
-                )}
-              </Button>
-            </div>
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-6 border-t">
+                <div className="text-xs text-muted-foreground">
+                  All required fields (*) must be completed
+                </div>
+                <div className="flex gap-3">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => onOpenChange(false)}
+                    disabled={createTaskMutation.isPending}
+                    className="min-w-20"
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createTaskMutation.isPending}
+                    className="min-w-32 bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    {createTaskMutation.isPending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Create Task
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </form>
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
