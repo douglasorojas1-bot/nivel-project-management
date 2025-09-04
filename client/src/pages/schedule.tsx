@@ -3869,7 +3869,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             } : undefined}
           >
             <Calendar className="w-4 h-4 mr-1" />
-            Upcoming: {analytics.upcomingTasks}
+            Upcoming
           </Button>
           <Button
             size="sm"
@@ -3926,11 +3926,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             else if (isCompleted) { label = 'Completed'; count = analytics.completedTasks; }
             else if (isUpcoming) { 
               label = 'Upcoming';
-              count = enhancedTasks.filter(t => {
-                const taskStart = new Date(t.startDate);
-                const status = calculateTaskStatus(t, today);
-                return taskStart >= today && taskStart <= nextWindow && (status === 'scheduled' || status === 'active');
-              }).length;
+              count = enhancedTasks.filter(t => isUpcomingByStart(t as any)).length;
             }
             return (
               <div
