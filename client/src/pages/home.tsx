@@ -191,13 +191,13 @@ export default function Home() {
       icon: <Building2 className="h-6 w-6" />,
       title: "Real Estate Development",
       problems: ["Complex project oversight", "Budget overruns", "Schedule delays"],
-      solutions: ["Earned value tracking", "Critical path analysis", "Real-time alerts"]
+      solutions: ["Earned value tracking", "Portfolio management", "Budget analysis"]
     },
     {
       icon: <Construction className="h-6 w-6" />,
       title: "Construction Management", 
       problems: ["Resource coordination", "Schedule management", "Risk management"],
-      solutions: ["Critical path analysis", "Timeline visualization", "Risk alerts"]
+      solutions: ["Critical path analysis", "Timeline visualization", "Progress tracking"]
     },
     {
       icon: <TrendingUp className="h-6 w-6" />,
