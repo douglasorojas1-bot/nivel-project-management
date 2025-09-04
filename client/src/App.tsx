@@ -10,6 +10,7 @@ import { UserProvider } from "@/contexts/user-context";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 
+import Home from "@/pages/home";
 import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -21,7 +22,7 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={Home} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/projects" component={Projects} />
       <Route path="/schedule/:id?" component={Schedule} />

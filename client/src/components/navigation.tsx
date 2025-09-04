@@ -4,6 +4,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
 import { 
+  Home,
   LayoutDashboard, 
   FolderKanban, 
   Calendar, 
@@ -16,7 +17,8 @@ import {
 import { useState } from 'react';
 
 const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/', icon: Home, label: 'Home' },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
