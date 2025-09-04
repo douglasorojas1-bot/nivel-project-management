@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,47 @@ import {
 } from "lucide-react";
 
 export default function Home() {
+  // SEO Optimization: Set page title and meta description
+  useEffect(() => {
+    document.title = "Yavin - Construction & Real Estate Project Management Software";
+    
+    // Update meta description
+    const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
+    metaDescription.setAttribute('name', 'description');
+    metaDescription.setAttribute('content', 'AI-powered project management platform for construction and real estate. Real-time earned value tracking, budget management, and predictive analytics. Start free trial.');
+    if (!document.querySelector('meta[name="description"]')) {
+      document.head.appendChild(metaDescription);
+    }
+
+    // Add structured data for SEO
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.text = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Yavin",
+      "description": "AI-powered project management platform for construction and real estate with earned value tracking",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web-based",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "name": "Free Trial"
+      },
+      "manufacturer": {
+        "@type": "Organization",
+        "name": "Yavin"
+      }
+    });
+    
+    // Remove existing structured data to avoid duplicates
+    const existingScript = document.querySelector('script[type="application/ld+json"]');
+    if (existingScript) {
+      existingScript.remove();
+    }
+    document.head.appendChild(script);
+  }, []);
   const features = [
     {
       icon: <BarChart3 className="h-8 w-8 text-blue-600" />,
@@ -39,9 +81,9 @@ export default function Home() {
     },
     {
       icon: <Brain className="h-8 w-8 text-purple-600" />,
-      title: "AI-Powered Insights",
-      description: "Advanced AI analysis for predictive modeling, what-if scenarios, variance analysis, and intelligent recovery plans.",
-      category: "AI"
+      title: "AI-Powered Insights (Upcoming)",
+      description: "Advanced AI analysis for predictive modeling, what-if scenarios, variance analysis, and intelligent recovery plans. Coming soon.",
+      category: "Upcoming"
     },
     {
       icon: <Calendar className="h-8 w-8 text-green-600" />,
@@ -89,7 +131,7 @@ export default function Home() {
     { name: "TanStack Query", description: "Advanced state management" },
     { name: "shadcn/ui", description: "Professional component library" },
     { name: "Tailwind CSS", description: "Utility-first styling" },
-    { name: "AI Integration", description: "Intelligent analysis engine" }
+    { name: "AI Integration", description: "Upcoming intelligent features" }
   ];
 
   const solutions = [
@@ -97,7 +139,7 @@ export default function Home() {
       icon: <Building2 className="h-6 w-6" />,
       title: "Real Estate Development",
       problems: ["Complex project oversight", "Budget overruns", "Schedule delays"],
-      solutions: ["Earned value tracking", "Predictive analytics", "Real-time alerts"]
+      solutions: ["Earned value tracking", "Predictive analytics (upcoming)", "Real-time alerts"]
     },
     {
       icon: <Construction className="h-6 w-6" />,
@@ -109,7 +151,7 @@ export default function Home() {
       icon: <TrendingUp className="h-6 w-6" />,
       title: "Executive Decision Making",
       problems: ["Data fragmentation", "Manual reporting", "Limited visibility"],
-      solutions: ["Executive dashboards", "AI-powered insights", "Real-time KPIs"]
+      solutions: ["Executive dashboards", "AI-powered insights (upcoming)", "Real-time KPIs"]
     }
   ];
 
@@ -122,17 +164,17 @@ export default function Home() {
         <div className="max-w-7xl mx-auto text-center">
           <div className="mb-8">
             <Badge variant="outline" className="mb-4 px-4 py-2 text-sm">
-              Next-Generation Project Management
+              Construction & Real Estate Project Management
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-              Yavin
+              AI-Powered Project Management for Construction & Real Estate
             </h1>
             <p className="text-xl sm:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto">
-              Integrated Budget & Schedule Management for Real Estate and Construction Projects
+              Real-time earned value tracking, budget control, and predictive insights
             </p>
             <p className="text-lg text-muted-foreground mb-10 max-w-3xl mx-auto">
-              Professional project management platform with real-time earned value tracking, 
-              AI-powered insights, and executive-level oversight capabilities.
+              Transform complex construction and real estate projects into successful outcomes with PMI-compliant 
+              earned value management, critical path analysis, and intelligent project oversight.
             </p>
           </div>
 
@@ -159,7 +201,7 @@ export default function Home() {
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-purple-600 mb-2">AI</div>
-              <p className="text-sm text-muted-foreground">Powered Analytics</p>
+              <p className="text-sm text-muted-foreground">Upcoming Features</p>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-green-600 mb-2">Real-Time</div>
@@ -178,11 +220,11 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
-              Comprehensive Project Management Features
+              Construction & Real Estate Project Management Features
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-              Advanced capabilities designed for construction and real estate professionals 
-              who demand precision, insights, and control.
+              Professional-grade capabilities for construction companies, real estate developers, 
+              and project managers who need PMI-compliant earned value management and predictive project intelligence.
             </p>
           </div>
 
@@ -293,6 +335,62 @@ export default function Home() {
         </div>
       </section>
 
+      {/* FAQ Section */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              Common questions about Yavin's construction and real estate project management platform.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-6">
+                <h3 className="font-semibold text-foreground mb-3">What is earned value management (EVM)?</h3>
+                <p className="text-sm text-muted-foreground">
+                  EVM is a PMI-compliant project management methodology that integrates scope, schedule, and cost to measure project performance. 
+                  It provides objective metrics like SPI and CPI to track project health.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-6">
+                <h3 className="font-semibold text-foreground mb-3">Is Yavin suitable for construction companies?</h3>
+                <p className="text-sm text-muted-foreground">
+                  Yes, Yavin is specifically designed for construction and real estate projects. It includes features like 
+                  critical path analysis, resource management, and budget tracking tailored for the construction industry.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-6">
+                <h3 className="font-semibold text-foreground mb-3">When will AI features be available?</h3>
+                <p className="text-sm text-muted-foreground">
+                  AI-powered insights and predictive analytics are currently in development. These upcoming features will provide 
+                  intelligent project recommendations, risk prediction, and automated scenario planning.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-6">
+                <h3 className="font-semibold text-foreground mb-3">How does Yavin compare to other project management tools?</h3>
+                <p className="text-sm text-muted-foreground">
+                  Unlike general project management tools, Yavin specializes in construction and real estate with PMI-compliant EVM, 
+                  industry-specific workflows, and executive-level project intelligence.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
       {/* Call to Action */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
@@ -300,7 +398,7 @@ export default function Home() {
             Ready to Transform Your Project Management?
           </h2>
           <p className="text-lg text-muted-foreground mb-8">
-            Experience the power of integrated budget and schedule management with AI-driven insights.
+            Experience PMI-compliant earned value management with real-time budget tracking and schedule control for construction and real estate projects.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/dashboard">
