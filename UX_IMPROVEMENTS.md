@@ -1,4 +1,4 @@
-# ProjectRojas - UX Improvement Implementation & Recommendations
+# Astrolabe - UX Improvement Implementation & Recommendations
 
 ## **IMPLEMENTED VISUAL ENHANCEMENTS**
 
@@ -183,4 +183,4 @@ toast({
 
 The implemented UX improvements focus on creating a professional, modern interface that enhances user productivity while maintaining excellent performance and accessibility standards. The gradient background and enhanced visual hierarchy provide a sophisticated foundation for the project management dashboard.
 
-These changes transform ProjectRojas from a functional tool into a delightful user experience that professionals will enjoy using daily.
+These changes transform Astrolabe from a functional tool into a delightful user experience that professionals will enjoy using daily.

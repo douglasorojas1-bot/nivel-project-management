@@ -17,6 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { FEATURE_FLAGS } from "@/lib/constants";
 // Removed info dialog per request; using only standard actions
 
 // NEW: Modern Server Cache Architecture
@@ -159,7 +160,7 @@ export default function Projects() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Yavin</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
               </Link>
               <Navigation />
             </div>
@@ -220,22 +221,23 @@ export default function Projects() {
         }}
       />
 
-      {/* AI Analysis Dialog - New Reusable Component with Navy Blue Theme */}
-      <AIAnalysisDialog
-        open={showAIDialog}
-        onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-        title="AI Projects Analysis"
-        analysisButtonText="Projects Analysis"
-        runAIValidation={runProjectsAnalysis}
-        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-
-        showChatButton={false}
-      />
+      {/* AI Analysis Dialog (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && (
+        <AIAnalysisDialog
+          open={showAIDialog}
+          onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
+          title="AI Projects Analysis"
+          analysisButtonText="Projects Analysis"
+          runAIValidation={runProjectsAnalysis}
+          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+          showChatButton={false}
+        />
+      )}
 
       {/* Removed info dialog per request */}
 
-      {/* AI Analysis Widget */}
-      <AIBAR onClick={() => setDialogOpen('showAIDialog', true)} />
+      {/* AI Analysis Widget (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setDialogOpen('showAIDialog', true)} />}
     </div>
   );
 }

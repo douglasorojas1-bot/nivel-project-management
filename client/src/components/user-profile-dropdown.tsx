@@ -34,7 +34,7 @@ interface UserProfileDropdownProps {
 export function UserProfileDropdown({ 
   user = {
     name: "Development Admin",
-    email: "admin@projectrojas.com",
+    email: "admin@astrolabe.com",
     initials: "DA"
   },
   onLogout 

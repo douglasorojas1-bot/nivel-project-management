@@ -355,7 +355,7 @@ export function GanttChartDetailed({ tasks, open, onOpenChange, projectId = 1 }:
           <DialogHeader className="px-6 pt-6 pb-4 border-b">
             <div className="flex items-center justify-between">
               <div>
-                <DialogTitle className="text-2xl font-heading">Engineering Schedule Analysis</DialogTitle>
+                <DialogTitle className="text-2xl font-bold text-foreground">Engineering Schedule Analysis</DialogTitle>
                 <DialogDescription>Deep dive into project timeline, dependencies, and critical path</DialogDescription>
               </div>
               {/* REFINEMENT #3: Removed scattered AI Analysis button - use centralized AI Hub */}

@@ -15,6 +15,7 @@ import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { FEATURE_FLAGS } from "@/lib/constants";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { 
@@ -472,7 +473,7 @@ export default function Dashboard() {
             <div className="flex justify-between items-center h-16">
               <div className="flex items-center">
                 <Link href="/">
-                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Yavin</h1>
+                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
                 </Link>
                 <Navigation />
               </div>
@@ -511,8 +512,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* AI Analysis Widget */}
-        <AIBAR onClick={() => setShowAIDialog(true)} />
+        {/* AI Analysis Widget (hidden via feature flag) */}
+        {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
       </div>
     );
   }
@@ -525,7 +526,7 @@ export default function Dashboard() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
               </Link>
               <Navigation />
             </div>
@@ -547,7 +548,7 @@ export default function Dashboard() {
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         {/* Page Header with Project Cascade Button */}
         <div className="mb-8 border-b border-border pb-6">
-          <h1 className="text-3xl font-bold tracking-tight text-card-foreground">Project Dashboard</h1>
+          <h1 className="text-3xl font-bold leading-7 text-foreground sm:text-4xl">Project Dashboard</h1>
           <div className="flex items-center gap-4 mt-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
@@ -654,43 +655,47 @@ export default function Dashboard() {
         onOpenChange={setShowExpenseDialog}
       />
 
-      {/* AI Analysis Dialog - Executive Navy Theme */}
-      <AIAnalysisDialog
-        open={showAIDialog}
-        onOpenChange={setShowAIDialog}
-        title="AI Dashboard Analysis"
-        analysisButtonText="Dashboard Analysis"
-        runAIValidation={runDashboardAnalysis}
-        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        showChatButton={true}
-        onChatClick={() => setShowAIChat(true)}
-      >
-        <div className="mt-4 p-3 bg-primary/10 rounded-lg">
-          <p className="text-sm text-primary">
-            <strong>Executive Analysis:</strong> Get comprehensive insights on project health, 
-            earned value metrics, schedule performance, and risk assessment.
-          </p>
-        </div>
-      </AIAnalysisDialog>
-
-      {/* AI Chat Dialog */}
-      <Dialog open={showAIChat} onOpenChange={setShowAIChat}>
-        <DialogContent className="max-w-2xl h-[80vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-blue-500" />
-              AI Assistant Chat
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex-1 min-h-0">
-            <AIChatInterface
-              projectId={projectId}
-              userId={1}
-              height="h-full"
-            />
+      {/* AI Analysis Dialog (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && (
+        <AIAnalysisDialog
+          open={showAIDialog}
+          onOpenChange={setShowAIDialog}
+          title="AI Dashboard Analysis"
+          analysisButtonText="Dashboard Analysis"
+          runAIValidation={runDashboardAnalysis}
+          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+          showChatButton={true}
+          onChatClick={() => setShowAIChat(true)}
+        >
+          <div className="mt-4 p-3 bg-primary/10 rounded-lg">
+            <p className="text-sm text-primary">
+              <strong>Executive Analysis:</strong> Get comprehensive insights on project health, 
+              earned value metrics, schedule performance, and risk assessment.
+            </p>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AIAnalysisDialog>
+      )}
+
+      {/* AI Chat Dialog (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && (
+        <Dialog open={showAIChat} onOpenChange={setShowAIChat}>
+          <DialogContent className="max-w-2xl h-[80vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Bot className="w-5 h-5 text-blue-500" />
+                AI Assistant Chat
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex-1 min-h-0">
+              <AIChatInterface
+                projectId={projectId}
+                userId={1}
+                height="h-full"
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Task Detail Drawer */}
       <TaskDetailDrawer
@@ -729,8 +734,8 @@ export default function Dashboard() {
         </Dialog>
       )}
 
-      {/* AI Analysis Widget */}
-      <AIBAR onClick={() => setShowAIDialog(true)} />
+      {/* AI Analysis Widget (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
     </div>
   );
 }

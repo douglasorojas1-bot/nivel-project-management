@@ -1372,7 +1372,7 @@ class ExportService {
             } else {
               // Method 2: Fallback to print method with better error handling
               console.log('🖨️ Using print method for PDF generation...');
-              const printWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+              const printWindow = window.open('', '_blank', 'width=1024,height=768,scrollbars=yes,resizable=yes');
               
               if (printWindow) {
                 printWindow.document.write(`
@@ -1382,10 +1382,15 @@ class ExportService {
                     <title>${data.project.name} - ${reportType} Report</title>
                     <meta charset="utf-8">
                     <style>
-                      body { font-family: Arial, sans-serif; margin: 20px; }
+                      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                      html, body { background: #ffffff !important; }
+                      body { font-family: Arial, sans-serif; margin: 20px; color: #111827; }
+                      img { image-rendering: -webkit-optimize-contrast; }
+                      .section { page-break-inside: avoid; }
                       @media print {
                         body { margin: 0; }
                         .no-print { display: none; }
+                        .section { break-inside: avoid; }
                       }
                     </style>
                   </head>
@@ -1404,12 +1409,29 @@ class ExportService {
                 `);
                 printWindow.document.close();
                 
-                // Auto-print after a short delay
-                setTimeout(() => {
-                  if (printWindow && !printWindow.closed) {
-                    printWindow.print();
-                  }
-                }, 1000);
+                // Wait for images to load before printing for color accuracy
+                const waitForImages = () => new Promise<void>((resolve) => {
+                  const imgs = Array.from(printWindow!.document.images || []);
+                  if (imgs.length === 0) return resolve();
+                  let loaded = 0;
+                  imgs.forEach((img) => {
+                    if ((img as any).complete) {
+                      loaded++;
+                      if (loaded === imgs.length) resolve();
+                    } else {
+                      img.addEventListener('load', () => { loaded++; if (loaded === imgs.length) resolve(); });
+                      img.addEventListener('error', () => { loaded++; if (loaded === imgs.length) resolve(); });
+                    }
+                  });
+                });
+                waitForImages().then(() => {
+                  setTimeout(() => {
+                    if (printWindow && !printWindow.closed) {
+                      printWindow.focus();
+                      printWindow.print();
+                    }
+                  }, 200);
+                });
               } else {
                 throw new Error('Failed to open print window - popup blocker may be active');
               }

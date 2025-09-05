@@ -277,7 +277,7 @@ export function GanttChart({ tasks }: GanttChartProps) {
       <CardHeader className="pb-4 bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <CardTitle className="font-heading text-2xl text-hierarchy-primary">Project Timeline</CardTitle>
+            <CardTitle className="text-2xl font-bold text-foreground">Project Timeline</CardTitle>
             <p className="text-sm text-muted-foreground font-body mt-1">Dynamic risk assessment based on actual performance vs plan</p>
           </div>
           <Button 

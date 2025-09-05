@@ -37,6 +37,11 @@ export const AI_CONFIG = {
   RETRY_ATTEMPTS: 2
 } as const;
 
+// Feature flags for controlling UI visibility without removing code paths
+export const FEATURE_FLAGS = {
+  AI_UI: false,
+} as const;
+
 export const QUERY_KEYS = {
   PROJECT_DATA: (projectId: number) => ['projectData', projectId],
   PROJECT_DASHBOARD: (projectId: number) => [`/api/projects/${projectId}/dashboard`],

@@ -4,58 +4,65 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
+import type { Task, Project } from "@shared/schema";
+import { EarnedValueDashboardStatic } from "@/components/earned-value-dashboard-static";
+import { GanttPreview } from "@/components/gantt-preview";
+import { PortfolioTeaser } from "@/components/portfolio-teaser";
+import { PerformanceAlertSystem } from "@/components/performance-alert-system";
+import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 import { 
-  BarChart3, 
-  Brain, 
-  Calendar, 
-  Shield, 
-  TrendingUp, 
-  Users, 
-  Zap, 
-  FileText,
-  Eye,
-  Clock,
-  DollarSign,
-  Activity,
-  Target,
+  LineChart,
+  Sparkles,
+  CalendarClock,
+  Banknote,
+  Grid3X3,
+  UserCog,
   Layers,
+  ShieldAlert,
   CheckCircle2,
-  AlertTriangle,
-  Network,
-  Database,
-  Gauge,
   ArrowRight,
   Play,
   Building2,
-  Construction
+  Eye,
+  Construction,
+  TrendingUp,
+  Gauge,
+  AlertTriangle,
+  FileText,
+  Hammer,
+  BarChart3,
+  Landmark
 } from "lucide-react";
+
+// Lightweight live infographic previews using inline SVG with animations
+// (Removed inline SVG previews; now using polished Recharts-based components)
 
 export default function Home() {
   // SEO Optimization: Set page title and meta description
   useEffect(() => {
-    document.title = "Yavin - Construction Project Management Software | Real Estate EVM Platform";
+    document.title = "Astrolabe - Construction Project Management Software | Real Estate EVM Platform";
     
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
     metaDescription.setAttribute('name', 'description');
-    metaDescription.setAttribute('content', 'Construction project management software with PMI-compliant earned value management. Real-time budget tracking, critical path analysis, and executive dashboards for real estate projects.');
+    metaDescription.setAttribute('content', 'Construction project management software with earned value metrics (PV, EV, AC, SPI, CPI), live budget tracking, critical path analysis (CPM), and executive dashboards for real estate projects.');
     if (!document.querySelector('meta[name="description"]')) {
       document.head.appendChild(metaDescription);
     }
 
     // Add comprehensive meta tags for SEO
     const metaTags = [
-      { name: 'keywords', content: 'construction project management software, real estate project management, earned value management, PMI compliant, construction software, project management platform, EVM software, critical path analysis' },
+      { name: 'keywords', content: 'construction project management software, real estate project management, earned value metrics, PMI, construction software, project management platform, EVM software, critical path analysis, CPM' },
       { name: 'robots', content: 'index, follow' },
-      { name: 'author', content: 'Yavin' },
+      { name: 'author', content: 'Astrolabe' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
-      { property: 'og:title', content: 'Yavin - Construction Project Management Software | Real Estate EVM Platform' },
-      { property: 'og:description', content: 'Professional construction project management software with PMI-compliant earned value management, real-time budget tracking, and critical path analysis for real estate projects.' },
+      { property: 'og:title', content: 'Astrolabe - Construction Project Management Software | Real Estate EVM Platform' },
+      { property: 'og:description', content: 'Professional construction project management software with earned value metrics, live budget tracking, and critical path analysis for real estate projects.' },
       { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'Yavin' },
+      { property: 'og:site_name', content: 'Astrolabe' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: 'Yavin - Construction Project Management Software' },
-      { name: 'twitter:description', content: 'PMI-compliant earned value management for construction and real estate projects.' }
+      { name: 'twitter:title', content: 'Astrolabe - Construction Project Management Software' },
+      { name: 'twitter:description', content: 'Earned value metrics and CPM scheduling for construction and real estate projects.' }
     ];
 
     metaTags.forEach(tag => {
@@ -69,24 +76,47 @@ export default function Home() {
       }
     });
 
+    // Social preview images (OG/Twitter)
+    const ensureMeta = (attr: 'property'|'name', key: string, content: string) => {
+      let node = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!node) {
+        node = document.createElement('meta');
+        node.setAttribute(attr, key);
+        document.head.appendChild(node);
+      }
+      node.setAttribute('content', content);
+    };
+    ensureMeta('property', 'og:image', '/og-image.svg');
+    ensureMeta('name', 'twitter:image', '/og-image.svg');
+
+    // Favicon and app icons
+    const upsertLink = (rel: string, href: string, sizes?: string, type?: string) => {
+      let link = document.querySelector(`link[rel="${rel}"]${sizes ? `[sizes="${sizes}"]` : ''}`) as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', rel);
+        if (sizes) link.setAttribute('sizes', sizes);
+        document.head.appendChild(link);
+      }
+      if (type) link.setAttribute('type', type);
+      link.setAttribute('href', href);
+    };
+    upsertLink('icon', '/favicon.svg', undefined, 'image/svg+xml');
+    upsertLink('apple-touch-icon', '/apple-touch-icon.svg', '180x180');
+
     // Add comprehensive structured data for SEO
     const structuredData = [
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "Yavin",
-        "description": "Construction and real estate project management software with PMI-compliant earned value tracking and critical path analysis",
+        "name": "Astrolabe",
+        "description": "Construction and real estate project management software with earned value metrics and critical path analysis (CPM)",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web-based",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD",
-          "name": "Free Trial"
-        },
+        
         "manufacturer": {
           "@type": "Organization",
-          "name": "Yavin"
+          "name": "Astrolabe"
         }
       },
       {
@@ -103,10 +133,10 @@ export default function Home() {
           },
           {
             "@type": "Question",
-            "name": "Is Yavin suitable for construction companies?",
+            "name": "Is Astrolabe suitable for construction companies?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, Yavin is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
+              "text": "Yes, Astrolabe is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
             }
           }
         ]
@@ -126,54 +156,137 @@ export default function Home() {
   }, []);
   const features = [
     {
-      icon: <BarChart3 className="h-8 w-8 text-blue-600" />,
-      title: "Real-Time Earned Value Analysis",
-      description: "PMI/ANSI/EIA-748 compliant EVM calculations with live PV, EV, AC tracking and performance indices (SPI, CPI).",
+      icon: <LineChart className="h-8 w-8 text-blue-600" />,
+      title: "Earned Value Metrics",
+      description: "PV, EV, AC tracking and performance indices (SPI, CPI) calculated from your project and task data.",
       category: "Analytics"
     },
     {
-      icon: <Brain className="h-8 w-8 text-purple-600" />,
-      title: "AI-Powered Insights (In Development)",
-      description: "Advanced AI analysis for predictive modeling, what-if scenarios, variance analysis, and intelligent recovery plans. Coming soon.",
-      category: "In Development"
-    },
-    {
-      icon: <Calendar className="h-8 w-8 text-green-600" />,
+      icon: <CalendarClock className="h-8 w-8 text-green-600" />,
       title: "Advanced Timeline Management",
       description: "Dynamic Gantt charts, critical path analysis (CPM), milestone tracking, and dependency visualization.",
       category: "Scheduling"
     },
     {
-      icon: <DollarSign className="h-8 w-8 text-emerald-600" />,
+      icon: <Banknote className="h-8 w-8 text-emerald-600" />,
       title: "Integrated Cash Flow Forecasting",
-      description: "Real-time budget analysis, expense tracking, cash flow projections, and cost variance monitoring.",
+      description: "Live budget analysis, expense tracking, cash flow projections, and cost variance monitoring.",
       category: "Financial"
     },
     {
-      icon: <Layers className="h-8 w-8 text-orange-600" />,
+      icon: <Grid3X3 className="h-8 w-8 text-orange-600" />,
       title: "Multi-Project Portfolio Management",
-      description: "Executive health indicators, portfolio roll-up views, cross-project resource allocation, and risk aggregation.",
+      description: "Executive health indicators, portfolio roll‑up views, and risk aggregation across projects.",
       category: "Portfolio"
     },
     {
-      icon: <Shield className="h-8 w-8 text-red-600" />,
-      title: "Role-Based Access Control",
-      description: "Comprehensive permission system with Executive, Project Manager, Contributor, and Viewer roles plus audit trails.",
+      icon: <UserCog className="h-8 w-8 text-cyan-600" />,
+      title: "Role‑Based Access Control",
+      description: "Role‑based access with Admin/Manager/Contributor/Viewer and audit trails.",
       category: "Security"
     },
     {
-      icon: <Target className="h-8 w-8 text-indigo-600" />,
+      icon: <Layers className="h-8 w-8 text-indigo-600" />,
       title: "Baseline Snapshots",
       description: "Historical variance comparison, baseline management, and performance tracking against original project plans.",
       category: "Tracking"
     },
     {
-      icon: <Network className="h-8 w-8 text-cyan-600" />,
+      icon: <ShieldAlert className="h-8 w-8 text-amber-600" />,
       title: "Dynamic Risk Management",
-      description: "Adaptive thresholds, automated alerts, performance-based status classification, and proactive risk identification.",
+      description: "At‑risk task flags, performance‑based status classification, and proactive risk identification.",
       category: "Risk"
+    },
+    {
+      icon: <Sparkles className="h-8 w-8 text-purple-600" />,
+      title: "AI‑Powered Insights (In Development)",
+      description: "Planned AI analysis for what‑if scenarios, variance summaries, and recommendations. Currently in development.",
+      category: "In Development"
     }
   ];
+
+  // Demo data used to power live, embedded previews (read-only)
+  const demoTasks: Task[] = [
+    {
+      id: 1,
+      projectId: 1,
+      name: "Permits & Approvals",
+      description: "City permitting and environmental approvals",
+      startDate: new Date("2025-01-05"),
+      endDate: new Date("2025-02-02"),
+      baselineStartDate: new Date("2025-01-01"),
+      baselineEndDate: new Date("2025-01-28"),
+      estimatedCost: "120000",
+      actualCost: "110000",
+      progressPercent: 85,
+      status: "active",
+      dependencies: "",
+      createdAt: new Date()
+    },
+    {
+      id: 2,
+      projectId: 1,
+      name: "Foundation",
+      description: "Excavation and concrete pour",
+      startDate: new Date("2025-02-03"),
+      endDate: new Date("2025-03-05"),
+      baselineStartDate: new Date("2025-01-29"),
+      baselineEndDate: new Date("2025-02-28"),
+      estimatedCost: "350000",
+      actualCost: "390000",
+      progressPercent: 60,
+      status: "at-risk",
+      dependencies: "1",
+      createdAt: new Date()
+    },
+    {
+      id: 3,
+      projectId: 1,
+      name: "Framing",
+      description: "Structural framing and sheathing",
+      startDate: new Date("2025-03-06"),
+      endDate: new Date("2025-04-15"),
+      baselineStartDate: new Date("2025-03-01"),
+      baselineEndDate: new Date("2025-04-01"),
+      estimatedCost: "480000",
+      actualCost: "420000",
+      progressPercent: 30,
+      status: "scheduled",
+      dependencies: "2",
+      createdAt: new Date()
+    },
+    {
+      id: 4,
+      projectId: 1,
+      name: "Electrical Rough‑in",
+      description: "Main feeds and distribution",
+      startDate: new Date("2025-04-10"),
+      endDate: new Date("2025-05-05"),
+      baselineStartDate: new Date("2025-04-05"),
+      baselineEndDate: new Date("2025-04-30"),
+      estimatedCost: "180000",
+      actualCost: "60000",
+      progressPercent: 10,
+      status: "scheduled",
+      dependencies: "3",
+      createdAt: new Date()
+    }
+  ];
+
+  const demoProject: Project = {
+    id: 1,
+    name: "Astrolabe HQ – Phase 1",
+    description: "New construction of 6‑story mixed‑use building",
+    location: "San Francisco, CA",
+    startDate: new Date("2025-01-01"),
+    endDate: new Date("2026-01-31"),
+    totalBudget: "20000000",
+    createdAt: new Date()
+  };
+
+  // Optional testimonials: render only if provided at runtime
+  const testimonials: Array<{ quote: string; author: string; role?: string; company?: string }> | undefined =
+    typeof window !== 'undefined' ? (window as any).ASTROLABE_TESTIMONIALS : undefined;
 
   const technologies = [
     { name: "React 18", description: "Modern frontend framework" },
@@ -188,27 +301,113 @@ export default function Home() {
 
   const solutions = [
     {
-      icon: <Building2 className="h-6 w-6" />,
+      Icon: Landmark,
+      iconColor: "text-violet-700",
+      iconBg: "from-violet-50 to-fuchsia-50 ring-violet-200",
       title: "Real Estate Development",
       problems: ["Complex project oversight", "Budget overruns", "Schedule delays"],
       solutions: ["Earned value tracking", "Portfolio management", "Budget analysis"]
     },
     {
-      icon: <Construction className="h-6 w-6" />,
+      Icon: Hammer,
+      iconColor: "text-amber-700",
+      iconBg: "from-amber-50 to-orange-50 ring-amber-200",
       title: "Construction Management", 
       problems: ["Resource coordination", "Schedule management", "Risk management"],
       solutions: ["Critical path analysis", "Timeline visualization", "Progress tracking"]
     },
     {
-      icon: <TrendingUp className="h-6 w-6" />,
+      Icon: BarChart3,
+      iconColor: "text-emerald-700",
+      iconBg: "from-emerald-50 to-teal-50 ring-emerald-200",
       title: "Executive Decision Making",
       problems: ["Data fragmentation", "Manual reporting", "Limited visibility"],
       solutions: ["Executive dashboards", "Performance analytics", "Real-time KPIs"]
     }
   ];
 
+  const exampleItems = [
+    {
+      Icon: LineChart,
+      iconBg: "from-blue-50 to-indigo-50 ring-blue-200",
+      iconColor: "text-blue-700",
+      title: "Earned Value Dashboard",
+      subtitle: "PV / EV / AC with SPI & CPI",
+      description: "Real-time earned value metrics powered by your tasks.",
+      src: "/features/evm.svg",
+      alt: "Earned value dashboard with KPI cards and progress",
+      live: <div className="w-full h-full"><EarnedValueDashboardStatic tasks={demoTasks} /></div>
+    },
+    {
+      Icon: CalendarClock,
+      iconBg: "from-green-50 to-emerald-50 ring-green-200",
+      iconColor: "text-green-700",
+      title: "Schedule Overview",
+      subtitle: "Timeline bars + today marker",
+      description: "Read‑only schedule visualization for executive overview (no editing).",
+      src: "/features/schedule.svg",
+      alt: "Schedule overview timeline",
+      live: <div className="w-full h-full pointer-events-none"><GanttPreview tasks={demoTasks} /></div>
+    },
+    {
+      Icon: Grid3X3,
+      iconBg: "from-orange-50 to-amber-50 ring-orange-200",
+      iconColor: "text-orange-700",
+      title: "Portfolio Health",
+      subtitle: "Roll‑up KPIs across projects",
+      description: "Portfolio SPI/CPI, risk count, and progress summary.",
+      src: "/features/portfolio.svg",
+      alt: "Portfolio health roll‑up",
+      live: (
+        <div className="w-full h-full overflow-hidden">
+          <PortfolioTeaser totalProjects={12} activeProjects={8} highRiskCount={2} averageSPI={0.96} averageCPI={1.04} averageProgress={62} />
+        </div>
+      )
+    },
+    {
+      Icon: Layers,
+      iconBg: "from-indigo-50 to-purple-50 ring-indigo-200",
+      iconColor: "text-indigo-700",
+      title: "Baseline Variance",
+      subtitle: "SV / CV and slippage",
+      description: "Executive KPI grid highlights schedule and cost variance.",
+      src: "/features/baseline.svg",
+      alt: "Baseline variance KPIs",
+      live: (
+        <div className="w-full h-full overflow-hidden">
+          <ExecutiveMetricsGrid
+            metrics={{
+              scheduleEfficiency: { value: 0.96, label: "SPI 0.96", trend: "down" },
+              costEfficiency: { value: 1.04, label: "CPI 1.04", trend: "up" },
+              projectedDelay: 14,
+              budgetVariance: -2.5,
+              riskLevel: 'Medium',
+              performanceScore: 78,
+            }}
+          />
+        </div>
+      )
+    },
+    {
+      Icon: ShieldAlert,
+      iconBg: "from-amber-50 to-yellow-50 ring-amber-200",
+      iconColor: "text-amber-700",
+      title: "Risk Alerts",
+      subtitle: "Automated SPI/CPI alerting",
+      description: "Actionable warnings with recommendations based on live performance.",
+      src: "/features/risk.svg",
+      alt: "Automated risk alerts",
+      live: (
+        <div className="w-full h-full overflow-auto">
+          <PerformanceAlertSystem spi={0.78} cpi={0.92} percentComplete={38} timelineProgress={55} projectName={demoProject.name} />
+        </div>
+      )
+    },
+    // Export preview intentionally removed per request
+  ];
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
       <Navigation />
       
       {/* Hero Section */}
@@ -218,15 +417,15 @@ export default function Home() {
             <Badge variant="outline" className="mb-4 px-4 py-2 text-sm">
               Construction & Real Estate Project Management
             </Badge>
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-executive text-slate-900 mb-8 leading-tight">
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-heading text-slate-900 mb-8 leading-tight">
               Construction & Real Estate Project Management Software
             </h1>
             <p className="text-2xl sm:text-3xl text-slate-700 mb-8 max-w-5xl mx-auto font-light leading-relaxed">
-              PMI-compliant earned value management, real-time budget tracking, and advanced project oversight
+              Earned value metrics, live budget tracking, and advanced project oversight
             </p>
             <p className="text-xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
-              Transform complex construction and real estate projects into successful outcomes with PMI-compliant 
-              earned value management, critical path analysis, and comprehensive project control tools.
+              Transform complex construction and real estate projects into successful outcomes with earned value metrics,
+              critical path analysis, and comprehensive project control tools.
             </p>
           </div>
 
@@ -248,16 +447,16 @@ export default function Home() {
           {/* Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-6xl mx-auto mt-16">
             <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
-              <div className="text-4xl font-data text-slate-800 mb-3">PMI</div>
-              <p className="text-base text-slate-600 font-medium">Compliant EVM</p>
+              <div className="text-4xl font-data text-slate-800 mb-3">EVM</div>
+              <p className="text-base text-slate-600 font-medium">Earned Value Metrics</p>
             </div>
             <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
               <div className="text-4xl font-data text-slate-800 mb-3">CPM</div>
               <p className="text-base text-slate-600 font-medium">Critical Path Analysis</p>
             </div>
             <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
-              <div className="text-4xl font-data text-slate-800 mb-3">Real-Time</div>
-              <p className="text-base text-slate-600 font-medium">Data Sync</p>
+              <div className="text-4xl font-data text-slate-800 mb-3">Live</div>
+              <p className="text-base text-slate-600 font-medium">Auto‑Refresh</p>
             </div>
             <div className="text-center py-8 px-6 bg-white/60 backdrop-blur-sm rounded-xl shadow-sm border border-white/20">
               <div className="text-4xl font-data text-slate-800 mb-3">Multi-Project</div>
@@ -268,7 +467,7 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
@@ -276,12 +475,12 @@ export default function Home() {
             </h2>
             <p className="text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
               Professional-grade capabilities for construction companies, real estate developers, 
-              and project managers who need PMI-compliant earned value management and predictive project intelligence.
+              and project managers who need earned value metrics and executive‑ready project intelligence.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {features.map((feature, index) => (
+            {features.filter(f => f.category !== 'In Development').map((feature, index) => (
               <Card key={index} className="border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 bg-white rounded-lg overflow-hidden group hover:-translate-y-1">
                 <CardHeader className="pb-6 pt-8">
                   <div className="mb-6 transform group-hover:scale-110 transition-transform duration-300">
@@ -300,8 +499,110 @@ export default function Home() {
         </div>
       </section>
 
+      {/* How It Works */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">How It Works</h2>
+            <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
+              Set up a project, add tasks and costs, and track performance with earned value metrics and CPM scheduling.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardHeader>
+                <div className="h-12 w-12 rounded-lg bg-blue-50 flex items-center justify-center mb-4">
+                  <Building2 className="h-6 w-6 text-blue-600" />
+                </div>
+                <CardTitle className="text-xl font-heading">Create Projects</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-slate-600">
+                  Define scope, dates, and budget. Use the Projects view to manage multiple jobs.
+                </CardDescription>
+              </CardContent>
+            </Card>
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardHeader>
+                <div className="h-12 w-12 rounded-lg bg-emerald-50 flex items-center justify-center mb-4">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                </div>
+                <CardTitle className="text-xl font-heading">Plan Tasks</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-slate-600">
+                  Add activities with dates and costs. Visualize schedule and dependencies in the Gantt.
+                </CardDescription>
+              </CardContent>
+            </Card>
+            <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
+              <CardHeader>
+                <div className="h-12 w-12 rounded-lg bg-indigo-50 flex items-center justify-center mb-4">
+                  <Gauge className="h-6 w-6 text-indigo-600" />
+                </div>
+                <CardTitle className="text-xl font-heading">Track & Report</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-slate-600">
+                  Monitor SPI/CPI, cash flow, and risks. Export reports and share executive dashboards.
+                </CardDescription>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature Examples (stacked, large live previews without cropping) */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">Feature Examples</h2>
+            <p className="text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
+              Explore key capabilities one by one. Each example pairs a concise explanation on the left with a full, live preview on the right.
+            </p>
+          </div>
+
+          <div className="space-y-10">
+            {exampleItems.map((item, idx) => (
+              <Card key={idx} className="border border-slate-200 shadow-lg bg-white rounded-lg">
+                <CardContent className="p-6 sm:p-8 lg:p-10">
+                  <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-6 lg:gap-12 items-start">
+                    {/* Left: Explanation */}
+                    <div>
+                      <div className="flex items-center gap-3 mb-5">
+                        <div className={`h-12 w-12 rounded-lg bg-gradient-to-br ${item.iconBg} ring-1 ring-inset flex items-center justify-center`}>
+                          <item.Icon className={`h-6 w-6 ${item.iconColor}`} />
+                        </div>
+                        <div>
+                          <CardTitle className="text-2xl font-heading text-slate-900">{item.title}</CardTitle>
+                          <p className="text-xs text-muted-foreground">{item.subtitle}</p>
+                        </div>
+                      </div>
+                      <p className="text-lg text-slate-600 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    {/* Right: Live content or image, auto height, no cropping */}
+                    <div className="rounded-xl border border-slate-100 bg-white p-3 shadow-sm">
+                      {item.live ? (
+                        <div className="w-full h-auto">
+                          {item.live}
+                        </div>
+                      ) : (
+                        <img src={item.src} alt={item.alt} className="block w-full h-auto object-contain" loading="lazy" />
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Solutions Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
@@ -317,8 +618,8 @@ export default function Home() {
               <Card key={index} className="border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 bg-white rounded-lg overflow-hidden">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="p-3 bg-slate-100 rounded-lg">
-                      {solution.icon}
+                    <div className={`p-3 rounded-lg bg-gradient-to-br ${solution.iconBg} ring-1 ring-inset`}>
+                      <solution.Icon className={`h-6 w-6 ${solution.iconColor}`} />
                     </div>
                     <CardTitle className="text-2xl font-heading text-slate-900">{solution.title}</CardTitle>
                   </div>
@@ -359,8 +660,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Testimonials (renders only if provided at runtime) */}
+      {Array.isArray(testimonials) && testimonials.length > 0 && (
+        <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-8">What Teams Say</h2>
+            <blockquote className="text-xl text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-8 shadow-sm">
+              “{testimonials[0].quote}”
+              <footer className="mt-4 text-slate-500 text-base">
+                — {testimonials[0].author}
+                {testimonials[0].role ? `, ${testimonials[0].role}` : ''}
+                {testimonials[0].company ? ` at ${testimonials[0].company}` : ''}
+              </footer>
+            </blockquote>
+          </div>
+        </section>
+      )}
+
       {/* Technology Stack */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
@@ -385,14 +703,14 @@ export default function Home() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl sm:text-5xl font-heading text-slate-900 mb-6">
               Construction Project Management Software FAQ
             </h2>
             <p className="text-xl text-slate-600">
-              Common questions about Yavin's construction and real estate project management platform.
+              Common questions about Astrolabe's construction and real estate project management platform.
             </p>
           </div>
 
@@ -409,9 +727,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Yavin suitable for construction companies?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Astrolabe suitable for construction companies?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Yes, Yavin is specifically designed for construction and real estate projects. It includes features like 
+                  Yes, Astrolabe is specifically designed for construction and real estate projects. It includes features like 
                   critical path analysis, resource management, and budget tracking tailored for the construction industry.
                 </p>
               </CardContent>
@@ -429,10 +747,10 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Yavin compare to other project management tools?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Astrolabe compare to other project management tools?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Unlike general project management tools, Yavin specializes in construction and real estate with PMI-compliant EVM, 
-                  industry-specific workflows, and executive-level project intelligence.
+                  Unlike general project management tools, Astrolabe focuses on construction and real estate with earned value metrics (SPI, CPI),
+                  CPM schedule analysis, industry-specific workflows, and executive-level dashboards.
                 </p>
               </CardContent>
             </Card>
@@ -447,7 +765,7 @@ export default function Home() {
             Transform Your Construction Project Management Today
           </h2>
           <p className="text-2xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
-            Experience PMI-compliant earned value management with real-time budget tracking and schedule control for construction and real estate projects.
+            Experience earned value metrics with live budget tracking and CPM schedule control for construction and real estate projects.
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <Link href="/dashboard">
@@ -469,7 +787,7 @@ export default function Home() {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-border">
         <div className="max-w-7xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © 2025 Yavin. Next-generation project management for construction and real estate.
+            © 2025 Astrolabe. Next-generation project management for construction and real estate.
           </p>
         </div>
       </footer>

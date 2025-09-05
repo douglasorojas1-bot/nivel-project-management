@@ -27,6 +27,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 import { ConsolidatedCharts } from "@/components/consolidated-charts";
 import { ReportsAIHub } from "@/components/reports-ai-hub";
+import { FEATURE_FLAGS } from "@/lib/constants";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 
@@ -572,7 +573,7 @@ export default function Reports() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">ProjectRojas</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
               </Link>
               <Navigation />
             </div>
@@ -667,7 +668,7 @@ export default function Reports() {
 
         </div>
 
-        {/* AI Analysis Hub - Enhanced Design */}
+        {/* AI Analysis Hub - Enhanced Design (hidden via feature flag) */}
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between">
@@ -685,12 +686,14 @@ export default function Reports() {
               </span>
             </div>
           </div>
-          <div className="p-4">
-            <ReportsAIHub 
-              onAnalyze={handleAIHubAnalysis}
-              projectName={project?.name || 'Unknown Project'}
-            />
-          </div>
+          {FEATURE_FLAGS.AI_UI && (
+            <div className="p-4">
+              <ReportsAIHub 
+                onAnalyze={handleAIHubAnalysis}
+                projectName={project?.name || 'Unknown Project'}
+              />
+            </div>
+          )}
         </div>
 
         {/* Executive KPI Dashboard - Enhanced Visual Design */}

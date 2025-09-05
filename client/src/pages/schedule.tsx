@@ -23,6 +23,7 @@ import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { FEATURE_FLAGS } from "@/lib/constants";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
@@ -6729,7 +6730,7 @@ export default function Schedule() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer">Yavin</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer">Astrolabe</h1>
               </Link>
               <Navigation />
             </div>
@@ -6935,19 +6936,21 @@ export default function Schedule() {
         </div>
       </main>
 
-      {/* AI Analysis Dialog */}
-      <AIAnalysisDialog
-        open={showAIDialog}
-        onOpenChange={setShowAIDialog}
-        title="Schedule Analysis"
-        analysisButtonText="Schedule Analysis"
-        runAIValidation={runScheduleAnalysis}
-        runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-        showChatButton={false}
-      />
+      {/* AI Analysis Dialog (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && (
+        <AIAnalysisDialog
+          open={showAIDialog}
+          onOpenChange={setShowAIDialog}
+          title="Schedule Analysis"
+          analysisButtonText="Schedule Analysis"
+          runAIValidation={runScheduleAnalysis}
+          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+          showChatButton={false}
+        />
+      )}
 
-      {/* AI Analysis Widget */}
-      <AIBAR onClick={() => setShowAIDialog(true)} />
+      {/* AI Analysis Widget (hidden via feature flag) */}
+      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
 
       {/* Schedule Card Explanation Dialog */}
       <Dialog open={selectedScheduleCard !== null} onOpenChange={handleScheduleCardDialogClose}>

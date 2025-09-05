@@ -1,7 +1,7 @@
-# Yavin - Integrated Budget & Schedule Management
+# Astrolabe - Integrated Budget & Schedule Management
 
 ## Overview
-Yavin is a comprehensive web application for real estate and construction project management. It provides real-time earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and offering AI-powered insights and recommendations. The application aims to provide executive-level project oversight, enhance decision-making with data-driven insights, and potentially disrupt the project management software market with its AI integration.
+Astrolabe is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
 
 ## User Preferences
 - **Error Handling**: Always provide detailed error messages with debugging information

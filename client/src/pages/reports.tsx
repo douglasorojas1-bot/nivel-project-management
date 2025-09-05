@@ -21,6 +21,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
 import { ReportsAIHub } from '@/components/reports-ai-hub';
+import { FEATURE_FLAGS } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
@@ -120,11 +121,34 @@ export default function Reports() {
 
       const chartImages: Record<string, string> = {};
       if (format === 'pdf') {
-        // Capture cash flow chart from Performance Intelligence Dashboard
+        // 1) Cash flow
         if (selectedCharts.cashFlowForecast) {
-          await new Promise(r => setTimeout(r, 300));
-          const img = await exportService.captureChartAsImage('cash-flow-forecast-chart');
+          await new Promise(r => setTimeout(r, 500));
+          const img = await exportService.captureChartAsImage('cash-flow-forecast-chart', { backgroundColor: '#ffffff', scale: 2 });
           if (img) chartImages['cashFlowForecast'] = img;
+        }
+        // 2) Performance Trends (switch tab to ensure render)
+        if (selectedCharts.performanceIntelligence) {
+          const trendsTab = document.querySelector('[value="trends"]') as HTMLElement | null;
+          if (trendsTab) { trendsTab.click(); await new Promise(r => setTimeout(r, 600)); }
+          const trendsImg = await exportService.captureChartAsImage('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 2 });
+          if (trendsImg) chartImages['performanceTrends'] = trendsImg;
+
+          // 3) Forecasting
+          const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement | null;
+          if (forecastingTab) { forecastingTab.click(); await new Promise(r => setTimeout(r, 600)); }
+          const forecastingImg = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart', { backgroundColor: '#ffffff', scale: 2 });
+          if (forecastingImg) {
+            chartImages['performanceForecasting'] = forecastingImg;
+          } else {
+            const trajectoryImg = await exportService.captureChartAsImage('performance-intelligence-forecasting-trajectory-chart', { backgroundColor: '#ffffff', scale: 2 });
+            if (trajectoryImg) chartImages['performanceForecasting'] = trajectoryImg;
+          }
+        }
+        // 4) Optional: Gantt via schedule page capture
+        if (selectedCharts.ganttChart) {
+          const ganttImg = await exportService.captureGanttFromSchedulePage(String(selectedProject));
+          if (ganttImg) chartImages['ganttChart'] = ganttImg;
         }
       }
 
@@ -190,7 +214,7 @@ export default function Reports() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Yavin</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
               </Link>
               <Navigation />
             </div>
@@ -267,7 +291,8 @@ export default function Reports() {
           </DropdownMenu>
         </div>
 
-        {/* AI Hub */}
+        {/* AI Hub (hidden via feature flag) */}
+        {FEATURE_FLAGS.AI_UI && (
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between">
@@ -283,6 +308,7 @@ export default function Reports() {
           </div>
           <div className="p-4"><ReportsAIHub onAnalyze={() => {}} projectName={project?.name || 'Unknown Project'} /></div>
         </div>
+        )}
 
         {/* Executive KPI Dashboard */}
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
