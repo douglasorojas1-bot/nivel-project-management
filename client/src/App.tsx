@@ -17,6 +17,12 @@ import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import Permissions from "@/pages/permissions";
 import Login from "@/pages/login";
+import Profile from "@/pages/profile";
+import Account from "@/pages/account";
+import Security from "@/pages/security";
+import Notifications from "@/pages/notifications";
+import Billing from "@/pages/billing";
+import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +35,12 @@ function Router() {
       <Route path="/reports/:id?" component={Reports} />
       <Route path="/permissions" component={Permissions} />
       <Route path="/login" component={Login} />
+      <Route path="/profile" component={Profile} />
+      <Route path="/account" component={Account} />
+      <Route path="/security" component={Security} />
+      <Route path="/notifications" component={Notifications} />
+      <Route path="/billing" component={Billing} />
+      <Route path="/help" component={Help} />
       <Route path="/project/:id" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
