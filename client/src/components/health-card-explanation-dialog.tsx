@@ -237,7 +237,7 @@ export function HealthCardExplanationDialog({
             {/* Current Value */}
             <Card>
               <CardContent className="p-4 space-y-3">
-                <h4 className="font-medium text-gray-900 mb-2">Current Value</h4>
+                <h4 className="font-medium text-foreground mb-2">Current Value</h4>
                 <div className={`text-3xl font-bold text-${details.color}-600 mb-2`}>
                   {details.value}
                 </div>
@@ -252,7 +252,7 @@ export function HealthCardExplanationDialog({
               <CardContent className={`p-4 ${
                 details.color === 'green' ? 'bg-green-50' : details.color === 'yellow' ? 'bg-yellow-50' : 'bg-red-50'
               } rounded-lg`}>
-                <h4 className="font-medium text-gray-900 mb-2">What This Means</h4>
+                <h4 className="font-medium text-foreground mb-2">What This Means</h4>
                 <div className="text-sm space-y-2 text-gray-700">
                   <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
                   <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
@@ -265,7 +265,7 @@ export function HealthCardExplanationDialog({
             {/* Calculation Method */}
             <Card>
               <CardContent className="p-4">
-                <h4 className="font-medium text-gray-900 mb-2">Calculation Method</h4>
+                <h4 className="font-medium text-foreground mb-2">Calculation Method</h4>
                 <div className="text-sm text-gray-600">
                   <p className="mb-2">Formula: {details.formula}</p>
                   <p className="mb-2">Real-time calculation based on current project data</p>
@@ -277,19 +277,19 @@ export function HealthCardExplanationDialog({
 
           {/* Detailed Breakdown */}
                       <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-blue-600" />
                 Detailed Calculation Breakdown
               </h3>
                               {cardType === 'status' && (
                 <div className="space-y-3">
-                  <div className="text-sm text-gray-800">
+                  <div className="text-sm text-foreground">
                     <strong>PMI/AACE International Risk Assessment Formula:</strong> Combined Performance Index
                   </div>
                   
                   {/* Step 1: Input Values */}
                   <div className="bg-white border border-gray-300 rounded p-3">
-                    <h4 className="font-medium text-gray-900 mb-2">Step 1: Current Performance Values</h4>
+                    <h4 className="font-medium text-foreground mb-2">Step 1: Current Performance Values</h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>SPI (Schedule):</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
@@ -306,7 +306,7 @@ export function HealthCardExplanationDialog({
 
                   {/* Step 2: Risk Level Calculation */}
                   <div className="bg-white border border-gray-300 rounded p-3">
-                    <h4 className="font-medium text-gray-900 mb-2">Step 2: Risk Level Assessment</h4>
+                    <h4 className="font-medium text-foreground mb-2">Step 2: Risk Level Assessment</h4>
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> Risk Level = Combined Performance Thresholds</div>
                       <div className="grid grid-cols-2 gap-3 text-xs">
@@ -335,7 +335,7 @@ export function HealthCardExplanationDialog({
 
                   {/* Step 3: Performance Analysis */}
                   <div className="bg-white border border-gray-300 rounded p-3">
-                    <h4 className="font-medium text-gray-900 mb-2">Step 3: Performance Analysis</h4>
+                    <h4 className="font-medium text-foreground mb-2">Step 3: Performance Analysis</h4>
                     <div className="text-sm space-y-3">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
@@ -415,7 +415,7 @@ export function HealthCardExplanationDialog({
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-center">
                           <div className="w-4 h-4 bg-gray-400 rounded-full mx-auto mb-1"></div>
                           <div className="text-xs text-gray-700 font-medium">Scheduled</div>
-                          <div className="text-lg font-bold text-gray-800">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length}</div>
+                          <div className="text-lg font-bold text-foreground">{tasks.filter(t => calculateTaskStatus(t, new Date()) === 'scheduled').length}</div>
                         </div>
                       </div>
 
@@ -423,7 +423,7 @@ export function HealthCardExplanationDialog({
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
                         <div className="flex justify-between items-center mb-2">
                           <span className="text-sm font-medium text-gray-700">Overall Task Progress</span>
-                          <span className="text-sm font-bold text-gray-900">
+                          <span className="text-sm font-bold text-foreground">
                             {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / tasks.length) * 100)}%
                           </span>
                         </div>
@@ -464,7 +464,7 @@ export function HealthCardExplanationDialog({
                                 <div className="flex items-center justify-between mb-2">
                                   <div className="flex items-center gap-2">
                                     <div className={`w-2 h-2 ${config.dot} rounded-full`}></div>
-                                    <span className="font-medium text-xs text-gray-900 truncate max-w-[140px]">{task.name}</span>
+                                    <span className="font-medium text-xs text-foreground truncate max-w-[140px]">{task.name}</span>
                                   </div>
                                   <Badge variant={status === 'complete' ? 'default' : 'secondary'} className="text-xs">
                                     {task.progressPercent || 0}%

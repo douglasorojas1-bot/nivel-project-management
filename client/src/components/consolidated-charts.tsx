@@ -537,7 +537,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <TabsContent value="cash-flow">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
+              <CardTitle className="flex items-center gap-2 text-foreground">
                 <DollarSign className="h-5 w-5 text-green-600" />
                 Cash Flow Forecast
               </CardTitle>
@@ -562,7 +562,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <TabsContent value="overview">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
+              <CardTitle className="flex items-center gap-2 text-foreground">
                 <Calendar className="h-5 w-5 text-blue-600" />
                 Baseline Comparison
               </CardTitle>
@@ -725,7 +725,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <TabsContent value="trends">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
+              <CardTitle className="flex items-center gap-2 text-foreground">
                 <LineChart className="h-5 w-5 text-blue-600" />
                 Performance Trends (Historical)
               </CardTitle>
@@ -858,7 +858,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <TabsContent value="forecasting">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
-              <CardTitle className="flex items-center gap-2 text-gray-900">
+              <CardTitle className="flex items-center gap-2 text-foreground">
                 <Target className="h-5 w-5 text-blue-600" />
                 Forecast / Predictive Analytics
               </CardTitle>
@@ -1338,7 +1338,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <TabsContent value="cost-projections">
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
               <CardHeader className="p-4">
-                <CardTitle className="flex items-center gap-2 text-gray-900">
+                <CardTitle className="flex items-center gap-2 text-foreground">
                   <DollarSign className="h-5 w-5 text-green-600" />
                   Cost Projections (EAC & VAC)
                 </CardTitle>

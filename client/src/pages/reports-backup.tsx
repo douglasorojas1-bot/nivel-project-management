@@ -677,7 +677,7 @@ export default function Reports() {
                   <Bot className="h-5 w-5 text-green-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">AI Analysis Hub</h3>
+                  <h3 className="text-lg font-semibold text-foreground">AI Analysis Hub</h3>
                   <p className="text-sm text-gray-600">Intelligent insights and automated reporting</p>
                 </div>
               </div>
@@ -703,7 +703,7 @@ export default function Reports() {
             <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
               <div className="p-4">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-gray-900">Executive Performance Dashboard</h3>
+                  <h3 className="text-lg font-semibold text-foreground">Executive Performance Dashboard</h3>
                   <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">
                     Real-time Metrics
                   </span>
@@ -723,7 +723,7 @@ export default function Reports() {
                         SPI: {spi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -743,7 +743,7 @@ export default function Reports() {
                         CPI: {cpi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -760,7 +760,7 @@ export default function Reports() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-gray-600">Project Progress</span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {earnedValuePercentage}% Complete
                     </div>
                     <div className="text-xs text-gray-500">
@@ -787,7 +787,7 @@ export default function Reports() {
                         {riskLevel.level}
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {riskLevel.level}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -823,7 +823,7 @@ export default function Reports() {
                     <TrendingUp className="h-5 w-5 text-blue-600" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Cash Flow Forecast</h3>
+                    <h3 className="text-lg font-semibold text-foreground">Cash Flow Forecast</h3>
                     <p className="text-sm text-gray-600">Executive cash flow analysis with real-time budget tracking</p>
                   </div>
                 </div>
@@ -855,7 +855,7 @@ export default function Reports() {
                     <Activity className="h-5 w-5 text-purple-600" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Performance Intelligence Dashboard</h3>
+                    <h3 className="text-lg font-semibold text-foreground">Performance Intelligence Dashboard</h3>
                     <p className="text-sm text-gray-600">Advanced analytics with trends and forecasting insights</p>
                   </div>
                 </div>

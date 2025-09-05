@@ -120,7 +120,7 @@ export function Reports() {
                         SPI: {spi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -141,7 +141,7 @@ export function Reports() {
                         CPI: {cpi.toFixed(2)}
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -159,7 +159,7 @@ export function Reports() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-gray-600">Project Progress</span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       {earnedValuePercentage}% Complete
                     </div>
                     <div className="text-xs text-gray-500">
@@ -175,7 +175,7 @@ export function Reports() {
                         LOW
                       </span>
                     </div>
-                    <div className="text-lg font-bold text-gray-900 mb-1">
+                    <div className="text-lg font-bold text-foreground mb-1">
                       LOW
                     </div>
                     <div className="text-xs text-gray-500">

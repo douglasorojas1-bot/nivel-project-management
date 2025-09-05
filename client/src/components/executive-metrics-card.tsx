@@ -69,7 +69,7 @@ export function ExecutiveMetricCard({
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-gray-900">{title}</p>
+            <p className="text-sm font-medium text-foreground">{title}</p>
             {tooltip && (
               <InfoTooltip
                 content={
