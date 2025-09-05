@@ -572,7 +572,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
           {/* Collapsible Monthly Analysis Chart - Much Larger When Visible */}
           {showMonthlyChart && (
             <div className="h-80 mt-4">
-              <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+              <h5 className="text-base font-semibold text-foreground mb-3 flex items-center">
                 <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
                 Monthly Spend Breakdown - Variance Analysis
               </h5>
@@ -664,7 +664,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               <TrendingUp className="w-4 h-4 mr-2 text-blue-600" />
               Executive Cash Flow Analysis
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-base">
               <div>
                 <p className="text-gray-600">
                   <strong className="text-foreground">Current Position:</strong>
@@ -716,7 +716,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
           <div className="space-y-6">
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <h3 className="font-semibold text-blue-900 mb-3">Current Burn Rate Performance</h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 text-base">
                 <div>
                   <span className="text-blue-700">Monthly Burn Rate:</span>
                   <div className="font-bold text-lg">{formatCurrency(monthlyBurnRate)}/month</div>
@@ -805,7 +805,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
           <div className="space-y-6">
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-foreground mb-3">Current Budget Utilization</h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 text-base">
                 <div>
                   <span className="text-gray-700">Utilization Rate:</span>
                   <div className="font-bold text-lg">{totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
@@ -896,7 +896,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
           <div className="space-y-6">
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-foreground mb-3">Current Budget Status</h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 text-base">
                 <div>
                   <span className="text-gray-700">Remaining Budget:</span>
                   <div className="font-bold text-lg">{formatCurrency(Math.max(0, totalBudget - currentActual))}</div>

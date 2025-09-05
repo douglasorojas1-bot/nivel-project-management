@@ -118,7 +118,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
             Critical Path Tasks ({cmpTasksGlobal.filter((t: any) => t.isCritical).length})
           </h4>
           <div className="space-y-3">
-            <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
+            <div className="grid grid-cols-12 gap-4 text-base font-medium text-muted-foreground pb-3 border-b-2">
               <div className="col-span-2">Task Name</div>
               <div className="col-span-4">Timeline & Progress</div>
               <div className="col-span-2">EVM Metrics</div>
@@ -167,7 +167,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
                 <div 
                   key={`${task.id}-${currentStatus}`} // CRITICAL FIX #4: Force React re-render with status
                   data-task-id={task.id}
-                  className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
+                  className="grid grid-cols-12 gap-4 py-3 text-base border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                   onClick={() => handleTaskClick(task)}>
                   <div className="col-span-2">
                     <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>
@@ -266,7 +266,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
             Non-Critical Tasks ({projectTasks.length - cmpTasksGlobal.filter(t => t.isCritical).length})
           </h4>
           <div className="space-y-3">
-            <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b-2">
+            <div className="grid grid-cols-12 gap-4 text-base font-medium text-muted-foreground pb-3 border-b-2">
               <div className="col-span-2">Task Name</div>
               <div className="col-span-4">Timeline & Progress</div>
               <div className="col-span-2">EVM Metrics</div>
@@ -315,7 +315,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
                 <div 
                   key={`${task.id}-${currentStatus}`} // Force React re-render with status
                   data-task-id={task.id}
-                  className="grid grid-cols-12 gap-4 py-3 text-sm border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
+                  className="grid grid-cols-12 gap-4 py-3 text-base border-b border-muted/30 hover:bg-muted/10 transition-colors cursor-pointer"
                   onClick={() => { setSelectedTask(task); setTaskDetailOpen(true); }}>
                   <div className="col-span-2">
                     <div className="font-medium text-slate-900 dark:text-slate-100">{task.name}</div>

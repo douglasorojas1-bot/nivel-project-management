@@ -127,7 +127,7 @@ export default function Permissions() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-lg font-bold text-foreground">
               Active Users
             </CardTitle>
           </CardHeader>
@@ -139,7 +139,7 @@ export default function Permissions() {
         
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-lg font-bold text-foreground">
               Total Roles
             </CardTitle>
           </CardHeader>
@@ -155,7 +155,7 @@ export default function Permissions() {
         
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-lg font-bold text-foreground">
               Recent Activity
             </CardTitle>
           </CardHeader>
@@ -167,7 +167,7 @@ export default function Permissions() {
         
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-lg font-bold text-foreground">
               Security Alerts
             </CardTitle>
           </CardHeader>

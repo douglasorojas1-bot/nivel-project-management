@@ -100,7 +100,7 @@ export function ExecutiveMetricCard({
           )}
           
           {subtitle && (
-            <p className="text-xs text-gray-600">{subtitle}</p>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           )}
           
           {progress !== undefined && (
