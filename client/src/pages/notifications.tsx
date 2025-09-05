@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Shield, Save } from "lucide-react";
+import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Shield, Save, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -19,6 +19,11 @@ export default function Notifications() {
   // Fetch user preferences for notification settings
   const { data: preferences, isLoading } = useQuery({
     queryKey: ["/api/preferences"],
+  });
+
+  // Fetch notification history
+  const { data: notificationHistory, isLoading: isLoadingHistory } = useQuery({
+    queryKey: ["/api/notifications"],
   });
 
   // Local state for notification settings
@@ -100,6 +105,32 @@ export default function Notifications() {
     },
   });
 
+  // Mark notification as read mutation
+  const markAsReadMutation = useMutation({
+    mutationFn: async (notificationId: number) => {
+      const response = await apiRequest("PATCH", `/api/notifications/${notificationId}/read`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+    },
+  });
+
+  // Mark all notifications as read mutation
+  const markAllAsReadMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/notifications/mark-all-read");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      toast({
+        title: "All Read",
+        description: "All notifications marked as read.",
+      });
+    },
+  });
+
   const handleEmailToggle = (setting: string, value: boolean) => {
     setEmailSettings(prev => ({ ...prev, [setting]: value }));
   };
@@ -134,6 +165,94 @@ export default function Notifications() {
                 <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
               </div>
             </div>
+
+            {/* Notification History Section */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg">Recent Notifications</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    Your notification history and activity feed
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => markAllAsReadMutation.mutate()}
+                  disabled={markAllAsReadMutation.isPending || !(Array.isArray(notificationHistory) && notificationHistory.some((n: any) => !n.isRead))}
+                >
+                  {markAllAsReadMutation.isPending ? "Marking..." : "Mark All Read"}
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {isLoadingHistory ? (
+                  <div className="space-y-3">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="animate-pulse">
+                        <div className="h-16 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : notificationHistory && Array.isArray(notificationHistory) && notificationHistory.length > 0 ? (
+                  <div className="space-y-3">
+                    {(notificationHistory as any[]).map((notification) => (
+                      <div
+                        key={notification.id}
+                        className={`p-4 rounded-lg border transition-colors ${
+                          notification.isRead
+                            ? "bg-background border-border"
+                            : "bg-primary/5 border-primary/20"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              {notification.type === "task" && <Calendar className="h-4 w-4 text-blue-500" />}
+                              {notification.type === "budget" && <DollarSign className="h-4 w-4 text-green-500" />}
+                              {notification.type === "system" && <Settings className="h-4 w-4 text-gray-500" />}
+                              {notification.type === "team" && <Users className="h-4 w-4 text-purple-500" />}
+                              {notification.type === "security" && <Shield className="h-4 w-4 text-red-500" />}
+                              <Badge
+                                variant={notification.type === "security" ? "destructive" : "secondary"}
+                                className="text-xs"
+                              >
+                                {notification.type}
+                              </Badge>
+                              {!notification.isRead && (
+                                <div className="h-2 w-2 bg-primary rounded-full"></div>
+                              )}
+                            </div>
+                            <h4 className="font-medium text-foreground">{notification.title}</h4>
+                            <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {new Date(notification.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                          {!notification.isRead && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => markAsReadMutation.mutate(notification.id)}
+                              disabled={markAsReadMutation.isPending}
+                            >
+                              <Check className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-medium text-foreground mb-2">No notifications yet</h3>
+                    <p className="text-sm text-muted-foreground">
+                      You'll see your notification history here once you start receiving notifications.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>

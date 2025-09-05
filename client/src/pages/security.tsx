@@ -33,6 +33,11 @@ export default function Security() {
     queryKey: ["/api/preferences"],
   });
 
+  // Fetch user sessions
+  const { data: sessions, isLoading: isLoadingSessions } = useQuery({
+    queryKey: ["/api/sessions"],
+  });
+
   // Local state for security settings
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorEnabled: false,
@@ -97,6 +102,36 @@ export default function Security() {
         title: "Update Failed",
         description: "Failed to update security settings. Please try again.",
         variant: "destructive",
+      });
+    },
+  });
+
+  // Terminate session mutation
+  const terminateSessionMutation = useMutation({
+    mutationFn: async (sessionId: number) => {
+      const response = await apiRequest("POST", `/api/sessions/${sessionId}/terminate`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      toast({
+        title: "Session Terminated",
+        description: "The session has been terminated successfully.",
+      });
+    },
+  });
+
+  // Terminate all other sessions mutation
+  const terminateAllOthersMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/sessions/terminate-others");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      toast({
+        title: "Sessions Terminated",
+        description: "All other sessions have been terminated.",
       });
     },
   });
@@ -375,58 +410,82 @@ export default function Security() {
               </CardContent>
             </Card>
 
-            {/* Recent Activity */}
+            {/* Active Sessions */}
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Clock className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Recent Activity</CardTitle>
+                  <CardTitle className="text-lg">Active Sessions</CardTitle>
                 </div>
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2">
-                    <div className="flex items-center gap-3">
-                      <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                      <div>
-                        <p className="text-sm font-medium">Current session</p>
-                        <p className="text-xs text-muted-foreground">Chrome on Windows • New York, NY</p>
+                {isLoadingSessions ? (
+                  <div className="space-y-3">
+                    {[...Array(3)].map((_, i) => (
+                      <div key={i} className="animate-pulse">
+                        <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded"></div>
                       </div>
-                    </div>
-                    <span className="text-xs text-muted-foreground">Active now</span>
+                    ))}
                   </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between py-2">
-                    <div className="flex items-center gap-3">
-                      <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-                      <div>
-                        <p className="text-sm font-medium">Previous session</p>
-                        <p className="text-xs text-muted-foreground">Chrome on Windows • New York, NY</p>
+                ) : sessions && Array.isArray(sessions) ? (
+                  <div className="space-y-3">
+                    {(sessions as any[]).map((session, index) => (
+                      <div key={session.id}>
+                        <div className="flex items-center justify-between py-2">
+                          <div className="flex items-center gap-3">
+                            <div className={`h-2 w-2 rounded-full ${session.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                            <div>
+                              <p className="text-sm font-medium">
+                                {index === 0 && session.isActive ? "Current session" : "Previous session"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {session.deviceInfo} • {session.location}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">
+                              {session.isActive ? "Active now" : new Date(session.lastActivity).toLocaleString()}
+                            </span>
+                            {!session.isActive && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => terminateSessionMutation.mutate(session.id)}
+                                disabled={terminateSessionMutation.isPending}
+                                className="text-xs px-2"
+                              >
+                                Terminate
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        {index < sessions.length - 1 && <Separator />}
                       </div>
-                    </div>
-                    <span className="text-xs text-muted-foreground">2 hours ago</span>
+                    ))}
                   </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between py-2">
-                    <div className="flex items-center gap-3">
-                      <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-                      <div>
-                        <p className="text-sm font-medium">Mobile login</p>
-                        <p className="text-xs text-muted-foreground">Safari on iPhone • New York, NY</p>
-                      </div>
-                    </div>
-                    <span className="text-xs text-muted-foreground">Yesterday</span>
+                ) : (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted-foreground">No active sessions found</p>
                   </div>
-                </div>
+                )}
 
-                <div className="pt-4">
-                  <Button variant="outline" size="sm">
-                    View All Sessions
+                <div className="flex justify-between pt-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => window.location.reload()}
+                  >
+                    Refresh Sessions
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => terminateAllOthersMutation.mutate()}
+                    disabled={terminateAllOthersMutation.isPending}
+                  >
+                    {terminateAllOthersMutation.isPending ? "Ending..." : "End All Others"}
                   </Button>
                 </div>
               </CardContent>

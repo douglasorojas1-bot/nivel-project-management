@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
-import { User, Mail, Phone, MapPin, Camera, Save, Edit3 } from "lucide-react";
+import { User, Mail, Phone, MapPin, Camera, Save, Edit3, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -17,6 +17,8 @@ export default function Profile() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch current user profile
   const { data: profile, isLoading } = useQuery({
@@ -101,6 +103,60 @@ export default function Profile() {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
 
+  // Avatar upload handler
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid File",
+        description: "Please select an image file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please select an image smaller than 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploadingAvatar(true);
+
+    try {
+      // For development, we'll simulate the upload by converting to base64
+      // In a real app, this would upload to a file service like S3
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const avatarUrl = e.target?.result as string;
+        
+        // Update the profile with the new avatar URL
+        await updateProfileMutation.mutateAsync({ avatarUrl });
+        
+        toast({
+          title: "Avatar Updated",
+          description: "Your profile photo has been updated successfully.",
+        });
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload avatar. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -144,21 +200,30 @@ export default function Profile() {
                   <div className="flex flex-col items-center space-y-4">
                     <div className="relative">
                       <Avatar className="h-32 w-32">
-                        <AvatarImage src={(profile as any)?.avatar || ""} alt="Profile" />
+                        <AvatarImage src={(profile as any)?.avatarUrl || ""} alt="Profile" />
                         <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
                           {profileData.firstName?.[0] || "U"}{profileData.lastName?.[0] || ""}
                         </AvatarFallback>
                       </Avatar>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
                       <Button
                         variant="outline"
                         size="icon"
                         className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-background border shadow-sm"
-                        onClick={() => toast({
-                          title: "Feature Coming Soon",
-                          description: "Photo upload functionality will be available in a future update.",
-                        })}
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingAvatar}
                       >
-                        <Camera className="h-4 w-4" />
+                        {uploadingAvatar ? (
+                          <Upload className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Camera className="h-4 w-4" />
+                        )}
                       </Button>
                     </div>
                     <div className="text-center">

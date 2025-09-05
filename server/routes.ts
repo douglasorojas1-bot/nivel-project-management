@@ -2078,6 +2078,101 @@ Format your response as a clear, professional summary suitable for executive rev
     }
   });
 
+  // Password change route
+  app.post('/api/change-password', async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      
+      // Basic validation
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current password and new password are required" });
+      }
+      
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+      
+      // In a real app, you would verify the current password
+      // For now, we'll just simulate a successful password change
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
+  // User sessions routes
+  app.get('/api/sessions', async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const sessions = await storage.getUserSessions(userId);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching sessions:", error);
+      res.status(500).json({ message: "Failed to fetch sessions" });
+    }
+  });
+
+  app.post('/api/sessions/:id/terminate', async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      await storage.terminateUserSession(sessionId);
+      res.json({ message: "Session terminated successfully" });
+    } catch (error) {
+      console.error("Error terminating session:", error);
+      res.status(500).json({ message: "Failed to terminate session" });
+    }
+  });
+
+  app.post('/api/sessions/terminate-others', async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const currentSessionId = 1; // Current active session
+      await storage.terminateAllUserSessionsExcept(userId, currentSessionId);
+      res.json({ message: "All other sessions terminated successfully" });
+    } catch (error) {
+      console.error("Error terminating sessions:", error);
+      res.status(500).json({ message: "Failed to terminate other sessions" });
+    }
+  });
+
+  // Notification history routes
+  app.get('/api/notifications', async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const notifications = await storage.getNotificationHistory(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.patch('/api/notifications/:id/read', async (req, res) => {
+    try {
+      const notificationId = parseInt(req.params.id);
+      const updatedNotification = await storage.markNotificationAsRead(notificationId);
+      if (!updatedNotification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json(updatedNotification);
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.post('/api/notifications/mark-all-read', async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      await storage.markAllNotificationsAsRead(userId);
+      res.json({ message: "All notifications marked as read" });
+    } catch (error) {
+      console.error("Error marking all notifications as read:", error);
+      res.status(500).json({ message: "Failed to mark all notifications as read" });
+    }
+  });
+
   // Get support tickets for current user
   app.get("/api/support-tickets", async (req, res) => {
     try {

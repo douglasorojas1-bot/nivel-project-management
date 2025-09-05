@@ -22,7 +22,7 @@ import {
   Download
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
 const faqData = [
@@ -99,6 +99,11 @@ export default function Help() {
     subject: "",
     message: "",
     priority: "normal"
+  });
+
+  // Fetch user's support tickets
+  const { data: supportTickets, isLoading: isLoadingTickets } = useQuery({
+    queryKey: ["/api/support-tickets"],
   });
 
   // Filter FAQs based on search and category
@@ -344,30 +349,181 @@ export default function Help() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="space-y-3">
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                    <div 
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => {
+                        toast({
+                          title: "User Guide",
+                          description: "Opening comprehensive user documentation...",
+                        });
+                        // In a real app, this would open the full documentation
+                        window.open('/docs/user-guide', '_blank');
+                      }}
+                    >
                       <FileText className="h-5 w-5 text-primary" />
                       <div className="flex-1">
                         <p className="font-medium text-sm">User Guide</p>
                         <p className="text-xs text-muted-foreground">Complete documentation</p>
                       </div>
+                      <Download className="h-4 w-4 text-muted-foreground" />
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                    <div 
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => {
+                        toast({
+                          title: "Video Tutorials",
+                          description: "Video tutorials are coming soon! Check back for updates.",
+                        });
+                      }}
+                    >
                       <Video className="h-5 w-5 text-primary" />
                       <div className="flex-1">
                         <p className="font-medium text-sm">Video Tutorials</p>
-                        <p className="text-xs text-muted-foreground">Step-by-step guides</p>
+                        <p className="text-xs text-muted-foreground">Step-by-step guides (Coming Soon)</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                    <div 
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => {
+                        // Generate a quick start guide PDF
+                        const quickStartContent = `
+# Yavin Quick Start Guide
+
+## Getting Started
+1. Create your first project
+2. Add tasks and set budgets
+3. Track progress with earned value metrics
+4. Generate reports
+
+## Key Features
+- Project dashboard with real-time metrics
+- Task management with dependencies
+- Budget tracking and variance analysis
+- Team collaboration tools
+- AI-powered insights (coming soon)
+
+For full documentation, visit the User Guide section.
+                        `;
+                        
+                        const blob = new Blob([quickStartContent], { type: 'text/plain' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'yavin-quick-start-guide.txt';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        
+                        toast({
+                          title: "Download Started",
+                          description: "Quick start guide is downloading...",
+                        });
+                      }}
+                    >
                       <Download className="h-5 w-5 text-primary" />
                       <div className="flex-1">
                         <p className="font-medium text-sm">Quick Start Guide</p>
-                        <p className="text-xs text-muted-foreground">PDF download</p>
+                        <p className="text-xs text-muted-foreground">Essential getting started info</p>
                       </div>
+                      <Download className="h-4 w-4 text-muted-foreground" />
+                    </div>
+
+                    <div 
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => {
+                        // Generate a sample project template
+                        const templateData = `Project Name,Task Name,Start Date,End Date,Estimated Cost,Dependencies
+Brooklyn Heights Renovation,Permits & Planning,2025-01-15,2025-02-15,$15000,
+Brooklyn Heights Renovation,Demolition,2025-02-16,2025-03-15,$45000,1
+Brooklyn Heights Renovation,Structural Work,2025-03-16,2025-05-15,$125000,2
+Brooklyn Heights Renovation,MEP Installation,2025-05-16,2025-07-15,$85000,3
+Brooklyn Heights Renovation,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
+                        
+                        const blob = new Blob([templateData], { type: 'text/csv' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'yavin-project-template.csv';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        
+                        toast({
+                          title: "Template Downloaded",
+                          description: "Project template CSV downloaded successfully.",
+                        });
+                      }}
+                    >
+                      <FileText className="h-5 w-5 text-primary" />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">Project Template</p>
+                        <p className="text-xs text-muted-foreground">CSV template for import</p>
+                      </div>
+                      <Download className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Support Ticket History */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <MessageCircle className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Your Support Tickets</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent>
+                  {isLoadingTickets ? (
+                    <div className="space-y-3">
+                      {[...Array(3)].map((_, i) => (
+                        <div key={i} className="animate-pulse">
+                          <div className="h-16 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : supportTickets && Array.isArray(supportTickets) && supportTickets.length > 0 ? (
+                    <div className="space-y-4">
+                      {(supportTickets as any[]).map((ticket) => (
+                        <div key={ticket.id} className="p-4 border rounded-lg">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <h4 className="font-medium text-foreground">{ticket.subject}</h4>
+                              <p className="text-sm text-muted-foreground capitalize">
+                                {ticket.category} • Priority: {ticket.priority}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={ticket.status === "open" ? "destructive" : 
+                                      ticket.status === "in-progress" ? "default" : "secondary"}
+                            >
+                              {ticket.status}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                            {ticket.message}
+                          </p>
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Created: {new Date(ticket.createdAt).toLocaleDateString()}</span>
+                            <span>Updated: {new Date(ticket.updatedAt).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="font-medium text-foreground mb-2">No support tickets yet</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Submit your first support request using the form above and it will appear here.
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 

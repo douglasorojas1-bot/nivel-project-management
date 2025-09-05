@@ -1,4 +1,4 @@
-import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket } from "@shared/schema";
+import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -37,6 +37,19 @@ export interface IStorage {
   getSupportTicketsByUser(userId: number): Promise<SupportTicket[]>;
   createSupportTicket(ticket: InsertSupportTicket): Promise<SupportTicket>;
   updateSupportTicket(id: number, ticket: Partial<InsertSupportTicket>): Promise<SupportTicket | undefined>;
+  
+  // User Sessions
+  getUserSessions(userId: number): Promise<UserSession[]>;
+  createUserSession(session: InsertUserSession): Promise<UserSession>;
+  updateUserSession(id: number, session: Partial<InsertUserSession>): Promise<UserSession | undefined>;
+  terminateUserSession(id: number): Promise<void>;
+  terminateAllUserSessionsExcept(userId: number, currentSessionId: number): Promise<void>;
+  
+  // Notification History
+  getNotificationHistory(userId: number): Promise<NotificationHistory[]>;
+  createNotification(notification: InsertNotificationHistory): Promise<NotificationHistory>;
+  markNotificationAsRead(id: number): Promise<NotificationHistory | undefined>;
+  markAllNotificationsAsRead(userId: number): Promise<void>;
 
   // NEW: Roles Management
   getAllRoles(): Promise<Role[]>;
@@ -69,6 +82,8 @@ export class MemStorage implements IStorage {
   private auditLogs: Map<number, AuditLog>;
   private userPreferences: Map<number, UserPreferences>;
   private supportTickets: Map<number, SupportTicket>;
+  private userSessions: Map<number, UserSession>;
+  private notificationHistory: Map<number, NotificationHistory>;
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
@@ -79,6 +94,8 @@ export class MemStorage implements IStorage {
   private currentAuditLogId: number;
   private currentUserPreferencesId: number;
   private currentSupportTicketId: number;
+  private currentUserSessionId: number;
+  private currentNotificationHistoryId: number;
   
   // Add locks to prevent race conditions in concurrent operations
   private operationLocks: Map<string, Promise<any>> = new Map();
@@ -117,6 +134,8 @@ export class MemStorage implements IStorage {
     this.auditLogs = new Map();
     this.userPreferences = new Map();
     this.supportTickets = new Map();
+    this.userSessions = new Map();
+    this.notificationHistory = new Map();
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
@@ -127,10 +146,14 @@ export class MemStorage implements IStorage {
     this.currentAuditLogId = 1;
     this.currentUserPreferencesId = 1;
     this.currentSupportTicketId = 1;
+    this.currentUserSessionId = 1;
+    this.currentNotificationHistoryId = 1;
 
     // Initialize with sample project
     this.initializeSampleData();
     this.initializeSampleUsersAndRoles();
+    this.initializeSampleSessions();
+    this.initializeSampleNotifications();
     this.initializeSamplePreferences();
   }
 
@@ -785,6 +808,111 @@ export class MemStorage implements IStorage {
     return updatedTicket;
   }
 
+  // =========================================================================
+  // NEW: User Sessions Implementation
+  // =========================================================================
+
+  async getUserSessions(userId: number): Promise<UserSession[]> {
+    return Array.from(this.userSessions.values())
+      .filter(session => session.userId === userId)
+      .sort((a, b) => b.lastActivity.getTime() - a.lastActivity.getTime());
+  }
+
+  async createUserSession(sessionData: InsertUserSession): Promise<UserSession> {
+    const session: UserSession = {
+      id: this.currentUserSessionId++,
+      ...sessionData,
+      isActive: true,
+      lastActivity: new Date(),
+      createdAt: new Date(),
+    };
+    this.userSessions.set(session.id, session);
+    return session;
+  }
+
+  async updateUserSession(id: number, sessionData: Partial<InsertUserSession>): Promise<UserSession | undefined> {
+    const existingSession = this.userSessions.get(id);
+    if (!existingSession) return undefined;
+
+    const updatedSession: UserSession = {
+      ...existingSession,
+      ...sessionData,
+      lastActivity: new Date(),
+    };
+    this.userSessions.set(id, updatedSession);
+    return updatedSession;
+  }
+
+  async terminateUserSession(id: number): Promise<void> {
+    const session = this.userSessions.get(id);
+    if (session) {
+      const updatedSession: UserSession = {
+        ...session,
+        isActive: false,
+        lastActivity: new Date(),
+      };
+      this.userSessions.set(id, updatedSession);
+    }
+  }
+
+  async terminateAllUserSessionsExcept(userId: number, currentSessionId: number): Promise<void> {
+    for (const [id, session] of this.userSessions.entries()) {
+      if (session.userId === userId && id !== currentSessionId && session.isActive) {
+        const updatedSession: UserSession = {
+          ...session,
+          isActive: false,
+          lastActivity: new Date(),
+        };
+        this.userSessions.set(id, updatedSession);
+      }
+    }
+  }
+
+  // =========================================================================
+  // NEW: Notification History Implementation
+  // =========================================================================
+
+  async getNotificationHistory(userId: number): Promise<NotificationHistory[]> {
+    return Array.from(this.notificationHistory.values())
+      .filter(notification => notification.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createNotification(notificationData: InsertNotificationHistory): Promise<NotificationHistory> {
+    const notification: NotificationHistory = {
+      id: this.currentNotificationHistoryId++,
+      ...notificationData,
+      isRead: false,
+      createdAt: new Date(),
+    };
+    this.notificationHistory.set(notification.id, notification);
+    return notification;
+  }
+
+  async markNotificationAsRead(id: number): Promise<NotificationHistory | undefined> {
+    const notification = this.notificationHistory.get(id);
+    if (!notification) return undefined;
+
+    const updatedNotification: NotificationHistory = {
+      ...notification,
+      isRead: true,
+    };
+    this.notificationHistory.set(id, updatedNotification);
+    return updatedNotification;
+  }
+
+  async markAllNotificationsAsRead(userId: number): Promise<void> {
+    for (const [id, notification] of this.notificationHistory.entries()) {
+      if (notification.userId === userId && !notification.isRead) {
+        const updatedNotification: NotificationHistory = {
+          ...notification,
+          isRead: true,
+        };
+        this.notificationHistory.set(id, updatedNotification);
+      }
+    }
+  }
+
   // Initialize sample preferences for existing users
   private initializeSamplePreferences() {
     const samplePreferences: UserPreferences[] = [
@@ -862,6 +990,118 @@ export class MemStorage implements IStorage {
 
     samplePreferences.forEach(prefs => this.userPreferences.set(prefs.id, prefs));
     this.currentUserPreferencesId = Math.max(...samplePreferences.map(p => p.id)) + 1;
+  }
+
+  // Initialize sample user sessions
+  private initializeSampleSessions() {
+    const sampleSessions: UserSession[] = [
+      {
+        id: 1,
+        userId: 1, // Sarah Chen
+        deviceInfo: "Chrome on Windows",
+        location: "New York, NY",
+        ipAddress: "192.168.1.100",
+        isActive: true,
+        lastActivity: new Date(),
+        createdAt: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago
+      },
+      {
+        id: 2,
+        userId: 1, // Sarah Chen - previous session
+        deviceInfo: "Chrome on Windows",
+        location: "New York, NY",
+        ipAddress: "192.168.1.100",
+        isActive: false,
+        lastActivity: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+        createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
+      },
+      {
+        id: 3,
+        userId: 1, // Sarah Chen - mobile session
+        deviceInfo: "Safari on iPhone",
+        location: "New York, NY",
+        ipAddress: "192.168.1.101",
+        isActive: false,
+        lastActivity: new Date(Date.now() - 24 * 60 * 60 * 1000), // Yesterday
+        createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000), // Yesterday
+      },
+      {
+        id: 4,
+        userId: 2, // Mike Rodriguez
+        deviceInfo: "Edge on Windows",
+        location: "Brooklyn, NY",
+        ipAddress: "10.0.0.50",
+        isActive: true,
+        lastActivity: new Date(Date.now() - 15 * 60 * 1000), // 15 minutes ago
+        createdAt: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
+      },
+    ];
+
+    sampleSessions.forEach(session => this.userSessions.set(session.id, session));
+    this.currentUserSessionId = Math.max(...sampleSessions.map(s => s.id)) + 1;
+  }
+
+  // Initialize sample notification history
+  private initializeSampleNotifications() {
+    const sampleNotifications: NotificationHistory[] = [
+      {
+        id: 1,
+        userId: 1, // Sarah Chen
+        type: "task",
+        title: "Task deadline approaching",
+        message: "Demolition task is due in 2 days",
+        isRead: false,
+        createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
+      },
+      {
+        id: 2,
+        userId: 1,
+        type: "budget",
+        title: "Budget threshold reached",
+        message: "Brooklyn Heights project has reached 75% of budget",
+        isRead: true,
+        createdAt: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
+      },
+      {
+        id: 3,
+        userId: 1,
+        type: "system",
+        title: "Weekly report generated",
+        message: "Your weekly project summary is ready to view",
+        isRead: false,
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+      },
+      {
+        id: 4,
+        userId: 1,
+        type: "team",
+        title: "Team member added",
+        message: "Mike Rodriguez was added to Brooklyn Heights project",
+        isRead: true,
+        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
+      },
+      {
+        id: 5,
+        userId: 2, // Mike Rodriguez
+        type: "task",
+        title: "Task assigned",
+        message: "You have been assigned to MEP Installation task",
+        isRead: false,
+        createdAt: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
+      },
+      {
+        id: 6,
+        userId: 2,
+        type: "security",
+        title: "Login from new device",
+        message: "New login detected from Edge on Windows",
+        isRead: true,
+        createdAt: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
+      },
+    ];
+
+    sampleNotifications.forEach(notification => this.notificationHistory.set(notification.id, notification));
+    this.currentNotificationHistoryId = Math.max(...sampleNotifications.map(n => n.id)) + 1;
   }
 
   // MVP: Audit Log Implementation

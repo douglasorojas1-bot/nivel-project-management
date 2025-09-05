@@ -282,6 +282,31 @@ export const supportTickets = pgTable("support_tickets", {
   validStatus: check("valid_status", sql`${table.status} IN ('open', 'in_progress', 'resolved', 'closed')`),
 }));
 
+// User Sessions
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  deviceInfo: text("device_info").notNull(),
+  location: text("location"),
+  ipAddress: text("ip_address"),
+  isActive: boolean("is_active").default(true),
+  lastActivity: timestamp("last_activity").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Notification History
+export const notificationHistory = pgTable("notification_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  type: text("type").notNull(), // project, task, budget, system, team, security
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  validType: check("valid_type", sql`${table.type} IN ('project', 'task', 'budget', 'system', 'team', 'security')`),
+}));
+
 export const auditLog = pgTable("audit_log", {
   id: serial("id").primaryKey(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
@@ -435,6 +460,11 @@ export type InsertSupportTicket = z.infer<typeof insertSupportTicketSchema>;
 export type SupportTicket = typeof supportTickets.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type AuditLog = typeof auditLog.$inferSelect;
+
+export type UserSession = typeof userSessions.$inferSelect;
+export type InsertUserSession = typeof userSessions.$inferInsert;
+export type NotificationHistory = typeof notificationHistory.$inferSelect;
+export type InsertNotificationHistory = typeof notificationHistory.$inferInsert;
 
 // Simple role hierarchy for MVP
 export type UserRole = 'Admin' | 'Manager' | 'Contributor' | 'Viewer';
