@@ -2008,6 +2008,128 @@ Format your response as a clear, professional summary suitable for executive rev
   });
 
   // =========================================================================
+  // User Account Management Routes
+  // =========================================================================
+
+  // Get current user profile
+  app.get("/api/profile", async (req, res) => {
+    try {
+      // For development, return the mock admin user with profile data
+      const userId = 1; // Mock current user ID
+      const users = await storage.getAllUsers();
+      const currentUser = users.find(u => u.id === userId);
+      
+      if (!currentUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json(currentUser);
+    } catch (error) {
+      console.error("Failed to fetch current user:", error);
+      res.status(500).json({ error: "Failed to fetch current user" });
+    }
+  });
+
+  // Update current user profile
+  app.patch("/api/profile", async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const updatedUser = await storage.updateUser(userId, req.body);
+      
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Failed to update profile:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  // Get user preferences
+  app.get("/api/preferences", async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const preferences = await storage.getUserPreferences(userId);
+      
+      if (!preferences) {
+        // Create default preferences if none exist
+        const defaultPrefs = await storage.updateUserPreferences(userId, {});
+        return res.json(defaultPrefs);
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Failed to fetch preferences:", error);
+      res.status(500).json({ error: "Failed to fetch preferences" });
+    }
+  });
+
+  // Update user preferences
+  app.patch("/api/preferences", async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const updatedPreferences = await storage.updateUserPreferences(userId, req.body);
+      res.json(updatedPreferences);
+    } catch (error) {
+      console.error("Failed to update preferences:", error);
+      res.status(500).json({ error: "Failed to update preferences" });
+    }
+  });
+
+  // Get support tickets for current user
+  app.get("/api/support-tickets", async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const tickets = await storage.getSupportTicketsByUser(userId);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Failed to fetch support tickets:", error);
+      res.status(500).json({ error: "Failed to fetch support tickets" });
+    }
+  });
+
+  // Create support ticket
+  app.post("/api/support-tickets", async (req, res) => {
+    try {
+      const userId = 1; // Mock current user ID
+      const ticketData = {
+        ...req.body,
+        userId: userId,
+      };
+      const ticket = await storage.createSupportTicket(ticketData);
+      res.status(201).json(ticket);
+    } catch (error) {
+      console.error("Failed to create support ticket:", error);
+      res.status(500).json({ error: "Failed to create support ticket" });
+    }
+  });
+
+  // Change password endpoint (mock implementation)
+  app.post("/api/change-password", async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      
+      // Mock password validation
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ error: "Current password and new password are required" });
+      }
+      
+      if (newPassword.length < 8) {
+        return res.status(400).json({ error: "New password must be at least 8 characters long" });
+      }
+      
+      // In a real app, verify current password and hash the new one
+      // For now, just return success
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error("Failed to change password:", error);
+      res.status(500).json({ error: "Failed to change password" });
+    }
+  });
+
+  // =========================================================================
   // NEW: DYNAMIC CHAT MESSAGE PERSISTENCE API
   // =========================================================================
   

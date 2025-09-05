@@ -1,98 +1,104 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { 
-  Bell, 
-  Mail, 
-  Smartphone, 
-  AlertTriangle, 
-  CheckCircle, 
-  Calendar,
-  BarChart3,
-  Users,
-  Clock,
-  DollarSign,
-  Save,
-  Trash2
-} from "lucide-react";
+import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Shield, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Notifications() {
   const { toast } = useToast();
-  
+  const queryClient = useQueryClient();
+
+  // Fetch user preferences for notification settings
+  const { data: preferences, isLoading } = useQuery({
+    queryKey: ["/api/preferences"],
+  });
+
+  // Local state for notification settings
   const [emailSettings, setEmailSettings] = useState({
-    projectUpdates: true,
-    taskDeadlines: true,
-    budgetAlerts: false,
-    systemUpdates: true,
-    weeklyReports: true,
-    monthlyReports: false,
-    teamInvites: true,
-    securityAlerts: true
+    emailProjectUpdates: true,
+    emailTaskDeadlines: true,
+    emailBudgetAlerts: false,
+    emailSystemUpdates: true,
+    emailWeeklyReports: true,
+    emailMonthlyReports: false,
+    emailTeamInvites: true,
+    emailSecurityAlerts: true
   });
 
   const [pushSettings, setPushSettings] = useState({
-    projectUpdates: false,
-    taskDeadlines: true,
-    budgetAlerts: true,
-    systemUpdates: false,
-    teamInvites: true,
-    securityAlerts: true
+    pushProjectUpdates: false,
+    pushTaskDeadlines: true,
+    pushBudgetAlerts: true,
+    pushSystemUpdates: false,
+    pushTeamInvites: true,
+    pushSecurityAlerts: true
   });
 
-  const [frequency, setFrequency] = useState({
-    digest: "daily",
-    reports: "weekly"
+  const [generalSettings, setGeneralSettings] = useState({
+    notificationFrequency: "realtime",
+    reportFrequency: "weekly"
   });
 
-  const recentNotifications = [
-    {
-      id: 1,
-      type: "task",
-      title: "Task deadline approaching",
-      message: "Foundation Excavation due in 2 days",
-      time: "5 min ago",
-      read: false,
-      icon: AlertTriangle,
-      color: "text-amber-500"
-    },
-    {
-      id: 2,
-      type: "budget",
-      title: "Budget threshold reached",
-      message: "Brooklyn Heights project at 75% budget",
-      time: "1 hour ago", 
-      read: true,
-      icon: DollarSign,
-      color: "text-blue-500"
-    },
-    {
-      id: 3,
-      type: "system",
-      title: "Weekly report generated",
-      message: "Your weekly project summary is ready",
-      time: "2 hours ago",
-      read: false,
-      icon: BarChart3,
-      color: "text-green-500"
-    },
-    {
-      id: 4,
-      type: "team",
-      title: "Team member added",
-      message: "Sarah Johnson joined Manhattan Office project",
-      time: "1 day ago",
-      read: true,
-      icon: Users,
-      color: "text-purple-500"
+  // Update settings when preferences are loaded
+  useEffect(() => {
+    if (preferences && typeof preferences === 'object') {
+      const prefs = preferences as any;
+      setEmailSettings({
+        emailProjectUpdates: prefs.emailProjectUpdates !== false,
+        emailTaskDeadlines: prefs.emailTaskDeadlines !== false,
+        emailBudgetAlerts: prefs.emailBudgetAlerts === true,
+        emailSystemUpdates: prefs.emailSystemUpdates !== false,
+        emailWeeklyReports: prefs.emailWeeklyReports !== false,
+        emailMonthlyReports: prefs.emailMonthlyReports === true,
+        emailTeamInvites: prefs.emailTeamInvites !== false,
+        emailSecurityAlerts: prefs.emailSecurityAlerts !== false
+      });
+
+      setPushSettings({
+        pushProjectUpdates: prefs.pushProjectUpdates === true,
+        pushTaskDeadlines: prefs.pushTaskDeadlines !== false,
+        pushBudgetAlerts: prefs.pushBudgetAlerts !== false,
+        pushSystemUpdates: prefs.pushSystemUpdates === true,
+        pushTeamInvites: prefs.pushTeamInvites !== false,
+        pushSecurityAlerts: prefs.pushSecurityAlerts !== false
+      });
+
+      setGeneralSettings({
+        notificationFrequency: prefs.notificationFrequency || "realtime",
+        reportFrequency: prefs.reportFrequency || "weekly"
+      });
     }
-  ];
+  }, [preferences]);
+
+  // Save notification preferences mutation
+  const saveNotificationsMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("PATCH", "/api/preferences", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
+      toast({
+        title: "Notification Settings Saved",
+        description: "Your notification preferences have been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Save Failed",
+        description: "Failed to save notification settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleEmailToggle = (setting: string, value: boolean) => {
     setEmailSettings(prev => ({ ...prev, [setting]: value }));
@@ -102,19 +108,37 @@ export default function Notifications() {
     setPushSettings(prev => ({ ...prev, [setting]: value }));
   };
 
-  const handleSave = () => {
-    toast({
-      title: "Preferences Saved",
-      description: "Your notification preferences have been updated.",
-    });
+  const handleGeneralChange = (setting: string, value: string) => {
+    setGeneralSettings(prev => ({ ...prev, [setting]: value }));
   };
 
-  const clearAllNotifications = () => {
-    toast({
-      title: "Notifications Cleared",
-      description: "All notifications have been cleared.",
-    });
+  const handleSaveSettings = () => {
+    const allSettings = {
+      ...emailSettings,
+      ...pushSettings,
+      ...generalSettings
+    };
+    saveNotificationsMutation.mutate(allSettings);
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-6"></div>
+              <div className="space-y-4">
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -125,123 +149,152 @@ export default function Notifications() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Notifications</h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Manage your notification preferences and recent activity
+              Manage how and when you receive notifications
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Notification Preferences */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Email Notifications */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Email Notifications</CardTitle>
-                  </div>
-                  <div className="h-px bg-blue-500 w-full"></div>
-                </CardHeader>
-                <CardContent className="space-y-4">
+          <div className="space-y-6">
+            {/* Email Notifications */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Mail className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Email Notifications</CardTitle>
+                </div>
+                <div className="h-px bg-blue-500 w-full"></div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Project Updates</Label>
-                      <p className="text-xs text-muted-foreground">Progress updates and milestones</p>
+                      <p className="text-xs text-muted-foreground">Progress reports and status changes</p>
                     </div>
                     <Switch
-                      checked={emailSettings.projectUpdates}
-                      onCheckedChange={(checked) => handleEmailToggle('projectUpdates', checked)}
+                      checked={emailSettings.emailProjectUpdates}
+                      onCheckedChange={(checked) => handleEmailToggle('emailProjectUpdates', checked)}
                     />
                   </div>
-
-                  <Separator />
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Task Deadlines</Label>
-                      <p className="text-xs text-muted-foreground">Reminders for upcoming deadlines</p>
+                      <p className="text-xs text-muted-foreground">Upcoming due dates and overdue tasks</p>
                     </div>
                     <Switch
-                      checked={emailSettings.taskDeadlines}
-                      onCheckedChange={(checked) => handleEmailToggle('taskDeadlines', checked)}
+                      checked={emailSettings.emailTaskDeadlines}
+                      onCheckedChange={(checked) => handleEmailToggle('emailTaskDeadlines', checked)}
                     />
                   </div>
-
-                  <Separator />
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Budget Alerts</Label>
-                      <p className="text-xs text-muted-foreground">Budget thresholds and overruns</p>
+                      <p className="text-xs text-muted-foreground">Cost overruns and budget warnings</p>
                     </div>
                     <Switch
-                      checked={emailSettings.budgetAlerts}
-                      onCheckedChange={(checked) => handleEmailToggle('budgetAlerts', checked)}
+                      checked={emailSettings.emailBudgetAlerts}
+                      onCheckedChange={(checked) => handleEmailToggle('emailBudgetAlerts', checked)}
                     />
                   </div>
 
-                  <Separator />
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">System Updates</Label>
+                      <p className="text-xs text-muted-foreground">New features and maintenance notices</p>
+                    </div>
+                    <Switch
+                      checked={emailSettings.emailSystemUpdates}
+                      onCheckedChange={(checked) => handleEmailToggle('emailSystemUpdates', checked)}
+                    />
+                  </div>
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Weekly Reports</Label>
-                      <p className="text-xs text-muted-foreground">Automated project summaries</p>
+                      <p className="text-xs text-muted-foreground">Project summaries and analytics</p>
                     </div>
                     <Switch
-                      checked={emailSettings.weeklyReports}
-                      onCheckedChange={(checked) => handleEmailToggle('weeklyReports', checked)}
+                      checked={emailSettings.emailWeeklyReports}
+                      onCheckedChange={(checked) => handleEmailToggle('emailWeeklyReports', checked)}
                     />
                   </div>
 
-                  <Separator />
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">Monthly Reports</Label>
+                      <p className="text-xs text-muted-foreground">Comprehensive monthly analytics</p>
+                    </div>
+                    <Switch
+                      checked={emailSettings.emailMonthlyReports}
+                      onCheckedChange={(checked) => handleEmailToggle('emailMonthlyReports', checked)}
+                    />
+                  </div>
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Team Invitations</Label>
-                      <p className="text-xs text-muted-foreground">New team member invites</p>
+                      <p className="text-xs text-muted-foreground">New team member requests</p>
                     </div>
                     <Switch
-                      checked={emailSettings.teamInvites}
-                      onCheckedChange={(checked) => handleEmailToggle('teamInvites', checked)}
+                      checked={emailSettings.emailTeamInvites}
+                      onCheckedChange={(checked) => handleEmailToggle('emailTeamInvites', checked)}
                     />
                   </div>
-
-                  <Separator />
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Security Alerts</Label>
-                      <p className="text-xs text-muted-foreground">Login and security notifications</p>
+                      <p className="text-xs text-muted-foreground">Login attempts and security notices</p>
                     </div>
                     <Switch
-                      checked={emailSettings.securityAlerts}
-                      onCheckedChange={(checked) => handleEmailToggle('securityAlerts', checked)}
+                      checked={emailSettings.emailSecurityAlerts}
+                      onCheckedChange={(checked) => handleEmailToggle('emailSecurityAlerts', checked)}
                     />
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </CardContent>
+            </Card>
 
-              {/* Push Notifications */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Smartphone className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Push Notifications</CardTitle>
+            {/* Push Notifications */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Push Notifications</CardTitle>
+                </div>
+                <div className="h-px bg-blue-500 w-full"></div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="mb-4 p-3 bg-muted rounded-lg">
+                  <p className="text-sm text-muted-foreground">
+                    <Bell className="h-4 w-4 inline mr-1" />
+                    Push notifications require browser permission. Enable notifications in your browser settings if needed.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">Project Updates</Label>
+                      <p className="text-xs text-muted-foreground">Real-time project changes</p>
+                    </div>
+                    <Switch
+                      checked={pushSettings.pushProjectUpdates}
+                      onCheckedChange={(checked) => handlePushToggle('pushProjectUpdates', checked)}
+                    />
                   </div>
-                  <div className="h-px bg-blue-500 w-full"></div>
-                </CardHeader>
-                <CardContent className="space-y-4">
+
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Task Deadlines</Label>
                       <p className="text-xs text-muted-foreground">Urgent deadline reminders</p>
                     </div>
                     <Switch
-                      checked={pushSettings.taskDeadlines}
-                      onCheckedChange={(checked) => handlePushToggle('taskDeadlines', checked)}
+                      checked={pushSettings.pushTaskDeadlines}
+                      onCheckedChange={(checked) => handlePushToggle('pushTaskDeadlines', checked)}
                     />
                   </div>
-
-                  <Separator />
 
                   <div className="flex items-center justify-between">
                     <div>
@@ -249,136 +302,113 @@ export default function Notifications() {
                       <p className="text-xs text-muted-foreground">Critical budget notifications</p>
                     </div>
                     <Switch
-                      checked={pushSettings.budgetAlerts}
-                      onCheckedChange={(checked) => handlePushToggle('budgetAlerts', checked)}
+                      checked={pushSettings.pushBudgetAlerts}
+                      onCheckedChange={(checked) => handlePushToggle('pushBudgetAlerts', checked)}
                     />
                   </div>
 
-                  <Separator />
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">System Updates</Label>
+                      <p className="text-xs text-muted-foreground">Important system announcements</p>
+                    </div>
+                    <Switch
+                      checked={pushSettings.pushSystemUpdates}
+                      onCheckedChange={(checked) => handlePushToggle('pushSystemUpdates', checked)}
+                    />
+                  </div>
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Team Invitations</Label>
-                      <p className="text-xs text-muted-foreground">Instant team notifications</p>
+                      <p className="text-xs text-muted-foreground">New collaboration requests</p>
                     </div>
                     <Switch
-                      checked={pushSettings.teamInvites}
-                      onCheckedChange={(checked) => handlePushToggle('teamInvites', checked)}
+                      checked={pushSettings.pushTeamInvites}
+                      onCheckedChange={(checked) => handlePushToggle('pushTeamInvites', checked)}
                     />
                   </div>
-
-                  <Separator />
 
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Security Alerts</Label>
-                      <p className="text-xs text-muted-foreground">Immediate security warnings</p>
+                      <p className="text-xs text-muted-foreground">Critical security notifications</p>
                     </div>
                     <Switch
-                      checked={pushSettings.securityAlerts}
-                      onCheckedChange={(checked) => handlePushToggle('securityAlerts', checked)}
+                      checked={pushSettings.pushSecurityAlerts}
+                      onCheckedChange={(checked) => handlePushToggle('pushSecurityAlerts', checked)}
                     />
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </CardContent>
+            </Card>
 
-              {/* Frequency Settings */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Frequency Settings</CardTitle>
+            {/* Notification Frequency */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Notification Frequency</CardTitle>
+                </div>
+                <div className="h-px bg-blue-500 w-full"></div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="notificationFrequency">Notification Timing</Label>
+                    <Select 
+                      value={generalSettings.notificationFrequency} 
+                      onValueChange={(value) => handleGeneralChange('notificationFrequency', value)}
+                    >
+                      <SelectTrigger id="notificationFrequency" className="rounded-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="realtime">Real-time</SelectItem>
+                        <SelectItem value="hourly">Hourly Digest</SelectItem>
+                        <SelectItem value="daily">Daily Summary</SelectItem>
+                        <SelectItem value="weekly">Weekly Summary</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      How often you receive non-urgent notifications
+                    </p>
                   </div>
-                  <div className="h-px bg-blue-500 w-full"></div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="digest">Email Digest</Label>
-                      <Select value={frequency.digest} onValueChange={(value) => setFrequency(prev => ({ ...prev, digest: value }))}>
-                        <SelectTrigger id="digest" className="rounded-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="realtime">Real-time</SelectItem>
-                          <SelectItem value="hourly">Hourly</SelectItem>
-                          <SelectItem value="daily">Daily</SelectItem>
-                          <SelectItem value="weekly">Weekly</SelectItem>
-                          <SelectItem value="never">Never</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="reports">Report Frequency</Label>
-                      <Select value={frequency.reports} onValueChange={(value) => setFrequency(prev => ({ ...prev, reports: value }))}>
-                        <SelectTrigger id="reports" className="rounded-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="daily">Daily</SelectItem>
-                          <SelectItem value="weekly">Weekly</SelectItem>
-                          <SelectItem value="monthly">Monthly</SelectItem>
-                          <SelectItem value="never">Never</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Save Button */}
-              <div className="flex justify-end">
-                <Button onClick={handleSave}>
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Preferences
-                </Button>
-              </div>
-            </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reportFrequency">Report Frequency</Label>
+                    <Select 
+                      value={generalSettings.reportFrequency} 
+                      onValueChange={(value) => handleGeneralChange('reportFrequency', value)}
+                    >
+                      <SelectTrigger id="reportFrequency" className="rounded-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Daily</SelectItem>
+                        <SelectItem value="weekly">Weekly</SelectItem>
+                        <SelectItem value="monthly">Monthly</SelectItem>
+                        <SelectItem value="never">Never</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Automated project reports and analytics
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-            {/* Recent Notifications */}
-            <div className="lg:col-span-1">
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Bell className="h-5 w-5 text-primary" />
-                      <CardTitle className="text-lg">Recent Activity</CardTitle>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={clearAllNotifications}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <div className="h-px bg-blue-500 w-full"></div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {recentNotifications.map((notification) => (
-                      <div key={notification.id} className={`p-3 rounded-lg border ${!notification.read ? 'bg-muted/30' : ''}`}>
-                        <div className="flex items-start gap-3">
-                          <notification.icon className={`h-4 w-4 mt-1 ${notification.color}`} />
-                          <div className="flex-1 space-y-1">
-                            <div className="flex items-start justify-between">
-                              <p className="text-sm font-medium text-foreground">
-                                {notification.title}
-                              </p>
-                              {!notification.read && (
-                                <div className="h-2 w-2 rounded-full bg-primary flex-shrink-0 mt-1.5"></div>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {notification.message}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {notification.time}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Save Button */}
+            <div className="flex justify-end">
+              <Button 
+                onClick={handleSaveSettings}
+                className="min-w-32"
+                disabled={saveNotificationsMutation.isPending}
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {saveNotificationsMutation.isPending ? "Saving..." : "Save Preferences"}
+              </Button>
             </div>
           </div>
         </div>

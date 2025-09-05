@@ -1,119 +1,176 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { 
-  Shield, 
-  Key, 
-  Smartphone, 
-  Eye, 
-  EyeOff, 
-  Save, 
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  MapPin,
-  Monitor,
-  Globe
-} from "lucide-react";
+import { Shield, Key, Smartphone, Clock, Eye, EyeOff, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Security() {
   const { toast } = useToast();
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const queryClient = useQueryClient();
   
-  const [passwordData, setPasswordData] = useState({
+  // Password change form state
+  const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: ""
   });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false
+  });
 
+  // Fetch user preferences for security settings
+  const { data: preferences, isLoading } = useQuery({
+    queryKey: ["/api/preferences"],
+  });
+
+  // Local state for security settings
   const [securitySettings, setSecuritySettings] = useState({
-    twoFactorEnabled: true,
+    twoFactorEnabled: false,
     emailNotifications: true,
     loginAlerts: true,
     sessionTimeout: true
   });
 
-  const sessions = [
-    {
-      id: 1,
-      device: "Chrome on Windows",
-      location: "New York, NY",
-      lastActive: "2 minutes ago",
-      current: true,
-      ip: "192.168.1.100"
-    },
-    {
-      id: 2,
-      device: "Safari on iPhone",
-      location: "New York, NY", 
-      lastActive: "1 hour ago",
-      current: false,
-      ip: "192.168.1.101"
-    },
-    {
-      id: 3,
-      device: "Edge on Windows",
-      location: "Brooklyn, NY",
-      lastActive: "2 days ago",
-      current: false,
-      ip: "10.0.0.50"
+  // Update settings when preferences are loaded
+  useEffect(() => {
+    if (preferences && typeof preferences === 'object') {
+      setSecuritySettings({
+        twoFactorEnabled: (preferences as any).twoFactorEnabled || false,
+        emailNotifications: (preferences as any).emailNotifications !== false,
+        loginAlerts: (preferences as any).loginAlerts !== false,
+        sessionTimeout: (preferences as any).sessionTimeout !== false
+      });
     }
-  ];
+  }, [preferences]);
+
+  // Change password mutation
+  const changePasswordMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/change-password", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Password Changed",
+        description: "Your password has been successfully updated.",
+      });
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: ""
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Password Change Failed",
+        description: error.message || "Failed to change password. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update security preferences mutation
+  const updateSecurityMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("PATCH", "/api/preferences", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
+      toast({
+        title: "Security Settings Updated",
+        description: "Your security preferences have been saved.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: "Failed to update security settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handlePasswordChange = () => {
-    if (!passwordData.currentPassword || !passwordData.newPassword) {
+    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
       toast({
-        title: "Error",
+        title: "Missing Information",
         description: "Please fill in all password fields.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       toast({
-        title: "Error", 
-        description: "New passwords do not match.",
-        variant: "destructive"
+        title: "Password Mismatch",
+        description: "New password and confirmation do not match.",
+        variant: "destructive",
       });
       return;
     }
 
-    toast({
-      title: "Password Updated",
-      description: "Your password has been successfully changed.",
-    });
-    
-    setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
-  };
+    if (passwordForm.newPassword.length < 8) {
+      toast({
+        title: "Password Too Short",
+        description: "Password must be at least 8 characters long.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-  const handleToggle = (setting: string, value: boolean) => {
-    setSecuritySettings(prev => ({ ...prev, [setting]: value }));
-  };
-
-  const terminateSession = (sessionId: number) => {
-    toast({
-      title: "Session Terminated",
-      description: "The selected session has been ended.",
+    changePasswordMutation.mutate({
+      currentPassword: passwordForm.currentPassword,
+      newPassword: passwordForm.newPassword
     });
   };
 
-  const terminateAllOthers = () => {
-    toast({
-      title: "Sessions Terminated",
-      description: "All other sessions have been ended.",
-    });
+  const handleSecurityToggle = (setting: string, value: boolean) => {
+    if (setting === "twoFactorEnabled" && value) {
+      toast({
+        title: "Feature Coming Soon",
+        description: "Two-factor authentication setup will be available in a future update.",
+      });
+      return;
+    }
+
+    const newSettings = { ...securitySettings, [setting]: value };
+    setSecuritySettings(newSettings);
+    updateSecurityMutation.mutate(newSettings);
   };
+
+  const togglePasswordVisibility = (field: string) => {
+    setShowPasswords(prev => ({ ...prev, [field]: !prev[field] }));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-6"></div>
+              <div className="space-y-4">
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -124,12 +181,12 @@ export default function Security() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Security</h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Manage your password and security preferences
+              Manage your account security and privacy settings
             </p>
           </div>
 
           <div className="space-y-6">
-            {/* Password Change */}
+            {/* Password Management */}
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
@@ -139,83 +196,85 @@ export default function Security() {
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    Use a strong password with at least 8 characters, including uppercase, lowercase, numbers, and symbols.
-                  </AlertDescription>
-                </Alert>
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <div className="relative">
-                      <Input
-                        id="currentPassword"
-                        type={showCurrentPassword ? "text" : "password"}
-                        value={passwordData.currentPassword}
-                        onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
-                        className="rounded-full pr-12"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
-                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      >
-                        {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor="currentPassword">Current Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="currentPassword"
+                      type={showPasswords.current ? "text" : "password"}
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                      className="rounded-full pr-10"
+                      placeholder="Enter your current password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => togglePasswordVisibility('current')}
+                    >
+                      {showPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
                   </div>
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <div className="relative">
-                      <Input
-                        id="newPassword"
-                        type={showNewPassword ? "text" : "password"}
-                        value={passwordData.newPassword}
-                        onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                        className="rounded-full pr-12"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                      >
-                        {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newPassword">New Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="newPassword"
+                      type={showPasswords.new ? "text" : "password"}
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                      className="rounded-full pr-10"
+                      placeholder="Enter your new password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => togglePasswordVisibility('new')}
+                    >
+                      {showPasswords.new ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    Must be at least 8 characters long and include a mix of letters, numbers, and symbols
+                  </p>
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <div className="relative">
-                      <Input
-                        id="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={passwordData.confirmPassword}
-                        onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                        className="rounded-full pr-12"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      >
-                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="confirmPassword"
+                      type={showPasswords.confirm ? "text" : "password"}
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      className="rounded-full pr-10"
+                      placeholder="Confirm your new password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => togglePasswordVisibility('confirm')}
+                    >
+                      {showPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
                   </div>
+                </div>
 
-                  <Button onClick={handlePasswordChange} className="w-full">
-                    <Save className="h-4 w-4 mr-2" />
-                    Update Password
+                <div className="flex justify-end pt-4">
+                  <Button 
+                    onClick={handlePasswordChange}
+                    disabled={changePasswordMutation.isPending}
+                    className="min-w-32"
+                  >
+                    {changePasswordMutation.isPending ? "Changing..." : "Change Password"}
                   </Button>
                 </div>
               </CardContent>
@@ -231,56 +290,60 @@ export default function Security() {
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <Label className="text-sm font-medium">Two-Factor Authentication</Label>
-                      {securitySettings.twoFactorEnabled && (
-                        <Badge variant="secondary" className="text-xs">
-                          <CheckCircle className="h-3 w-3 mr-1" />
+                      <h4 className="font-medium">Enable 2FA</h4>
+                      {securitySettings.twoFactorEnabled ? (
+                        <Badge variant="default" className="bg-green-100 text-green-800">
+                          <CheckCircle2 className="h-3 w-3 mr-1" />
                           Enabled
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-orange-600 border-orange-200">
+                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          Disabled
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Add an extra layer of security to your account
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Add an extra layer of security to your account with SMS or authenticator app
                     </p>
                   </div>
                   <Switch
                     checked={securitySettings.twoFactorEnabled}
-                    onCheckedChange={(checked) => handleToggle('twoFactorEnabled', checked)}
+                    onCheckedChange={(checked) => handleSecurityToggle('twoFactorEnabled', checked)}
                   />
                 </div>
 
                 {securitySettings.twoFactorEnabled && (
-                  <Alert>
-                    <CheckCircle className="h-4 w-4" />
-                    <AlertDescription>
-                      Two-factor authentication is active. You'll need your authenticator app to sign in.
-                    </AlertDescription>
-                  </Alert>
+                  <div className="mt-4 p-4 bg-muted rounded-lg">
+                    <p className="text-sm text-muted-foreground">
+                      Two-factor authentication is enabled. You'll need to enter a verification code from your authenticator app when signing in.
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* Security Notifications */}
+            {/* Security Preferences */}
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Security Notifications</CardTitle>
+                  <CardTitle className="text-lg">Security Preferences</CardTitle>
                 </div>
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-sm font-medium">Email Security Alerts</Label>
-                    <p className="text-xs text-muted-foreground">Get notified of suspicious account activity</p>
+                    <Label className="text-sm font-medium">Email Notifications</Label>
+                    <p className="text-xs text-muted-foreground">Receive security alerts via email</p>
                   </div>
                   <Switch
                     checked={securitySettings.emailNotifications}
-                    onCheckedChange={(checked) => handleToggle('emailNotifications', checked)}
+                    onCheckedChange={(checked) => handleSecurityToggle('emailNotifications', checked)}
                   />
                 </div>
 
@@ -289,11 +352,11 @@ export default function Security() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-sm font-medium">Login Alerts</Label>
-                    <p className="text-xs text-muted-foreground">Receive alerts for new device logins</p>
+                    <p className="text-xs text-muted-foreground">Get notified of new sign-ins to your account</p>
                   </div>
                   <Switch
                     checked={securitySettings.loginAlerts}
-                    onCheckedChange={(checked) => handleToggle('loginAlerts', checked)}
+                    onCheckedChange={(checked) => handleSecurityToggle('loginAlerts', checked)}
                   />
                 </div>
 
@@ -301,68 +364,70 @@ export default function Security() {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="text-sm font-medium">Automatic Session Timeout</Label>
-                    <p className="text-xs text-muted-foreground">Auto logout after 30 minutes of inactivity</p>
+                    <Label className="text-sm font-medium">Session Timeout</Label>
+                    <p className="text-xs text-muted-foreground">Automatically log out after periods of inactivity</p>
                   </div>
                   <Switch
                     checked={securitySettings.sessionTimeout}
-                    onCheckedChange={(checked) => handleToggle('sessionTimeout', checked)}
+                    onCheckedChange={(checked) => handleSecurityToggle('sessionTimeout', checked)}
                   />
                 </div>
               </CardContent>
             </Card>
 
-            {/* Active Sessions */}
+            {/* Recent Activity */}
             <Card>
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Monitor className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Active Sessions</CardTitle>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={terminateAllOthers}>
-                    End All Others
-                  </Button>
+                <div className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Recent Activity</CardTitle>
                 </div>
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {sessions.map((session) => (
-                    <div key={session.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">{session.device}</span>
-                          {session.current && (
-                            <Badge variant="secondary" className="text-xs">Current</Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {session.location}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {session.lastActive}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Globe className="h-3 w-3" />
-                            {session.ip}
-                          </div>
-                        </div>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2">
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                      <div>
+                        <p className="text-sm font-medium">Current session</p>
+                        <p className="text-xs text-muted-foreground">Chrome on Windows • New York, NY</p>
                       </div>
-                      {!session.current && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => terminateSession(session.id)}
-                        >
-                          End Session
-                        </Button>
-                      )}
                     </div>
-                  ))}
+                    <span className="text-xs text-muted-foreground">Active now</span>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between py-2">
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
+                      <div>
+                        <p className="text-sm font-medium">Previous session</p>
+                        <p className="text-xs text-muted-foreground">Chrome on Windows • New York, NY</p>
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">2 hours ago</span>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between py-2">
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
+                      <div>
+                        <p className="text-sm font-medium">Mobile login</p>
+                        <p className="text-xs text-muted-foreground">Safari on iPhone • New York, NY</p>
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Yesterday</span>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <Button variant="outline" size="sm">
+                    View All Sessions
+                  </Button>
                 </div>
               </CardContent>
             </Card>

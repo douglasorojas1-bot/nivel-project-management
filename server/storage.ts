@@ -1,4 +1,4 @@
-import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog } from "@shared/schema";
+import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -26,6 +26,17 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
   deleteUser(id: number): Promise<void>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  
+  // User Preferences
+  getUserPreferences(userId: number): Promise<UserPreferences | undefined>;
+  updateUserPreferences(userId: number, preferences: Partial<InsertUserPreferences>): Promise<UserPreferences>;
+  
+  // Support Tickets
+  getAllSupportTickets(): Promise<SupportTicket[]>;
+  getSupportTicketsByUser(userId: number): Promise<SupportTicket[]>;
+  createSupportTicket(ticket: InsertSupportTicket): Promise<SupportTicket>;
+  updateSupportTicket(id: number, ticket: Partial<InsertSupportTicket>): Promise<SupportTicket | undefined>;
 
   // NEW: Roles Management
   getAllRoles(): Promise<Role[]>;
@@ -56,6 +67,8 @@ export class MemStorage implements IStorage {
   private chatMessages: Map<number, ChatMessage>;
   private scenarios: Map<number, Scenario>;
   private auditLogs: Map<number, AuditLog>;
+  private userPreferences: Map<number, UserPreferences>;
+  private supportTickets: Map<number, SupportTicket>;
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
@@ -64,6 +77,8 @@ export class MemStorage implements IStorage {
   private currentChatMessageId: number;
   private currentScenarioId: number;
   private currentAuditLogId: number;
+  private currentUserPreferencesId: number;
+  private currentSupportTicketId: number;
   
   // Add locks to prevent race conditions in concurrent operations
   private operationLocks: Map<string, Promise<any>> = new Map();
@@ -100,6 +115,8 @@ export class MemStorage implements IStorage {
     this.chatMessages = new Map();
     this.scenarios = new Map();
     this.auditLogs = new Map();
+    this.userPreferences = new Map();
+    this.supportTickets = new Map();
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
@@ -108,10 +125,13 @@ export class MemStorage implements IStorage {
     this.currentChatMessageId = 1;
     this.currentScenarioId = 1;
     this.currentAuditLogId = 1;
+    this.currentUserPreferencesId = 1;
+    this.currentSupportTicketId = 1;
 
     // Initialize with sample project
     this.initializeSampleData();
     this.initializeSampleUsersAndRoles();
+    this.initializeSamplePreferences();
   }
 
   private initializeSampleData() {
@@ -403,10 +423,22 @@ export class MemStorage implements IStorage {
   async createUser(userData: InsertUser): Promise<User> {
     const user: User = {
       id: this.currentUserId++,
-      ...userData,
+      name: userData.name,
+      email: userData.email,
+      status: userData.status || "active",
       roleId: userData.roleId || null,
       lastActive: new Date(),
       createdAt: new Date(),
+      // Convert undefined to null for all optional fields
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      phone: userData.phone || null,
+      title: userData.title || null,
+      department: userData.department || null,
+      location: userData.location || null,
+      bio: userData.bio || null,
+      timezone: userData.timezone || "America/New_York",
+      avatar: userData.avatar || null,
     };
     this.users.set(user.id, user);
     return user;
@@ -420,6 +452,16 @@ export class MemStorage implements IStorage {
       ...existingUser,
       ...userData,
       lastActive: new Date(),
+      // Ensure optional fields are handled properly
+      firstName: userData.firstName !== undefined ? userData.firstName : existingUser.firstName,
+      lastName: userData.lastName !== undefined ? userData.lastName : existingUser.lastName,
+      phone: userData.phone !== undefined ? userData.phone : existingUser.phone,
+      title: userData.title !== undefined ? userData.title : existingUser.title,
+      department: userData.department !== undefined ? userData.department : existingUser.department,
+      location: userData.location !== undefined ? userData.location : existingUser.location,
+      bio: userData.bio !== undefined ? userData.bio : existingUser.bio,
+      timezone: userData.timezone !== undefined ? userData.timezone : existingUser.timezone,
+      avatar: userData.avatar !== undefined ? userData.avatar : existingUser.avatar,
     };
     this.users.set(id, updatedUser);
     return updatedUser;
@@ -427,6 +469,16 @@ export class MemStorage implements IStorage {
 
   async deleteUser(id: number): Promise<void> {
     this.users.delete(id);
+    // Also delete user preferences
+    const userPrefs = Array.from(this.userPreferences.entries())
+      .find(([_, prefs]) => prefs.userId === id);
+    if (userPrefs) {
+      this.userPreferences.delete(userPrefs[0]);
+    }
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
   }
 
   // =========================================================================
@@ -553,6 +605,15 @@ export class MemStorage implements IStorage {
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
+        firstName: "Sarah",
+        lastName: "Chen",
+        phone: "+1 (555) 123-4567",
+        title: "Senior Project Manager",
+        department: "Construction Management",
+        location: "New York, NY",
+        bio: "Experienced project manager specializing in construction and real estate development projects.",
+        timezone: "America/New_York",
+        avatar: null,
       },
       {
         id: 2,
@@ -562,6 +623,15 @@ export class MemStorage implements IStorage {
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
+        firstName: "Mike",
+        lastName: "Rodriguez",
+        phone: "+1 (555) 234-5678",
+        title: "Senior Engineer",
+        department: "Engineering",
+        location: "Brooklyn, NY",
+        bio: "Technical expert with focus on structural and systems engineering.",
+        timezone: "America/New_York",
+        avatar: null,
       },
       {
         id: 3,
@@ -571,6 +641,15 @@ export class MemStorage implements IStorage {
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
+        firstName: "Emma",
+        lastName: "Wilson",
+        phone: "+1 (555) 345-6789",
+        title: "Site Coordinator",
+        department: "Field Operations",
+        location: "Manhattan, NY",
+        bio: "On-site coordinator ensuring project progress and quality standards.",
+        timezone: "America/New_York",
+        avatar: null,
       },
       {
         id: 4,
@@ -580,6 +659,15 @@ export class MemStorage implements IStorage {
         status: "inactive",
         lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
         createdAt: new Date(),
+        firstName: "David",
+        lastName: "Park",
+        phone: null,
+        title: "Engineer",
+        department: "Engineering",
+        location: "Queens, NY",
+        bio: null,
+        timezone: "America/New_York",
+        avatar: null,
       },
     ];
 
@@ -590,6 +678,190 @@ export class MemStorage implements IStorage {
     // Update counters
     this.currentRoleId = Math.max(...sampleRoles.map(r => r.id)) + 1;
     this.currentUserId = Math.max(...sampleUsers.map(u => u.id)) + 1;
+  }
+
+  // =========================================================================
+  // NEW: User Preferences Implementation
+  // =========================================================================
+
+  async getUserPreferences(userId: number): Promise<UserPreferences | undefined> {
+    return Array.from(this.userPreferences.values())
+      .find(prefs => prefs.userId === userId);
+  }
+
+  async updateUserPreferences(userId: number, preferencesData: Partial<InsertUserPreferences>): Promise<UserPreferences> {
+    let existingPrefs = await this.getUserPreferences(userId);
+    
+    if (existingPrefs) {
+      // Update existing preferences
+      const updatedPrefs: UserPreferences = {
+        ...existingPrefs,
+        ...preferencesData,
+        updatedAt: new Date(),
+      };
+      this.userPreferences.set(existingPrefs.id, updatedPrefs);
+      return updatedPrefs;
+    } else {
+      // Create new preferences
+      const newPrefs: UserPreferences = {
+        id: this.currentUserPreferencesId++,
+        userId,
+        language: "en",
+        dateFormat: "MM/dd/yyyy",
+        currency: "USD",
+        theme: "system",
+        compactMode: false,
+        showTutorials: true,
+        autoSave: true,
+        emailDigest: "weekly",
+        defaultView: "dashboard",
+        twoFactorEnabled: false,
+        emailNotifications: true,
+        loginAlerts: true,
+        sessionTimeout: true,
+        emailProjectUpdates: true,
+        emailTaskDeadlines: true,
+        emailBudgetAlerts: false,
+        emailSystemUpdates: true,
+        emailWeeklyReports: true,
+        emailMonthlyReports: false,
+        emailTeamInvites: true,
+        emailSecurityAlerts: true,
+        pushProjectUpdates: false,
+        pushTaskDeadlines: true,
+        pushBudgetAlerts: true,
+        pushSystemUpdates: false,
+        pushTeamInvites: true,
+        pushSecurityAlerts: true,
+        notificationFrequency: "realtime",
+        reportFrequency: "weekly",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        ...preferencesData,
+      };
+      this.userPreferences.set(newPrefs.id, newPrefs);
+      return newPrefs;
+    }
+  }
+
+  // =========================================================================
+  // NEW: Support Tickets Implementation
+  // =========================================================================
+
+  async getAllSupportTickets(): Promise<SupportTicket[]> {
+    return Array.from(this.supportTickets.values())
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getSupportTicketsByUser(userId: number): Promise<SupportTicket[]> {
+    return Array.from(this.supportTickets.values())
+      .filter(ticket => ticket.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createSupportTicket(ticketData: InsertSupportTicket): Promise<SupportTicket> {
+    const ticket: SupportTicket = {
+      id: this.currentSupportTicketId++,
+      ...ticketData,
+      userId: ticketData.userId || null,
+      status: "open",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.supportTickets.set(ticket.id, ticket);
+    return ticket;
+  }
+
+  async updateSupportTicket(id: number, ticketData: Partial<InsertSupportTicket>): Promise<SupportTicket | undefined> {
+    const existingTicket = this.supportTickets.get(id);
+    if (!existingTicket) return undefined;
+
+    const updatedTicket: SupportTicket = {
+      ...existingTicket,
+      ...ticketData,
+      updatedAt: new Date(),
+    };
+    this.supportTickets.set(id, updatedTicket);
+    return updatedTicket;
+  }
+
+  // Initialize sample preferences for existing users
+  private initializeSamplePreferences() {
+    const samplePreferences: UserPreferences[] = [
+      {
+        id: 1,
+        userId: 1, // Sarah Chen
+        language: "en",
+        dateFormat: "MM/dd/yyyy",
+        currency: "USD",
+        theme: "light",
+        compactMode: false,
+        showTutorials: false, // Experienced user
+        autoSave: true,
+        emailDigest: "daily",
+        defaultView: "dashboard",
+        twoFactorEnabled: true, // Project manager has 2FA
+        emailNotifications: true,
+        loginAlerts: true,
+        sessionTimeout: true,
+        emailProjectUpdates: true,
+        emailTaskDeadlines: true,
+        emailBudgetAlerts: true,
+        emailSystemUpdates: true,
+        emailWeeklyReports: true,
+        emailMonthlyReports: true,
+        emailTeamInvites: true,
+        emailSecurityAlerts: true,
+        pushProjectUpdates: true,
+        pushTaskDeadlines: true,
+        pushBudgetAlerts: true,
+        pushSystemUpdates: false,
+        pushTeamInvites: true,
+        pushSecurityAlerts: true,
+        notificationFrequency: "realtime",
+        reportFrequency: "weekly",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: 2,
+        userId: 2, // Mike Rodriguez
+        language: "en",
+        dateFormat: "MM/dd/yyyy",
+        currency: "USD",
+        theme: "dark",
+        compactMode: true, // Engineer prefers compact
+        showTutorials: true,
+        autoSave: true,
+        emailDigest: "weekly",
+        defaultView: "schedule", // Engineer starts with schedule
+        twoFactorEnabled: false,
+        emailNotifications: true,
+        loginAlerts: true,
+        sessionTimeout: true,
+        emailProjectUpdates: true,
+        emailTaskDeadlines: true,
+        emailBudgetAlerts: false,
+        emailSystemUpdates: false,
+        emailWeeklyReports: true,
+        emailMonthlyReports: false,
+        emailTeamInvites: true,
+        emailSecurityAlerts: true,
+        pushProjectUpdates: false,
+        pushTaskDeadlines: true,
+        pushBudgetAlerts: false,
+        pushSystemUpdates: false,
+        pushTeamInvites: false,
+        pushSecurityAlerts: true,
+        notificationFrequency: "hourly",
+        reportFrequency: "weekly",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
+    samplePreferences.forEach(prefs => this.userPreferences.set(prefs.id, prefs));
+    this.currentUserPreferencesId = Math.max(...samplePreferences.map(p => p.id)) + 1;
   }
 
   // MVP: Audit Log Implementation

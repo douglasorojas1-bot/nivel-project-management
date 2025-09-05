@@ -170,6 +170,16 @@ export const users = pgTable("users", {
   roleId: integer("role_id").references(() => roles.id, { onDelete: "set null" }),
   lastActive: timestamp("last_active").defaultNow(),
   status: text("status").notNull().default("active"), // active, inactive, suspended
+  // Profile Information
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  phone: text("phone"),
+  title: text("title"),
+  department: text("department"),
+  location: text("location"),
+  bio: text("bio"),
+  timezone: text("timezone").default("America/New_York"),
+  avatar: text("avatar"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
   validEmail: check("valid_email", sql`${table.email} LIKE '%@%'`),
@@ -211,6 +221,67 @@ export const scenarios = pgTable("scenarios", {
 });
 
 // MVP AUDIT TRAIL TABLE - lean and focused
+// User Preferences and Settings
+export const userPreferences = pgTable("user_preferences", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
+  // Account Settings
+  language: text("language").default("en"),
+  dateFormat: text("date_format").default("MM/dd/yyyy"),
+  currency: text("currency").default("USD"),
+  theme: text("theme").default("system"), // light, dark, system
+  compactMode: boolean("compact_mode").default(false),
+  showTutorials: boolean("show_tutorials").default(true),
+  autoSave: boolean("auto_save").default(true),
+  emailDigest: text("email_digest").default("weekly"), // daily, weekly, monthly, never
+  defaultView: text("default_view").default("dashboard"),
+  // Security Settings
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  emailNotifications: boolean("email_notifications").default(true),
+  loginAlerts: boolean("login_alerts").default(true),
+  sessionTimeout: boolean("session_timeout").default(true),
+  // Notification Preferences
+  emailProjectUpdates: boolean("email_project_updates").default(true),
+  emailTaskDeadlines: boolean("email_task_deadlines").default(true),
+  emailBudgetAlerts: boolean("email_budget_alerts").default(false),
+  emailSystemUpdates: boolean("email_system_updates").default(true),
+  emailWeeklyReports: boolean("email_weekly_reports").default(true),
+  emailMonthlyReports: boolean("email_monthly_reports").default(false),
+  emailTeamInvites: boolean("email_team_invites").default(true),
+  emailSecurityAlerts: boolean("email_security_alerts").default(true),
+  pushProjectUpdates: boolean("push_project_updates").default(false),
+  pushTaskDeadlines: boolean("push_task_deadlines").default(true),
+  pushBudgetAlerts: boolean("push_budget_alerts").default(true),
+  pushSystemUpdates: boolean("push_system_updates").default(false),
+  pushTeamInvites: boolean("push_team_invites").default(true),
+  pushSecurityAlerts: boolean("push_security_alerts").default(true),
+  notificationFrequency: text("notification_frequency").default("realtime"), // realtime, hourly, daily, weekly
+  reportFrequency: text("report_frequency").default("weekly"), // daily, weekly, monthly, never
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  validTheme: check("valid_theme", sql`${table.theme} IN ('light', 'dark', 'system')`),
+  validDigest: check("valid_digest", sql`${table.emailDigest} IN ('daily', 'weekly', 'monthly', 'never')`),
+  validDefaultView: check("valid_default_view", sql`${table.defaultView} IN ('dashboard', 'projects', 'schedule', 'reports')`),
+}));
+
+// Support Tickets for Help & Support functionality
+export const supportTickets = pgTable("support_tickets", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  category: text("category").notNull(), // technical, billing, feature, account, general
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  priority: text("priority").notNull().default("normal"), // low, normal, high, urgent
+  status: text("status").notNull().default("open"), // open, in_progress, resolved, closed
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  validCategory: check("valid_category", sql`${table.category} IN ('technical', 'billing', 'feature', 'account', 'general')`),
+  validPriority: check("valid_priority", sql`${table.priority} IN ('low', 'normal', 'high', 'urgent')`),
+  validStatus: check("valid_status", sql`${table.status} IN ('open', 'in_progress', 'resolved', 'closed')`),
+}));
+
 export const auditLog = pgTable("audit_log", {
   id: serial("id").primaryKey(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
@@ -233,6 +304,15 @@ export const insertUserSchema = createInsertSchema(users).omit({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   email: z.string().email("Valid email is required"),
   status: z.enum(["active", "inactive", "suspended"]).default("active"),
+  firstName: z.string().max(50, "First name too long").optional(),
+  lastName: z.string().max(50, "Last name too long").optional(),
+  phone: z.string().max(20, "Phone number too long").optional(),
+  title: z.string().max(100, "Title too long").optional(),
+  department: z.string().max(100, "Department too long").optional(),
+  location: z.string().max(100, "Location too long").optional(),
+  bio: z.string().max(1000, "Bio too long").optional(),
+  timezone: z.string().max(50, "Timezone too long").optional(),
+  avatar: z.string().max(500, "Avatar URL too long").optional(),
 });
 
 export const insertRoleSchema = createInsertSchema(roles).omit({
@@ -311,6 +391,33 @@ export type InsertScenario = z.infer<typeof insertScenarioSchema>;
 export type Scenario = typeof scenarios.$inferSelect;
 
 // MVP Audit types and validation
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  userId: z.number().int().positive(),
+  language: z.string().max(10).optional(),
+  dateFormat: z.string().max(20).optional(),
+  currency: z.string().max(5).optional(),
+  theme: z.enum(["light", "dark", "system"]).optional(),
+  emailDigest: z.enum(["daily", "weekly", "monthly", "never"]).optional(),
+  defaultView: z.enum(["dashboard", "projects", "schedule", "reports"]).optional(),
+  notificationFrequency: z.enum(["realtime", "hourly", "daily", "weekly"]).optional(),
+  reportFrequency: z.enum(["daily", "weekly", "monthly", "never"]).optional(),
+});
+
+export const insertSupportTicketSchema = createInsertSchema(supportTickets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  category: z.enum(["technical", "billing", "feature", "account", "general"]),
+  subject: z.string().min(1, "Subject is required").max(255, "Subject too long"),
+  message: z.string().min(1, "Message is required").max(5000, "Message too long"),
+  priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
+});
+
 export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
   id: true,
   timestamp: true,
@@ -322,6 +429,10 @@ export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
   newValue: z.string().optional(),
 });
 
+export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type InsertSupportTicket = z.infer<typeof insertSupportTicketSchema>;
+export type SupportTicket = typeof supportTickets.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type AuditLog = typeof auditLog.$inferSelect;
 

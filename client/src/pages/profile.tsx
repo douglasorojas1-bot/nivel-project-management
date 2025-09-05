@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,38 +10,115 @@ import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
 import { User, Mail, Phone, MapPin, Camera, Save, Edit3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Profile() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  
+
+  // Fetch current user profile
+  const { data: profile, isLoading } = useQuery({
+    queryKey: ["/api/profile"],
+  });
+
   const [profileData, setProfileData] = useState({
-    firstName: "Development",
-    lastName: "Admin",
-    email: "admin@yavin.com",
-    phone: "+1 (555) 123-4567",
-    title: "Senior Project Manager",
-    department: "Construction Management",
-    location: "New York, NY",
-    bio: "Experienced project manager specializing in construction and real estate development projects. Focused on delivering projects on time and within budget.",
-    timezone: "Eastern Time (ET)"
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    title: "",
+    department: "",
+    location: "",
+    bio: "",
+    timezone: ""
+  });
+
+  // Update form state when profile is loaded
+  useEffect(() => {
+    if (profile && typeof profile === 'object') {
+      setProfileData({
+        firstName: (profile as any).firstName || "",
+        lastName: (profile as any).lastName || "",
+        email: (profile as any).email || "",
+        phone: (profile as any).phone || "",
+        title: (profile as any).title || "",
+        department: (profile as any).department || "",
+        location: (profile as any).location || "",
+        bio: (profile as any).bio || "",
+        timezone: (profile as any).timezone || ""
+      });
+    }
+  }, [profile]);
+
+  // Update profile mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("PATCH", "/api/profile", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been successfully updated.",
+      });
+      setIsEditing(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const handleSave = () => {
-    toast({
-      title: "Profile Updated",
-      description: "Your profile has been successfully updated.",
-    });
-    setIsEditing(false);
+    updateProfileMutation.mutate(profileData);
   };
 
   const handleCancel = () => {
+    // Reset to original data
+    if (profile && typeof profile === 'object') {
+      setProfileData({
+        firstName: (profile as any).firstName || "",
+        lastName: (profile as any).lastName || "",
+        email: (profile as any).email || "",
+        phone: (profile as any).phone || "",
+        title: (profile as any).title || "",
+        department: (profile as any).department || "",
+        location: (profile as any).location || "",
+        bio: (profile as any).bio || "",
+        timezone: (profile as any).timezone || ""
+      });
+    }
     setIsEditing(false);
   };
 
   const handleInputChange = (field: string, value: string) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-6"></div>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                <div className="lg:col-span-2 h-64 bg-gray-200 dark:bg-gray-700 rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -67,25 +144,31 @@ export default function Profile() {
                   <div className="flex flex-col items-center space-y-4">
                     <div className="relative">
                       <Avatar className="h-32 w-32">
-                        <AvatarImage src="" alt="Profile" />
+                        <AvatarImage src={(profile as any)?.avatar || ""} alt="Profile" />
                         <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
-                          {profileData.firstName[0]}{profileData.lastName[0]}
+                          {profileData.firstName?.[0] || "U"}{profileData.lastName?.[0] || ""}
                         </AvatarFallback>
                       </Avatar>
                       <Button
                         variant="outline"
                         size="icon"
                         className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-background border shadow-sm"
+                        onClick={() => toast({
+                          title: "Feature Coming Soon",
+                          description: "Photo upload functionality will be available in a future update.",
+                        })}
                       >
                         <Camera className="h-4 w-4" />
                       </Button>
                     </div>
                     <div className="text-center">
                       <h3 className="font-semibold text-foreground">
-                        {profileData.firstName} {profileData.lastName}
+                        {profileData.firstName || "Unknown"} {profileData.lastName || "User"}
                       </h3>
-                      <p className="text-sm text-muted-foreground">{profileData.title}</p>
-                      <Badge variant="secondary" className="mt-2">{profileData.department}</Badge>
+                      <p className="text-sm text-muted-foreground">{profileData.title || "No title set"}</p>
+                      {profileData.department && (
+                        <Badge variant="secondary" className="mt-2">{profileData.department}</Badge>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -98,17 +181,17 @@ export default function Profile() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Active Projects</span>
-                    <span className="font-medium">3</span>
+                    <span className="font-medium">2</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Completed Projects</span>
-                    <span className="font-medium">12</span>
+                    <span className="text-sm text-muted-foreground">Completed Tasks</span>
+                    <span className="font-medium">1</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Member Since</span>
-                    <span className="font-medium">Jan 2024</span>
+                    <span className="font-medium">{(profile as any)?.createdAt ? new Date((profile as any).createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "N/A"}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -125,13 +208,17 @@ export default function Profile() {
                         <Button variant="outline" size="sm" onClick={handleCancel}>
                           Cancel
                         </Button>
-                        <Button size="sm" onClick={handleSave}>
+                        <Button 
+                          size="sm" 
+                          onClick={handleSave}
+                          disabled={updateProfileMutation.isPending}
+                        >
                           <Save className="h-4 w-4 mr-2" />
-                          Save Changes
+                          {updateProfileMutation.isPending ? "Saving..." : "Save"}
                         </Button>
                       </>
                     ) : (
-                      <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                      <Button size="sm" onClick={() => setIsEditing(true)}>
                         <Edit3 className="h-4 w-4 mr-2" />
                         Edit
                       </Button>
@@ -142,75 +229,54 @@ export default function Profile() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First Name</Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="firstName"
-                          value={profileData.firstName}
-                          onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          disabled={!isEditing}
-                          className="pl-10 rounded-full"
-                        />
-                      </div>
+                      <Input
+                        id="firstName"
+                        value={profileData.firstName}
+                        onChange={(e) => handleInputChange('firstName', e.target.value)}
+                        disabled={!isEditing}
+                        className="rounded-full"
+                      />
                     </div>
-                    
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Last Name</Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="lastName"
-                          value={profileData.lastName}
-                          onChange={(e) => handleInputChange('lastName', e.target.value)}
-                          disabled={!isEditing}
-                          className="pl-10 rounded-full"
-                        />
-                      </div>
+                      <Input
+                        id="lastName"
+                        value={profileData.lastName}
+                        onChange={(e) => handleInputChange('lastName', e.target.value)}
+                        disabled={!isEditing}
+                        className="rounded-full"
+                      />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="email">Email Address</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="email"
                         type="email"
                         value={profileData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
                         disabled={!isEditing}
-                        className="pl-10 rounded-full"
+                        className="rounded-full pl-10"
                       />
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Phone Number</Label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="phone"
-                          value={profileData.phone}
-                          onChange={(e) => handleInputChange('phone', e.target.value)}
-                          disabled={!isEditing}
-                          className="pl-10 rounded-full"
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="location">Location</Label>
-                      <div className="relative">
-                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="location"
-                          value={profileData.location}
-                          onChange={(e) => handleInputChange('location', e.target.value)}
-                          disabled={!isEditing}
-                          className="pl-10 rounded-full"
-                        />
-                      </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <div className="relative">
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={profileData.phone}
+                        onChange={(e) => handleInputChange('phone', e.target.value)}
+                        disabled={!isEditing}
+                        className="rounded-full pl-10"
+                        placeholder="+1 (555) 123-4567"
+                      />
+                      <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
 
@@ -223,9 +289,9 @@ export default function Profile() {
                         onChange={(e) => handleInputChange('title', e.target.value)}
                         disabled={!isEditing}
                         className="rounded-full"
+                        placeholder="e.g., Project Manager"
                       />
                     </div>
-                    
                     <div className="space-y-2">
                       <Label htmlFor="department">Department</Label>
                       <Input
@@ -234,19 +300,24 @@ export default function Profile() {
                         onChange={(e) => handleInputChange('department', e.target.value)}
                         disabled={!isEditing}
                         className="rounded-full"
+                        placeholder="e.g., Construction Management"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="timezone">Time Zone</Label>
-                    <Input
-                      id="timezone"
-                      value={profileData.timezone}
-                      onChange={(e) => handleInputChange('timezone', e.target.value)}
-                      disabled={!isEditing}
-                      className="rounded-full"
-                    />
+                    <Label htmlFor="location">Location</Label>
+                    <div className="relative">
+                      <Input
+                        id="location"
+                        value={profileData.location}
+                        onChange={(e) => handleInputChange('location', e.target.value)}
+                        disabled={!isEditing}
+                        className="rounded-full pl-10"
+                        placeholder="e.g., New York, NY"
+                      />
+                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -256,8 +327,8 @@ export default function Profile() {
                       value={profileData.bio}
                       onChange={(e) => handleInputChange('bio', e.target.value)}
                       disabled={!isEditing}
-                      rows={4}
-                      className="resize-none"
+                      placeholder="Tell us about yourself and your role..."
+                      className="min-h-[100px] resize-none"
                     />
                   </div>
                 </CardContent>

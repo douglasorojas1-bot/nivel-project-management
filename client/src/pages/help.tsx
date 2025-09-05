@@ -4,147 +4,156 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import Navigation from "@/components/navigation";
 import { 
   HelpCircle, 
-  MessageSquare, 
-  Mail, 
-  Phone, 
-  FileText, 
-  Video, 
-  Search,
-  Clock,
+  Send, 
+  Search, 
+  Book, 
+  MessageCircle, 
+  Clock, 
   CheckCircle,
-  Send,
-  Book,
-  Lightbulb,
-  AlertCircle
+  AlertTriangle,
+  FileText,
+  Video,
+  Download
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+
+const faqData = [
+  {
+    id: "getting-started",
+    question: "How do I create my first project in Yavin?",
+    answer: "To create your first project, navigate to the Projects page and click 'New Project'. Fill in the project details including name, description, location, start/end dates, and total budget. Once created, you can start adding tasks and tracking progress.",
+    category: "Getting Started"
+  },
+  {
+    id: "task-management",
+    question: "How do I add and manage tasks within a project?",
+    answer: "In your project dashboard, click 'Add Task' to create new tasks. For each task, specify the name, description, start/end dates, estimated cost, and any dependencies. You can update progress, add notes, and modify details as work progresses.",
+    category: "Project Management"
+  },
+  {
+    id: "earned-value",
+    question: "What is Earned Value Management and how does Yavin calculate it?",
+    answer: "Earned Value Management (EVM) tracks project performance by comparing planned work (PV), completed work value (EV), and actual costs (AC). Yavin automatically calculates key metrics like Schedule Performance Index (SPI) and Cost Performance Index (CPI) to help you understand project health.",
+    category: "Analytics"
+  },
+  {
+    id: "budget-tracking",
+    question: "How do I track project budgets and costs?",
+    answer: "Set estimated costs for each task when creating them. As work progresses, update actual costs through progress updates. Yavin provides real-time budget analysis, variance reports, and alerts when approaching budget thresholds.",
+    category: "Budget Management"
+  },
+  {
+    id: "team-collaboration",
+    question: "How do I add team members and manage permissions?",
+    answer: "Navigate to Settings > Users to invite team members. Assign roles (Project Manager, Engineer, Contributor, or Viewer) to control access levels. Team members will receive email invitations to join your projects.",
+    category: "Team Management"
+  },
+  {
+    id: "notifications",
+    question: "How do I customize my notification preferences?",
+    answer: "Go to your Profile > Notifications to configure email and push notifications. You can set preferences for project updates, task deadlines, budget alerts, and report frequency to match your workflow needs.",
+    category: "Settings"
+  },
+  {
+    id: "reports-export",
+    question: "Can I export project data and generate reports?",
+    answer: "Yes! Yavin provides comprehensive reporting features. You can export project data as PDF reports, Excel spreadsheets, or CSV files. Custom date ranges and filtered data export options are available in the Reports section.",
+    category: "Reporting"
+  },
+  {
+    id: "ai-features",
+    question: "What AI features are available in Yavin?",
+    answer: "Yavin's AI capabilities are currently in development. Planned features include intelligent project insights, risk prediction, schedule optimization, and automated progress analysis. Stay tuned for updates as these features become available.",
+    category: "AI & Analytics"
+  },
+  {
+    id: "data-security",
+    question: "How secure is my project data in Yavin?",
+    answer: "Yavin employs enterprise-grade security including data encryption, secure authentication, role-based access control, and regular security audits. Your project data is backed up regularly and stored securely in compliance with industry standards.",
+    category: "Security"
+  },
+  {
+    id: "integrations",
+    question: "Does Yavin integrate with other tools?",
+    answer: "Yavin offers integrations with popular construction and project management tools. Export capabilities include Excel, PDF, and CSV formats. API access for custom integrations may be available depending on your plan.",
+    category: "Integrations"
+  }
+];
 
 export default function Help() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
-  const [supportForm, setSupportForm] = useState({
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  
+  // Contact form state
+  const [contactForm, setContactForm] = useState({
     category: "",
     subject: "",
     message: "",
     priority: "normal"
   });
 
-  const faqs = [
-    {
-      question: "How do I create a new project?",
-      answer: "To create a new project, navigate to the Projects page and click the 'Add Project' button. Fill in the project details including name, budget, start date, and end date, then click 'Create Project'."
-    },
-    {
-      question: "How do I track project progress?",
-      answer: "Project progress is automatically calculated based on completed tasks. You can view progress on the Dashboard or Projects page. Each task completion updates the overall project percentage."
-    },
-    {
-      question: "What is earned value management?",
-      answer: "Earned Value Management (EVM) is a project management technique that measures project performance by comparing planned work, completed work, and actual costs. Our system calculates key metrics like Schedule Performance Index (SPI) and Cost Performance Index (CPI)."
-    },
-    {
-      question: "How do I add team members to a project?",
-      answer: "Go to the Permissions page or use the team management section in your project settings. Click 'Add Member', enter their email address, and assign appropriate permissions (Viewer, Contributor, Project Manager, or Executive)."
-    },
-    {
-      question: "Can I export project reports?",
-      answer: "Yes, you can export project reports from the Reports page. Click the export button and choose your preferred format (PDF, Excel, or CSV). Reports include financial summaries, progress updates, and earned value metrics."
-    },
-    {
-      question: "How do AI insights work?",
-      answer: "AI insights analyze your project data to provide predictions, risk assessments, and recommendations. This feature is currently in development and will be available in a future update."
-    },
-    {
-      question: "What happens if I exceed my plan limits?",
-      answer: "If you exceed your plan's user or project limits, you'll receive a notification to upgrade. Your existing data remains safe, but you won't be able to add new users or projects until you upgrade or remove some existing ones."
-    },
-    {
-      question: "How do I change my password?",
-      answer: "Go to the Security page in your account settings. Enter your current password and your new password twice, then click 'Update Password'. We recommend using a strong password with at least 8 characters."
-    }
-  ];
+  // Filter FAQs based on search and category
+  const filteredFAQs = faqData.filter(faq => {
+    const matchesSearch = faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         faq.answer.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === "all" || faq.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
-  const resources = [
-    {
-      title: "Getting Started Guide",
-      description: "Complete walkthrough for new users",
-      icon: Book,
-      type: "Guide",
-      link: "#"
-    },
-    {
-      title: "Video Tutorials",
-      description: "Watch step-by-step video instructions",
-      icon: Video,
-      type: "Video",
-      link: "#"
-    },
-    {
-      title: "Best Practices",
-      description: "Tips for effective project management",
-      icon: Lightbulb,
-      type: "Tips",
-      link: "#"
-    },
-    {
-      title: "API Documentation",
-      description: "Integration guides and API reference",
-      icon: FileText,
-      type: "Technical",
-      link: "#"
-    }
-  ];
+  // Get unique categories
+  const categories = ["all", ...Array.from(new Set(faqData.map(faq => faq.category)))];
 
-  const recentTickets = [
-    {
-      id: "TK-2024-001",
-      subject: "Dashboard loading slowly",
-      status: "resolved",
-      created: "2 days ago",
-      updated: "1 day ago"
+  // Submit contact form mutation
+  const submitContactMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/support-tickets", data);
+      return response.json();
     },
-    {
-      id: "TK-2024-002", 
-      subject: "Export functionality question",
-      status: "closed",
-      created: "1 week ago",
-      updated: "5 days ago"
-    }
-  ];
+    onSuccess: () => {
+      toast({
+        title: "Support Request Submitted",
+        description: "We've received your message and will respond within 24 hours.",
+      });
+      setContactForm({
+        category: "",
+        subject: "",
+        message: "",
+        priority: "normal"
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Submission Failed",
+        description: "Failed to submit your request. Please try again or contact support directly.",
+        variant: "destructive",
+      });
+    },
+  });
 
-  const filteredFaqs = faqs.filter(faq =>
-    faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    faq.answer.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const handleSupportSubmit = () => {
-    if (!supportForm.category || !supportForm.subject || !supportForm.message) {
+  const handleContactSubmit = () => {
+    if (!contactForm.category || !contactForm.subject || !contactForm.message) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
-    toast({
-      title: "Support Ticket Created",
-      description: "We'll get back to you within 24 hours.",
-    });
+    submitContactMutation.mutate(contactForm);
+  };
 
-    setSupportForm({
-      category: "",
-      subject: "",
-      message: "",
-      priority: "normal"
-    });
+  const handleInputChange = (field: string, value: string) => {
+    setContactForm(prev => ({ ...prev, [field]: value }));
   };
 
   return (
@@ -152,203 +161,143 @@ export default function Help() {
       <Navigation />
       
       <div className="pt-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Help & Support</h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Get help, find answers, and contact our support team
+              Find answers to common questions or get in touch with our support team
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Support Options */}
-            <div className="lg:col-span-1 space-y-6">
+            {/* Search and FAQ Section */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Search */}
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <HelpCircle className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Get Support</CardTitle>
+                    <Search className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Search Help Articles</CardTitle>
                   </div>
                   <div className="h-px bg-blue-500 w-full"></div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <Button variant="outline" className="w-full justify-start">
-                      <MessageSquare className="h-4 w-4 mr-3" />
-                      Live Chat
-                    </Button>
-                    <Button variant="outline" className="w-full justify-start">
-                      <Mail className="h-4 w-4 mr-3" />
-                      Email Support
-                    </Button>
-                    <Button variant="outline" className="w-full justify-start">
-                      <Phone className="h-4 w-4 mr-3" />
-                      Phone Support
-                    </Button>
+                  <div className="relative">
+                    <Input
+                      placeholder="Search for help articles..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="rounded-full pl-10"
+                    />
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   </div>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    <p>Average response time: 2 hours</p>
-                    <p>Monday - Friday, 9 AM - 6 PM EST</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg">Resources</CardTitle>
-                  </div>
-                  <div className="h-px bg-blue-500 w-full"></div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {resources.map((resource, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <resource.icon className="h-4 w-4 text-primary" />
-                          <div>
-                            <p className="text-sm font-medium text-foreground">{resource.title}</p>
-                            <p className="text-xs text-muted-foreground">{resource.description}</p>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="text-xs">
-                          {resource.type}
-                        </Badge>
-                      </div>
+                  
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map(category => (
+                      <Button
+                        key={category}
+                        variant={selectedCategory === category ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setSelectedCategory(category)}
+                        className="rounded-full"
+                      >
+                        {category === "all" ? "All Topics" : category}
+                      </Button>
                     ))}
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Recent Tickets */}
-              {recentTickets.length > 0 && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <CardTitle className="text-lg">Recent Tickets</CardTitle>
-                    </div>
-                    <div className="h-px bg-blue-500 w-full"></div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {recentTickets.map((ticket) => (
-                        <div key={ticket.id} className="p-3 border rounded-lg">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium">{ticket.id}</span>
-                            <Badge 
-                              variant={ticket.status === 'resolved' ? 'secondary' : 'outline'} 
-                              className="text-xs"
-                            >
-                              {ticket.status === 'resolved' && <CheckCircle className="h-3 w-3 mr-1" />}
-                              {ticket.status}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-foreground mb-1">{ticket.subject}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Created {ticket.created} • Updated {ticket.updated}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Main Content */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Search & FAQ */}
+              {/* FAQ Section */}
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <Search className="h-5 w-5 text-primary" />
+                    <HelpCircle className="h-5 w-5 text-primary" />
                     <CardTitle className="text-lg">Frequently Asked Questions</CardTitle>
                   </div>
                   <div className="h-px bg-blue-500 w-full"></div>
                 </CardHeader>
                 <CardContent>
-                  <div className="mb-6">
-                    <Label htmlFor="search">Search FAQ</Label>
-                    <div className="relative mt-2">
-                      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="search"
-                        placeholder="Search for help topics..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10 rounded-full"
-                      />
+                  {filteredFAQs.length > 0 ? (
+                    <Accordion type="single" collapsible className="w-full">
+                      {filteredFAQs.map((faq) => (
+                        <AccordionItem key={faq.id} value={faq.id}>
+                          <AccordionTrigger className="text-left hover:no-underline">
+                            <div className="flex items-start gap-3">
+                              <Badge variant="secondary" className="text-xs">
+                                {faq.category}
+                              </Badge>
+                              <span className="flex-1">{faq.question}</span>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent className="text-muted-foreground pt-2">
+                            {faq.answer}
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  ) : (
+                    <div className="text-center py-8">
+                      <HelpCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground">
+                        No help articles found matching your search.
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Try using different keywords or contact support below.
+                      </p>
                     </div>
-                  </div>
-
-                  <Accordion type="single" collapsible className="w-full">
-                    {filteredFaqs.map((faq, index) => (
-                      <AccordionItem key={index} value={`item-${index}`}>
-                        <AccordionTrigger className="text-left">
-                          {faq.question}
-                        </AccordionTrigger>
-                        <AccordionContent className="text-muted-foreground">
-                          {faq.answer}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
-
-                  {filteredFaqs.length === 0 && searchQuery && (
-                    <Alert>
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>
-                        No FAQs found matching your search. Try different keywords or contact support for help.
-                      </AlertDescription>
-                    </Alert>
                   )}
                 </CardContent>
               </Card>
+            </div>
 
+            {/* Contact Support & Resources */}
+            <div className="space-y-6">
               {/* Contact Form */}
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <Send className="h-5 w-5 text-primary" />
+                    <MessageCircle className="h-5 w-5 text-primary" />
                     <CardTitle className="text-lg">Contact Support</CardTitle>
                   </div>
                   <div className="h-px bg-blue-500 w-full"></div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="category">Category *</Label>
-                      <Select value={supportForm.category} onValueChange={(value) => setSupportForm(prev => ({ ...prev, category: value }))}>
-                        <SelectTrigger id="category" className="rounded-full">
-                          <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="technical">Technical Issue</SelectItem>
-                          <SelectItem value="billing">Billing Question</SelectItem>
-                          <SelectItem value="feature">Feature Request</SelectItem>
-                          <SelectItem value="account">Account Issue</SelectItem>
-                          <SelectItem value="general">General Question</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="priority">Priority</Label>
-                      <Select value={supportForm.priority} onValueChange={(value) => setSupportForm(prev => ({ ...prev, priority: value }))}>
-                        <SelectTrigger id="priority" className="rounded-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="low">Low</SelectItem>
-                          <SelectItem value="normal">Normal</SelectItem>
-                          <SelectItem value="high">High</SelectItem>
-                          <SelectItem value="urgent">Urgent</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="category">Category *</Label>
+                    <Select 
+                      value={contactForm.category} 
+                      onValueChange={(value) => handleInputChange('category', value)}
+                    >
+                      <SelectTrigger id="category" className="rounded-full">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="technical">Technical Issue</SelectItem>
+                        <SelectItem value="billing">Billing Question</SelectItem>
+                        <SelectItem value="feature">Feature Request</SelectItem>
+                        <SelectItem value="account">Account Support</SelectItem>
+                        <SelectItem value="general">General Question</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="priority">Priority</Label>
+                    <Select 
+                      value={contactForm.priority} 
+                      onValueChange={(value) => handleInputChange('priority', value)}
+                    >
+                      <SelectTrigger id="priority" className="rounded-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="urgent">Urgent</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">
@@ -356,8 +305,8 @@ export default function Help() {
                     <Input
                       id="subject"
                       placeholder="Brief description of your issue"
-                      value={supportForm.subject}
-                      onChange={(e) => setSupportForm(prev => ({ ...prev, subject: e.target.value }))}
+                      value={contactForm.subject}
+                      onChange={(e) => handleInputChange('subject', e.target.value)}
                       className="rounded-full"
                     />
                   </div>
@@ -366,18 +315,86 @@ export default function Help() {
                     <Label htmlFor="message">Message *</Label>
                     <Textarea
                       id="message"
-                      placeholder="Please provide as much detail as possible about your issue or question..."
-                      value={supportForm.message}
-                      onChange={(e) => setSupportForm(prev => ({ ...prev, message: e.target.value }))}
-                      rows={6}
-                      className="resize-none"
+                      placeholder="Please provide detailed information about your question or issue..."
+                      value={contactForm.message}
+                      onChange={(e) => handleInputChange('message', e.target.value)}
+                      className="min-h-[120px] resize-none"
                     />
                   </div>
 
-                  <Button onClick={handleSupportSubmit} className="w-full">
+                  <Button 
+                    onClick={handleContactSubmit} 
+                    className="w-full"
+                    disabled={submitContactMutation.isPending}
+                  >
                     <Send className="h-4 w-4 mr-2" />
-                    Send Support Request
+                    {submitContactMutation.isPending ? "Sending..." : "Send Message"}
                   </Button>
+                </CardContent>
+              </Card>
+
+              {/* Resources */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <Book className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Additional Resources</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                      <FileText className="h-5 w-5 text-primary" />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">User Guide</p>
+                        <p className="text-xs text-muted-foreground">Complete documentation</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                      <Video className="h-5 w-5 text-primary" />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">Video Tutorials</p>
+                        <p className="text-xs text-muted-foreground">Step-by-step guides</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                      <Download className="h-5 w-5 text-primary" />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">Quick Start Guide</p>
+                        <p className="text-xs text-muted-foreground">PDF download</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Support Status */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Support Hours</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">24/7 Online Support</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-blue-500" />
+                      <span className="text-sm">Response within 24 hours</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-500" />
+                      <span className="text-sm">Priority support for urgent issues</span>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>

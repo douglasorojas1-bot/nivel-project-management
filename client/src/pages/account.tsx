@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -9,10 +8,21 @@ import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
 import { Settings, Globe, Moon, Sun, Monitor, Save, Palette } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "@/components/theme-provider";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Account() {
   const { toast } = useToast();
-  
+  const { theme: currentTheme, setTheme: setCurrentTheme } = useTheme();
+  const queryClient = useQueryClient();
+
+  // Fetch user preferences
+  const { data: preferences, isLoading } = useQuery({
+    queryKey: ["/api/preferences"],
+  });
+
+  // Local state for form values
   const [settings, setSettings] = useState({
     language: "en",
     timezone: "America/New_York",
@@ -26,11 +36,54 @@ export default function Account() {
     defaultView: "dashboard"
   });
 
+  // Update form state when preferences are loaded
+  useEffect(() => {
+    if (preferences && typeof preferences === 'object') {
+      setSettings(prev => ({
+        ...prev,
+        language: (preferences as any).language || "en",
+        timezone: (preferences as any).timezone || "America/New_York",
+        dateFormat: (preferences as any).dateFormat || "MM/dd/yyyy",
+        currency: (preferences as any).currency || "USD",
+        theme: (preferences as any).theme || "system",
+        compactMode: (preferences as any).compactMode || false,
+        showTutorials: (preferences as any).showTutorials !== false,
+        autoSave: (preferences as any).autoSave !== false,
+        emailDigest: (preferences as any).emailDigest || "weekly",
+        defaultView: (preferences as any).defaultView || "dashboard"
+      }));
+    }
+  }, [preferences]);
+
+  // Save preferences mutation
+  const savePreferencesMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("PATCH", "/api/preferences", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
+      toast({
+        title: "Settings Saved",
+        description: "Your account settings have been successfully updated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSave = () => {
-    toast({
-      title: "Settings Saved",
-      description: "Your account settings have been successfully updated.",
-    });
+    // Update the actual theme when saving
+    if (settings.theme === "light" || settings.theme === "dark") {
+      setCurrentTheme(settings.theme);
+    }
+    
+    savePreferencesMutation.mutate(settings);
   };
 
   const handleToggle = (setting: string, value: boolean) => {
@@ -39,7 +92,31 @@ export default function Account() {
 
   const handleChange = (setting: string, value: string) => {
     setSettings(prev => ({ ...prev, [setting]: value }));
+    
+    // Immediately apply theme change for instant feedback
+    if (setting === "theme" && (value === "light" || value === "dark")) {
+      setCurrentTheme(value);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-6"></div>
+              <div className="space-y-4">
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -259,9 +336,13 @@ export default function Account() {
 
             {/* Save Button */}
             <div className="flex justify-end">
-              <Button onClick={handleSave} className="min-w-32">
+              <Button 
+                onClick={handleSave} 
+                className="min-w-32"
+                disabled={savePreferencesMutation.isPending}
+              >
                 <Save className="h-4 w-4 mr-2" />
-                Save Changes
+                {savePreferencesMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>
