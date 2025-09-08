@@ -6877,14 +6877,14 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            <Card className="bg-card">
+            <Card className="bg-card -mt-2">
               <div className="px-6 border-b sticky top-16 z-50 bg-card">
                 <nav className="-mb-px flex space-x-6">
                   {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                     <button
                       key={view}
                       onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-4 border-b-2 font-medium text-sm transition-colors ${
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                         activeView === view
                           ? 'border-primary text-primary'
                           : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
@@ -6970,7 +6970,7 @@ export default function Schedule() {
                           <button
                             key={view}
                             onClick={() => setActiveView(view)}
-                            className={`whitespace-nowrap py-4 px-4 border-b-2 font-medium text-sm transition-colors ${
+                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                               activeView === view
                                 ? 'border-primary text-primary'
                                 : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
