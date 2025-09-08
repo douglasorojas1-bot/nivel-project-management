@@ -6771,7 +6771,7 @@ export default function Schedule() {
 
   if (error || !project) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="bg-background">
         <header className="bg-card shadow-medium border-b border-border">
           <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
             <div className="flex justify-between items-center h-16">
@@ -6786,7 +6786,7 @@ export default function Schedule() {
     );
   }
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       {/* Header Navigation */}
       <header className="bg-card shadow-soft border-b">
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
