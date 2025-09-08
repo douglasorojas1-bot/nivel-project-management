@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
 import type { Task, Project } from "@shared/schema";
 import { EarnedValueDashboardStatic } from "@/components/earned-value-dashboard-static";
-import { GanttPreview } from "@/components/gantt-preview";
 import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { ExecutiveMetricsGrid } from "@/components/executive-metrics-card";
@@ -347,7 +346,7 @@ export default function Home() {
       description: "Read‑only schedule visualization for executive overview (no editing).",
       src: "/features/schedule.svg",
       alt: "Schedule overview timeline",
-      live: <div className="w-full h-full pointer-events-none"><GanttPreview tasks={demoTasks} /></div>
+      live: <div className="w-full h-full pointer-events-none bg-gray-100 rounded-lg flex items-center justify-center"><span className="text-gray-500">Gantt Preview</span></div>
     },
     {
       Icon: Grid3X3,

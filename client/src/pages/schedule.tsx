@@ -14,7 +14,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { GanttChartDetailed } from "@/components/gantt-chart-detailed";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { ArrowLeft, Bot, Calendar, Clock, DollarSign, Filter, Download, Settings, Search, ChevronDown, ChevronUp, CheckSquare, Square, Trash2, Edit3, Copy, Eye, EyeOff, Loader2, AlertCircle, Users, TrendingUp, TrendingDown, GitBranch, ArrowRight, BarChart3, Calculator, Activity, AlertTriangle, ChevronRight, ChevronLeft, PanelLeftClose, PanelLeftOpen, Grid3x3, Layout, Info, CheckCircle2, Play, Target, Check, Zap, LayoutGrid, Grid3X3, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -89,7 +88,6 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const rowsRef = useRef<HTMLDivElement | null>(null);
   const [autoRevealNew, setAutoRevealNew] = useState(true);
   
-  // Build a proper Gantt chart since GanttChartDetailed has different interface
   // Use actual task range to align the today marker precisely with visible timeline
   const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
   const today = new Date();
@@ -102,13 +100,14 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const resetViewToTodayWindow = useCallback(() => {
     const daysBefore = 30;
     const daysAfter = 30;
-    const s = new Date(today);
+    const now = new Date();
+    const s = new Date(now);
     s.setDate(s.getDate() - daysBefore);
-    const e = new Date(today);
+    const e = new Date(now);
     e.setDate(e.getDate() + daysAfter);
     setViewStart(s);
     setViewEnd(e);
-  }, [today]);
+  }, []); // Remove today dependency to prevent infinite re-renders
 
   // Reset view to a Today-centered window whenever task list changes (filters)
   useEffect(() => {
@@ -167,37 +166,118 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const didPanRef = useRef(false);
   const timelineHeaderRef = useRef<HTMLDivElement | null>(null);
   const panStartRef = useRef<{ x: number; start: number; end: number } | null>(null);
-  const shiftViewByDays = (days: number) => {
+  const shiftViewByDays = useCallback((days: number) => {
     const ms = days * 24 * 60 * 60 * 1000;
     setViewStart(prev => new Date(prev.getTime() + ms));
     setViewEnd(prev => new Date(prev.getTime() + ms));
-  };
-  const handleHeaderWheel = (e: React.WheelEvent) => {
+  }, []);
+
+  const handleHeaderWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
     const visibleDays = Math.max(1, Math.round(timelineRange / (1000 * 60 * 60 * 24)));
     const step = Math.max(1, Math.round(((e.deltaY || e.deltaX) / 100) * Math.ceil(visibleDays * 0.15)));
     if (step !== 0) onUserPan?.();
     shiftViewByDays(step);
-  };
-  const handleHeaderMouseDown = (e: React.MouseEvent) => {
+  }, [timelineRange, onUserPan, shiftViewByDays]);
+
+  const handleHeaderMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent text selection
+    console.log('🖱️ Gantt Mouse Down - Starting pan', { clientX: e.clientX, timelineStart, timelineEnd });
     isPanningRef.current = true;
     didPanRef.current = false;
     panStartRef.current = { x: e.clientX, start: timelineStart.getTime(), end: timelineEnd.getTime() };
-  };
-  const handleHeaderMouseMove = (e: React.MouseEvent) => {
+  }, [timelineStart, timelineEnd]);
+
+  const handleHeaderMouseMove = useCallback((e: React.MouseEvent) => {
     if (!isPanningRef.current || !panStartRef.current || !rowsRef.current) return;
+    e.preventDefault(); // Prevent text selection during drag
     const dx = e.clientX - panStartRef.current.x;
-    const px = (timelineHeaderRef.current?.clientWidth || (rowsRef.current.clientWidth - 256)) || 1; // subtract name column (w-64 ≈ 256px)
+    const px = (timelineHeaderRef.current?.clientWidth || (rowsRef.current.clientWidth - 256)) || 1;
     const msPerPx = timelineRange / px;
     const msShift = -dx * msPerPx;
-    if (!didPanRef.current && Math.abs(dx) > 4) {
+
+    if (Math.abs(dx) > 4 && !didPanRef.current) {
+      console.log('🚀 Gantt Starting pan movement', { dx, px, msPerPx, msShift });
       didPanRef.current = true;
       onUserPan?.();
     }
-    setViewStart(new Date(panStartRef.current.start + msShift));
-    setViewEnd(new Date(panStartRef.current.end + msShift));
-  };
-  const endPan = () => { isPanningRef.current = false; panStartRef.current = null; };
+
+    if (didPanRef.current) {
+      console.log('📊 Gantt Updating view', { msShift, newStart: new Date(panStartRef.current.start + msShift), newEnd: new Date(panStartRef.current.end + msShift) });
+      setViewStart(new Date(panStartRef.current.start + msShift));
+      setViewEnd(new Date(panStartRef.current.end + msShift));
+    }
+  }, [timelineRange, onUserPan]);
+
+  const endPan = useCallback(() => {
+    console.log('🛑 Gantt Pan ended');
+    isPanningRef.current = false;
+    panStartRef.current = null;
+  }, []);
+
+  // PHASE 1: Zoom Controls Implementation
+  const zoomLevels = [
+    { label: '1M', days: 30, description: '1 Month' },
+    { label: '3M', days: 90, description: '3 Months' },
+    { label: '6M', days: 180, description: '6 Months' },
+    { label: '1Y', days: 365, description: '1 Year' }
+  ];
+
+  const setZoomLevel = useCallback((days: number) => {
+    const center = new Date((viewStart.getTime() + viewEnd.getTime()) / 2);
+    const halfRange = (days * 24 * 60 * 60 * 1000) / 2;
+    const newStart = new Date(center.getTime() - halfRange);
+    const newEnd = new Date(center.getTime() + halfRange);
+    setViewStart(newStart);
+    setViewEnd(newEnd);
+    console.log(`🔍 Zoomed to ${days} days view`);
+  }, [viewStart, viewEnd]);
+
+  const fitToScreen = useCallback(() => {
+    if (allDates.length === 0) return;
+
+    const projectStart = new Date(Math.min(...allDates.map(d => d.getTime())));
+    const projectEnd = new Date(Math.max(...allDates.map(d => d.getTime())));
+
+    // Add some padding (10% on each side)
+    const totalRange = projectEnd.getTime() - projectStart.getTime();
+    const padding = totalRange * 0.1;
+
+    const newStart = new Date(projectStart.getTime() - padding);
+    const newEnd = new Date(projectEnd.getTime() + padding);
+
+    setViewStart(newStart);
+    setViewEnd(newEnd);
+    console.log('📐 Fit to screen - showing all tasks');
+  }, [allDates]);
+
+  // Keyboard shortcuts for zoom
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+Plus or Ctrl+= for zoom in (reduce time range)
+      if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        const currentRange = timelineRange / (1000 * 60 * 60 * 24);
+        if (currentRange > 30) {
+          setZoomLevel(Math.max(30, currentRange * 0.8));
+        }
+      }
+      // Ctrl+Minus for zoom out (increase time range)
+      else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        const currentRange = timelineRange / (1000 * 60 * 60 * 24);
+        setZoomLevel(Math.min(730, currentRange * 1.25)); // Max 2 years
+      }
+      // Ctrl+0 for fit to screen
+      else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        fitToScreen();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [timelineRange, setZoomLevel, fitToScreen]);
 
   // When tasks list changes, auto-reveal the newest tasks (scroll to bottom)
   useEffect(() => {
@@ -209,6 +289,46 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
     }, 50);
     return () => window.clearTimeout(id);
   }, [tasks, autoRevealNew]);
+
+  // Global mouse event handlers for robust panning
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (!isPanningRef.current || !panStartRef.current || !rowsRef.current) return;
+      e.preventDefault();
+      const dx = e.clientX - panStartRef.current.x;
+      const px = (timelineHeaderRef.current?.clientWidth || (rowsRef.current.clientWidth - 256)) || 1;
+      const msPerPx = timelineRange / px;
+      const msShift = -dx * msPerPx;
+
+      if (Math.abs(dx) > 4 && !didPanRef.current) {
+        console.log('🌍 Global mouse starting pan movement', { dx, px, msPerPx });
+        didPanRef.current = true;
+        onUserPan?.();
+      }
+
+      if (didPanRef.current) {
+        console.log('🌍 Global mouse updating view', { dx, msShift });
+        setViewStart(new Date(panStartRef.current.start + msShift));
+        setViewEnd(new Date(panStartRef.current.end + msShift));
+      }
+    };
+
+    const handleGlobalMouseUp = () => {
+      console.log('🌍 Global mouse up - ending pan');
+      isPanningRef.current = false;
+      panStartRef.current = null;
+    };
+
+    if (isPanningRef.current) {
+      document.addEventListener('mousemove', handleGlobalMouseMove, { passive: false });
+      document.addEventListener('mouseup', handleGlobalMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove);
+      document.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [timelineRange, onUserPan]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -224,7 +344,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
 
   return (
     <div className={headerless ? "h-full" : "space-y-4"}>
-      {/* Gantt Header - only show when not headerless */}
+      {/* Gantt Header - Clean */}
       {!headerless && (
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
           <div className="flex justify-between items-center">
@@ -241,10 +361,10 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
       {/* Gantt Chart */}
       <div className={`relative border border-gray-200 rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
         {/* Timeline Header */}
-        <div className="bg-gray-50 border-b border-gray-200 select-none" style={{ height: '48px' }}>
+        <div className="bg-gray-50 border-b border-gray-200 select-none">
           <div className="flex h-full">
             <div className="w-64 p-3 border-r border-gray-200 bg-white font-medium flex items-center text-gray-900">Task Name</div>
-            <div 
+            <div
               className="flex-1 relative p-3 flex items-center cursor-ew-resize select-none"
               ref={timelineHeaderRef}
               onWheel={handleHeaderWheel}
@@ -252,6 +372,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
               onMouseMove={handleHeaderMouseMove}
               onMouseUp={endPan}
               onMouseLeave={endPan}
+              style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
             >
               {monthHeaders.map((header, index) => (
                 <div 
@@ -300,14 +421,16 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
           </div>
         </div>
 
+
         {/* Task Rows - no inner scrolling; outer container handles overflow */}
-        <div 
-          ref={rowsRef} 
+        <div
+          ref={rowsRef}
           className="bg-white relative cursor-ew-resize select-none"
           onMouseDown={handleHeaderMouseDown}
           onMouseMove={handleHeaderMouseMove}
           onMouseUp={endPan}
           onMouseLeave={endPan}
+          style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
         >
           {/* Today dashed line and hover zone inside rows area, aligned to timeline (after name column) */}
           {clampedToday >= 0 && clampedToday <= 100 && (
@@ -2439,58 +2562,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     );
   };
 
-  // Split Gantt View Component
-  const SplitGanttView = () => {
-    // Use actual task range; always include today so the marker is visible
-    const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
-    const today = new Date();
-    const initialStart = allDates.length ? new Date(Math.min(...allDates.map(d => d.getTime()))) : new Date(project.startDate);
-    const initialEnd = allDates.length ? new Date(Math.max(...allDates.map(d => d.getTime()))) : new Date(project.endDate);
-    const projectStart = new Date(Math.min(initialStart.getTime(), today.getTime()));
-    const projectEnd = new Date(Math.max(initialEnd.getTime(), today.getTime()));
-    const projectRange = Math.max(1, projectEnd.getTime() - projectStart.getTime());
-    const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
-    const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
-    // Generate month headers
-    const generateMonthHeaders = () => {
-      const headers = [];
-      const totalMonths = Math.ceil(projectRange / (1000 * 60 * 60 * 24 * 30));
-      
-      for (let i = 0; i <= totalMonths; i++) {
-        const headerDate = new Date(projectStart);
-        headerDate.setMonth(headerDate.getMonth() + i);
-        const position = ((headerDate.getTime() - projectStart.getTime()) / projectRange) * 100;
-        
-        if (position >= 0 && position <= 100) {
-          headers.push({
-            position,
-            label: headerDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-          });
-        }
-      }
-      return headers;
-    };
-
-    const monthHeaders = generateMonthHeaders();
-
-    const getTaskColor = (status: string) => {
-      switch (status) {
-        case 'complete': return 'bg-green-500';
-        case 'active': return 'bg-blue-500';
-        case 'at-risk': return 'bg-red-500';
-        case 'scheduled': return 'bg-gray-400';
-        default: return 'bg-gray-300';
-      }
-    };
-
-    // Auto-reveal newest rows when the filtered list grows
-    useEffect(() => {
-      if (!ganttScrollRef.current) return;
-      try {
-        ganttScrollRef.current.scrollTo({ top: ganttScrollRef.current.scrollHeight, behavior: 'smooth' });
-      } catch {}
-    }, [filteredSplitTasks?.length]);
 
     return (
       <div className="relative h-full flex flex-col">
@@ -2647,7 +2719,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               </div>
             </div>
             <div className="max-h-[calc(100vh-520px)]">
-              <SplitGanttView />
+              <GanttViewContent />
             </div>
           </div>
         )}
@@ -2846,12 +2918,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
     <div className="h-full">
-      <GanttView 
-        tasks={filteredTasks} 
-        project={project} 
-        earnedValueMetrics={earnedValueMetrics} 
+      <GanttView
+        tasks={filteredTasks}
+        project={project}
+        earnedValueMetrics={earnedValueMetrics}
         updateTask={updateTask}
-        headerless={true}
+        headerless={false}
         gridId="split-gantt-right"
       />
     </div>
@@ -3779,12 +3851,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const GanttViewContent: React.FC = () => (
     <div className="h-full flex flex-col">
       <div className="flex-1 overflow-hidden">
-        <GanttView 
-          tasks={filteredTasks} 
-          project={project} 
-          earnedValueMetrics={earnedValueMetrics} 
+        <GanttView
+          tasks={filteredTasks}
+          project={project}
+          earnedValueMetrics={earnedValueMetrics}
           updateTask={updateTask}
-          headerless={true}
+          headerless={false}
           resetToTodayKey={todayResetKey}
           onUserPan={() => setIsTodayPinned(false)}
         />
@@ -4818,6 +4890,46 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                         />
                         <span className="text-sm text-gray-700">Show Weekends</span>
                       </label>
+                    </div>
+
+                    {/* Zoom Controls Section */}
+                    <div className="border-t border-gray-200 pt-3 mt-3">
+                      <h4 className="font-medium text-sm text-gray-900 mb-3 flex items-center gap-2">
+                        <span>🎯 Gantt Zoom Controls</span>
+                        <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Active</span>
+                      </h4>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-xs font-medium text-gray-700 mb-2 block">Timeline Zoom:</label>
+                          <div className="flex flex-wrap gap-1">
+                            {zoomLevels.map((level) => (
+                              <button
+                                key={level.label}
+                                onClick={() => setZoomLevel(level.days)}
+                                className="px-2 py-1 text-xs font-medium rounded border border-gray-300 hover:border-blue-400 hover:bg-blue-50 transition-colors min-w-[32px] bg-white"
+                                title={`Zoom to ${level.description} view`}
+                              >
+                                {level.label}
+                              </button>
+                            ))}
+                            <button
+                              onClick={fitToScreen}
+                              className="px-2 py-1 text-xs font-medium rounded border border-green-300 bg-green-50 hover:border-green-400 hover:bg-green-100 transition-colors"
+                              title="Fit all tasks to screen"
+                            >
+                              📐 Fit
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
+                          <div className="font-medium mb-1">💡 Shortcuts:</div>
+                          <div>• Ctrl+/- to zoom</div>
+                          <div>• Ctrl+0 to fit all tasks</div>
+                          <div>• Drag timeline to pan</div>
+                          <div>• Mouse wheel to zoom</div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </PopoverContent>
