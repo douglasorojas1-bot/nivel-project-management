@@ -4027,7 +4027,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         </div>
 
         {/* Search and Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-4">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -4069,13 +4069,38 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               >
                 Clear All
               </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setTodayResetKey(k => k + 1); setIsTodayPinned(true); }}
+                className="border"
+                style={isTodayPinned ? {
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.30)',
+                  color: '#1e40af'
+                } : {
+                  backgroundColor: 'white',
+                  borderColor: '#000',
+                  color: '#000'
+                }}
+              >
+                <Calendar className="w-4 h-4 mr-2" />
+                Today
+              </Button>
+
+              {/* View Mode Controls - Next to Today Button */}
+              <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1 ml-4">
+                <Button 
+                  size="sm" 
                   variant="outline"
-                  onClick={() => { setTodayResetKey(k => k + 1); setIsTodayPinned(true); }}
-                  className="border"
-                  style={isTodayPinned ? {
+                  onClick={() => {
+                    setIsGanttCollapsed(true);
+                    setIsGridCollapsed(false);
+                    localStorage.setItem('split3-gantt-collapsed', 'true');
+                    localStorage.setItem('split3-grid-collapsed', 'false');
+                  }}
+                  className="h-8 px-3 border"
+                  style={isGanttCollapsed && !isGridCollapsed ? {
                     backgroundColor: 'rgba(96, 165, 250, 0.15)',
                     borderColor: 'rgba(96, 165, 250, 0.30)',
                     color: '#1e40af'
@@ -4085,106 +4110,79 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     color: '#000'
                   }}
                 >
-                  <Calendar className="w-4 h-4 mr-2" />
-                  Today
+                  <Grid3X3 className="w-4 h-4 mr-1" />
+                  Grid
                 </Button>
-
-                {/* View Mode Controls - Next to Today Button */}
-                <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1 ml-4">
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => {
-                      setIsGanttCollapsed(true);
-                      setIsGridCollapsed(false);
-                      localStorage.setItem('split3-gantt-collapsed', 'true');
-                      localStorage.setItem('split3-grid-collapsed', 'false');
-                    }}
-                    className="h-8 px-3 border"
-                    style={isGanttCollapsed && !isGridCollapsed ? {
-                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                      borderColor: 'rgba(96, 165, 250, 0.30)',
-                      color: '#1e40af'
-                    } : {
-                      backgroundColor: 'white',
-                      borderColor: '#000',
-                      color: '#000'
-                    }}
-                  >
-                    <Grid3X3 className="w-4 h-4 mr-1" />
-                    Grid
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => {
-                      setIsGanttCollapsed(false);
-                      setIsGridCollapsed(false);
-                      localStorage.setItem('split3-gantt-collapsed', 'false');
-                      localStorage.setItem('split3-grid-collapsed', 'false');
-                    }}
-                    className="h-8 px-3 border"
-                    style={!isGanttCollapsed && !isGridCollapsed ? {
-                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                      borderColor: 'rgba(96, 165, 250, 0.30)',
-                      color: '#1e40af'
-                    } : {
-                      backgroundColor: 'white',
-                      borderColor: '#000',
-                      color: '#000'
-                    }}
-                  >
-                    <Layout className="w-4 h-4 mr-1" />
-                    Both
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => {
-                      setIsGanttCollapsed(false);
-                      setIsGridCollapsed(true);
-                      localStorage.setItem('split3-gantt-collapsed', 'false');
-                      localStorage.setItem('split3-grid-collapsed', 'true');
-                    }}
-                    className="h-8 px-3 border"
-                    style={!isGanttCollapsed && isGridCollapsed ? {
-                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                      borderColor: 'rgba(96, 165, 250, 0.30)',
-                      color: '#1e40af'
-                    } : {
-                      backgroundColor: 'white',
-                      borderColor: '#000',
-                      color: '#000'
-                    }}
-                  >
-                    <BarChart3 className="w-4 h-4 mr-1" />
-                    Gantt
-                  </Button>
-                </div>
-
-                {/* Column Button - In the middle */}
                 <Button 
                   size="sm" 
                   variant="outline"
-                  onClick={() => setShowColumnSettings(true)}
-                  className="h-8 px-3 border ml-4"
-                  style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+                  onClick={() => {
+                    setIsGanttCollapsed(false);
+                    setIsGridCollapsed(false);
+                    localStorage.setItem('split3-gantt-collapsed', 'false');
+                    localStorage.setItem('split3-grid-collapsed', 'false');
+                  }}
+                  className="h-8 px-3 border"
+                  style={!isGanttCollapsed && !isGridCollapsed ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
                 >
-                  <Settings className="w-4 h-4 mr-1" />
-                  Columns
+                  <Layout className="w-4 h-4 mr-1" />
+                  Both
                 </Button>
-
-                {/* Zoom Controls - Aligned with Critical Path Length button */}
-                <div className="flex items-center gap-1 ml-auto">
-                  <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
-                  <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
-                </div>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => {
+                    setIsGanttCollapsed(false);
+                    setIsGridCollapsed(true);
+                    localStorage.setItem('split3-gantt-collapsed', 'false');
+                    localStorage.setItem('split3-grid-collapsed', 'true');
+                  }}
+                  className="h-8 px-3 border"
+                  style={!isGanttCollapsed && isGridCollapsed ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                    borderColor: 'rgba(96, 165, 250, 0.30)',
+                    color: '#1e40af'
+                  } : {
+                    backgroundColor: 'white',
+                    borderColor: '#000',
+                    color: '#000'
+                  }}
+                >
+                  <BarChart3 className="w-4 h-4 mr-1" />
+                  Gantt
+                </Button>
               </div>
+
+              {/* Column Button - In the middle */}
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => setShowColumnSettings(true)}
+                className="h-8 px-3 border ml-4"
+                style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+              >
+                <Settings className="w-4 h-4 mr-1" />
+                Columns
+              </Button>
             </div>
+          </div>
+
+          {/* Zoom Controls - Aligned to the right edge to match Critical Path Length */}
+          <div className="flex items-center gap-1 ml-auto">
+            <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
+            <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
+            <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
+            <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
+            <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
+            <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
           </div>
         </div>
       </div>
