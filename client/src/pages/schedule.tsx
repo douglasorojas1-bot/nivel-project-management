@@ -4174,8 +4174,8 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   Columns
                 </Button>
 
-                {/* Zoom Controls - Right side within border */}
-                <div className="flex items-center gap-1 ml-8">
+                {/* Zoom Controls - Aligned with Critical Path Length button */}
+                <div className="flex items-center gap-1 ml-auto">
                   <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
                   <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
                   <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
