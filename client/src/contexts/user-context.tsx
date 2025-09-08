@@ -25,13 +25,21 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   // Check for existing session on mount
   useEffect(() => {
-    const savedUser = localStorage.getItem("astrolabe_user");
-    if (savedUser) {
+    // Migrate from old key and prefer new brand key
+    const savedAstrolabe = localStorage.getItem("astrolabe_user");
+    const savedLegacy = localStorage.getItem("projectrojas_user");
+    const raw = savedAstrolabe ?? savedLegacy;
+    if (raw) {
       try {
-        setUser(JSON.parse(savedUser));
+        setUser(JSON.parse(raw));
+        if (savedLegacy && !savedAstrolabe) {
+          localStorage.setItem("astrolabe_user", raw);
+          localStorage.removeItem("projectrojas_user");
+        }
       } catch (error) {
         console.error("Failed to parse saved user:", error);
         localStorage.removeItem("astrolabe_user");
+        localStorage.removeItem("projectrojas_user");
       }
     }
     setLoading(false);
