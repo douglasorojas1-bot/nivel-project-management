@@ -6845,7 +6845,7 @@ export default function Schedule() {
           </div>
 
           {/* Project Cascade Button */}
-          <div className="mb-6">
+          <div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
