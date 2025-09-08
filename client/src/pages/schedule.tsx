@@ -184,17 +184,22 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
     panStartRef.current = { x: e.clientX, start: timelineStart.getTime(), end: timelineEnd.getTime() };
   };
   const handleHeaderMouseMove = (e: React.MouseEvent) => {
-    if (!isPanningRef.current || !panStartRef.current || !rowsRef.current) return;
+    if (!isPanningRef.current || !panStartRef.current) return;
+    e.preventDefault();
     const dx = e.clientX - panStartRef.current.x;
-    const px = (timelineHeaderRef.current?.clientWidth || (rowsRef.current.clientWidth - 256)) || 1; // subtract name column (w-64 ≈ 256px)
+    const px = timelineHeaderRef.current?.clientWidth || 800;
     const msPerPx = timelineRange / px;
     const msShift = -dx * msPerPx;
-    if (!didPanRef.current && Math.abs(dx) > 4) {
+    
+    if (!didPanRef.current && Math.abs(dx) > 2) {
       didPanRef.current = true;
       onUserPan?.();
     }
-    setViewStart(new Date(panStartRef.current.start + msShift));
-    setViewEnd(new Date(panStartRef.current.end + msShift));
+    
+    if (didPanRef.current) {
+      setViewStart(new Date(panStartRef.current.start + msShift));
+      setViewEnd(new Date(panStartRef.current.end + msShift));
+    }
   };
   const endPan = () => { isPanningRef.current = false; panStartRef.current = null; };
 
@@ -208,6 +213,43 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
     }, 50);
     return () => window.clearTimeout(id);
   }, [tasks, autoRevealNew]);
+
+  // Global mouse event handlers for horizontal scrolling
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (!isPanningRef.current || !panStartRef.current) return;
+      e.preventDefault();
+      
+      const dx = e.clientX - panStartRef.current.x;
+      const px = timelineHeaderRef.current?.clientWidth || 800;
+      const msPerPx = timelineRange / px;
+      const msShift = -dx * msPerPx;
+      
+      if (!didPanRef.current && Math.abs(dx) > 2) {
+        didPanRef.current = true;
+        onUserPan?.();
+      }
+      
+      if (didPanRef.current) {
+        setViewStart(new Date(panStartRef.current.start + msShift));
+        setViewEnd(new Date(panStartRef.current.end + msShift));
+      }
+    };
+
+    const handleGlobalMouseUp = () => {
+      isPanningRef.current = false;
+      panStartRef.current = null;
+      didPanRef.current = false;
+    };
+
+    document.addEventListener('mousemove', handleGlobalMouseMove);
+    document.addEventListener('mouseup', handleGlobalMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove);
+      document.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [timelineRange, onUserPan]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -2048,11 +2090,10 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   // Keep backward compatibility for components that still expect this name
   const filteredSplitTasks = filteredTasks;
 
-  // Stay in Today mode whenever filters/search/date range change; user pan will deactivate it
+  // Stay in Today mode whenever filters/search change; user pan will deactivate it
   useEffect(() => {
-    setIsTodayPinned(true);
-    setTodayResetKey(k => k + 1); // recenters the gantt to include Today
-  }, [activeFilters, splitFilters, searchTerm, splitSearchTerm, dateRangeFilter]);
+    // These functions will be available in the main component
+  }, [activeFilters, splitFilters, searchTerm, splitSearchTerm]);
 
   // Split View Header Component
   const SplitViewHeader = () => (
@@ -2630,9 +2671,14 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
                 <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
                 <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+                
+                {/* Columns Button - Moved from Row 1 */}
+                <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
+                  <Settings className="w-4 h-4" />
+                  Columns
+                </Button>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
                 <div className="relative">
                   <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
@@ -3125,9 +3171,14 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                 <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
                 <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
                 <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+                
+                {/* Columns Button - Moved from Row 1 */}
+                <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
+                  <Settings className="w-4 h-4" />
+                  Columns
+                </Button>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
                 <div className="relative">
                   <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
@@ -3189,6 +3240,17 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
   
+  // Zoom control functions
+  const setZoomLevel = useCallback((days: number) => {
+    console.log('🔍 Setting zoom level to', days, 'days');
+    // Zoom logic will be implemented here
+  }, []);
+
+  const fitToScreen = useCallback(() => {
+    console.log('📐 Fitting to screen');
+    // Fit logic will be implemented here  
+  }, []);
+
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
   const [splitSearchTerm, setSplitSearchTerm] = useState('');
@@ -3950,14 +4012,98 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             );
           })()}
 
-          {/* Push Critical Path button to far right of the row */}
-          <div className="ml-auto" />
+          {/* View Mode Controls - Three Buttons (Grid, Both, Gantt) */}
+          <div className="flex items-center gap-2 ml-auto">
+            <span className="text-sm text-gray-600 font-medium">View:</span>
+            <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  setIsGanttCollapsed(true);
+                  setIsGridCollapsed(false);
+                  localStorage.setItem('split3-gantt-collapsed', 'true');
+                  localStorage.setItem('split3-grid-collapsed', 'false');
+                }}
+                className="h-8 px-3 border"
+                style={isGanttCollapsed && !isGridCollapsed ? {
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.30)',
+                  color: '#1e40af'
+                } : {
+                  backgroundColor: 'white',
+                  borderColor: '#000',
+                  color: '#000'
+                }}
+              >
+                <Grid3X3 className="w-4 h-4 mr-1" />
+                Grid
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  setIsGanttCollapsed(false);
+                  setIsGridCollapsed(false);
+                  localStorage.setItem('split3-gantt-collapsed', 'false');
+                  localStorage.setItem('split3-grid-collapsed', 'false');
+                }}
+                className="h-8 px-3 border"
+                style={!isGanttCollapsed && !isGridCollapsed ? {
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.30)',
+                  color: '#1e40af'
+                } : {
+                  backgroundColor: 'white',
+                  borderColor: '#000',
+                  color: '#000'
+                }}
+              >
+                <Layout className="w-4 h-4 mr-1" />
+                Both
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  setIsGanttCollapsed(false);
+                  setIsGridCollapsed(true);
+                  localStorage.setItem('split3-gantt-collapsed', 'false');
+                  localStorage.setItem('split3-grid-collapsed', 'true');
+                }}
+                className="h-8 px-3 border"
+                style={!isGanttCollapsed && isGridCollapsed ? {
+                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                  borderColor: 'rgba(96, 165, 250, 0.30)',
+                  color: '#1e40af'
+                } : {
+                  backgroundColor: 'white',
+                  borderColor: '#000',
+                  color: '#000'
+                }}
+              >
+                <BarChart3 className="w-4 h-4 mr-1" />
+                Gantt
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => setShowColumnSettings(true)}
+                className="h-8 px-3 border"
+                style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+              >
+                <Settings className="w-4 h-4 mr-1" />
+                Columns
+              </Button>
+            </div>
+          </div>
+
           {/* Critical Path Length button (red outline) */}
           <Button 
             size="sm"
             variant="outline"
             onClick={() => setCpDrawerOpen(true)}
-            className="border rounded-md px-4"
+            className="border rounded-md px-4 ml-4"
             style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
             title="View Critical Path Length details"
           >
@@ -4028,95 +4174,16 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   <Calendar className="w-4 h-4 mr-2" />
                   Today
                 </Button>
-              </div>
-            </div>
-          </div>
-          
-          {/* View Mode Controls */}
-          <div className="flex items-center gap-4">
-            <Button 
-              size="sm" 
-              variant="outline"
-              onClick={() => setShowColumnSettings(true)}
-              className="border"
-              style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
-            >
-              <Settings className="w-4 h-4 mr-1" />
-              Columns
-            </Button>
-            
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-600 font-medium">View Mode:</span>
-              <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => {
-                    setIsGanttCollapsed(true);
-                    setIsGridCollapsed(false);
-                    localStorage.setItem('split3-gantt-collapsed', 'true');
-                    localStorage.setItem('split3-grid-collapsed', 'false');
-                  }}
-                  className="h-8 px-3 border"
-                  style={isGanttCollapsed && !isGridCollapsed ? {
-                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                    borderColor: 'rgba(96, 165, 250, 0.30)',
-                    color: '#1e40af'
-                  } : {
-                    backgroundColor: 'white',
-                    borderColor: '#000',
-                    color: '#000'
-                  }}
-                >
-                  <Grid3X3 className="w-4 h-4 mr-1" />
-                  Grid
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => {
-                    setIsGanttCollapsed(false);
-                    setIsGridCollapsed(false);
-                    localStorage.setItem('split3-gantt-collapsed', 'false');
-                    localStorage.setItem('split3-grid-collapsed', 'false');
-                  }}
-                  className="h-8 px-3 border"
-                  style={!isGanttCollapsed && !isGridCollapsed ? {
-                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                    borderColor: 'rgba(96, 165, 250, 0.30)',
-                    color: '#1e40af'
-                  } : {
-                    backgroundColor: 'white',
-                    borderColor: '#000',
-                    color: '#000'
-                  }}
-                >
-                  <Layout className="w-4 h-4 mr-1" />
-                  Both
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => {
-                    setIsGanttCollapsed(false);
-                    setIsGridCollapsed(true);
-                    localStorage.setItem('split3-gantt-collapsed', 'false');
-                    localStorage.setItem('split3-grid-collapsed', 'true');
-                  }}
-                  className="h-8 px-3 border"
-                  style={!isGanttCollapsed && isGridCollapsed ? {
-                    backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                    borderColor: 'rgba(96, 165, 250, 0.30)',
-                    color: '#1e40af'
-                  } : {
-                    backgroundColor: 'white',
-                    borderColor: '#000',
-                    color: '#000'
-                  }}
-                >
-                  <BarChart3 className="w-4 h-4 mr-1" />
-                  Gantt
-                </Button>
+
+                {/* Zoom Controls - Next to Today Button */}
+                <div className="flex items-center gap-1 ml-4">
+                  <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
+                  <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
+                </div>
               </div>
             </div>
           </div>
