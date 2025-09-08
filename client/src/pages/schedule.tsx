@@ -6822,7 +6822,7 @@ export default function Schedule() {
       </header>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Page Header */}
           <div className="border-b border-border pb-6">
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
@@ -6877,7 +6877,7 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            <Card className="bg-card -mt-4">
+            <Card className="bg-card -mt-2">
               <div className="px-6 border-b sticky top-16 z-50 bg-card">
                 <nav className="-mb-px flex space-x-6">
                   {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
