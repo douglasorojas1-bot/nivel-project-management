@@ -172,7 +172,6 @@
     padding: 0;
     /* Professional executive background */
     background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
-    min-height: 100vh;
     /* Enhanced typography for professional software */
     font-feature-settings: 'tnum', 'kern', 'liga';
     -webkit-font-smoothing: antialiased;
