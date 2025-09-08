@@ -88,7 +88,7 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
   const rowsRef = useRef<HTMLDivElement | null>(null);
   const [autoRevealNew, setAutoRevealNew] = useState(true);
   
-  // Build a proper Gantt chart since GanttChartDetailed has different interface
+  // Build a proper Gantt chart with custom timeline implementation
   // Use actual task range to align the today marker precisely with visible timeline
   const allDates = tasks.flatMap(t => [new Date(t.startDate), new Date(t.endDate)]);
   const today = new Date();
