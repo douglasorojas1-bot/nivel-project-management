@@ -181,7 +181,7 @@
 
   /* Dark mode body background - Asana-inspired canvas */
   .dark body {
-    background: hsl(var(--background)); /* #151618 - Dark gray canvas */
+    background: white; /* Override dark background to prevent black bar */
   }
 }
 
