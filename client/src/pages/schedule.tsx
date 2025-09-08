@@ -6884,7 +6884,7 @@ export default function Schedule() {
                     <button
                       key={view}
                       onClick={() => setActiveView(view)}
-                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                      className={`whitespace-nowrap py-4 px-4 border-b-2 font-medium text-sm transition-colors ${
                         activeView === view
                           ? 'border-primary text-primary'
                           : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
@@ -6970,7 +6970,7 @@ export default function Schedule() {
                           <button
                             key={view}
                             onClick={() => setActiveView(view)}
-                            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                            className={`whitespace-nowrap py-4 px-4 border-b-2 font-medium text-sm transition-colors ${
                               activeView === view
                                 ? 'border-primary text-primary'
                                 : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
