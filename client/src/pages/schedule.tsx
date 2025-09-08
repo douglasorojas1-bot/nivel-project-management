@@ -4013,29 +4013,17 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           })()}
 
           {/* Critical Path Length button (red outline) */}
-          <div className="flex flex-col items-end gap-2 ml-auto">
-            <Button 
-              size="sm"
-              variant="outline"
-              onClick={() => setCpDrawerOpen(true)}
-              className="border rounded-md px-4"
-              style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
-              title="View Critical Path Length details"
-            >
-              <Calculator className="w-4 h-4 mr-2" />
-              Critical Path Length
-            </Button>
-            
-            {/* Zoom Controls - Under Critical Path Length */}
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
-              <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
-              <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
-              <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
-              <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
-              <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
-            </div>
-          </div>
+          <Button 
+            size="sm"
+            variant="outline"
+            onClick={() => setCpDrawerOpen(true)}
+            className="border rounded-md px-4 ml-auto"
+            style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
+            title="View Critical Path Length details"
+          >
+            <Calculator className="w-4 h-4 mr-2" />
+            Critical Path Length
+          </Button>
         </div>
 
         {/* Search and Controls Row */}
@@ -4172,16 +4160,28 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     <BarChart3 className="w-4 h-4 mr-1" />
                     Gantt
                   </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => setShowColumnSettings(true)}
-                    className="h-8 px-3 border"
-                    style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
-                  >
-                    <Settings className="w-4 h-4 mr-1" />
-                    Columns
-                  </Button>
+                </div>
+
+                {/* Column Button - In the middle */}
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => setShowColumnSettings(true)}
+                  className="h-8 px-3 border ml-4"
+                  style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+                >
+                  <Settings className="w-4 h-4 mr-1" />
+                  Columns
+                </Button>
+
+                {/* Zoom Controls - After Column button */}
+                <div className="flex items-center gap-1 ml-4">
+                  <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
+                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
+                  <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
                 </div>
               </div>
             </div>
