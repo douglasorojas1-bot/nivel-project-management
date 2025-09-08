@@ -773,9 +773,12 @@
   }
 }
 
-/* Custom override for task detail drawer overlay */
-.task-detail-drawer [class*="bg-black"] {
+/* Custom override for all modal/drawer overlays to remove black background */
+[class*="bg-black/80"],
+[class*="bg-black\/80"],
+.fixed.inset-0.z-50[class*="bg-black"] {
   background: transparent !important;
+  backdrop-filter: none !important;
 }
 
 /* Task detail drawer: centered panel animation from bottom-right (Schedule only) */
