@@ -6891,7 +6891,7 @@ export default function Schedule() {
                           : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                       }`}
                     >
-                      {view === 'split3' ? 'Detail View' : 
+                      {view === 'split3' ? 'Task Management' : 
                        view === 'timeline2' ? 'Project Progress' :
                        view === 'calendar' ? 'Calendar' : view}
                     </button>
@@ -6978,7 +6978,7 @@ export default function Schedule() {
                                 : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                             }`}
                           >
-                            {view === 'split3' ? 'Detail View' : 
+                            {view === 'split3' ? 'Task Management' : 
                              view === 'timeline2' ? 'Project Progress' :
                              view === 'calendar' ? 'Calendar' : view}
                           </button>
