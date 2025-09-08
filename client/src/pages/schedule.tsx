@@ -4012,104 +4012,30 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
             );
           })()}
 
-          {/* View Mode Controls - Three Buttons (Grid, Both, Gantt) */}
-          <div className="flex items-center gap-2 ml-auto">
-            <span className="text-sm text-gray-600 font-medium">View:</span>
-            <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => {
-                  setIsGanttCollapsed(true);
-                  setIsGridCollapsed(false);
-                  localStorage.setItem('split3-gantt-collapsed', 'true');
-                  localStorage.setItem('split3-grid-collapsed', 'false');
-                }}
-                className="h-8 px-3 border"
-                style={isGanttCollapsed && !isGridCollapsed ? {
-                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                  borderColor: 'rgba(96, 165, 250, 0.30)',
-                  color: '#1e40af'
-                } : {
-                  backgroundColor: 'white',
-                  borderColor: '#000',
-                  color: '#000'
-                }}
-              >
-                <Grid3X3 className="w-4 h-4 mr-1" />
-                Grid
-              </Button>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => {
-                  setIsGanttCollapsed(false);
-                  setIsGridCollapsed(false);
-                  localStorage.setItem('split3-gantt-collapsed', 'false');
-                  localStorage.setItem('split3-grid-collapsed', 'false');
-                }}
-                className="h-8 px-3 border"
-                style={!isGanttCollapsed && !isGridCollapsed ? {
-                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                  borderColor: 'rgba(96, 165, 250, 0.30)',
-                  color: '#1e40af'
-                } : {
-                  backgroundColor: 'white',
-                  borderColor: '#000',
-                  color: '#000'
-                }}
-              >
-                <Layout className="w-4 h-4 mr-1" />
-                Both
-              </Button>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => {
-                  setIsGanttCollapsed(false);
-                  setIsGridCollapsed(true);
-                  localStorage.setItem('split3-gantt-collapsed', 'false');
-                  localStorage.setItem('split3-grid-collapsed', 'true');
-                }}
-                className="h-8 px-3 border"
-                style={!isGanttCollapsed && isGridCollapsed ? {
-                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                  borderColor: 'rgba(96, 165, 250, 0.30)',
-                  color: '#1e40af'
-                } : {
-                  backgroundColor: 'white',
-                  borderColor: '#000',
-                  color: '#000'
-                }}
-              >
-                <BarChart3 className="w-4 h-4 mr-1" />
-                Gantt
-              </Button>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => setShowColumnSettings(true)}
-                className="h-8 px-3 border"
-                style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
-              >
-                <Settings className="w-4 h-4 mr-1" />
-                Columns
-              </Button>
+          {/* Critical Path Length button (red outline) */}
+          <div className="flex flex-col items-end gap-2 ml-auto">
+            <Button 
+              size="sm"
+              variant="outline"
+              onClick={() => setCpDrawerOpen(true)}
+              className="border rounded-md px-4"
+              style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
+              title="View Critical Path Length details"
+            >
+              <Calculator className="w-4 h-4 mr-2" />
+              Critical Path Length
+            </Button>
+            
+            {/* Zoom Controls - Under Critical Path Length */}
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
+              <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
+              <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
+              <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
+              <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
+              <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
             </div>
           </div>
-
-          {/* Critical Path Length button (red outline) */}
-          <Button 
-            size="sm"
-            variant="outline"
-            onClick={() => setCpDrawerOpen(true)}
-            className="border rounded-md px-4 ml-4"
-            style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
-            title="View Critical Path Length details"
-          >
-            <Calculator className="w-4 h-4 mr-2" />
-            Critical Path Length
-          </Button>
         </div>
 
         {/* Search and Controls Row */}
@@ -4175,14 +4101,87 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                   Today
                 </Button>
 
-                {/* Zoom Controls - Next to Today Button */}
-                <div className="flex items-center gap-1 ml-4">
-                  <span className="text-xs font-medium text-muted-foreground mr-2">Zoom:</span>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(30)} title="1 Month View" className="h-7 px-2 text-xs">1M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(90)} title="3 Months View" className="h-7 px-2 text-xs">3M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(180)} title="6 Months View" className="h-7 px-2 text-xs">6M</Button>
-                  <Button size="sm" variant="outline" onClick={() => setZoomLevel(365)} title="1 Year View" className="h-7 px-2 text-xs">1Y</Button>
-                  <Button size="sm" variant="outline" onClick={() => fitToScreen()} title="Fit All Tasks" className="h-7 px-2 text-xs">📐</Button>
+                {/* View Mode Controls - Next to Today Button */}
+                <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1 ml-4">
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => {
+                      setIsGanttCollapsed(true);
+                      setIsGridCollapsed(false);
+                      localStorage.setItem('split3-gantt-collapsed', 'true');
+                      localStorage.setItem('split3-grid-collapsed', 'false');
+                    }}
+                    className="h-8 px-3 border"
+                    style={isGanttCollapsed && !isGridCollapsed ? {
+                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                      borderColor: 'rgba(96, 165, 250, 0.30)',
+                      color: '#1e40af'
+                    } : {
+                      backgroundColor: 'white',
+                      borderColor: '#000',
+                      color: '#000'
+                    }}
+                  >
+                    <Grid3X3 className="w-4 h-4 mr-1" />
+                    Grid
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => {
+                      setIsGanttCollapsed(false);
+                      setIsGridCollapsed(false);
+                      localStorage.setItem('split3-gantt-collapsed', 'false');
+                      localStorage.setItem('split3-grid-collapsed', 'false');
+                    }}
+                    className="h-8 px-3 border"
+                    style={!isGanttCollapsed && !isGridCollapsed ? {
+                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                      borderColor: 'rgba(96, 165, 250, 0.30)',
+                      color: '#1e40af'
+                    } : {
+                      backgroundColor: 'white',
+                      borderColor: '#000',
+                      color: '#000'
+                    }}
+                  >
+                    <Layout className="w-4 h-4 mr-1" />
+                    Both
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => {
+                      setIsGanttCollapsed(false);
+                      setIsGridCollapsed(true);
+                      localStorage.setItem('split3-gantt-collapsed', 'false');
+                      localStorage.setItem('split3-grid-collapsed', 'true');
+                    }}
+                    className="h-8 px-3 border"
+                    style={!isGanttCollapsed && isGridCollapsed ? {
+                      backgroundColor: 'rgba(96, 165, 250, 0.15)',
+                      borderColor: 'rgba(96, 165, 250, 0.30)',
+                      color: '#1e40af'
+                    } : {
+                      backgroundColor: 'white',
+                      borderColor: '#000',
+                      color: '#000'
+                    }}
+                  >
+                    <BarChart3 className="w-4 h-4 mr-1" />
+                    Gantt
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => setShowColumnSettings(true)}
+                    className="h-8 px-3 border"
+                    style={{ backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+                  >
+                    <Settings className="w-4 h-4 mr-1" />
+                    Columns
+                  </Button>
                 </div>
               </div>
             </div>
