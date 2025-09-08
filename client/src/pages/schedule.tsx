@@ -6932,7 +6932,7 @@ export default function Schedule() {
                   </div>
                   
                   {/* Project Cascade Button for Calendar View */}
-                  <div className="px-12 sm:px-16 lg:px-18 py-3">
+                  <div className="px-12 sm:px-16 lg:px-18">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
@@ -6962,7 +6962,7 @@ export default function Schedule() {
                     </div>
                   </div>
                 </div>
-                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-1 pb-1 -mt-2" style={{ height: 'calc(100% - 2px)' }}>
+                <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-4 pb-1" style={{ height: 'calc(100% - 2px)' }}>
                   <Card className="h-full bg-card">
                     <div className="px-6 border-b sticky top-0 z-50 bg-card">
                       <nav className="-mb-px flex space-x-6">
