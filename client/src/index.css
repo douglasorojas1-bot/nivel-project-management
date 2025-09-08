@@ -773,6 +773,20 @@
   }
 }
 
+/* DIAGNOSTIC: Highlight all black elements temporarily */
+* {
+  outline: 1px solid red !important;
+}
+
+[style*="background: black"],
+[style*="background-color: black"],
+[style*="background: #000"],
+[style*="background-color: #000"],
+[class*="bg-black"] {
+  outline: 3px solid lime !important;
+  background: pink !important;
+}
+
 /* Custom override for all modal/drawer overlays to remove black background */
 [class*="bg-black/80"],
 [class*="bg-black\/80"],
