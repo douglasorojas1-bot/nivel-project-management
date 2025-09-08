@@ -6826,7 +6826,6 @@ export default function Schedule() {
           {/* Page Header */}
           <div className="border-b border-border pb-6">
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
-            <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
             
             {/* Project Info */}
             <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
@@ -6913,7 +6912,6 @@ export default function Schedule() {
                   <div className="px-12 sm:px-16 lg:px-18 py-4 border-b">
                     <div>
                       <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
-                      <p className="mt-2 text-lg text-muted-foreground">A unified view of the project timeline, tasks, and dependencies.</p>
                       
                       {/* Project Info */}
                       <div className="flex items-center space-x-6 text-sm text-muted-foreground mt-4">
