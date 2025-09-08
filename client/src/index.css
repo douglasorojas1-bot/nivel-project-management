@@ -181,23 +181,7 @@
 
   /* Dark mode body background - Asana-inspired canvas */
   .dark body {
-    background: white; /* Override dark background to prevent black bar */
-  }
-  
-  /* Global fix for black backgrounds everywhere */
-  * {
-    background: white !important;
-  }
-  
-  /* Restore necessary non-white backgrounds */
-  [class*="bg-blue"], [class*="bg-red"], [class*="bg-green"], [class*="bg-yellow"], 
-  [class*="bg-purple"], [class*="bg-pink"], [class*="bg-indigo"], [class*="bg-gray"],
-  [class*="bg-slate"], [class*="bg-zinc"], [class*="bg-stone"], [class*="bg-orange"],
-  [class*="bg-amber"], [class*="bg-lime"], [class*="bg-emerald"], [class*="bg-teal"],
-  [class*="bg-cyan"], [class*="bg-sky"], [class*="bg-violet"], [class*="bg-fuchsia"],
-  [class*="bg-rose"], [class*="bg-card"], [class*="bg-background"], [class*="bg-muted"],
-  [class*="bg-primary"], [class*="bg-secondary"], [class*="bg-accent"] {
-    background: revert !important;
+    background: hsl(var(--background)); /* #151618 - Dark gray canvas */
   }
 }
 
