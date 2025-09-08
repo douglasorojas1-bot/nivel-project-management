@@ -774,7 +774,7 @@
 }
 
 /* Custom override for task detail drawer overlay */
-.task-detail-drawer .bg-black\/80 {
+.task-detail-drawer [class*="bg-black"] {
   background: transparent !important;
 }
 
