@@ -83,29 +83,8 @@ function isUpcomingByStart(task: { startDate?: string; progressPercent?: number 
 
 // Network Diagram View removed per user request to avoid component linking errors
 
-// Advanced Gantt Chart View - Simplified Implementation (Fixed)
+// Advanced Gantt Chart View - Simplified Implementation
 const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default", resetToTodayKey, onUserPan }) => {
-  // Temporary simplified implementation to fix TypeScript errors
-  return (
-    <div className="space-y-4 p-4">
-      <div className="bg-white border border-gray-200 rounded-lg">
-        <div className="p-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Gantt Chart View</h3>
-          <p className="text-sm text-gray-600">Timeline visualization for {tasks.length} tasks</p>
-        </div>
-        <div className="p-6 text-center">
-          <div className="text-gray-500">
-            <p>Advanced Gantt Chart implementation in progress</p>
-            <p className="text-sm mt-2">Timeline visualization will be available soon</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// GridView starts here
-// Original complex GanttView implementation removed to fix structural issues
   const rowsRef = useRef<HTMLDivElement | null>(null);
   const [autoRevealNew, setAutoRevealNew] = useState(true);
   
@@ -361,8 +340,9 @@ const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gr
     }
   };
 
-  const GanttViewContent = () => {
-    return (
+
+
+  return (
     <div className={headerless ? "h-full" : "space-y-4"}>
       {/* Gantt Header - Clean */}
       {!headerless && (
@@ -2149,9 +2129,6 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   const [splitSearchTerm, setSplitSearchTerm] = useState('');
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
-  const [isTodayPinned, setIsTodayPinned] = useState(false);
-  const [todayResetKey, setTodayResetKey] = useState(0);
   
   // Apply quick filter functionality for split view
   const applyQuickFilter = (filterType: string) => {
@@ -2198,7 +2175,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
   // Stay in Today mode whenever filters/search/date range change; user pan will deactivate it
   useEffect(() => {
     setIsTodayPinned(true);
-    setTodayResetKey((k: number) => k + 1); // recenters the gantt to include Today
+    setTodayResetKey(k => k + 1); // recenters the gantt to include Today
   }, [activeFilters, splitFilters, searchTerm, splitSearchTerm, dateRangeFilter]);
 
   // Split View Header Component
@@ -2585,12 +2562,201 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     );
   };
 
-  // Return JSX for SplitView component
+
+
+    return (
+      <div className="relative h-full flex flex-col">
+        {/* Full-height dashed Today line across header + rows */}
+        {clampedToday >= 0 && clampedToday <= 100 && (
+          <div
+            className="pointer-events-none absolute top-0 bottom-0 z-30"
+            style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+            aria-hidden
+          />
+        )}
+        {/* Timeline Header */}
+        <div className="bg-gray-50 border-b border-gray-200">
+          <div className="h-12 relative">
+            {monthHeaders.map((header, index) => (
+              <div 
+                key={index}
+                className="absolute top-0 h-full flex items-center"
+                style={{ left: `${header.position}%` }}
+              >
+                <div className="w-px h-full bg-gray-200"></div>
+                <div className="absolute top-1 text-xs text-gray-600 whitespace-nowrap ml-1">
+                  {header.label}
+                </div>
+              </div>
+            ))}
+            
+            {/* Today hover zone for tooltip */}
+            {clampedToday >= 0 && clampedToday <= 100 && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+              <div
+                className="absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    <span>Today: {formatDate(today, 'long')}</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        </div>
+
+        {/* Gantt Chart Content */}
+        <div 
+          ref={ganttScrollRef}
+          onScroll={handleGanttScroll}
+          className="relative flex-1 overflow-auto bg-white scrollbar-dark"
+        >
+          {/* Today hover zone inside rows area as well */}
+          {clampedToday >= 0 && clampedToday <= 100 && (
+            <>
+              {/* Visible dashed Today line inside scroll area to ensure it appears over rows */}
+              <div
+                className="pointer-events-none absolute top-0 bottom-0 z-40"
+                style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                aria-hidden
+              />
+              {/* Wider invisible hover zone for easier tooltip target */}
+              <div
+                className="pointer-events-none absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+            </>
+          )}
+          {filteredSplitTasks.map((task) => {
+            const taskStart = new Date(task.startDate);
+            const taskEnd = new Date(task.endDate);
+            const startPosition = ((taskStart.getTime() - projectStart.getTime()) / projectRange) * 100;
+            const taskWidth = ((taskEnd.getTime() - taskStart.getTime()) / projectRange) * 100;
+
+            // CRITICAL FIX: Calculate current status for React key uniqueness
+            const currentStatus = calculateTaskStatus(task, new Date());
+            
+            return (
+              <div 
+                key={`split3-gantt-${task.id}-${currentStatus}`}
+                data-task-id={task.id}
+                className={`relative h-12 border-b hover:bg-muted/50 transition-colors ${
+                  highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
+                }`}
+                onMouseEnter={() => handleTaskHover(task.id)}
+                onMouseLeave={() => handleTaskHover(null)}
+                onClick={() => scrollToTask(task.id)}
+              >
+                <div 
+                  className={`absolute top-2 h-8 rounded ${getTaskColor(calculateTaskStatus(task, new Date()))} shadow-sm cursor-pointer transition-all hover:shadow-md`}
+                  style={{ 
+                    left: `${Math.max(0, startPosition)}%`, 
+                    width: `${Math.min(100 - Math.max(0, startPosition), taskWidth)}%`,
+                    minWidth: '2px'
+                  }}
+                >
+                  <div 
+                    className="h-full bg-gradient-to-r from-white/20 to-transparent rounded"
+                    style={{ width: `${task.progressPercent || 0}%` }}
+                  />
+                  <div className="absolute inset-0 flex items-center px-2">
+                    <span className="text-xs font-medium text-white truncate">
+                      {task.progressPercent || 0}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="text-center text-gray-500 py-8">
-        <p>SplitView component implementation in progress</p>
-        <p className="text-sm">This view combines grid and gantt functionality</p>
+    <div className="h-full">
+      {/* Split View Header - Analytics and Controls */}
+      <SplitViewHeader />
+
+      {/* Stacked Layout - Gantt on top, Task Grid below */}
+      <div className="space-y-4">
+        {!isGanttCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="max-h-[calc(100vh-520px)]">
+              <GanttViewContent />
+            </div>
+          </div>
+        )}
+
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={splitSearchTerm}
+                    onChange={(e) => setSplitSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+              <SplitGridView />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
