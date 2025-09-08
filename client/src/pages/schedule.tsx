@@ -6963,7 +6963,7 @@ export default function Schedule() {
                   </div>
                 </div>
                 <div className="min-h-0 mx-12 sm:mx-16 lg:mx-18 pt-1 pb-1 -mt-2" style={{ height: 'calc(100% - 2px)' }}>
-                  <Card className="h-full bg-card -mt-2 border-t">
+                  <Card className="h-full bg-card">
                     <div className="px-6 border-b sticky top-0 z-50 bg-card">
                       <nav className="-mb-px flex space-x-6">
                         {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
