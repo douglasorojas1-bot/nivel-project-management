@@ -84,12 +84,7 @@ function isUpcomingByStart(task: { startDate?: string; progressPercent?: number 
 // Network Diagram View removed per user request to avoid component linking errors
 
 // Advanced Gantt Chart View - Simplified Implementation
-const GanttView: React.FC<ViewProps & {
-  // Optional external zoom control from parent (e.g., Split3View toolbar)
-  zoomDays?: number;
-  zoomAnchor?: 'today' | 'center';
-  zoomRequestId?: number; // bump to force applying same zoomDays again
-}> = ({ tasks, project, headerless = false, gridId = "default", resetToTodayKey, onUserPan, zoomDays, zoomAnchor = 'today', zoomRequestId }) => {
+const GanttView: React.FC<ViewProps> = ({ tasks, project, headerless = false, gridId = "default", resetToTodayKey, onUserPan }) => {
   const rowsRef = useRef<HTMLDivElement | null>(null);
   const [autoRevealNew, setAutoRevealNew] = useState(true);
   
@@ -102,7 +97,6 @@ const GanttView: React.FC<ViewProps & {
   // Manage a visible window so header can pan with the cursor (no scrollbars)
   const [viewStart, setViewStart] = useState<Date>(new Date(Math.min(initialStart.getTime(), today.getTime())));
   const [viewEnd, setViewEnd] = useState<Date>(new Date(Math.max(initialEnd.getTime(), today.getTime())));
-  const getCurrentCenter = useCallback(() => new Date((viewStart.getTime() + viewEnd.getTime()) / 2), [viewStart, viewEnd]);
   // Helper: center the view around Today with a fixed window
   const resetViewToTodayWindow = useCallback(() => {
     const daysBefore = 30;
@@ -115,30 +109,16 @@ const GanttView: React.FC<ViewProps & {
     setViewEnd(e);
   }, [today]);
 
-  // Do not auto-recenter on task list changes to avoid unexpected panning
+  // Reset view to a Today-centered window whenever task list changes (filters)
+  useEffect(() => {
+    resetViewToTodayWindow();
+  }, [tasks, resetViewToTodayWindow]);
 
   // Imperative-like: when resetToTodayKey changes, center around Today
   useEffect(() => {
     if (resetToTodayKey === undefined) return;
     resetViewToTodayWindow();
   }, [resetToTodayKey, resetViewToTodayWindow]);
-
-  // Apply external zoom requests (from Split3 toolbar)
-  useEffect(() => {
-    if (!zoomDays) return;
-    // compute anchor using current state; do not re-run from state changes
-    const anchor = zoomAnchor === 'center'
-      ? new Date((viewStart.getTime() + viewEnd.getTime()) / 2)
-      : new Date();
-    const half = Math.max(1, Math.floor(zoomDays / 2));
-    const s = new Date(anchor);
-    s.setDate(s.getDate() - half);
-    const e = new Date(anchor);
-    e.setDate(e.getDate() + (zoomDays - half));
-    setViewStart(s);
-    setViewEnd(e);
-    // Only respond to explicit zoom requests from parent
-  }, [zoomDays, zoomAnchor, zoomRequestId]);
   const timelineStart = viewStart;
   const timelineEnd = viewEnd;
   const timelineRange = Math.max(1, timelineEnd.getTime() - timelineStart.getTime());
@@ -181,87 +161,47 @@ const GanttView: React.FC<ViewProps & {
     return ticks;
   })();
 
-  // Scroll-based timeline with hidden scrollbar - much more reliable
-  const timelineScrollRef = useRef<HTMLDivElement | null>(null);
-  const isDraggingRef = useRef(false);
-  const dragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null);
-
-  // Make timeline much wider than container for scrolling
-  const timelineWidth = Math.max(2000, Math.ceil(timelineRange / (1000 * 60 * 60 * 24 * 7)) * 100); // At least 2000px wide
-
-  const handleDragStart = (e: React.MouseEvent | React.PointerEvent) => {
-    if (e.type === 'pointerdown' && (e as React.PointerEvent).button !== 0 && (e as React.PointerEvent).button !== undefined) return;
-    if (e.type === 'mousedown' && (e as React.MouseEvent).button !== 0) return;
-
-    isDraggingRef.current = true;
-    const scrollLeft = timelineScrollRef.current?.scrollLeft || 0;
-    dragStartRef.current = {
-      x: 'clientX' in e ? e.clientX : (e as React.PointerEvent).clientX,
-      scrollLeft
-    };
-
-    // Prevent text selection during drag
-    e.preventDefault();
-
-    // Add global listeners for drag continuation
-    const handleDragMove = (moveEvent: MouseEvent | PointerEvent) => {
-      if (!isDraggingRef.current || !dragStartRef.current || !timelineScrollRef.current) return;
-
-      const dx = ('clientX' in moveEvent ? moveEvent.clientX : (moveEvent as PointerEvent).clientX) - dragStartRef.current.x;
-      timelineScrollRef.current.scrollLeft = dragStartRef.current.scrollLeft - dx;
-      moveEvent.preventDefault();
-    };
-
-    const handleDragEnd = () => {
-      isDraggingRef.current = false;
-      dragStartRef.current = null;
-      document.removeEventListener('mousemove', handleDragMove);
-      document.removeEventListener('mouseup', handleDragEnd);
-      document.removeEventListener('pointermove', handleDragMove);
-      document.removeEventListener('pointerup', handleDragEnd);
-    };
-
-    document.addEventListener('mousemove', handleDragMove, { passive: false });
-    document.addEventListener('mouseup', handleDragEnd);
-    document.addEventListener('pointermove', handleDragMove, { passive: false });
-    document.addEventListener('pointerup', handleDragEnd);
+  // Cursor-only panning on the header (no scrollbars)
+  const isPanningRef = useRef(false);
+  const didPanRef = useRef(false);
+  const timelineHeaderRef = useRef<HTMLDivElement | null>(null);
+  const panStartRef = useRef<{ x: number; start: number; end: number } | null>(null);
+  const shiftViewByDays = (days: number) => {
+    const ms = days * 24 * 60 * 60 * 1000;
+    setViewStart(prev => new Date(prev.getTime() + ms));
+    setViewEnd(prev => new Date(prev.getTime() + ms));
   };
-
-  // Wheel scrolling for zoom/pan
-  const handleWheel = (e: React.WheelEvent) => {
-    if (!timelineScrollRef.current) return;
-
-    const scrollAmount = e.deltaX || e.deltaY;
-    timelineScrollRef.current.scrollLeft += scrollAmount;
+  const handleHeaderWheel = (e: React.WheelEvent) => {
     e.preventDefault();
+    const visibleDays = Math.max(1, Math.round(timelineRange / (1000 * 60 * 60 * 24)));
+    const step = Math.max(1, Math.round(((e.deltaY || e.deltaX) / 100) * Math.ceil(visibleDays * 0.15)));
+    if (step !== 0) onUserPan?.();
+    shiftViewByDays(step);
   };
-
-  // Synchronize scrolling between header and rows
-  useEffect(() => {
-    const headerScroll = timelineScrollRef.current;
-    const rowsScroll = rowsRef.current;
-
-    if (!headerScroll || !rowsScroll) return;
-
-    const syncScroll = (source: HTMLElement, target: HTMLElement) => {
-      const handleScroll = () => {
-        target.scrollLeft = source.scrollLeft;
-      };
-      source.addEventListener('scroll', handleScroll, { passive: true });
-      return () => source.removeEventListener('scroll', handleScroll);
-    };
-
-    // Sync both directions
-    const cleanup1 = syncScroll(headerScroll, rowsScroll);
-    const cleanup2 = syncScroll(rowsScroll, headerScroll);
-
-    return () => {
-      cleanup1();
-      cleanup2();
-    };
-  }, []);
-
-  // Note: Panning uses cursor-drag on the header and rows; no extra UI scrollbar
+  const handleHeaderMouseDown = (e: React.MouseEvent) => {
+    isPanningRef.current = true;
+    didPanRef.current = false;
+    panStartRef.current = { x: e.clientX, start: timelineStart.getTime(), end: timelineEnd.getTime() };
+  };
+  const handleHeaderMouseMove = (e: React.MouseEvent) => {
+    if (!isPanningRef.current || !panStartRef.current) return;
+    e.preventDefault();
+    const dx = e.clientX - panStartRef.current.x;
+    const px = timelineHeaderRef.current?.clientWidth || 800;
+    const msPerPx = timelineRange / px;
+    const msShift = -dx * msPerPx;
+    
+    if (!didPanRef.current && Math.abs(dx) > 2) {
+      didPanRef.current = true;
+      onUserPan?.();
+    }
+    
+    if (didPanRef.current) {
+      setViewStart(new Date(panStartRef.current.start + msShift));
+      setViewEnd(new Date(panStartRef.current.end + msShift));
+    }
+  };
+  const endPan = () => { isPanningRef.current = false; panStartRef.current = null; };
 
   // When tasks list changes, auto-reveal the newest tasks (scroll to bottom)
   useEffect(() => {
@@ -274,7 +214,42 @@ const GanttView: React.FC<ViewProps & {
     return () => window.clearTimeout(id);
   }, [tasks, autoRevealNew]);
 
-  // Removed global mouse listeners; using Pointer Events on the interactive zones
+  // Global mouse event handlers for horizontal scrolling
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (!isPanningRef.current || !panStartRef.current) return;
+      e.preventDefault();
+      
+      const dx = e.clientX - panStartRef.current.x;
+      const px = timelineHeaderRef.current?.clientWidth || 800;
+      const msPerPx = timelineRange / px;
+      const msShift = -dx * msPerPx;
+      
+      if (!didPanRef.current && Math.abs(dx) > 2) {
+        didPanRef.current = true;
+        onUserPan?.();
+      }
+      
+      if (didPanRef.current) {
+        setViewStart(new Date(panStartRef.current.start + msShift));
+        setViewEnd(new Date(panStartRef.current.end + msShift));
+      }
+    };
+
+    const handleGlobalMouseUp = () => {
+      isPanningRef.current = false;
+      panStartRef.current = null;
+      didPanRef.current = false;
+    };
+
+    document.addEventListener('mousemove', handleGlobalMouseMove);
+    document.addEventListener('mouseup', handleGlobalMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove);
+      document.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [timelineRange, onUserPan]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -290,19 +265,19 @@ const GanttView: React.FC<ViewProps & {
 
   return (
     <div className={headerless ? "h-full" : "space-y-4"}>
-        {/* Gantt Header - only show when not headerless */}
-        {!headerless && (
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-semibold mb-2 text-gray-900">Gantt Chart</h3>
-                <div className="text-sm text-gray-600">
-                  Project duration: {Math.ceil(timelineRange / (1000 * 60 * 60 * 24))} days
-                </div>
+      {/* Gantt Header - only show when not headerless */}
+      {!headerless && (
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-semibold mb-2 text-gray-900">Gantt Chart</h3>
+              <div className="text-sm text-gray-600">
+                Project duration: {Math.ceil(timelineRange / (1000 * 60 * 60 * 24))} days
               </div>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
       {/* Gantt Chart */}
       <div className={`relative border border-gray-200 rounded-lg overflow-hidden ${headerless ? 'border-t-0 rounded-t-none' : ''}`}>
@@ -310,126 +285,90 @@ const GanttView: React.FC<ViewProps & {
         <div className="bg-gray-50 border-b border-gray-200 select-none" style={{ height: '48px' }}>
           <div className="flex h-full">
             <div className="w-64 p-3 border-r border-gray-200 bg-white font-medium flex items-center text-gray-900">Task Name</div>
-            <div
-              className="flex-1 overflow-x-auto cursor-ew-resize select-none"
-              style={{
-                scrollbarWidth: 'none', // Firefox
-                msOverflowStyle: 'none', // IE/Edge
-                touchAction: 'pan-x'
-              }}
-              ref={timelineScrollRef}
-              onWheel={handleWheel}
-              onMouseDown={handleDragStart}
-              onPointerDown={handleDragStart}
+            <div 
+              className="flex-1 relative p-3 flex items-center cursor-ew-resize select-none"
+              ref={timelineHeaderRef}
+              onWheel={handleHeaderWheel}
+              onMouseDown={handleHeaderMouseDown}
+              onMouseMove={handleHeaderMouseMove}
+              onMouseUp={endPan}
+              onMouseLeave={endPan}
             >
-              <div
-                className="relative p-3 flex items-center"
-                style={{ width: `${timelineWidth}px`, minWidth: '100%' }}
-              >
-                {/* Hidden drag overlay */}
-                <div
-                  className="absolute inset-0 z-40"
-                  style={{ cursor: 'ew-resize', background: 'transparent' }}
-                  onMouseDown={handleDragStart}
-                  onPointerDown={handleDragStart}
-                />
-                {monthHeaders.map((header, index) => (
+              {monthHeaders.map((header, index) => (
+                <div 
+                  key={index}
+                  className="absolute top-0 h-full flex items-center"
+                  style={{ left: `${header.position}%` }}
+                >
+                  <div className="w-px h-full bg-gray-200"></div>
+                  <div className="absolute top-1 text-[10px] text-gray-600 whitespace-nowrap ml-0.5">
+                    {header.label}
+                  </div>
+                </div>
+              ))}
+              {weekTicks.map((tick, i) => (
+                <div key={`week-${i}`} className="absolute top-0 h-full" style={{ left: `${tick.position}%` }}>
+                  <div className="w-px h-full bg-gray-200/60"></div>
+                </div>
+              ))}
+              {/* Today line and hover zone within the timeline header area (avoids being hidden by name column) */}
+              {clampedToday >= 0 && clampedToday <= 100 && (
+                <>
                   <div
-                    key={index}
-                    className="absolute top-0 h-full flex items-center"
-                    style={{ left: `${header.position}%` }}
-                  >
-                    <div className="w-px h-full bg-gray-200"></div>
-                    <div className="absolute top-1 text-[10px] text-gray-600 whitespace-nowrap ml-0.5">
-                      {header.label}
-                    </div>
-                  </div>
-                ))}
-                {weekTicks.map((tick, i) => (
-                  <div key={`week-${i}`} className="absolute top-0 h-full" style={{ left: `${tick.position}%` }}>
-                    <div className="w-px h-full bg-gray-200/60"></div>
-                  </div>
-                ))}
-                {/* Today line and hover zone within the timeline header area */}
-                {clampedToday >= 0 && clampedToday <= 100 && (
-                  <>
-                    <div
-                      className="pointer-events-none absolute top-0 bottom-0 z-30"
-                      style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
-                      aria-hidden
-                    />
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div
-                            className="absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
-                            style={{ left: `${clampedToday}%` }}
-                            title={formatDate(today, 'long')}
-                            aria-label={formatDate(today, 'long')}
-                            role="presentation"
-                          />
-                        </TooltipTrigger>
-                        <TooltipContent side="top">
-                          <span>Today: {formatDate(today, 'long')}</span>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </>
-                )}
-              </div>
+                    className="pointer-events-none absolute top-0 bottom-0 z-30"
+                    style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                    aria-hidden
+                  />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          className="absolute top-0 bottom-0 w-12 -translate-x-1/2 z-40"
+                          style={{ left: `${clampedToday}%` }}
+                          title={formatDate(today, 'long')}
+                          aria-label={formatDate(today, 'long')}
+                          role="presentation"
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent side="top">
+                        <span>Today: {formatDate(today, 'long')}</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Horizontal pan control removed per request; drag the header to pan */}
-
-        {/* Task Rows - synchronized scrolling with header */}
-        <div
-          className="bg-white relative select-none"
-          style={{ touchAction: 'pan-x' }}
-          onWheel={handleWheel}
-          onMouseDown={handleDragStart}
-          onPointerDown={handleDragStart}
+        {/* Task Rows - no inner scrolling; outer container handles overflow */}
+        <div 
+          ref={rowsRef} 
+          className="bg-white relative cursor-ew-resize select-none"
+          onMouseDown={handleHeaderMouseDown}
+          onMouseMove={handleHeaderMouseMove}
+          onMouseUp={endPan}
+          onMouseLeave={endPan}
         >
-          {/* Hidden drag overlay */}
-          <div
-            className="absolute inset-0 z-30"
-            style={{ cursor: 'ew-resize', background: 'transparent' }}
-            onMouseDown={handleDragStart}
-            onPointerDown={handleDragStart}
-          />
-          <div
-            ref={rowsRef}
-            className="overflow-x-auto cursor-ew-resize"
-            style={{
-              scrollbarWidth: 'none', // Firefox
-              msOverflowStyle: 'none', // IE/Edge
-              touchAction: 'pan-x'
-            }}
-          >
-            <div
-              className="relative"
-              style={{ width: `${timelineWidth}px`, minWidth: '100%' }}
-            >
-              {/* Today dashed line and hover zone inside rows area, aligned to timeline (after name column) */}
-              {clampedToday >= 0 && clampedToday <= 100 && (
-                <div className="pointer-events-none absolute inset-y-0 left-64 right-0 z-30">
-                  {/* Dashed line positioned within the timeline track */}
-                  <div
-                    className="absolute top-0 bottom-0"
-                    style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
-                    aria-hidden
-                  />
-                  {/* Wider invisible hover zone for tooltip */}
-                  <div
-                    className="absolute top-0 bottom-0 w-12 -translate-x-1/2"
-                    style={{ left: `${clampedToday}%` }}
-                    title={formatDate(today, 'long')}
-                    aria-label={formatDate(today, 'long')}
-                    role="presentation"
-                  />
-                </div>
-              )}
+          {/* Today dashed line and hover zone inside rows area, aligned to timeline (after name column) */}
+          {clampedToday >= 0 && clampedToday <= 100 && (
+            <div className="pointer-events-none absolute inset-y-0 left-64 right-0 z-30">
+              {/* Dashed line positioned within the timeline track */}
+              <div
+                className="absolute top-0 bottom-0"
+                style={{ left: `${clampedToday}%`, borderLeft: '2px dashed #ef4444' }}
+                aria-hidden
+              />
+              {/* Wider invisible hover zone for tooltip */}
+              <div
+                className="absolute top-0 bottom-0 w-12 -translate-x-1/2"
+                style={{ left: `${clampedToday}%` }}
+                title={formatDate(today, 'long')}
+                aria-label={formatDate(today, 'long')}
+                role="presentation"
+              />
+            </div>
+          )}
           {tasks.map((task, index) => {
             // CRITICAL FIX: Calculate current status for React key uniqueness  
             const currentStatus = calculateTaskStatus(task, new Date());
@@ -473,12 +412,12 @@ const GanttView: React.FC<ViewProps & {
                 <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                   {/* Task Bar Background */}
                   <div 
-                    className="absolute h-6 rounded bg-gray-100 border border-gray-300 shadow-sm z-20"
+                    className="absolute h-6 rounded bg-gray-100 border border-gray-300 shadow-sm z-20 transition-all duration-200"
                     style={{ left: `${left}%`, width: `${width}%`, minWidth: '2px' }}
                   >
                     {/* Progress Fill */}
                     <div 
-                      className={`h-full rounded ${
+                      className={`h-full rounded transition-all duration-300 ${
                         calculateTaskStatus(task, new Date()) === 'complete' ? 'bg-green-500' :
                         calculateTaskStatus(task, new Date()) === 'active' ? 'bg-blue-500' :
                         calculateTaskStatus(task, new Date()) === 'at-risk' ? 'bg-red-500' :
@@ -492,7 +431,7 @@ const GanttView: React.FC<ViewProps & {
                     
                     {/* Progress Text - Always Show for Better Consistency */}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className={`text-xs font-medium ${
+                      <span className={`text-xs font-medium transition-colors duration-200 ${
                         (task.progressPercent || 0) > 50 ? 'text-white' : 'text-gray-700'
                       }`}>
                         {task.progressPercent || 0}%
@@ -526,8 +465,6 @@ const GanttView: React.FC<ViewProps & {
           })}
           {/* small spacer to ensure last row is scrollable without creating excess empty space */}
           <div className="h-4" />
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -705,7 +642,6 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
 
     return filtered;
   }, [enhancedTasks, searchTerm, filters, dateRangeFilter]);
-
 
   // Sorting logic
   const sortedTasks = useMemo(() => {
@@ -2682,7 +2618,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               <div 
                 key={`split3-gantt-${task.id}-${currentStatus}`}
                 data-task-id={task.id}
-                className={`relative h-12 border-b hover:bg-muted/50 ${
+                className={`relative h-12 border-b hover:bg-muted/50 transition-colors ${
                   highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
                 }`}
                 onMouseEnter={() => handleTaskHover(task.id)}
@@ -2690,7 +2626,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 onClick={() => scrollToTask(task.id)}
               >
                 <div 
-                  className={`absolute top-2 h-8 rounded ${getTaskColor(calculateTaskStatus(task, new Date()))} shadow-sm cursor-pointer`}
+                  className={`absolute top-2 h-8 rounded ${getTaskColor(calculateTaskStatus(task, new Date()))} shadow-sm cursor-pointer transition-all hover:shadow-md`}
                   style={{ 
                     left: `${Math.max(0, startPosition)}%`, 
                     width: `${Math.min(100 - Math.max(0, startPosition), taskWidth)}%`,
@@ -2952,7 +2888,19 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     </div>
   );
 
-  // Gantt without header component - defined later after zoom variables
+  // Gantt without header component  
+  const GanttViewContent: React.FC = () => (
+    <div className="h-full">
+      <GanttView 
+        tasks={filteredTasks} 
+        project={project} 
+        earnedValueMetrics={earnedValueMetrics} 
+        updateTask={updateTask}
+        headerless={true}
+        gridId="split-gantt-right"
+      />
+    </div>
+  );
   return (
     <div className="h-full space-y-4">
       {/* Complete Grid Header Above Split Panels */}
@@ -3244,22 +3192,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               </div>
             </div>
             <div className="max-h-[calc(100vh-520px)] overflow-auto scrollbar-dark">
-              {(() => {
-                // Gantt without header component for Split2View
-                const GanttViewContent: React.FC = () => (
-                  <div className="h-full">
-                    <GanttView
-                      tasks={filteredTasks}
-                      project={project}
-                      earnedValueMetrics={earnedValueMetrics}
-                      updateTask={updateTask}
-                      headerless={true}
-                      gridId="split-gantt-right"
-                    />
-                  </div>
-                );
-                return <GanttViewContent />;
-              })()}
+              <GanttViewContent />
             </div>
           </div>
         )}
@@ -3307,35 +3240,15 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
   const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
   
-  // Today pin + reset for Gantt
-  const [todayResetKey, setTodayResetKey] = useState(0);
-  const [isTodayPinned, setIsTodayPinned] = useState(true);
-
-  // Zoom control state and actions for Gantt
-  const [zoomDays, setZoomDays] = useState<number | undefined>(undefined);
-  const [zoomAnchor, setZoomAnchor] = useState<'today' | 'center'>('today');
-  const [zoomRequestId, setZoomRequestId] = useState(0);
-
-
+  // Zoom control functions
   const setZoomLevel = useCallback((days: number) => {
-    setZoomDays(days);
-    setZoomAnchor(isTodayPinned ? 'today' : 'center');
-    setZoomRequestId(id => id + 1);
-  }, [isTodayPinned]);
-
+    console.log('🔍 Setting zoom level to', days, 'days');
+    // Zoom logic will be implemented here
+  }, []);
 
   const fitToScreen = useCallback(() => {
-    // Fit zoom to cover all currently filtered tasks
-    const list = filteredTasks;
-    if (!list || list.length === 0) return;
-    const starts = list.map(t => new Date(t.startDate).getTime());
-    const ends = list.map(t => new Date(t.endDate).getTime());
-    const minStart = Math.min(...starts);
-    const maxEnd = Math.max(...ends);
-    const totalDays = Math.max(1, Math.ceil((maxEnd - minStart) / (1000 * 60 * 60 * 24)));
-    setZoomDays(totalDays);
-    setZoomAnchor('center');
-    setZoomRequestId(id => id + 1);
+    console.log('📐 Fitting to screen');
+    // Fit logic will be implemented here  
   }, []);
 
   // States for split view controls
@@ -3920,7 +3833,25 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     );
   };
 
-  // Gantt without header component - defined earlier in the component
+  // Gantt without header component - with consistent alignment
+  const [todayResetKey, setTodayResetKey] = useState(0);
+  const [isTodayPinned, setIsTodayPinned] = useState(true);
+
+  const GanttViewContent: React.FC = () => (
+    <div className="h-full flex flex-col">
+      <div className="flex-1 overflow-hidden">
+        <GanttView 
+          tasks={filteredTasks} 
+          project={project} 
+          earnedValueMetrics={earnedValueMetrics} 
+          updateTask={updateTask}
+          headerless={true}
+          resetToTodayKey={todayResetKey}
+          onUserPan={() => setIsTodayPinned(false)}
+        />
+      </div>
+    </div>
+  );
 
 
   return (
@@ -4264,21 +4195,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
             </div>
             <div className="max-h-[calc(100vh-520px)] overflow-auto">
-              <div className="h-full">
-                <GanttView
-                  tasks={filteredTasks}
-                  project={project}
-                  earnedValueMetrics={earnedValueMetrics}
-                  updateTask={updateTask}
-                  headerless={true}
-                  gridId="split-gantt-right"
-                  {...(zoomDays !== undefined && {
-                    zoomDays,
-                    zoomAnchor,
-                    zoomRequestId
-                  })}
-                />
-              </div>
+              <GanttViewContent />
             </div>
           </div>
         )}
@@ -4472,7 +4389,6 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           </div>
         </DrawerContent>
       </Drawer>
-
     </div>
   );
 };
