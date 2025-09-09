@@ -241,6 +241,9 @@ class ExportService {
       console.log(`✅ Found element: ${elementId}, dimensions: ${element.offsetWidth}x${element.offsetHeight}`);
       console.log(`🔍 Element visibility: ${window.getComputedStyle(element).display}, opacity: ${window.getComputedStyle(element).opacity}`);
       
+      // Configure executive quality setting early for use throughout the function
+      const isExecutiveQuality = options?.executiveQuality || false;
+      
       // Check for SVG content (Recharts) and apply optimizations
       const svgElements = element.querySelectorAll('svg');
       console.log(`🔍 Found ${svgElements.length} SVG elements in container`);
@@ -285,7 +288,6 @@ class ExportService {
       console.log(`📸 Capturing with dom-to-image...`);
       
       // Configure enhanced capture options for executive quality
-      const isExecutiveQuality = options?.executiveQuality || false;
       const captureOptions = {
         bgcolor: options?.backgroundColor || '#ffffff',
         quality: isExecutiveQuality ? 1.0 : 0.95,
