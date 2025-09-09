@@ -29,6 +29,201 @@ export interface ExportOptions {
 
 class ExportService {
   
+  // Enhanced SVG optimization for better PDF rendering
+  private optimizeSVGForPDF(svgElement: SVGElement): void {
+    // Ensure proper viewBox for scaling
+    if (!svgElement.getAttribute('viewBox')) {
+      const rect = svgElement.getBoundingClientRect();
+      svgElement.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+    }
+    
+    // Set fixed dimensions for consistent rendering
+    const width = svgElement.getAttribute('width') || '800';
+    const height = svgElement.getAttribute('height') || '600';
+    svgElement.setAttribute('width', width);
+    svgElement.setAttribute('height', height);
+    
+    // Optimize text rendering for PDF
+    const textElements = svgElement.querySelectorAll('text, tspan');
+    textElements.forEach(textEl => {
+      // Ensure font fallbacks
+      const currentFont = textEl.getAttribute('font-family') || 'inherit';
+      if (!currentFont.includes('Arial') && !currentFont.includes('sans-serif')) {
+        textEl.setAttribute('font-family', `${currentFont}, Arial, sans-serif`);
+      }
+      
+      // Improve text rendering
+      textEl.setAttribute('text-rendering', 'optimizeLegibility');
+      textEl.setAttribute('shape-rendering', 'crispEdges');
+    });
+    
+    // Optimize paths and shapes for crisp rendering
+    const pathElements = svgElement.querySelectorAll('path, rect, circle, line, polygon');
+    pathElements.forEach(pathEl => {
+      pathEl.setAttribute('shape-rendering', 'crispEdges');
+      pathEl.setAttribute('vector-effect', 'non-scaling-stroke');
+    });
+    
+    // Remove unnecessary elements that don't export well
+    const animateElements = svgElement.querySelectorAll('animate, animateTransform, set');
+    animateElements.forEach(el => el.remove());
+    
+    // Ensure proper stroke and fill attributes
+    const styledElements = svgElement.querySelectorAll('[stroke], [fill]');
+    styledElements.forEach(el => {
+      const stroke = el.getAttribute('stroke');
+      const fill = el.getAttribute('fill');
+      
+      // Convert transparent fills to white for better PDF contrast
+      if (fill === 'transparent' || fill === 'rgba(0,0,0,0)') {
+        el.setAttribute('fill', '#ffffff');
+      }
+      
+      // Ensure stroke widths are appropriate for print
+      const strokeWidth = el.getAttribute('stroke-width');
+      if (strokeWidth && parseFloat(strokeWidth) < 0.5) {
+        el.setAttribute('stroke-width', '0.5');
+      }
+    });
+  }
+  
+  // Executive layout templates for professional reporting
+  private createExecutiveLayout(reportData: ReportData): string {
+    const { project, earnedValueMetrics, reportDate, reportType } = reportData;
+    
+    return `
+      <div class="executive-report" style="font-family: 'Arial', sans-serif; color: #1a1a1a; background: #ffffff;">
+        <!-- Executive Header -->
+        <div class="report-header" style="border-bottom: 2px solid #374151; padding: 24px 0; margin-bottom: 32px;">
+          <h1 style="font-size: 28px; font-weight: 600; margin: 0; color: #1f2937;">${project.name}</h1>
+          <p style="font-size: 16px; color: #6b7280; margin: 8px 0 0 0;">${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report - ${reportDate}</p>
+        </div>
+        
+        <!-- Executive Summary Cards -->
+        <div class="executive-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 32px;">
+          <div class="summary-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+            <h3 style="font-size: 14px; font-weight: 600; color: #6b7280; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Schedule Performance</h3>
+            <p style="font-size: 32px; font-weight: 700; margin: 0; color: ${earnedValueMetrics?.spi >= 1 ? '#065f46' : earnedValueMetrics?.spi >= 0.8 ? '#d97706' : '#dc2626'};">
+              ${earnedValueMetrics?.spi ? (earnedValueMetrics.spi * 100).toFixed(0) + '%' : 'N/A'}
+            </p>
+            <p style="font-size: 12px; color: #6b7280; margin: 4px 0 0 0;">SPI: ${earnedValueMetrics?.spi?.toFixed(2) || 'N/A'}</p>
+          </div>
+          
+          <div class="summary-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+            <h3 style="font-size: 14px; font-weight: 600; color: #6b7280; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Cost Performance</h3>
+            <p style="font-size: 32px; font-weight: 700; margin: 0; color: ${earnedValueMetrics?.cpi >= 1 ? '#065f46' : earnedValueMetrics?.cpi >= 0.8 ? '#d97706' : '#dc2626'};">
+              ${earnedValueMetrics?.cpi ? (earnedValueMetrics.cpi * 100).toFixed(0) + '%' : 'N/A'}
+            </p>
+            <p style="font-size: 12px; color: #6b7280; margin: 4px 0 0 0;">CPI: ${earnedValueMetrics?.cpi?.toFixed(2) || 'N/A'}</p>
+          </div>
+          
+          <div class="summary-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+            <h3 style="font-size: 14px; font-weight: 600; color: #6b7280; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">Budget Status</h3>
+            <p style="font-size: 32px; font-weight: 700; margin: 0; color: ${earnedValueMetrics?.cv >= 0 ? '#065f46' : '#dc2626'};">
+              ${earnedValueMetrics?.cv ? (earnedValueMetrics.cv >= 0 ? '+' : '') + '$' + Math.abs(earnedValueMetrics.cv).toLocaleString() : 'N/A'}
+            </p>
+            <p style="font-size: 12px; color: #6b7280; margin: 4px 0 0 0;">Cost Variance</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  
+  // Enhanced error handling with detailed logging and recovery strategies
+  private async handleCaptureError(elementId: string, error: any, fallbackOptions?: any): Promise<string | null> {
+    console.error(`❌ Primary capture failed for "${elementId}":`, {
+      error: error.message || error,
+      elementExists: !!document.getElementById(elementId),
+      timestamp: new Date().toISOString()
+    });
+    
+    // Strategy 1: Retry with simplified options
+    try {
+      console.log(`🔄 Attempting simplified capture for ${elementId}...`);
+      const element = document.getElementById(elementId);
+      if (!element) {
+        console.error(`❌ Element "${elementId}" not found during fallback`);
+        return this.createFallbackImage(elementId, 'Element not found');
+      }
+      
+      const mod = await import('dom-to-image');
+      const domtoimage = (mod as any).default || mod;
+      const simplifiedOptions = {
+        bgcolor: '#ffffff',
+        quality: 0.8,
+        scale: 1,
+        ...fallbackOptions
+      };
+      
+      const imageData = await domtoimage.toPng(element, simplifiedOptions);
+      console.log(`✅ Simplified capture successful for ${elementId}`);
+      return imageData;
+      
+    } catch (fallbackError) {
+      console.error(`❌ Simplified capture also failed for "${elementId}":`, fallbackError);
+      
+      // Strategy 2: Try alternative capture method
+      try {
+        console.log(`🔄 Attempting alternative capture method for ${elementId}...`);
+        const element = document.getElementById(elementId);
+        if (element) {
+          const mod = await import('dom-to-image');
+          const domtoimage = (mod as any).default || mod;
+          const imageData = await domtoimage.toJpeg(element, { quality: 0.9, bgcolor: '#ffffff' });
+          console.log(`✅ Alternative capture (JPEG) successful for ${elementId}`);
+          return imageData;
+        }
+      } catch (alternativeError) {
+        console.error(`❌ Alternative capture failed for "${elementId}":`, alternativeError);
+      }
+      
+      // Strategy 3: Create informative placeholder
+      return this.createFallbackImage(elementId, 'Capture failed - multiple attempts');
+    }
+  }
+  
+  // Create professional fallback images for failed captures
+  private createFallbackImage(elementId: string, reason: string): string {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    
+    if (ctx) {
+      // Professional gradient background
+      const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+      gradient.addColorStop(0, '#f8fafc');
+      gradient.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 800, 400);
+      
+      // Border
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 798, 398);
+      
+      // Title
+      ctx.fillStyle = '#374151';
+      ctx.font = 'bold 24px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Chart Not Available', 400, 180);
+      
+      // Subtitle
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '16px Arial, sans-serif';
+      ctx.fillText(`${elementId.replace(/-/g, ' ').replace(/([A-Z])/g, ' $1').trim()}`, 400, 210);
+      
+      // Reason
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '14px Arial, sans-serif';
+      ctx.fillText(`(${reason})`, 400, 240);
+      
+      return canvas.toDataURL('image/png');
+    }
+    
+    return '';
+  }
+  
   // Advanced dom-to-image capture - optimized for executive quality exports
   async captureChartAsImage(elementId: string, options?: {
     backgroundColor?: string;
@@ -46,7 +241,7 @@ class ExportService {
       console.log(`✅ Found element: ${elementId}, dimensions: ${element.offsetWidth}x${element.offsetHeight}`);
       console.log(`🔍 Element visibility: ${window.getComputedStyle(element).display}, opacity: ${window.getComputedStyle(element).opacity}`);
       
-      // Check for SVG content (Recharts) and disable animations
+      // Check for SVG content (Recharts) and apply optimizations
       const svgElements = element.querySelectorAll('svg');
       console.log(`🔍 Found ${svgElements.length} SVG elements in container`);
       if (svgElements.length > 0) {
@@ -54,8 +249,9 @@ class ExportService {
         console.log(`🔍 First SVG dimensions: ${firstSvg.getAttribute('width')}x${firstSvg.getAttribute('height')}`);
         console.log(`🔍 SVG viewBox: ${firstSvg.getAttribute('viewBox')}`);
         
-        // Disable animations for export
+        // Apply enhanced SVG optimizations and disable animations
         svgElements.forEach(svg => {
+          // Disable animations for export
           svg.style.animation = 'none';
           svg.style.transition = 'none';
           const animatedElements = svg.querySelectorAll('*[style*="animation"], *[style*="transition"]');
@@ -63,6 +259,12 @@ class ExportService {
             (el as HTMLElement).style.animation = 'none';
             (el as HTMLElement).style.transition = 'none';
           });
+          
+          // Apply SVG optimizations for better PDF rendering
+          if (isExecutiveQuality) {
+            this.optimizeSVGForPDF(svg as SVGElement);
+            console.log(`✨ Applied executive SVG optimizations to ${svg.tagName}`);
+          }
         });
       }
 
@@ -130,41 +332,11 @@ class ExportService {
       return imageData;
 
     } catch (error) {
-      console.error(`❌ Failed to capture chart "${elementId}":`, error);
-      
-      // Fallback to simpler method if dom-to-image fails
-      try {
-        console.log(`🔄 Falling back to simple dom-to-image method...`);
-        const element = document.getElementById(elementId);
-        if (!element) return null;
-        
-        const mod = await import('dom-to-image');
-        const domtoimage = (mod as any).default || mod;
-        const imageData = await domtoimage.toPng(element);
-        
-        console.log(`✅ Fallback capture successful for ${elementId}`);
-        return imageData;
-      } catch (fallbackError) {
-        console.error(`❌ Fallback also failed:`, fallbackError);
-        
-        // Final fallback: create a placeholder image
-        console.log(`🔄 Creating placeholder image for ${elementId}...`);
-        const canvas = document.createElement('canvas');
-        canvas.width = 800;
-        canvas.height = 400;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#f8f9fa';
-          ctx.fillRect(0, 0, 800, 400);
-          ctx.fillStyle = '#6c757d';
-          ctx.font = '16px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText(`Chart: ${elementId}`, 400, 200);
-          ctx.fillText('(Chart capture failed)', 400, 230);
-          return canvas.toDataURL('image/png');
-        }
-        return null;
-      }
+      // Use enhanced error handling with multiple recovery strategies
+      return await this.handleCaptureError(elementId, error, { 
+        backgroundColor: options?.backgroundColor,
+        scale: options?.scale ? Math.max(1, options.scale - 1) : 1 // Reduce scale for fallback
+      });
     }
   }
 
