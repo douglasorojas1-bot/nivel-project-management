@@ -340,6 +340,147 @@ class ExportService {
     }
   }
 
+  // Advanced caching system for chart exports
+  private chartCache = new Map<string, { data: string; timestamp: number; quality: string }>();
+  private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  private readonly MAX_CACHE_SIZE = 50; // Maximum cached items
+  
+  private getCacheKey(elementId: string, options?: any): string {
+    const optionsHash = JSON.stringify(options || {});
+    return `${elementId}_${btoa(optionsHash)}`;
+  }
+  
+  private getCachedChart(cacheKey: string): string | null {
+    const cached = this.chartCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < this.CACHE_DURATION) {
+      console.log(`✅ Using cached chart: ${cacheKey.split('_')[0]}`);
+      return cached.data;
+    } else if (cached) {
+      this.chartCache.delete(cacheKey);
+    }
+    return null;
+  }
+  
+  private setCachedChart(cacheKey: string, data: string, quality: string): void {
+    // Implement LRU cache by removing oldest entries
+    if (this.chartCache.size >= this.MAX_CACHE_SIZE) {
+      const oldestKey = this.chartCache.keys().next().value;
+      this.chartCache.delete(oldestKey);
+    }
+    
+    this.chartCache.set(cacheKey, {
+      data,
+      timestamp: Date.now(),
+      quality
+    });
+    console.log(`💾 Cached chart: ${cacheKey.split('_')[0]} (${Math.round(data.length / 1024)}KB)`);
+  }
+  
+  // React-PDF chart generation as alternative to dom-to-image
+  private async generateChartWithReactPDF(elementId: string, chartData: any): Promise<string | null> {
+    try {
+      console.log(`🔄 Attempting react-pdf chart generation for ${elementId}...`);
+      
+      // This is a foundation for future react-pdf-charts integration
+      // Currently returns null to fall back to dom-to-image method
+      // TODO: Implement based on chart type and data structure
+      
+      const chartType = this.detectChartType(elementId);
+      console.log(`📊 Detected chart type: ${chartType} for ${elementId}`);
+      
+      // Future implementation would create charts directly using react-pdf-charts
+      // For now, we return null to use the existing dom-to-image method
+      return null;
+      
+    } catch (error) {
+      console.error(`❌ React-PDF chart generation failed for ${elementId}:`, error);
+      return null;
+    }
+  }
+  
+  private detectChartType(elementId: string): string {
+    if (elementId.includes('cashFlow') || elementId.includes('cash-flow')) return 'line';
+    if (elementId.includes('performance') || elementId.includes('trends')) return 'bar';
+    if (elementId.includes('gantt')) return 'gantt';
+    if (elementId.includes('pie') || elementId.includes('donut')) return 'pie';
+    if (elementId.includes('scatter')) return 'scatter';
+    return 'unknown';
+  }
+  
+  // Enhanced capture with caching and react-pdf fallback
+  async captureChartAsImageCached(elementId: string, options?: {
+    backgroundColor?: string;
+    scale?: number;
+    executiveQuality?: boolean;
+    useCache?: boolean;
+    chartData?: any;
+  }): Promise<string | null> {
+    const cacheKey = this.getCacheKey(elementId, options);
+    
+    // Check cache first if enabled
+    if (options?.useCache !== false) {
+      const cached = this.getCachedChart(cacheKey);
+      if (cached) return cached;
+    }
+    
+    try {
+      // Attempt react-pdf chart generation for executive quality
+      if (options?.executiveQuality && options?.chartData) {
+        const reactPdfResult = await this.generateChartWithReactPDF(elementId, options.chartData);
+        if (reactPdfResult) {
+          this.setCachedChart(cacheKey, reactPdfResult, 'react-pdf');
+          return reactPdfResult;
+        }
+      }
+      
+      // Fall back to enhanced dom-to-image capture
+      const result = await this.captureChartAsImage(elementId, options);
+      
+      if (result && options?.useCache !== false) {
+        this.setCachedChart(cacheKey, result, 'dom-to-image');
+      }
+      
+      return result;
+      
+    } catch (error) {
+      console.error(`❌ Cached capture failed for ${elementId}:`, error);
+      return await this.handleCaptureError(elementId, error, options);
+    }
+  }
+  
+  // Preload charts for faster export
+  async preloadChartsForExport(elementIds: string[], options?: any): Promise<void> {
+    console.log(`🚀 Preloading ${elementIds.length} charts for export...`);
+    
+    const preloadPromises = elementIds.map(async (elementId) => {
+      try {
+        await this.captureChartAsImageCached(elementId, { ...options, useCache: true });
+      } catch (error) {
+        console.warn(`⚠️ Failed to preload chart: ${elementId}`, error);
+      }
+    });
+    
+    await Promise.all(preloadPromises);
+    console.log(`✅ Chart preloading completed`);
+  }
+  
+  // Clear cache when needed
+  clearChartCache(): void {
+    this.chartCache.clear();
+    console.log(`🗑️ Chart cache cleared`);
+  }
+  
+  // Get cache statistics
+  getCacheStats(): { size: number; entries: Array<{ key: string; age: number; size: number }> } {
+    const entries = Array.from(this.chartCache.entries()).map(([key, value]) => ({
+      key: key.split('_')[0],
+      age: Date.now() - value.timestamp,
+      size: Math.round(value.data.length / 1024)
+    }));
+    
+    return { size: this.chartCache.size, entries };
+  }
+
   // Capture Gantt chart from Schedule page
   async captureGanttFromSchedulePage(projectId: string): Promise<string | null> {
     try {

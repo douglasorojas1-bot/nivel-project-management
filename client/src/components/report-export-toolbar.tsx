@@ -16,7 +16,26 @@ export function ReportExportToolbar({ reportData, isLoading = false }: ReportExp
   const handleQuickExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'financial' | 'timeline') => {
     setExporting(true);
     try {
-      const exportOptions: ExportOptions = { format, reportType };
+      // Preload charts for faster export if it's a PDF with executive quality
+      if (format === 'pdf' && reportType === 'executive') {
+        toast({
+          title: "Preparing Export",
+          description: "Optimizing charts for executive quality...",
+        });
+        
+        // Preload key charts with executive quality settings
+        const chartIds = ['cash-flow-forecast', 'performance-trends', 'gantt-chart'];
+        await exportService.preloadChartsForExport(chartIds, { 
+          executiveQuality: true, 
+          useCache: true 
+        });
+      }
+      
+      const exportOptions: ExportOptions = { 
+        format, 
+        reportType,
+        includeCharts: format === 'pdf' ? true : false 
+      };
       await exportService.exportReport(reportData, exportOptions);
       
       toast({
