@@ -29,10 +29,11 @@ export interface ExportOptions {
 
 class ExportService {
   
-  // Advanced dom-to-image capture - works perfectly with React components
+  // Advanced dom-to-image capture - optimized for executive quality exports
   async captureChartAsImage(elementId: string, options?: {
     backgroundColor?: string;
     scale?: number;
+    executiveQuality?: boolean;
   }): Promise<string | null> {
     try {
       console.log(`🔍 Looking for element with ID: ${elementId}`);
@@ -45,17 +46,28 @@ class ExportService {
       console.log(`✅ Found element: ${elementId}, dimensions: ${element.offsetWidth}x${element.offsetHeight}`);
       console.log(`🔍 Element visibility: ${window.getComputedStyle(element).display}, opacity: ${window.getComputedStyle(element).opacity}`);
       
-      // Check for SVG content (Recharts)
+      // Check for SVG content (Recharts) and disable animations
       const svgElements = element.querySelectorAll('svg');
       console.log(`🔍 Found ${svgElements.length} SVG elements in container`);
       if (svgElements.length > 0) {
         const firstSvg = svgElements[0];
         console.log(`🔍 First SVG dimensions: ${firstSvg.getAttribute('width')}x${firstSvg.getAttribute('height')}`);
         console.log(`🔍 SVG viewBox: ${firstSvg.getAttribute('viewBox')}`);
+        
+        // Disable animations for export
+        svgElements.forEach(svg => {
+          svg.style.animation = 'none';
+          svg.style.transition = 'none';
+          const animatedElements = svg.querySelectorAll('*[style*="animation"], *[style*="transition"]');
+          animatedElements.forEach(el => {
+            (el as HTMLElement).style.animation = 'none';
+            (el as HTMLElement).style.transition = 'none';
+          });
+        });
       }
 
-      // Wait for charts to render
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Wait for charts to render and animations to stop
+      await new Promise(resolve => setTimeout(resolve, options?.executiveQuality ? 2000 : 1000));
 
       // Import dom-to-image dynamically
       let domtoimage: any;
@@ -70,20 +82,28 @@ class ExportService {
       
       console.log(`📸 Capturing with dom-to-image...`);
       
-      // Configure dom-to-image options
+      // Configure enhanced capture options for executive quality
+      const isExecutiveQuality = options?.executiveQuality || false;
       const captureOptions = {
         bgcolor: options?.backgroundColor || '#ffffff',
-        quality: 0.95,
-        scale: options?.scale || 2,
+        quality: isExecutiveQuality ? 1.0 : 0.95,
+        scale: options?.scale || (isExecutiveQuality ? 3 : 2),
+        pixelRatio: window.devicePixelRatio || 1,
+        width: element.offsetWidth * (isExecutiveQuality ? 3 : 2),
+        height: element.offsetHeight * (isExecutiveQuality ? 3 : 2),
         style: {
           transform: 'scale(1)',
-          transformOrigin: 'top left'
+          transformOrigin: 'top left',
+          fontFamily: 'Arial, sans-serif',
+          fontSize: isExecutiveQuality ? '14px' : '12px'
         },
         filter: (node: HTMLElement) => {
-          // Filter out unwanted elements
+          // Filter out unwanted elements for cleaner export
           if (node.tagName === 'SCRIPT') return false;
           if (node.tagName === 'NOSCRIPT') return false;
           if (node.classList?.contains('no-export')) return false;
+          if (node.classList?.contains('tooltip')) return false;
+          if (node.classList?.contains('popover')) return false;
           return true;
         }
       };
@@ -91,7 +111,21 @@ class ExportService {
       // Use dom-to-image to capture as PNG
       const imageData = await domtoimage.toPng(element, captureOptions);
       
-      console.log(`✅ Successfully captured ${elementId} with dom-to-image - Image size: ${Math.round(imageData.length / 1024)}KB`);
+      // Quality validation for executive reports
+      const imageSizeKB = Math.round(imageData.length / 1024);
+      console.log(`✅ Successfully captured ${elementId} with dom-to-image - Image size: ${imageSizeKB}KB`);
+      
+      // Validate image quality
+      const minSizeKB = isExecutiveQuality ? 100 : 50;
+      const maxSizeKB = isExecutiveQuality ? 5000 : 2000;
+      
+      if (imageSizeKB < minSizeKB) {
+        console.warn(`⚠️ Image quality warning: ${elementId} size (${imageSizeKB}KB) below recommended minimum (${minSizeKB}KB) for ${isExecutiveQuality ? 'executive' : 'standard'} quality`);
+      } else if (imageSizeKB > maxSizeKB) {
+        console.warn(`⚠️ Image size warning: ${elementId} size (${imageSizeKB}KB) exceeds recommended maximum (${maxSizeKB}KB) - may impact performance`);
+      } else {
+        console.log(`✅ Image quality validated: ${elementId} meets ${isExecutiveQuality ? 'executive' : 'standard'} quality standards`);
+      }
       
       return imageData;
 
