@@ -16,19 +16,36 @@ export function ReportExportToolbar({ reportData, isLoading = false }: ReportExp
   const handleQuickExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'financial' | 'timeline') => {
     setExporting(true);
     try {
-      // Preload charts for faster export if it's a PDF with executive quality
-      if (format === 'pdf' && reportType === 'executive') {
+      // Enhanced chart discovery and preloading for PDF exports
+      if (format === 'pdf') {
         toast({
           title: "Preparing Export",
-          description: "Optimizing charts for executive quality...",
+          description: `Discovering and optimizing charts for ${reportType} quality...`,
         });
         
-        // Preload key charts with executive quality settings
-        const chartIds = ['cash-flow-forecast', 'performance-trends', 'gantt-chart'];
-        await exportService.preloadChartsForExport(chartIds, { 
-          executiveQuality: true, 
-          useCache: true 
+        // Discover all charts on the current page
+        const discoveredCharts = exportService.discoverChartsOnPage();
+        console.log(`📊 Found ${discoveredCharts.length} charts to include in export`);
+        
+        // Capture all discovered charts with appropriate quality settings
+        const chartImages = await exportService.captureAllChartsOnPage({
+          executiveQuality: reportType === 'executive',
+          useCache: true,
+          filterTypes: reportType === 'executive' ? ['line', 'bar', 'gantt', 'pie'] : undefined
         });
+        
+        // Store chart images in report data for use in PDF generation
+        reportData.chartImages = {
+          ...reportData.chartImages,
+          ...Object.fromEntries(
+            Object.entries(chartImages).map(([id, data]) => [
+              id.replace(/-/g, ''), // Convert kebab-case to camelCase
+              data
+            ])
+          )
+        };
+        
+        console.log(`✅ Captured ${Object.keys(chartImages).length} charts for PDF export`);
       }
       
       const exportOptions: ExportOptions = { 
@@ -75,6 +92,21 @@ export function ReportExportToolbar({ reportData, isLoading = false }: ReportExp
         >
           <Database className="h-4 w-4" />
           Export Excel
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            exportService.clearChartCache();
+            const stats = exportService.getCacheStats();
+            toast({
+              title: "Chart Cache Cleared",
+              description: `Cleared ${stats.size} cached charts to free memory.`,
+            });
+          }}
+          disabled={isLoading || exporting}
+          className="rounded-full px-3 py-2 text-xs text-gray-600 hover:text-gray-800"
+        >
+          Clear Cache
         </Button>
       </div>
     </div>

@@ -482,6 +482,122 @@ class ExportService {
     
     return { size: this.chartCache.size, entries };
   }
+  
+  // Automatic chart discovery - finds all chart containers on current page
+  discoverChartsOnPage(): Array<{ id: string; type: string; element: HTMLElement }> {
+    const discoveredCharts: Array<{ id: string; type: string; element: HTMLElement }> = [];
+    
+    // Common chart container selectors and their types
+    const chartSelectors = [
+      // Recharts containers
+      { selector: '[class*="recharts"]', type: 'recharts' },
+      { selector: '.recharts-wrapper', type: 'recharts' },
+      
+      // Chart containers with IDs
+      { selector: '[id*="chart"]', type: 'chart' },
+      { selector: '[id*="Chart"]', type: 'chart' },
+      { selector: '[id*="graph"]', type: 'graph' },
+      { selector: '[id*="Graph"]', type: 'graph' },
+      
+      // Specific chart types
+      { selector: '[id*="cash-flow"]', type: 'line' },
+      { selector: '[id*="performance"]', type: 'bar' },
+      { selector: '[id*="gantt"]', type: 'gantt' },
+      { selector: '[id*="pie"]', type: 'pie' },
+      { selector: '[id*="donut"]', type: 'donut' },
+      { selector: '[id*="scatter"]', type: 'scatter' },
+      { selector: '[id*="trend"]', type: 'line' },
+      { selector: '[id*="forecast"]', type: 'line' },
+      
+      // Canvas-based charts
+      { selector: 'canvas[id*="chart"]', type: 'canvas' },
+      
+      // SVG-based charts
+      { selector: 'svg[id*="chart"]', type: 'svg' },
+      
+      // Data visualization libraries
+      { selector: '.vis-network', type: 'network' },
+      { selector: '.d3-chart', type: 'd3' },
+      { selector: '.highcharts-container', type: 'highcharts' }
+    ];
+    
+    chartSelectors.forEach(({ selector, type }) => {
+      const elements = document.querySelectorAll(selector);
+      elements.forEach((element) => {
+        const htmlElement = element as HTMLElement;
+        const id = htmlElement.id || this.generateChartId(htmlElement, type);
+        
+        // Check if element has actual chart content (SVG, Canvas, or significant size)
+        if (this.isValidChartElement(htmlElement)) {
+          discoveredCharts.push({
+            id,
+            type,
+            element: htmlElement
+          });
+        }
+      });
+    });
+    
+    console.log(`🔍 Discovered ${discoveredCharts.length} charts on page:`, 
+      discoveredCharts.map(c => ({ id: c.id, type: c.type })));
+    
+    return discoveredCharts;
+  }
+  
+  private generateChartId(element: HTMLElement, type: string): string {
+    // Generate a unique ID based on element position and content
+    const rect = element.getBoundingClientRect();
+    const position = `${Math.round(rect.top)}-${Math.round(rect.left)}`;
+    return `auto-${type}-${position}`;
+  }
+  
+  private isValidChartElement(element: HTMLElement): boolean {
+    // Check if element contains actual chart content
+    const hasId = !!element.id;
+    const hasSize = element.offsetWidth > 100 && element.offsetHeight > 100;
+    const hasSvg = element.querySelector('svg') !== null;
+    const hasCanvas = element.querySelector('canvas') !== null;
+    const hasChartClass = element.className.includes('chart') || 
+                         element.className.includes('Chart') ||
+                         element.className.includes('recharts');
+    
+    return hasId && hasSize && (hasSvg || hasCanvas || hasChartClass);
+  }
+  
+  // Enhanced chart capture with automatic discovery
+  async captureAllChartsOnPage(options?: { 
+    executiveQuality?: boolean; 
+    useCache?: boolean;
+    filterTypes?: string[];
+  }): Promise<{ [chartId: string]: string | null }> {
+    const discoveredCharts = this.discoverChartsOnPage();
+    let filteredCharts = discoveredCharts;
+    
+    // Filter by type if specified
+    if (options?.filterTypes) {
+      filteredCharts = discoveredCharts.filter(chart => 
+        options.filterTypes!.includes(chart.type)
+      );
+    }
+    
+    console.log(`📸 Capturing ${filteredCharts.length} charts...`);
+    
+    const results: { [chartId: string]: string | null } = {};
+    
+    // Capture charts sequentially to avoid memory issues
+    for (const chart of filteredCharts) {
+      try {
+        const imageData = await this.captureChartAsImageCached(chart.id, options);
+        results[chart.id] = imageData;
+        console.log(`✅ Captured chart: ${chart.id} (${chart.type})`);
+      } catch (error) {
+        console.error(`❌ Failed to capture chart: ${chart.id}`, error);
+        results[chart.id] = null;
+      }
+    }
+    
+    return results;
+  }
 
   // Capture Gantt chart from Schedule page
   async captureGanttFromSchedulePage(projectId: string): Promise<string | null> {
