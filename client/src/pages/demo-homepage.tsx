@@ -113,29 +113,29 @@ export default function DemoHomepage() {
           </div>
         </div>
 
-        {/* Feature Descriptions Bar - Shows on hover/focus */}
+        {/* Feature Descriptions Bar */}
         <div className="hidden lg:block bg-muted/30 border-t border-border">
           <div className="mx-auto px-6 lg:px-8 py-2">
             <div className="grid grid-cols-5 gap-4 text-center">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Real-Time Project Health</p>
-                <p className="text-xs text-muted-foreground">EVM metrics & budget tracking</p>
+                <p className="text-xs font-medium text-foreground">Project Dashboard</p>
+                <p className="text-xs text-muted-foreground">EVM metrics & health monitoring</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Portfolio Management</p>
-                <p className="text-xs text-muted-foreground">Multi-project oversight</p>
+                <p className="text-xs font-medium text-foreground">Portfolio View</p>
+                <p className="text-xs text-muted-foreground">Multi-project management</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Timeline & Gantt Charts</p>
-                <p className="text-xs text-muted-foreground">Critical path analysis</p>
+                <p className="text-xs font-medium text-foreground">Schedule Management</p>
+                <p className="text-xs text-muted-foreground">Gantt charts & timelines</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Executive Reports</p>
-                <p className="text-xs text-muted-foreground">Professional PDF exports</p>
+                <p className="text-xs font-medium text-foreground">Financial Reports</p>
+                <p className="text-xs text-muted-foreground">Executive PDF exports</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Team Management</p>
-                <p className="text-xs text-muted-foreground">Access control & roles</p>
+                <p className="text-xs font-medium text-foreground">Access Control</p>
+                <p className="text-xs text-muted-foreground">Team permissions & roles</p>
               </div>
             </div>
           </div>
