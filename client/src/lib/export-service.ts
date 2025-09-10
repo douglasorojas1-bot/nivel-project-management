@@ -874,7 +874,7 @@ class ExportService {
     return JSON.stringify(report, null, 2);
   }
   
-  // Generate comprehensive PDF-ready HTML content with Project Rojas branding
+  // Generate comprehensive PDF-ready HTML content with Astrolabe- branding
   async generatePDFContent(data: ReportData): Promise<string> {
     const { project, tasks, earnedValueMetrics, reportType, chartsToInclude = [] } = data;
     
@@ -1423,7 +1423,7 @@ class ExportService {
 <body>
   <div class="page-header">
     <div class="logo-section">
-      <div class="logo">PROJECT ROJAS</div>
+      <div class="logo">ASTROLABE-</div>
       <div>
         <h1 class="project-title">${project.name}</h1>
         <p class="report-subtitle">${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</p>
@@ -1758,7 +1758,7 @@ class ExportService {
   ` : ''}
 
   <div class="footer">
-    <p><strong>Project Rojas</strong> - Advanced Construction Project Management Platform</p>
+    <p><strong>Astrolabe-</strong> - Advanced Construction Project Management Platform</p>
     <p>Report generated on ${exportDate} at ${exportTime} | Confidential & Proprietary</p>
     <p>This report contains ${tasks.length} tasks with ${completedTasks} completed, ${activeTasks} active, ${atRiskTasks} at-risk, and ${scheduledTasks} scheduled.</p>
   </div>

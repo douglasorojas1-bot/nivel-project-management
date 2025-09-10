@@ -28,7 +28,7 @@ import { apiRequest } from "@/lib/queryClient";
 const faqData = [
   {
     id: "getting-started",
-    question: "How do I create my first project in Yavin?",
+    question: "How do I create my first project in Astrolabe-?",
     answer: "To create your first project, navigate to the Projects page and click 'New Project'. Fill in the project details including name, description, location, start/end dates, and total budget. Once created, you can start adding tasks and tracking progress.",
     category: "Getting Started"
   },
@@ -40,14 +40,14 @@ const faqData = [
   },
   {
     id: "earned-value",
-    question: "What is Earned Value Management and how does Yavin calculate it?",
-    answer: "Earned Value Management (EVM) tracks project performance by comparing planned work (PV), completed work value (EV), and actual costs (AC). Yavin automatically calculates key metrics like Schedule Performance Index (SPI) and Cost Performance Index (CPI) to help you understand project health.",
+    question: "What is Earned Value Management and how does Astrolabe- calculate it?",
+    answer: "Earned Value Management (EVM) tracks project performance by comparing planned work (PV), completed work value (EV), and actual costs (AC). Astrolabe- automatically calculates key metrics like Schedule Performance Index (SPI) and Cost Performance Index (CPI) to help you understand project health.",
     category: "Analytics"
   },
   {
     id: "budget-tracking",
     question: "How do I track project budgets and costs?",
-    answer: "Set estimated costs for each task when creating them. As work progresses, update actual costs through progress updates. Yavin provides real-time budget analysis, variance reports, and alerts when approaching budget thresholds.",
+    answer: "Set estimated costs for each task when creating them. As work progresses, update actual costs through progress updates. Astrolabe- provides real-time budget analysis, variance reports, and alerts when approaching budget thresholds.",
     category: "Budget Management"
   },
   {
@@ -65,25 +65,25 @@ const faqData = [
   {
     id: "reports-export",
     question: "Can I export project data and generate reports?",
-    answer: "Yes! Yavin provides comprehensive reporting features. You can export project data as PDF reports, Excel spreadsheets, or CSV files. Custom date ranges and filtered data export options are available in the Reports section.",
+    answer: "Yes! Astrolabe- provides comprehensive reporting features. You can export project data as PDF reports, Excel spreadsheets, or CSV files. Custom date ranges and filtered data export options are available in the Reports section.",
     category: "Reporting"
   },
   {
     id: "ai-features",
-    question: "What AI features are available in Yavin?",
-    answer: "Yavin's AI capabilities are currently in development. Planned features include intelligent project insights, risk prediction, schedule optimization, and automated progress analysis. Stay tuned for updates as these features become available.",
+    question: "What AI features are available in Astrolabe-?",
+    answer: "Astrolabe-'s AI capabilities are currently in development. Planned features include intelligent project insights, risk prediction, schedule optimization, and automated progress analysis. Stay tuned for updates as these features become available.",
     category: "AI & Analytics"
   },
   {
     id: "data-security",
-    question: "How secure is my project data in Yavin?",
-    answer: "Yavin employs enterprise-grade security including data encryption, secure authentication, role-based access control, and regular security audits. Your project data is backed up regularly and stored securely in compliance with industry standards.",
+    question: "How secure is my project data in Astrolabe-?",
+    answer: "Astrolabe- employs enterprise-grade security including data encryption, secure authentication, role-based access control, and regular security audits. Your project data is backed up regularly and stored securely in compliance with industry standards.",
     category: "Security"
   },
   {
     id: "integrations",
-    question: "Does Yavin integrate with other tools?",
-    answer: "Yavin offers integrations with popular construction and project management tools. Export capabilities include Excel, PDF, and CSV formats. API access for custom integrations may be available depending on your plan.",
+    question: "Does Astrolabe- integrate with other tools?",
+    answer: "Astrolabe- offers integrations with popular construction and project management tools. Export capabilities include Excel, PDF, and CSV formats. API access for custom integrations may be available depending on your plan.",
     category: "Integrations"
   }
 ];
@@ -389,7 +389,7 @@ export default function Help() {
                       onClick={() => {
                         // Generate a quick start guide PDF
                         const quickStartContent = `
-# Yavin Quick Start Guide
+# Astrolabe- Quick Start Guide
 
 ## Getting Started
 1. Create your first project
@@ -411,7 +411,7 @@ For full documentation, visit the User Guide section.
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = 'yavin-quick-start-guide.txt';
+                        a.download = 'astrolabe-quick-start-guide.txt';
                         document.body.appendChild(a);
                         a.click();
                         document.body.removeChild(a);
@@ -446,7 +446,7 @@ Brooklyn Heights Renovation,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = 'yavin-project-template.csv';
+                        a.download = 'astrolabe-project-template.csv';
                         document.body.appendChild(a);
                         a.click();
                         document.body.removeChild(a);
