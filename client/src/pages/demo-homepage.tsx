@@ -59,7 +59,7 @@ export default function DemoHomepage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
+      {/* Header with Feature Showcase Navigation */}
       <nav className="fixed top-0 left-0 right-0 bg-card/80 backdrop-blur-sm border-b border-border z-50">
         <div className="mx-auto px-6 lg:px-8">
           <div className="flex justify-between h-16">
@@ -67,6 +67,41 @@ export default function DemoHomepage() {
               <span className="text-xl font-bold text-foreground">Astrolabe</span>
               <Badge variant="secondary" className="ml-3 text-xs">Construction PM</Badge>
             </div>
+            
+            {/* Feature Showcase Navigation - Desktop */}
+            <div className="hidden lg:flex items-center space-x-6">
+              <Link href="/dashboard">
+                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
+                  <LayoutDashboard className="h-4 w-4 mb-1" />
+                  <span className="text-xs">Dashboard</span>
+                </Button>
+              </Link>
+              <Link href="/projects">
+                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
+                  <FolderKanban className="h-4 w-4 mb-1" />
+                  <span className="text-xs">Projects</span>
+                </Button>
+              </Link>
+              <Link href="/schedule">
+                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
+                  <Calendar className="h-4 w-4 mb-1" />
+                  <span className="text-xs">Schedule</span>
+                </Button>
+              </Link>
+              <Link href="/reports">
+                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
+                  <BarChart3 className="h-4 w-4 mb-1" />
+                  <span className="text-xs">Reports</span>
+                </Button>
+              </Link>
+              <Link href="/permissions">
+                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
+                  <Settings className="h-4 w-4 mb-1" />
+                  <span className="text-xs">Permissions</span>
+                </Button>
+              </Link>
+            </div>
+
             <div className="flex items-center space-x-4">
               <Link href="/login">
                 <Button variant="outline" size="sm">Sign In</Button>
@@ -77,10 +112,38 @@ export default function DemoHomepage() {
             </div>
           </div>
         </div>
+
+        {/* Feature Descriptions Bar - Shows on hover/focus */}
+        <div className="hidden lg:block bg-muted/30 border-t border-border">
+          <div className="mx-auto px-6 lg:px-8 py-2">
+            <div className="grid grid-cols-5 gap-4 text-center">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Real-Time Project Health</p>
+                <p className="text-xs text-muted-foreground">EVM metrics & budget tracking</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Portfolio Management</p>
+                <p className="text-xs text-muted-foreground">Multi-project oversight</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Timeline & Gantt Charts</p>
+                <p className="text-xs text-muted-foreground">Critical path analysis</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Executive Reports</p>
+                <p className="text-xs text-muted-foreground">Professional PDF exports</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Team Management</p>
+                <p className="text-xs text-muted-foreground">Access control & roles</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </nav>
 
       {/* Hero Section */}
-      <div className="pt-24 pb-16 px-6 lg:px-8">
+      <div className="pt-32 pb-16 px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl lg:text-5xl font-bold text-foreground mb-6">
             Construction Project Management 
