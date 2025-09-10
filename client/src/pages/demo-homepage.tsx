@@ -68,9 +68,9 @@ export default function DemoHomepage() {
               <Badge variant="secondary" className="ml-3 text-xs">Construction PM</Badge>
             </div>
             
-            {/* Feature Showcase Navigation - Desktop */}
+            {/* Feature Navigation - Desktop */}
             <div className="hidden lg:flex items-center space-x-6">
-              <Link href="/showcase-dashboard">
+              <Link href="/dashboard">
                 <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
                   <LayoutDashboard className="h-4 w-4 mb-1" />
                   <span className="text-xs">Dashboard</span>
@@ -82,13 +82,13 @@ export default function DemoHomepage() {
                   <span className="text-xs">Projects</span>
                 </Button>
               </Link>
-              <Link href="/showcase-schedule">
+              <Link href="/schedule">
                 <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
                   <Calendar className="h-4 w-4 mb-1" />
                   <span className="text-xs">Schedule</span>
                 </Button>
               </Link>
-              <Link href="/showcase-reports">
+              <Link href="/reports">
                 <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
                   <BarChart3 className="h-4 w-4 mb-1" />
                   <span className="text-xs">Reports</span>

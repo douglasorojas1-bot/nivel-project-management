@@ -26,9 +26,6 @@ import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 import DemoHomepage from "@/pages/demo-homepage";
 import DemoAppInterface from "@/pages/demo-app-interface";
-import ShowcaseDashboard from "@/pages/showcase-dashboard";
-import ShowcaseSchedule from "@/pages/showcase-schedule";
-import ShowcaseReports from "@/pages/showcase-reports";
 
 function Router() {
   return (
@@ -49,9 +46,6 @@ function Router() {
       <Route path="/project/:id" component={Dashboard} />
       <Route path="/demo-homepage" component={DemoHomepage} />
       <Route path="/demo-app-interface" component={DemoAppInterface} />
-      <Route path="/showcase-dashboard" component={ShowcaseDashboard} />
-      <Route path="/showcase-schedule" component={ShowcaseSchedule} />
-      <Route path="/showcase-reports" component={ShowcaseReports} />
       <Route component={NotFound} />
     </Switch>
   );
