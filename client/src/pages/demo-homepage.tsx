@@ -68,39 +68,6 @@ export default function DemoHomepage() {
               <Badge variant="secondary" className="ml-3 text-xs">Construction PM</Badge>
             </div>
             
-            {/* Feature Navigation - Desktop */}
-            <div className="hidden lg:flex items-center space-x-6">
-              <Link href="/dashboard">
-                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
-                  <LayoutDashboard className="h-4 w-4 mb-1" />
-                  <span className="text-xs">Dashboard</span>
-                </Button>
-              </Link>
-              <Link href="/projects">
-                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
-                  <FolderKanban className="h-4 w-4 mb-1" />
-                  <span className="text-xs">Projects</span>
-                </Button>
-              </Link>
-              <Link href="/schedule">
-                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
-                  <Calendar className="h-4 w-4 mb-1" />
-                  <span className="text-xs">Schedule</span>
-                </Button>
-              </Link>
-              <Link href="/reports">
-                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
-                  <BarChart3 className="h-4 w-4 mb-1" />
-                  <span className="text-xs">Reports</span>
-                </Button>
-              </Link>
-              <Link href="/permissions">
-                <Button variant="ghost" className="flex flex-col items-center h-auto py-2 px-3">
-                  <Settings className="h-4 w-4 mb-1" />
-                  <span className="text-xs">Permissions</span>
-                </Button>
-              </Link>
-            </div>
 
             <div className="flex items-center space-x-4">
               <Link href="/login">
@@ -113,33 +80,6 @@ export default function DemoHomepage() {
           </div>
         </div>
 
-        {/* Feature Descriptions Bar */}
-        <div className="hidden lg:block bg-muted/30 border-t border-border">
-          <div className="mx-auto px-6 lg:px-8 py-2">
-            <div className="grid grid-cols-5 gap-4 text-center">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Project Dashboard</p>
-                <p className="text-xs text-muted-foreground">EVM metrics & health monitoring</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Portfolio View</p>
-                <p className="text-xs text-muted-foreground">Multi-project management</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Schedule Management</p>
-                <p className="text-xs text-muted-foreground">Gantt charts & timelines</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Financial Reports</p>
-                <p className="text-xs text-muted-foreground">Executive PDF exports</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">Access Control</p>
-                <p className="text-xs text-muted-foreground">Team permissions & roles</p>
-              </div>
-            </div>
-          </div>
-        </div>
       </nav>
 
       {/* Hero Section */}
