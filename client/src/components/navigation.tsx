@@ -16,14 +16,18 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-const navItems = [
+const publicNavItems = [
+  { to: '/', icon: Home, label: 'Home' },
+  { to: '/login', icon: LogIn, label: 'Sign In' },
+];
+
+const appNavItems = [
   { to: '/', icon: Home, label: 'Home' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
   { to: '/permissions', icon: Settings, label: 'Permissions' },
-  { to: '/login', icon: LogIn, label: 'Sign In' },
 ];
 
 export default function Navigation() {
@@ -43,7 +47,7 @@ export default function Navigation() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-            {navItems.filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
+            {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
               <Link
                 key={to}
                 to={to}
@@ -98,7 +102,7 @@ export default function Navigation() {
       {mobileMenuOpen && (
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-card border-t border-border">
-            {navItems.filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
+            {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
               <Link
                 key={to}
                 to={to}
