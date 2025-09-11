@@ -7123,8 +7123,9 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            {/* ✅ This Card will now grow to fill the remaining space */}
-            <Card className="bg-card -mt-2 flex flex-col flex-1 min-h-0">
+            <>
+              {/* ✅ This Card will now grow to fill the remaining space */}
+              <Card className="bg-card -mt-2 flex flex-col flex-1 min-h-0">
               <div className="px-6 border-b sticky top-16 z-50 bg-card flex-shrink-0">
                 <nav className="-mb-px flex space-x-6">
                   {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
@@ -7151,6 +7152,7 @@ export default function Schedule() {
                 {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
               </CardContent>
             </Card>
+            </>
           )}
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
