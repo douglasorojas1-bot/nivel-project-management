@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
+import logoPath from '@assets/Logo_1757611972738.png';
 import { 
   Home,
   LayoutDashboard, 
@@ -40,7 +41,12 @@ export default function Navigation() {
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 flex items-center space-x-3">
+              <img 
+                src={logoPath} 
+                alt="Astrolabe Logo" 
+                className="h-10 w-10 object-contain"
+              />
               <span className="text-xl font-bold text-foreground">Astrolabe</span>
             </div>
           </div>
