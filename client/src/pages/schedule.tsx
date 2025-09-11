@@ -4430,45 +4430,33 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
       <div className="flex-1 flex flex-col min-h-0">
-        {(() => {
-          // Define height classes for split and full views
-          const halfHeightClass = "max-h-[calc(50vh - 260px)]"; // Adjusted calculation
-          const fullHeightClass = "max-h-[calc(100vh - 520px)]"; // Adjusted calculation
+        <div className="space-y-4 flex-1 flex flex-col min-h-0">
 
-          // Determine which class to use based on which panels are collapsed
-          const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-          const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
-
-          return (
-            <div className="space-y-4 flex-1 flex flex-col min-h-0">
-              {/* Show Gantt Chart if it's not collapsed */}
-              {!isGanttCollapsed && (
-                <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col">
-                  <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                    <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-                  </div>
-                  {/* Apply the dynamic height class to the container */}
-                  <div className={`${ganttHeightClass} overflow-auto`}>
-                    <GanttViewContent />
-                  </div>
-                </div>
-              )}
-
-              {/* Show Task Grid if it's not collapsed */}
-              {!isGridCollapsed && (
-                <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col">
-                  <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                    <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-                  </div>
-                  {/* Apply the dynamic height class to the container */}
-                  <div className={`${gridHeightClass} overflow-auto`}>
-                    <GridViewContent />
-                  </div>
-                </div>
-              )}
+          {/* Show Gantt Chart if it's not collapsed */}
+          {!isGanttCollapsed && (
+            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
+              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+                <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+              </div>
+              <div className="overflow-auto flex-1">
+                <GanttViewContent />
+              </div>
             </div>
-          );
-        })()}
+          )}
+
+          {/* Show Task Grid if it's not collapsed */}
+          {!isGridCollapsed && (
+            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
+              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+                <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+              </div>
+              <div className="overflow-auto flex-1">
+                <GridViewContent />
+              </div>
+            </div>
+          )}
+          
+        </div>
       </div>
 
       {/* Column Settings Dialog */}
