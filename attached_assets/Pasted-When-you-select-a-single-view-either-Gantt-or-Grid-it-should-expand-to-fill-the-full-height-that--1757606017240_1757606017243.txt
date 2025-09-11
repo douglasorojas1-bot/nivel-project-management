@@ -1,0 +1,87 @@
+When you select a single view (either Gantt or Grid), it should expand to fill the full height that both charts previously occupied together. The current behavior, where it stays at half-height, is a bug.
+
+The problem is that both views are styled with a fixed height that doesn't change when one of them is hidden.
+
+## ✅ The Fix: Dynamic Heights
+To fix this, we'll apply a different, taller height class to whichever view is shown by itself.
+
+In your Split3View component, you need to replace the entire JSX block that renders the Gantt and Grid views with the following corrected code. This new code dynamically calculates which height class to use.
+
+JavaScript
+
+// ⛔️ FIND AND REPLACE THIS ENTIRE BLOCK in your Split3View component...
+{/* Stacked Layout - Gantt on top, Task Grid below */}
+<div className="space-y-4">
+  {!isGanttCollapsed && (
+    <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+        <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+      </div>
+      <div className="max-h-[calc(100vh-520px)] overflow-auto">
+        <GanttViewContent />
+      </div>
+    </div>
+  )}
+
+  {!isGridCollapsed && (
+    <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+        <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+      </div>
+      <div className="max-h-[calc(100vh-520px)] overflow-auto">
+        <GridViewContent />
+      </div>
+    </div>
+  )}
+</div>
+
+// ✅ WITH THIS NEW, CORRECTED BLOCK...
+{(() => {
+  // Define height classes for split and full views
+  const halfHeightClass = "max-h-[calc(100vh-520px)]";
+  const fullHeightClass = "max-h-[calc(100vh-440px)]"; // Taller class for full view
+
+  // Determine which class to use based on which panels are collapsed
+  const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
+  const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+
+  return (
+    <div className="space-y-4">
+      {!isGanttCollapsed && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+            <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+          </div>
+          {/* Apply the dynamic height class here */}
+          <div className={`${ganttHeightClass} overflow-auto`}>
+            <GanttViewContent />
+          </div>
+        </div>
+      )}
+
+      {!isGridCollapsed && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+            <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+          </div>
+          {/* Apply the dynamic height class here */}
+          <div className={`${gridHeightClass} overflow-auto`}>
+            <GridViewContent />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+})()}
+What This Fix Does
+Defines Two Heights: It creates a halfHeightClass for the split view and a taller fullHeightClass for the single view.
+
+Applies Logic: Before rendering, it checks which panels are collapsed.
+
+If the Grid is collapsed, the Gantt chart gets the fullHeightClass.
+
+If the Gantt is collapsed, the Grid view gets the fullHeightClass.
+
+If neither is collapsed ("Both" view), they each get the halfHeightClass.
+
+Renders Correctly: The views are then rendered with the appropriate class, ensuring they take up the correct amount of vertical space.
