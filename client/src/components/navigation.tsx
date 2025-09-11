@@ -46,7 +46,7 @@ export default function Navigation() {
                 <img 
                   src={logoPath}
                   alt="Astrolabe Logo" 
-                  className="h-8 w-8 object-contain bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-600"
+                  className="h-8 w-8 object-contain"
                   data-testid="img-logo"
                 />
               </Link>
