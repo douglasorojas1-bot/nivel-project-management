@@ -43,7 +43,7 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center space-x-3">
               <img 
-                src={logoPath} 
+                src={`${logoPath}?v=${Date.now()}`}
                 alt="Astrolabe Logo" 
                 className="h-24 w-24 object-contain bg-white rounded-lg p-2 border border-gray-200 shadow-sm"
                 style={{ filter: 'contrast(2) brightness(0.7)' }}
