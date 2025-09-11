@@ -4051,10 +4051,11 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
 
   return (
-    <div className="h-full space-y-4">
+    // This root div will now correctly fill the height provided by the parent CardContent
+    <div className="h-full space-y-4 flex flex-col">
 
-      {/* Enhanced Toolbar - align filter button styling with Project Progress tab */}
-      <div className="mb-6 space-y-4 schedule-toolbar">
+      {/* --- Your existing toolbar --- */}
+      <div className="mb-6 space-y-4 schedule-toolbar flex-shrink-0">
         {/* Filter Buttons Row */}
         <div className="flex flex-wrap items-center gap-2 schedule-toolbar">
           <Button
@@ -4428,38 +4429,37 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         </div>
       </div>
 
-      {/* Stacked Layout - Gantt on top, Task Grid below */}
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="space-y-4 flex-1 flex flex-col min-h-0">
+      {/* --- NEW, SIMPLIFIED LAYOUT FOR THE CHARTS --- */}
+      {/* This wrapper will grow to fill ALL remaining vertical space */}
+      <div className="flex-1 flex flex-col space-y-4 min-h-0">
 
-          {/* Show Gantt Chart if it's not collapsed */}
-          {!isGanttCollapsed && (
-            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-              </div>
-              <div className="overflow-auto flex-1">
-                <GanttViewContent />
-              </div>
+        {/* Show Gantt Chart if it is not collapsed */}
+        {!isGanttCollapsed && (
+          // Each chart card is a flex item that grows and shrinks
+          <div className="bg-card border border-border rounded-lg flex flex-col flex-1 min-h-0">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
             </div>
-          )}
+            <div className="overflow-auto flex-1">
+              <GanttViewContent />
+            </div>
+          </div>
+        )}
 
-          {/* Show Task Grid if it's not collapsed */}
-          {!isGridCollapsed && (
-            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-              </div>
-              <div className="overflow-auto flex-1">
-                <GridViewContent />
-              </div>
+        {/* Show Task Grid if it is not collapsed */}
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg flex flex-col flex-1 min-h-0">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
             </div>
-          )}
-          
-        </div>
+            <div className="overflow-auto flex-1">
+              <GridViewContent />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Column Settings Dialog */}
+      {/* --- Your Dialogs and Drawers (no changes needed) --- */}
       <Dialog open={showColumnSettings} onOpenChange={setShowColumnSettings}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -7123,7 +7123,6 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            {/* ✅ This Card will now grow to fill the remaining space */}
             <Card className="bg-card -mt-2 flex flex-col flex-1 min-h-0">
               <div className="px-6 border-b sticky top-16 z-50 bg-card flex-shrink-0">
                 <nav className="-mb-px flex space-x-6">
