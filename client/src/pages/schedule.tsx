@@ -2808,94 +2808,80 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       <SplitViewHeader />
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
-      {(() => {
-        // Define height classes for split and full views
-        const halfHeightClass = "max-h-[calc(100vh-520px)]";
-        const fullHeightClass = "max-h-[calc(100vh-440px)]"; // Taller class for full view
-
-        // Determine which class to use based on which panels are collapsed
-        const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-        const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
-
-        return (
-          <div className="space-y-4">
-            {!isGanttCollapsed && (
-              <div className="bg-card border border-border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                  <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-                </div>
-                {/* Compact Controls (above charts) */}
-                <div className="flex flex-wrap items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
-                    <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                    <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                    <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                    <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-                    
-                    {/* Columns Button - Moved from Row 1 */}
-                    <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
-                      <Settings className="w-4 h-4" />
-                      Columns
-                    </Button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Search tasks..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Apply the dynamic height class here */}
-                <div className={ganttHeightClass}>
-                  <SplitGanttView />
+      <div className="space-y-4">
+        {!isGanttCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+                
+                {/* Columns Button - Moved from Row 1 */}
+                <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
+                  <Settings className="w-4 h-4" />
+                  Columns
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
                 </div>
               </div>
-            )}
-
-            {!isGridCollapsed && (
-              <div className="bg-card border border-border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                  <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-                </div>
-                {/* Compact Controls (above charts) */}
-                <div className="flex flex-wrap items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
-                    <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                    <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                    <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                    <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
-                    <div className="relative">
-                      <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Search tasks..."
-                        value={splitSearchTerm}
-                        onChange={(e) => setSplitSearchTerm(e.target.value)}
-                        className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Apply the dynamic height class here */}
-                <div className={`${gridHeightClass} overflow-auto`}>
-                  <SplitGridView />
-                </div>
-              </div>
-            )}
+            </div>
+            <div className="max-h-[calc(100vh-520px)]">
+              <SplitGanttView />
+            </div>
           </div>
-        );
-      })()}
+        )}
+
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={splitSearchTerm}
+                    onChange={(e) => setSplitSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+              <SplitGridView />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -3322,94 +3308,80 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       </div>
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
-      {(() => {
-        // Define height classes for split and full views
-        const halfHeightClass = "max-h-[calc(100vh-520px)]";
-        const fullHeightClass = "max-h-[calc(100vh-440px)]"; // Taller class for full view
-
-        // Determine which class to use based on which panels are collapsed
-        const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-        const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
-
-        return (
-          <div className="space-y-4">
-            {!isGanttCollapsed && (
-              <div className="bg-card border border-border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                  <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-                </div>
-                {/* Compact Controls (above charts) */}
-                <div className="flex flex-wrap items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
-                    <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                    <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                    <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                    <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-                    
-                    {/* Columns Button - Moved from Row 1 */}
-                    <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
-                      <Settings className="w-4 h-4" />
-                      Columns
-                    </Button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Search tasks..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Apply the dynamic height class here */}
-                <div className={`${ganttHeightClass} overflow-auto scrollbar-dark`}>
-                  <GanttViewContent />
+      <div className="space-y-4">
+        {!isGanttCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={activeFilters.length ? "outline" : "default"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+                
+                {/* Columns Button - Moved from Row 1 */}
+                <Button size="sm" variant="outline" onClick={() => console.log('Columns clicked')} className="gap-2 ml-4">
+                  <Settings className="w-4 h-4" />
+                  Columns
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
                 </div>
               </div>
-            )}
-
-            {!isGridCollapsed && (
-              <div className="bg-card border border-border rounded-lg overflow-hidden">
-                <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                  <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-                </div>
-                {/* Compact Controls (above charts) */}
-                <div className="flex flex-wrap items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
-                    <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
-                    <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
-                    <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
-                    <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
-                    <div className="relative">
-                      <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Search tasks..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Apply the dynamic height class here */}
-                <div className={`${gridHeightClass} overflow-auto scrollbar-dark`}>
-                  <GridViewContent />
-                </div>
-              </div>
-            )}
+            </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto scrollbar-dark">
+              <GanttViewContent />
+            </div>
           </div>
-        );
-      })()}
+        )}
+
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+            </div>
+            {/* Compact Controls (above charts) */}
+            <div className="flex flex-wrap items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant={(!activeFilters || activeFilters.length === 0) ? "default" : "outline"} onClick={() => setActiveFilters([])}>All</Button>
+                <Button size="sm" variant={activeFilters?.includes('at-risk') ? "default" : "outline"} onClick={() => applyQuickFilter('at-risk')}>At Risk</Button>
+                <Button size="sm" variant={activeFilters?.includes('overdue') ? "default" : "outline"} onClick={() => applyQuickFilter('overdue')}>Overdue</Button>
+                <Button size="sm" variant={activeFilters?.includes('active') ? "default" : "outline"} onClick={() => applyQuickFilter('active')}>Active</Button>
+                <Button size="sm" variant={activeFilters?.includes('completed') ? "default" : "outline"} onClick={() => applyQuickFilter('completed')}>Completed</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Columns</Button>
+                <div className="relative">
+                  <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search tasks..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-6 pr-3 py-1 text-xs border border-border rounded bg-background text-foreground"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto scrollbar-dark">
+              <GridViewContent />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -4429,34 +4401,28 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       </div>
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="space-y-4 flex-1 flex flex-col min-h-0">
-
-          {/* Show Gantt Chart if it's not collapsed */}
-          {!isGanttCollapsed && (
-            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
-              </div>
-              <div className="overflow-auto flex-1">
-                <GanttViewContent />
-              </div>
+      <div className="space-y-4">
+        {!isGanttCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
             </div>
-          )}
-
-          {/* Show Task Grid if it's not collapsed */}
-          {!isGridCollapsed && (
-            <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-                <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
-              </div>
-              <div className="overflow-auto flex-1">
-                <GridViewContent />
-              </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+              <GanttViewContent />
             </div>
-          )}
-          
-        </div>
+          </div>
+        )}
+
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+            </div>
+            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+              <GridViewContent />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Column Settings Dialog */}
@@ -7068,11 +7034,10 @@ export default function Schedule() {
         </div>
       </header>
 
-      {/* ✅ This <main> tag now defines the total available area for your content */}
-      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8 flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
-        <div className="space-y-4 flex flex-col flex-1 min-h-0">
-          {/* Page Header and Project Cascade Button stay here */}
-          <div className="border-b border-border pb-6 flex-shrink-0">
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+        <div className="space-y-4">
+          {/* Page Header */}
+          <div className="border-b border-border pb-6">
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
             
             {/* Project Info */}
@@ -7091,6 +7056,8 @@ export default function Schedule() {
               </div>
             </div>
           </div>
+
+          {/* Project Cascade Button */}
           <div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -7123,10 +7090,8 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            <>
-              {/* ✅ This Card will now grow to fill the remaining space */}
-              <Card className="bg-card -mt-2 flex flex-col flex-1 min-h-0">
-              <div className="px-6 border-b sticky top-16 z-50 bg-card flex-shrink-0">
+            <Card className="bg-card -mt-2">
+              <div className="px-6 border-b sticky top-16 z-50 bg-card">
                 <nav className="-mb-px flex space-x-6">
                   {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                     <button
@@ -7146,13 +7111,11 @@ export default function Schedule() {
                 </nav>
               </div>
               
-              {/* ✅ This CardContent will also grow, giving its children a defined space to fill */}
-              <CardContent className="p-6 flex-1 flex flex-col min-h-0">
+              <CardContent className="p-6">
                 {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openDetailCardDialog={openDetailCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
                 {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
               </CardContent>
             </Card>
-            </>
           )}
           {activeView === 'calendar' && (
             <div className="fixed inset-x-0 bg-white z-40" style={{ top: 64, bottom: 0 }}>
