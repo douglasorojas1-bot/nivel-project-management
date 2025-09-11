@@ -45,7 +45,8 @@ export default function Navigation() {
               <img 
                 src={logoPath} 
                 alt="Astrolabe Logo" 
-                className="h-14 w-14 object-contain"
+                className="h-24 w-24 object-contain bg-white rounded-lg p-2 border border-gray-200 shadow-sm"
+                style={{ filter: 'contrast(2) brightness(0.7)' }}
               />
               <span className="text-xl font-bold text-foreground">Astrolabe</span>
             </div>
