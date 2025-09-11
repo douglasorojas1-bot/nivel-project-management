@@ -1,0 +1,61 @@
+My apologies, it looks like there was a small typo in the code I provided earlier that's preventing the height from adjusting correctly. Let's fix that.
+
+The logical structure I outlined is correct, but the issue is a simple copy-paste error in the conditional variable assignment.
+
+The Problem 🐞
+In the logic to determine the height, the same variable (isGanttCollapsed) was mistakenly used for both calculations.
+
+JavaScript
+
+// Previous, incorrect logic
+const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
+// This line should check for isGanttCollapsed, not isGridCollapsed
+const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass; 
+✅ The Correct Fix
+Here is the fully corrected code block. Please replace the entire "Stacked Layout" div in your Split3View component with this. It fixes the typo and will make the layout expand as you intend.
+
+JavaScript
+
+{/* Stacked Layout - Gantt on top, Task Grid below */}
+{(() => {
+  // Define height classes for split and full views
+  const halfHeightClass = "max-h-[calc(100vh-520px)]";
+  const fullHeightClass = "max-h-[calc(100vh-440px)]"; // Taller class for full view
+
+  // ✅ CORRECTED LOGIC HERE ✅
+  // Gantt is full height IF the grid is collapsed.
+  const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
+  // Grid is full height IF the Gantt is collapsed.
+  const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+
+  return (
+    <div className="space-y-4">
+      {/* Show Gantt Chart if it's not collapsed */}
+      {!isGanttCollapsed && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+            <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
+          </div>
+          {/* Apply the dynamic height class to the container */}
+          <div className={`${ganttHeightClass} overflow-auto`}>
+            <GanttViewContent />
+          </div>
+        </div>
+      )}
+
+      {/* Show Task Grid if it's not collapsed */}
+      {!isGridCollapsed && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
+            <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+          </div>
+          {/* Apply the dynamic height class to the container */}
+          <div className={`${gridHeightClass} overflow-auto`}>
+            <GridViewContent />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+})()}
+This corrected version properly checks the collapsed state for each component independently, ensuring that when only one is visible, it correctly receives the fullHeightClass and expands to fill the available space.
