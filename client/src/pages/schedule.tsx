@@ -4357,7 +4357,11 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => { setTodayResetKey(k => k + 1); setIsTodayPinned(true); }}
+                onClick={() => { 
+                  setTodayResetKey(k => k + 1); 
+                  setIsTodayPinned(true);
+                  setShouldFitToScreen(false);
+                }}
                 className="border"
                 style={isTodayPinned ? {
                   backgroundColor: 'rgba(96, 165, 250, 0.15)',
