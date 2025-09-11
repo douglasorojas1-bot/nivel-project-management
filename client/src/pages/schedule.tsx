@@ -5339,7 +5339,7 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
                   }, []);
                   
                   // Sort tasks by start date to ensure consistent stacking
-                  const sortedTasks = allFilteredTasks.slice(0, 6).sort((a, b) => 
+                  const sortedTasks = allFilteredTasks.sort((a, b) => 
                     new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
                   );
                   
