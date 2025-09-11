@@ -1,0 +1,77 @@
+he Cause of the Bug
+When you click the "Fit" button, the parent component (Split3View) sets a prop zoomToFit={true} for the GanttView component.
+
+Inside GanttView, a useEffect hook sees zoomToFit is true, correctly calculates the full date range, and updates the view. This is when you see it work correctly.
+
+As part of that same useEffect, it calls the onZoomChange callback function.
+
+This callback, located in the parent Split3View, has one critical flaw: its job is to immediately reset the trigger by calling setShouldFitToScreen(false).
+
+This rapid true -> false cycle creates a window where another useEffect in GanttView (which automatically centers the view on "Today" when tasks change) sees that the user hasn't manually panned and resets the view back to its default state.
+
+In short, the "Fit" command is being cancelled out by the "auto-center on today" feature because the signal to stay fitted doesn't persist.
+
+✅ The Solution
+The fix is to change "Fit to Screen" from a temporary trigger into a persistent mode. This mode should only be turned off when the user takes another action, like zooming or panning.
+
+1. Modify the handleZoomChange Callback
+In the Split3View component, find the handleZoomChange function and remove the block of code that resets the shouldFitToScreen state. Its only job should be to update the day count display.
+
+JavaScript
+
+// Find this function in Split3View
+const handleZoomChange = useCallback((days: number) => {
+  setCurrentViewDays(days);
+  console.log('📊 View updated to', days, 'days');
+  // ⛔️ DELETE THIS BLOCK ⛔️
+  // if (shouldFitToScreen) {
+  //   setShouldFitToScreen(false);
+  // }
+}, [shouldFitToScreen]);
+
+// ✅ IT SHOULD BECOME THIS ✅
+const handleZoomChange = useCallback((days: number) => {
+  setCurrentViewDays(days);
+  console.log('📊 View updated to', days, 'days');
+}, []); // Dependency can be removed or left empty
+2. Make Other Actions Cancel "Fit" Mode
+Now, make the other zoom and pan actions explicitly turn off the "Fit to Screen" mode.
+
+In the Split3View component, update the setZoomLevel and fitToScreen functions, and ensure onUserPan is wired up correctly.
+
+JavaScript
+
+// In Split3View component
+
+// When a specific zoom (1M, 3M, etc.) is chosen, turn OFF fit mode.
+const setZoomLevel = useCallback((days: number) => {
+  console.log('🔍 Setting zoom level to', days, 'days');
+  setCurrentZoomLevel(days);
+  setShouldFitToScreen(false); // ✅ ADD THIS LINE
+}, []);
+
+// When fit is chosen, turn ON fit mode and turn OFF specific zoom.
+const fitToScreen = useCallback(() => {
+  console.log('📐 Fitting to screen');
+  setShouldFitToScreen(true);
+  setCurrentZoomLevel(undefined); // ✅ ADD THIS LINE
+}, []);
+
+// In GanttView, the onUserPan prop is already called correctly.
+// Make sure the parent passes a function to it that disables fit mode.
+const GanttViewContent: React.FC = () => (
+  <div className="h-full flex flex-col">
+    <div className="flex-1 overflow-hidden">
+      <GanttView
+        // ... other props
+        onUserPan={() => { // ✅ ADD THIS LOGIC
+            setIsTodayPinned(false);
+            setShouldFitToScreen(false);
+        }}
+        zoomToFit={shouldFitToScreen}
+        // ... other props
+      />
+    </div>
+  </div>
+);
+By making these changes, you convert the "Fit" functionality from a fragile trigger into a stable mode that persists until the user performs another navigation action. This resolves the race condition and ensures the Gantt chart view behaves as expected.

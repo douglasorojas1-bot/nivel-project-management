@@ -3528,11 +3528,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   const handleZoomChange = useCallback((days: number) => {
     setCurrentViewDays(days);
     console.log('📊 View updated to', days, 'days');
-    // Reset the fit-to-screen flag after the view changes
-    if (shouldFitToScreen) {
-      setShouldFitToScreen(false);
-    }
-  }, [shouldFitToScreen]);
+  }, []);
 
   // States for split view controls
   const [searchTerm, setSearchTerm] = useState('');
@@ -4130,7 +4126,10 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
           updateTask={updateTask}
           headerless={true}
           resetToTodayKey={todayResetKey}
-          onUserPan={() => setIsTodayPinned(false)}
+          onUserPan={() => {
+            setIsTodayPinned(false);
+            setShouldFitToScreen(false);
+          }}
           zoomLevel={currentZoomLevel}
           zoomToFit={shouldFitToScreen}
           onZoomChange={handleZoomChange}
