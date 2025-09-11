@@ -640,7 +640,7 @@ const GanttView: React.FC<ViewProps> = ({
             // Skip bars completely outside the view window
             if (clampedEndMs <= visibleStartMs || clampedStartMs >= visibleEndMs) {
               return (
-                <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+                <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                   <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                     <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                     <div className="text-xs text-gray-600 truncate">
@@ -656,7 +656,7 @@ const GanttView: React.FC<ViewProps> = ({
             const width = Math.max(0, ((clampedEndMs - clampedStartMs) / timelineRange) * 100);
             
             return (
-              <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+              <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                   <div className="text-xs text-gray-600 truncate">
@@ -1920,7 +1920,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
                     
                     return (
                       <tr 
-                        key={`${gridId}-${task.id}-${currentStatus}`} 
+                        key={`${gridId}-${task.id}`} 
                         className={`border-b border-gray-200 transition-all duration-200 ${rowColor} group ${
                           selectedTasks.has(task.id) ? 'ring-2 ring-blue-200 bg-blue-50' : ''
                         }`}
@@ -2620,7 +2620,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
                 const currentStatus = calculateTaskStatus(task, new Date());
                 return (
                   <tr 
-                    key={`split3-grid-${task.id}-${currentStatus}`}
+                    key={`split3-grid-${task.id}`}
                   data-task-id={task.id}
                   className={`task-grid-row border-b hover:bg-muted/50 cursor-pointer transition-colors ${
                     highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
@@ -2750,6 +2750,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
     const totalWidthPx = totalDays * pxPerDay;
     const toPx = (msFromStart: number) => (msFromStart / projectRange) * totalWidthPx;
     const todayLeftPx = toPx(today.getTime() - projectStart.getTime());
+    const todayPosition = ((today.getTime() - projectStart.getTime()) / projectRange) * 100;
     const [hScrollLeft, setHScrollLeft] = useState(0);
     const clampedToday = Number.isFinite(todayPosition) ? Math.max(0, Math.min(100, todayPosition)) : 0;
 
@@ -2883,7 +2884,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
               
               return (
                 <div 
-                  key={`split3-gantt-${task.id}-${currentStatus}`}
+                  key={`split3-gantt-${task.id}`}
                   data-task-id={task.id}
                   className={`relative h-12 border-b hover:bg-muted/50 transition-colors ${
                     highlightedTaskId === task.id ? 'bg-primary/10 ring-2 ring-primary/20' : ''
