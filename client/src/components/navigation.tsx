@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import astrolabeIcon from '@assets/astrolabe-clean.png';
+import astrolabeIcon from '@assets/astrolabe-modern.png';
 import { 
   Home,
   LayoutDashboard, 
