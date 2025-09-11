@@ -3,7 +3,41 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import logoPath from '@assets/Gemini_Generated_Image_UPDATED_1757615145742.png';
+// Custom Astrolabe SVG Icon Component
+const AstrolabeIcon = ({ className }: { className?: string }) => (
+  <svg 
+    viewBox="0 0 100 100" 
+    className={className}
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2"
+  >
+    {/* Outer ring */}
+    <circle cx="50" cy="50" r="45" />
+    {/* Inner rings */}
+    <circle cx="50" cy="50" r="35" />
+    <circle cx="50" cy="50" r="25" />
+    <circle cx="50" cy="50" r="15" />
+    {/* Center dot */}
+    <circle cx="50" cy="50" r="3" fill="currentColor" />
+    {/* Cross lines */}
+    <line x1="50" y1="5" x2="50" y2="95" />
+    <line x1="5" y1="50" x2="95" y2="50" />
+    {/* Diagonal cross lines */}
+    <line x1="15" y1="15" x2="85" y2="85" />
+    <line x1="85" y1="15" x2="15" y2="85" />
+    {/* Outer notches/markers */}
+    <line x1="50" y1="0" x2="50" y2="10" strokeWidth="3" />
+    <line x1="100" y1="50" x2="90" y2="50" strokeWidth="3" />
+    <line x1="50" y1="100" x2="50" y2="90" strokeWidth="3" />
+    <line x1="0" y1="50" x2="10" y2="50" strokeWidth="3" />
+    {/* Small measuring marks */}
+    <circle cx="50" cy="20" r="1" fill="currentColor" />
+    <circle cx="80" cy="50" r="1" fill="currentColor" />
+    <circle cx="50" cy="80" r="1" fill="currentColor" />
+    <circle cx="20" cy="50" r="1" fill="currentColor" />
+  </svg>
+);
 import { 
   Home,
   LayoutDashboard, 
