@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import logoPath from '@assets/astrolabe-icon.png';
 import { 
   Home,
   LayoutDashboard, 
@@ -13,7 +12,8 @@ import {
   Settings,
   LogIn,
   Menu,
-  X
+  X,
+  Compass
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -43,12 +43,7 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center space-x-3">
               <Link to="/" className="flex items-center" data-testid="link-logo-home">
-                <img 
-                  src={logoPath}
-                  alt="Astrolabe Logo" 
-                  className="h-8 w-8 object-contain"
-                  data-testid="img-logo"
-                />
+                <Compass className="h-8 w-8 text-blue-600" data-testid="icon-logo" />
               </Link>
               <span className="text-xl font-bold text-foreground">Astrolabe</span>
             </div>
