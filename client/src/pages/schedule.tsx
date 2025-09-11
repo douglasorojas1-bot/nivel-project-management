@@ -2809,13 +2809,12 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
       {(() => {
-        // Define height classes for split and full views  
-        const halfHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel gets half when both shown
-        const fullHeightClass = "max-h-[calc(100vh-520px)]"; // Full available space when only one shown
+        // Define height class for split view panels
+        const panelHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel maintains consistent height
 
-        // Determine which class to use based on which panels are collapsed
-        const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-        const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+        // Both panels always maintain the same height regardless of collapse state
+        const ganttHeightClass = panelHeightClass;
+        const gridHeightClass = panelHeightClass;
 
         return (
           <div className="space-y-4">
@@ -3323,13 +3322,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
       {(() => {
-        // Define height classes for split and full views  
-        const halfHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel gets half when both shown
-        const fullHeightClass = "max-h-[calc(100vh-520px)]"; // Full available space when only one shown
+        // Define height class for split view panels
+        const panelHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel maintains consistent height
 
-        // Determine which class to use based on which panels are collapsed
-        const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-        const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+        // Both panels always maintain the same height regardless of collapse state
+        const ganttHeightClass = panelHeightClass;
+        const gridHeightClass = panelHeightClass;
 
         return (
           <div className="space-y-4">
@@ -4430,13 +4428,12 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 
       {/* Stacked Layout - Gantt on top, Task Grid below */}
       {(() => {
-        // Define height classes for split and full views  
-        const halfHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel gets half when both shown
-        const fullHeightClass = "max-h-[calc(100vh-520px)]"; // Full available space when only one shown
+        // Define height class for split view panels
+        const panelHeightClass = "max-h-[calc(50vh-260px)]"; // Each panel maintains consistent height
 
-        // Determine which class to use based on which panels are collapsed
-        const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
-        const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+        // Both panels always maintain the same height regardless of collapse state
+        const ganttHeightClass = panelHeightClass;
+        const gridHeightClass = panelHeightClass;
 
         return (
           <div className="space-y-4">
