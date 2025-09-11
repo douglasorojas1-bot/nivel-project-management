@@ -384,6 +384,11 @@ const GanttView: React.FC<ViewProps> = ({
     
     // Also prevent text selection on the body during drag
     document.body.style.userSelect = 'none';
+    
+    // Add global listeners only when drag starts - PERFORMANCE OPTIMIZATION  
+    document.addEventListener('mousemove', handleGlobalMouseMoveRef.current!, { passive: false });
+    document.addEventListener('mouseup', handleGlobalMouseUpRef.current!);
+    document.addEventListener('mouseleave', handleGlobalMouseLeaveRef.current!);
   };
   
   const handleHeaderMouseMove = (e: React.MouseEvent) => {
@@ -438,53 +443,72 @@ const GanttView: React.FC<ViewProps> = ({
     return () => window.clearTimeout(id);
   }, [tasks, autoRevealNew]);
 
-  // Global mouse event handlers for horizontal scrolling
-  useEffect(() => {
-    const handleGlobalMouseMove = (e: MouseEvent) => {
-      if (!isPanningRef.current || !panStartRef.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      
-      const dx = e.clientX - panStartRef.current.x;
-      const px = timelineHeaderRef.current?.clientWidth || 800;
-      const msPerPx = timelineRange / px;
-      const msShift = -dx * msPerPx;
-      
-      if (!didPanRef.current && Math.abs(dx) > 2) {
-        didPanRef.current = true;
-        userHasPannedRef.current = true; // Mark that user has manually panned
-        onUserPan?.();
-      }
-      
-      if (didPanRef.current) {
-        setViewStart(new Date(panStartRef.current.start + msShift));
-        setViewEnd(new Date(panStartRef.current.end + msShift));
-      }
-    };
+  // Global event handlers for drag operations - stable references for proper cleanup
+  const handleGlobalMouseMoveRef = useRef<(e: MouseEvent) => void>();
+  const handleGlobalMouseUpRef = useRef<() => void>();
+  const handleGlobalMouseLeaveRef = useRef<() => void>();
 
-    const handleGlobalMouseUp = () => {
-      if (isPanningRef.current) {
-        endPan();
-      }
-    };
-
-    const handleGlobalMouseLeave = () => {
-      // Handle case where mouse leaves the window while dragging
-      if (isPanningRef.current) {
-        endPan();
-      }
-    };
-
-    document.addEventListener('mousemove', handleGlobalMouseMove, { passive: false });
-    document.addEventListener('mouseup', handleGlobalMouseUp);
-    document.addEventListener('mouseleave', handleGlobalMouseLeave);
-
-    return () => {
-      document.removeEventListener('mousemove', handleGlobalMouseMove);
-      document.removeEventListener('mouseup', handleGlobalMouseUp);
-      document.removeEventListener('mouseleave', handleGlobalMouseLeave);
-    };
+  // Create stable event handlers
+  const handleGlobalMouseMove = useCallback((e: MouseEvent) => {
+    if (!isPanningRef.current || !panStartRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const dx = e.clientX - panStartRef.current.x;
+    const px = timelineHeaderRef.current?.clientWidth || 800;
+    const msPerPx = timelineRange / px;
+    const msShift = -dx * msPerPx;
+    
+    if (!didPanRef.current && Math.abs(dx) > 2) {
+      didPanRef.current = true;
+      userHasPannedRef.current = true; // Mark that user has manually panned
+      onUserPan?.();
+    }
+    
+    if (didPanRef.current) {
+      setViewStart(new Date(panStartRef.current.start + msShift));
+      setViewEnd(new Date(panStartRef.current.end + msShift));
+    }
   }, [timelineRange, onUserPan]);
+
+  const cleanupGlobalListeners = useCallback(() => {
+    if (handleGlobalMouseMoveRef.current) {
+      document.removeEventListener('mousemove', handleGlobalMouseMoveRef.current);
+    }
+    if (handleGlobalMouseUpRef.current) {
+      document.removeEventListener('mouseup', handleGlobalMouseUpRef.current);
+    }
+    if (handleGlobalMouseLeaveRef.current) {
+      document.removeEventListener('mouseleave', handleGlobalMouseLeaveRef.current);
+    }
+  }, []);
+
+  const handleGlobalMouseUp = useCallback(() => {
+    if (isPanningRef.current) {
+      endPan();
+      cleanupGlobalListeners();
+    }
+  }, [cleanupGlobalListeners]);
+
+  const handleGlobalMouseLeave = useCallback(() => {
+    // Handle case where mouse leaves the window while dragging
+    if (isPanningRef.current) {
+      endPan();
+      cleanupGlobalListeners();
+    }
+  }, [cleanupGlobalListeners]);
+
+  // Update refs when handlers change
+  useEffect(() => {
+    handleGlobalMouseMoveRef.current = handleGlobalMouseMove;
+    handleGlobalMouseUpRef.current = handleGlobalMouseUp;
+    handleGlobalMouseLeaveRef.current = handleGlobalMouseLeave;
+  });
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return cleanupGlobalListeners;
+  }, [cleanupGlobalListeners]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -767,7 +791,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true }, // LOCKED - never editable
     { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
     { key: 'endDate', label: 'End Date', type: 'date', editable: true },
-    { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: true }, // Can be edited to auto-adjust end date
+    { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: false }, // READ-ONLY - calculated from start/end dates
     { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
     { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
     { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
@@ -2344,7 +2368,7 @@ const SplitView: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, up
       { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true },
       { key: 'startDate', label: 'Start Date', type: 'date', editable: true },
       { key: 'endDate', label: 'End Date', type: 'date', editable: true },
-      { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: true },
+      { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: false },
       { key: 'progressPercent', label: 'Progress %', type: 'number', editable: true },
       { key: 'estimatedCost', label: 'Est. Cost', type: 'currency', editable: true },
       { key: 'actualCost', label: 'Actual Cost', type: 'currency', editable: true },
