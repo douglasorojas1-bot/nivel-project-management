@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import logoPath from '@assets/Gemini_Generated_Image_UPDATED_1757614864052.png';
+import logoPath from '@assets/Gemini_Generated_Image_UPDATED_1757615145742.png';
 import { 
   Home,
   LayoutDashboard, 
