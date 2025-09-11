@@ -7068,10 +7068,11 @@ export default function Schedule() {
         </div>
       </header>
 
-      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        <div className="space-y-4">
-          {/* Page Header */}
-          <div className="border-b border-border pb-6">
+      {/* ✅ This <main> tag now defines the total available area for your content */}
+      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8 flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
+        <div className="space-y-4 flex flex-col flex-1 min-h-0">
+          {/* Page Header and Project Cascade Button stay here */}
+          <div className="border-b border-border pb-6 flex-shrink-0">
             <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
             
             {/* Project Info */}
@@ -7090,8 +7091,6 @@ export default function Schedule() {
               </div>
             </div>
           </div>
-
-          {/* Project Cascade Button */}
           <div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -7124,8 +7123,9 @@ export default function Schedule() {
 
           {/* View Switcher and Content (hide the Card when calendar is active to avoid duplicate tabs) */}
           {activeView !== 'calendar' && (
-            <Card className="bg-card -mt-2">
-              <div className="px-6 border-b sticky top-16 z-50 bg-card">
+            {/* ✅ This Card will now grow to fill the remaining space */}
+            <Card className="bg-card -mt-2 flex flex-col flex-1 min-h-0">
+              <div className="px-6 border-b sticky top-16 z-50 bg-card flex-shrink-0">
                 <nav className="-mb-px flex space-x-6">
                   {(['timeline2', 'split3', 'calendar'] as ScheduleView[]).map((view) => (
                     <button
@@ -7145,7 +7145,8 @@ export default function Schedule() {
                 </nav>
               </div>
               
-              <CardContent className="p-6">
+              {/* ✅ This CardContent will also grow, giving its children a defined space to fill */}
+              <CardContent className="p-6 flex-1 flex flex-col min-h-0">
                 {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openDetailCardDialog={openDetailCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
                 {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
               </CardContent>
