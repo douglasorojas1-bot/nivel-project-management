@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import logoPath from '@assets/Gemini_Generated_Image_UPDATED_1757615145742.png';
+import logoPath from '@assets/astrolabe-icon.png';
 import { 
   Home,
   LayoutDashboard, 
@@ -42,12 +42,14 @@ export default function Navigation() {
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center space-x-3">
-              <img 
-                src={`${logoPath}?v=${Date.now()}`}
-                alt="Astrolabe Logo" 
-                className="h-24 w-24 object-contain bg-white rounded-lg p-2 border border-gray-200 shadow-sm"
-                style={{ filter: 'contrast(2) brightness(0.7)' }}
-              />
+              <Link to="/" className="flex items-center" data-testid="link-logo-home">
+                <img 
+                  src={logoPath}
+                  alt="Astrolabe Logo" 
+                  className="h-8 w-8 object-contain bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-600"
+                  data-testid="img-logo"
+                />
+              </Link>
               <span className="text-xl font-bold text-foreground">Astrolabe</span>
             </div>
           </div>
