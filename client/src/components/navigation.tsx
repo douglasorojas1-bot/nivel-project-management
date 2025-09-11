@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import astrolabeIcon from '@assets/astrolabe-modern.png';
+import astrolabeIcon from '@assets/astrolabe-clear.png';
 import { 
   Home,
   LayoutDashboard, 
@@ -46,7 +46,7 @@ export default function Navigation() {
                 <img 
                   src={astrolabeIcon}
                   alt="Astrolabe Logo" 
-                  className="h-8 w-8 object-contain"
+                  className="h-12 w-12 object-contain"
                   data-testid="img-logo"
                 />
               </Link>
