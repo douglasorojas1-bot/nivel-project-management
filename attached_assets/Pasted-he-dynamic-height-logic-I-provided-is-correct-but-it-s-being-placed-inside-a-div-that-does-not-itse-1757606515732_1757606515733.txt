@@ -1,0 +1,77 @@
+he dynamic height logic I provided is correct, but it's being placed inside a div that does not itself have a defined height. For the inner children to expand, their parent container needs to have a specific height to expand into.
+
+The parent div has a space-y-4 class but no height constraint, so the browser doesn't know how tall to make the "full height" view.
+
+## ✅ The Fix: Give the Parent Container a Height
+We need to make one small adjustment. We'll wrap the entire stacked layout in a container that has a defined height. This gives the fullHeightClass a boundary to expand up to.
+
+In your Split3View component, find the start of the stacked layout block and wrap it as shown below.
+
+JavaScript
+
+// In your Split3View component...
+
+// ⛔️ This is your current (incorrect) structure
+{(() => {
+  // ... your height logic ...
+  return (
+    <div className="space-y-4"> {/* ❌ This div has no height */}
+      {/* ... Gantt and Grid views ... */}
+    </div>
+  )
+})()}
+
+// ✅ Replace it with this corrected structure
+<div className="flex-1 flex flex-col min-h-0"> {/* ✅ ADD THIS WRAPPER */}
+  {(() => {
+    // Define height classes for split and full views
+    const halfHeightClass = "max-h-[calc(50vh - 260px)]"; // Adjusted calculation
+    const fullHeightClass = "max-h-[calc(100vh - 520px)]"; // Adjusted calculation
+
+    // Determine which class to use based on which panels are collapsed
+    const ganttHeightClass = isGridCollapsed ? fullHeightClass : halfHeightClass;
+    const gridHeightClass = isGanttCollapsed ? fullHeightClass : halfHeightClass;
+
+    return (
+      <div className="space-y-4 flex-1 flex flex-col min-h-0">
+        {/* Show Gantt Chart if it's not collapsed */}
+        {!isGanttCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between p-2 border-b ...">
+              <h4 className="text-sm ...">Gantt Chart</h4>
+            </div>
+            {/* Apply the dynamic height class to the container */}
+            <div className={`${ganttHeightClass} overflow-auto`}>
+              <GanttViewContent />
+            </div>
+          </div>
+        )}
+
+        {/* Show Task Grid if it's not collapsed */}
+        {!isGridCollapsed && (
+          <div className="bg-card border border-border rounded-lg overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between p-2 border-b ...">
+              <h4 className="text-sm ...">Task Grid</h4>
+            </div>
+            {/* Apply the dynamic height class to the container */}
+            <div className={`${gridHeightClass} overflow-auto`}>
+              <GridViewContent />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  })()}
+</div>
+Why This Works
+flex-1 flex flex-col min-h-0: This new outer div tells the browser:
+
+flex-1: "Take up all available vertical space within your parent."
+
+flex flex-col: "Arrange your children (the Gantt/Grid) vertically."
+
+min-h-0: This is a crucial flexbox fix that prevents children from overflowing their container, ensuring the max-h property works correctly.
+
+Adjusted Heights: I've also slightly adjusted the calc() values for halfHeightClass and fullHeightClass to better fit this new flexbox context. This should provide a more accurate and taller "full height" view.
+
+With this parent container in place, your dynamic height logic will now work correctly, and the single views will expand to be much taller.
