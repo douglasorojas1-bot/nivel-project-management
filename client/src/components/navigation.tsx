@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
-import astrolabeIcon from '@assets/astrolabe-modern-final.png';
 import { 
   Home,
   LayoutDashboard, 
@@ -13,7 +12,8 @@ import {
   Settings,
   LogIn,
   Menu,
-  X
+  X,
+  Target
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -39,18 +39,16 @@ export default function Navigation() {
   return (
     <nav className="fixed top-0 left-0 right-0 bg-card shadow-medium border-b border-border backdrop-blur-sm z-50">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
+        <div className="flex justify-between h-16 md:h-20 lg:h-24 items-center">
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center space-x-4">
-              <Link to="/" className="flex items-center" data-testid="link-logo-home">
-                <img 
-                  src={astrolabeIcon}
-                  alt="Astrolabe Logo" 
-                  className="h-16 w-16 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24 object-contain filter contrast-125 saturate-110 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)] dark:contrast-125 dark:saturate-125 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]"
-                  data-testid="img-logo"
+              <Link to="/" className="flex items-center" data-testid="link-logo-home" aria-label="Home">
+                <Target 
+                  className="h-12 w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 text-primary" 
+                  data-testid="icon-logo"
                 />
+                <span className="text-xl font-bold text-foreground ml-4">Astrolabe</span>
               </Link>
-              <span className="text-xl font-bold text-foreground">Astrolabe</span>
             </div>
           </div>
 

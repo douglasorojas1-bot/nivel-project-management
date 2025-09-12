@@ -23,7 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
 import { FEATURE_FLAGS } from "@/lib/constants";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -786,6 +786,36 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // Mutation for updating tasks
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
+      const response = await fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (!response.ok) throw new Error('Failed to update task');
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
+      toast({
+        title: "Task Updated",
+        description: "Task updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      console.error('Error updating task:', error);
+      toast({
+        title: "Update Failed",
+        description: "Failed to update task. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
   // Available columns configuration with inline editing rules
   const allColumns = [
     { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true }, // LOCKED - never editable
@@ -1182,57 +1212,33 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     }
   };
 
-  const handleCellSave = async (taskId: number, field: string) => {
+  const handleCellSave = (taskId: number, field: string) => {
     const key = `${taskId}-${field}`;
     const newValue = editValues[key];
-    
-    setIsLoading(true);
-    
-    try {
-      // Prepare update data based on field type
-      let updateData: any = {};
-      
-      if (field === 'progressPercent') {
-        updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
-      } else if (field === 'startDate' || field === 'endDate') {
-        updateData[field] = new Date(newValue).toISOString();
-      } else if (field === 'estimatedCost' || field === 'actualCost') {
-        updateData[field] = parseFloat(newValue) || 0;
-      } else {
-        updateData[field] = newValue;
-      }
 
-      // Make API call to update task
-      const response = await fetch(`/api/projects/${project.id}/tasks/${taskId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updateData)
-      });
+    // Prepare update data based on field type
+    let updateData: any = {};
 
-      if (!response.ok) throw new Error('Failed to update task');
-      
-      // Invalidate queries to refresh data
-      await queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
-      await queryClient.invalidateQueries({ queryKey: ['/api/projects', project.id, 'dashboard'] });
-      
-      toast({
-        title: "Task Updated",
-        description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
-      });
-      
-      console.log('Task updated successfully');
-      
-    } catch (error) {
-      console.error('Error updating task:', error);
-      toast({
-        title: "Update Failed",
-        description: "Failed to update task. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
+    if (field === 'progressPercent') {
+      updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
+    } else if (field === 'startDate' || field === 'endDate') {
+      updateData[field] = new Date(newValue).toISOString();
+    } else if (field === 'estimatedCost' || field === 'actualCost') {
+      updateData[field] = parseFloat(newValue) || 0;
+    } else {
+      updateData[field] = newValue;
     }
-    
+
+    // Use mutation to update task
+    updateTaskMutation.mutate(
+      { taskId, updates: updateData },
+      {
+        onSuccess: () => {
+          console.log('Task updated successfully');
+        }
+      }
+    );
+
     setEditingCell(null);
     setEditValues({});
   };
@@ -3003,7 +3009,7 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
       if (searchTerm && !task.name.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
       }
-      
+
       // Quick filters with debugging for Timeline 2
       if (activeFilters.includes('at-risk') && calculateTaskStatus(task, new Date()) !== 'at-risk') return false;
       if (activeFilters.includes('overdue') && (new Date(task.endDate) >= new Date() || calculateTaskStatus(task, new Date()) === 'complete')) return false;
@@ -3016,11 +3022,11 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
         if (status !== 'active') return false;
       }
       if (activeFilters.includes('completed') && calculateTaskStatus(task, new Date()) !== 'complete') return false;
-      
+
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
       if (dateRangeFilter.end && new Date(task.endDate) > new Date(dateRangeFilter.end)) return false;
-      
+
       return true;
     });
   }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
@@ -3028,10 +3034,10 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Grid without header component for Split view - call GridView directly without its header
   const GridViewContent: React.FC = () => (
     <div className="h-full">
-      <GridView 
-        tasks={filteredTasks} 
-        project={project} 
-        earnedValueMetrics={earnedValueMetrics} 
+      <GridView
+        tasks={filteredTasks}
+        project={project}
+        earnedValueMetrics={earnedValueMetrics}
         updateTask={updateTask}
         headerless={true}
         gridId="split-grid-left"
@@ -3042,10 +3048,10 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
   // Gantt without header component  
   const GanttViewContent: React.FC = () => (
     <div className="h-full">
-      <GanttView 
-        tasks={filteredTasks} 
-        project={project} 
-        earnedValueMetrics={earnedValueMetrics} 
+      <GanttView
+        tasks={filteredTasks}
+        project={project}
+        earnedValueMetrics={earnedValueMetrics}
         updateTask={updateTask}
         headerless={true}
         gridId="split-gantt-right"
@@ -3389,7 +3395,13 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Split 3 View - Enhanced Split View with Advanced Collapse/Expand Features
 // ============================================================================
 
-  const Split3View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog }) => {
+  const Split3View: React.FC<ViewProps & {
+    filteredTasks?: Task[];
+    searchTerm?: string;
+    setSearchTerm?: (term: string) => void;
+    activeFilters?: string[];
+    setActiveFilters?: (filters: string[]) => void;
+  }> = ({ tasks, filteredTasks: propFilteredTasks, project, earnedValueMetrics, updateTask, openDetailCardDialog, openMetricDialog, searchTerm: propSearchTerm, setSearchTerm: propSetSearchTerm, activeFilters: propActiveFilters, setActiveFilters: propSetActiveFilters }) => {
   
   // Zoom control state and functions
   const [currentZoomLevel, setCurrentZoomLevel] = useState<number | undefined>(undefined);
@@ -3413,10 +3425,14 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
     console.log('📊 View updated to', days, 'days');
   }, []);
 
-  // States for split view controls
-  const [searchTerm, setSearchTerm] = useState('');
-  const [splitSearchTerm, setSplitSearchTerm] = useState('');
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  // Use centralized filter state or fallback to local state
+  const [localSearchTerm, setLocalSearchTerm] = useState('');
+  const [localActiveFilters, setLocalActiveFilters] = useState<string[]>([]);
+
+  const searchTerm = propSearchTerm ?? localSearchTerm;
+  const setSearchTerm = propSetSearchTerm ?? setLocalSearchTerm;
+  const activeFilters = propActiveFilters ?? localActiveFilters;
+  const setActiveFilters = propSetActiveFilters ?? setLocalActiveFilters;
   const [syncScroll, setSyncScroll] = useState(true);
   const [dateRangeFilter, setDateRangeFilter] = useState({ start: '', end: '' });
   const [showColumnSettings, setShowColumnSettings] = useState(false);
@@ -3961,19 +3977,22 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
                     className="w-full grid gap-0 px-3" 
                     style={{ gridTemplateColumns: `repeat(${dataColumns.length}, 1fr)` }}
                   >
-                    {dataColumns.map((column, index) => (
-                      <div 
-                        key={column.key} 
-                        className={`text-sm px-3 ${index < dataColumns.length - 1 ? 'border-r border-border' : ''} ${
-                          ['name', 'startDate', 'endDate', 'progressPercent', 'estimatedCost', 'actualCost', 'status'].includes(column.key) 
-                            ? 'cursor-pointer hover:bg-muted/50 p-1 rounded' 
-                            : ''
-                        }`}
-                        onClick={() => handleCellClick(task.id, column.key, task[column.key as keyof typeof task])}
-                      >
-                        {renderCellContent(task, column.key)}
-                      </div>
-                    ))}
+                    {dataColumns.map((column, index) => {
+                      const columnConfig = allColumns.find(col => col.key === column.key);
+                      const isEditable = columnConfig?.editable && !columnConfig?.locked && !columnConfig?.readOnly;
+                      
+                      return (
+                        <div 
+                          key={column.key} 
+                          className={`text-sm px-3 ${index < dataColumns.length - 1 ? 'border-r border-border' : ''} ${
+                            isEditable ? 'cursor-pointer hover:bg-muted/50 p-1 rounded' : ''
+                          }`}
+                          onClick={isEditable ? () => handleCellClick(task.id, column.key, task[column.key as keyof typeof task]) : undefined}
+                        >
+                          {renderCellContent(task, column.key)}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="w-full flex items-center justify-center text-muted-foreground text-sm px-3">
@@ -4610,7 +4629,13 @@ const Split2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, u
 // Calendar View Component
 // ============================================================================
 
-const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false }) => {
+const CalendarView: React.FC<ViewProps & {
+  filteredTasks?: Task[];
+  searchTerm?: string;
+  setSearchTerm?: (term: string) => void;
+  activeFilters?: string[];
+  setActiveFilters?: (filters: string[]) => void;
+}> = ({ tasks, filteredTasks, project, headerless = false, searchTerm: propSearchTerm, setSearchTerm: propSetSearchTerm, activeFilters: propActiveFilters, setActiveFilters: propSetActiveFilters }) => {
   // Dynamic layout constants that calculate perfect fit
   const [containerHeight, setContainerHeight] = useState(0);
   const [layoutVersion, setLayoutVersion] = useState(0); // Force re-renders when layout changes
@@ -4880,65 +4905,70 @@ const CalendarView: React.FC<ViewProps> = ({ tasks, project, headerless = false 
 
   // Get tasks for date range with filtering applied
   const getTasksForDate = useCallback((date: Date) => {
-    return tasks.filter(task => {
+    // Use filteredTasks if provided, otherwise use tasks
+    const tasksToFilter = filteredTasks || tasks;
+
+    return tasksToFilter.filter(task => {
       const taskStart = new Date(task.startDate);
       const taskEnd = new Date(task.endDate);
       const dateStart = new Date(date);
       dateStart.setHours(0, 0, 0, 0);
       const dateEnd = new Date(date);
       dateEnd.setHours(23, 59, 59, 999);
-      
+
       // Check if task is within date range
       const isInDateRange = (taskStart <= dateEnd && taskEnd >= dateStart);
       if (!isInDateRange) return false;
-      
+
       // Calculate task status for filtering
       const taskStatus = calculateTaskStatus(task, new Date());
       const today = new Date();
       const { start: weekStart, end: weekEnd } = getWeekBounds(new Date());
-      
-      // Apply filters - only show tasks that match selected filters
-      // If no filters are selected, show all tasks
-      const hasActiveFilters = showFilters.dueThisWeek || showFilters.overdue || showFilters.atRisk;
-      
-      if (hasActiveFilters) {
+
+      // Apply local calendar filters if they exist
+      const hasLocalFilters = showFilters.dueThisWeek || showFilters.overdue || showFilters.atRisk;
+
+      if (hasLocalFilters) {
         let matchesFilter = false;
-        
+
         // Due this week filter
         if (showFilters.dueThisWeek && taskEnd >= weekStart && taskEnd <= weekEnd) {
           matchesFilter = true;
         }
-        
+
         // Overdue filter
         if (showFilters.overdue && taskEnd < today && taskStatus !== 'complete') {
           matchesFilter = true;
         }
-        
+
         // At-risk filter
         if (showFilters.atRisk && taskStatus === 'at-risk') {
           matchesFilter = true;
         }
-        
+
         if (!matchesFilter) return false;
       }
-      
+
       return true;
     });
-  }, [tasks, showFilters]);
+  }, [tasks, filteredTasks, showFilters]);
 
   // Get milestones (high-cost tasks or completion tasks)
   const getMilestonesForDate = (date: Date) => {
-    return tasks.filter(task => {
+    // Use filteredTasks if provided, otherwise use tasks
+    const tasksToFilter = filteredTasks || tasks;
+
+    return tasksToFilter.filter(task => {
       const taskEnd = new Date(task.endDate);
       const dateStart = new Date(date);
       dateStart.setHours(0, 0, 0, 0);
       const dateEnd = new Date(date);
       dateEnd.setHours(23, 59, 59, 999);
-      
-      const isMilestone = task.name.toLowerCase().includes('milestone') || 
+
+      const isMilestone = task.name.toLowerCase().includes('milestone') ||
                          task.name.toLowerCase().includes('complete') ||
                          parseFloat(task.estimatedCost?.toString() || '0') > 50000;
-      
+
       return isMilestone && (taskEnd >= dateStart && taskEnd <= dateEnd);
     });
   };
@@ -5568,22 +5598,23 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'upcoming' | 'completed'>('all');
   const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
   
-  // Group tasks into phases based on status and timing  
+  // Group tasks into phases based on task.phase field
   const phases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
-      'Planning': tasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
-      'Demolition': tasks.filter(t => t.name.toLowerCase().includes('demolition')),
-      'Structural': tasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
-      'MEP': tasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
-      'Finishes': tasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+      'Planning': tasks.filter(t => t.phase === 'Planning'),
+      'Demolition': tasks.filter(t => t.phase === 'Demolition'),
+      'Structural': tasks.filter(t => t.phase === 'Structural'),
+      'MEP': tasks.filter(t => t.phase === 'MEP'),
+      'Finishes': tasks.filter(t => t.phase === 'Finishes'),
+      'Other': tasks.filter(t => t.phase === 'Other' || !t.phase)
     };
     
-    // Add remaining tasks to appropriate phases or create "Other" phase
-    const assignedTasks = Object.values(phaseGroups).flat();
-    const unassignedTasks = tasks.filter(t => !assignedTasks.includes(t));
-    if (unassignedTasks.length > 0) {
-      phaseGroups['Other'] = unassignedTasks;
-    }
+    // Filter out empty phases
+    Object.keys(phaseGroups).forEach(phase => {
+      if (phaseGroups[phase].length === 0) {
+        delete phaseGroups[phase];
+      }
+    });
     
     // Filter by selected phase if not 'All Tasks'
     if (selectedPhase !== 'All Tasks') {
@@ -5777,19 +5808,20 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   // Group filtered tasks into phases
   const filteredPhases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
-      'Planning': filteredTasks.filter(t => t.name.toLowerCase().includes('permit') || t.name.toLowerCase().includes('planning')),
-      'Demolition': filteredTasks.filter(t => t.name.toLowerCase().includes('demolition')),
-      'Structural': filteredTasks.filter(t => t.name.toLowerCase().includes('structural') || t.name.toLowerCase().includes('foundation')),
-      'MEP': filteredTasks.filter(t => t.name.toLowerCase().includes('mep') || t.name.toLowerCase().includes('electrical') || t.name.toLowerCase().includes('plumbing')),
-      'Finishes': filteredTasks.filter(t => t.name.toLowerCase().includes('finish') || t.name.toLowerCase().includes('interior'))
+      'Planning': filteredTasks.filter(t => t.phase === 'Planning'),
+      'Demolition': filteredTasks.filter(t => t.phase === 'Demolition'),
+      'Structural': filteredTasks.filter(t => t.phase === 'Structural'),
+      'MEP': filteredTasks.filter(t => t.phase === 'MEP'),
+      'Finishes': filteredTasks.filter(t => t.phase === 'Finishes'),
+      'Other': filteredTasks.filter(t => t.phase === 'Other' || !t.phase)
     };
-    
-    // Add remaining tasks to appropriate phases or create "Other" phase
-    const assignedTasks = Object.values(phaseGroups).flat();
-    const unassignedTasks = filteredTasks.filter(t => !assignedTasks.includes(t));
-    if (unassignedTasks.length > 0) {
-      phaseGroups['Other'] = unassignedTasks;
-    }
+
+    // Filter out empty phases
+    Object.keys(phaseGroups).forEach(phase => {
+      if (phaseGroups[phase].length === 0) {
+        delete phaseGroups[phase];
+      }
+    });
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
       const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
@@ -6009,18 +6041,8 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 // Filter tasks based on selected phase
                 let filteredTasks = tasks;
                 if (selectedPhase !== 'All Tasks') {
-                  // Helper function to determine task phase (same as TaskPhaseSelector)
-                  const getTaskPhase = (taskName: string) => {
-                    const name = taskName.toLowerCase();
-                    if (name.includes('permit') || name.includes('planning')) return 'Planning';
-                    if (name.includes('demolition')) return 'Demolition';
-                    if (name.includes('structural') || name.includes('foundation')) return 'Structural';
-                    if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing')) return 'MEP';
-                    if (name.includes('finish') || name.includes('interior')) return 'Finishes';
-                    return 'General';
-                  };
-                  
-                  filteredTasks = tasks.filter(task => getTaskPhase(task.name) === selectedPhase);
+                  // Filter by selected phase using task.phase field
+                  filteredTasks = tasks.filter(task => task.phase === selectedPhase);
                 }
                 
                 return filteredTasks.map((task, index) => {
@@ -6739,7 +6761,62 @@ export default function Schedule() {
   // Fetch project data for the selected project
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
   const [activeView, setActiveView] = useState<ScheduleView>('timeline2');
-  
+
+  // Centralized filtering state
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+
+  // Centralized filtering logic
+  const filteredTasks = useMemo(() => {
+    if (!tasks) return [];
+
+    let filtered = tasks;
+
+    // Search filter - check task name and description
+    if (searchTerm) {
+      filtered = filtered.filter(task =>
+        task.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
+    }
+
+    // Status-based filters
+    if (activeFilters.length > 0) {
+      filtered = filtered.filter(task => {
+        const status = calculateTaskStatus(task, new Date());
+
+        // If no filters are active, show all tasks
+        if (activeFilters.length === 0) return true;
+
+        // Check each active filter
+        for (const filter of activeFilters) {
+          switch (filter) {
+            case 'at-risk':
+              if (status === 'at-risk') return true;
+              break;
+            case 'overdue':
+              if (status === 'at-risk' || (new Date(task.endDate) < new Date() && status !== 'complete')) return true;
+              break;
+            case 'upcoming':
+              if (isUpcomingByStart({ startDate: new Date(task.startDate).toISOString(), progressPercent: task.progressPercent })) return true;
+              break;
+            case 'active':
+              if (status === 'active') return true;
+              break;
+            case 'completed':
+              if (status === 'complete') return true;
+              break;
+            default:
+              return true;
+          }
+        }
+        return false;
+      });
+    }
+
+    return filtered;
+  }, [tasks, searchTerm, activeFilters]);
+
   // Schedule Metric Dialog State
   const [selectedMetric, setSelectedMetric] = useState<'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore' | null>(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -7113,7 +7190,19 @@ export default function Schedule() {
               
               <CardContent className="p-6">
                 {activeView === 'timeline2' && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openDetailCardDialog={openDetailCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
-                {activeView === 'split3' && <Split3View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} updateTask={updateTask} openDetailCardDialog={openDetailCardDialog} openMetricDialog={openMetricDialog} />}
+                {activeView === 'split3' && <Split3View
+                  tasks={tasks}
+                  filteredTasks={filteredTasks}
+                  project={project}
+                  earnedValueMetrics={earnedValueMetrics}
+                  updateTask={updateTask}
+                  openDetailCardDialog={openDetailCardDialog}
+                  openMetricDialog={openMetricDialog}
+                  searchTerm={searchTerm}
+                  setSearchTerm={setSearchTerm}
+                  activeFilters={activeFilters}
+                  setActiveFilters={setActiveFilters}
+                />}
               </CardContent>
             </Card>
           )}
@@ -7199,7 +7288,17 @@ export default function Schedule() {
                     
                     <CardContent className="p-6 overflow-hidden h-full" style={{ height: 'calc(100% - 65px)' }}>
                       <div className="h-full bg-white overflow-hidden">
-                        <CalendarView tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} headerless={false} />
+                        <CalendarView
+                          tasks={tasks}
+                          filteredTasks={filteredTasks}
+                          project={project}
+                          earnedValueMetrics={earnedValueMetrics}
+                          headerless={false}
+                          searchTerm={searchTerm}
+                          setSearchTerm={setSearchTerm}
+                          activeFilters={activeFilters}
+                          setActiveFilters={setActiveFilters}
+                        />
                       </div>
                     </CardContent>
                   </Card>

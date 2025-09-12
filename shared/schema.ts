@@ -33,12 +33,14 @@ export const tasks = pgTable("tasks", {
   progressPercent: integer("progress_percent").notNull().default(0),
   status: text("status").notNull().default("scheduled"), // scheduled, active, complete, at-risk
   dependencies: text("dependencies"), // comma-separated task IDs
+  phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
   // Database-level constraints for data integrity
   validProgress: check("valid_progress", sql`${table.progressPercent} >= 0 AND ${table.progressPercent} <= 100`),
   validCosts: check("valid_costs", sql`${table.estimatedCost} >= 0 AND ${table.actualCost} >= 0`),
   validStatus: check("valid_status", sql`${table.status} IN ('scheduled', 'active', 'complete', 'at-risk')`),
+  validPhase: check("valid_phase", sql`${table.phase} IN ('Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other')`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
 }));
@@ -109,6 +111,9 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   status: z.enum(["scheduled", "active", "complete", "at-risk"], {
     errorMap: () => ({ message: "Status must be one of: scheduled, active, complete, at-risk" }),
   }),
+  phase: z.enum(["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"], {
+    errorMap: () => ({ message: "Phase must be one of: Planning, Demolition, Structural, MEP, Finishes, Other" }),
+  }).default("Other"),
   dependencies: z.string().optional(),
 }).refine(data => new Date(data.endDate) > new Date(data.startDate), {
   message: "End date must be after start date",
