@@ -29,6 +29,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { KeyMilestones } from "@/components/key-milestones";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant } from '@/lib/task-status';
+import { useProjectAnalytics } from '@/hooks/use-project-analytics';
 import ProjectProgressDrawer from '@/components/project-progress-drawer';
 import { TaskPhaseSelector } from "@/components/task-phase-selector";
 
