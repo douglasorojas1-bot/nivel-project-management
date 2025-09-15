@@ -1,0 +1,65 @@
+// Unified risk assessment utilities for consistent thresholds and labels across the app
+// Bands align to common PMI/AACE practices for SPI/CPI interpretation
+
+export type RiskBand = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface RiskAssessment {
+  level: RiskBand;
+  indicators: string[];
+  color: string; // tailwind text color class
+  bgColor: string; // tailwind bg color class
+  description: string;
+}
+
+export function getRiskBandFromCombinedIndex(spi: number, cpi: number): RiskBand {
+  const combined = ((spi || 1) + (cpi || 1)) / 2;
+  if (combined < 0.80) return 'CRITICAL';
+  if (combined < 0.90) return 'HIGH';
+  if (combined < 0.95) return 'MEDIUM';
+  return 'LOW';
+}
+
+export function getUnifiedRiskLevel(spi: number, cpi: number): RiskAssessment {
+  const level = getRiskBandFromCombinedIndex(spi, cpi);
+  const indicators: string[] = [];
+  if ((spi || 1) < 0.90) indicators.push('Schedule delay');
+  if ((cpi || 1) < 0.90) indicators.push('Cost overrun');
+  if ((spi || 1) < 0.80 && (cpi || 1) < 0.80) indicators.push('Critical variance');
+
+  switch (level) {
+    case 'CRITICAL':
+      return {
+        level,
+        indicators: indicators.length ? indicators : ['Performance below critical threshold'],
+        color: 'text-red-600',
+        bgColor: 'bg-red-100',
+        description: 'Immediate intervention required per AACE/PMI bands',
+      };
+    case 'HIGH':
+      return {
+        level,
+        indicators: indicators.length ? indicators : ['Performance below target'],
+        color: 'text-orange-600',
+        bgColor: 'bg-orange-100',
+        description: 'Attention required, implement corrective measures',
+      };
+    case 'MEDIUM':
+      return {
+        level,
+        indicators: indicators.length ? indicators : ['Minor variances detected'],
+        color: 'text-yellow-600',
+        bgColor: 'bg-yellow-100',
+        description: 'Monitor closely, minor adjustments may be needed',
+      };
+    case 'LOW':
+    default:
+      return {
+        level: 'LOW',
+        indicators: indicators.length ? indicators : ['On track'],
+        color: 'text-green-600',
+        bgColor: 'bg-green-100',
+        description: 'Maintain current practices',
+      };
+  }
+}
+

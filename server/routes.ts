@@ -1,5 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { broadcastProjectEvent, addSSEClient, removeSSEClient, getSSEStats } from './lib/sse';
+import { enqueuePDF, getJobStatus, getJobResult } from './lib/pdf-queue';
+import fs from 'fs';
+import path from 'path';
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
@@ -167,6 +171,27 @@ function calculateTaskCompletionPatternAnalysis(tasks: any[]): any {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // SSE: project stream
+  app.get('/api/projects/:id/stream', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) return res.status(400).end();
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      (res as any).flushHeaders?.();
+      addSSEClient(id, res);
+      res.write(`event: hello\n`);
+      res.write(`data: ${JSON.stringify({ timestamp: Date.now() })}\n\n`);
+      req.on('close', () => removeSSEClient(id, res));
+    } catch {
+      res.status(500).end();
+    }
+  });
+
+  app.get('/api/sse/stats', (req, res) => {
+    res.json(getSSEStats());
+  });
   // Projects
   app.get("/api/projects", async (req, res) => {
     try {
@@ -294,6 +319,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Audit log the task creation
         await AuditService.logTaskCreate(user.id, task.id.toString(), task);
         
+        // Push SSE event
+        try { broadcastProjectEvent(projectId, 'task:create', { id: task.id }); } catch {}
         res.status(201).json(task);
       } catch (error) {
         res.status(500).json({ message: "Failed to create task" });
@@ -322,6 +349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Audit log the task update
         await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, task);
         
+        try { if (task?.projectId) broadcastProjectEvent(task.projectId, 'task:update', { id: task.id }); } catch {}
         res.json(task);
       } catch (error) {
         res.status(500).json({ message: "Failed to update task" });
@@ -369,6 +397,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           newValue: { progress: progressData.progressPercent, notes: progressData.notes }
         });
         
+        try {
+          const t = await storage.getTask(taskId);
+          if (t?.projectId) broadcastProjectEvent(t.projectId, 'task:progress', { id: taskId });
+        } catch {}
         res.status(201).json(update);
       } catch (error) {
         res.status(500).json({ message: "Failed to create progress update" });
@@ -401,6 +433,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Audit log the progress update
         await AuditService.logTaskUpdate(user.id, taskId.toString(), oldTask, updatedTask);
         
+        try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:progress', { id: taskId }); } catch {}
         res.json(updatedTask);
       } catch (error) {
         res.status(500).json({ message: "Failed to update task progress" });
@@ -422,6 +455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
         }
+        try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:cost', { id: updatedTask.id }); } catch {}
         res.json(updatedTask);
       } catch (error) {
         res.status(500).json({ message: "Failed to update task cost" });
@@ -459,6 +493,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch dashboard data" });
+    }
+  });
+
+  // Aggregated monthly cash flow for reports
+  app.get('/api/projects/:id/aggregates/cash-flow-monthly', async (req, res) => {
+    try {
+      const id = validateRequiredId(req.params.id, 'Project ID');
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: 'Project not found' });
+      const tasks = await storage.getTasksByProject(id);
+      const startDate = new Date(project.startDate);
+      const endDate = new Date(project.endDate);
+
+      const buckets: Array<{ key: string; monthEnd: Date }> = [];
+      let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+      while (cursor <= endDate) {
+        const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2,'0')}`;
+        const monthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
+        buckets.push({ key, monthEnd });
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      }
+
+      const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
+      const evm = calculateEarnedValueMetrics(tasks as any);
+
+      const data = buckets.map(({ key, monthEnd }) => {
+        let planned = 0; let actual = 0;
+        for (const t of tasks) {
+          const ts = new Date((t as any).startDate);
+          const te = new Date((t as any).endDate);
+          const est = parseFloat((t as any).estimatedCost || '0');
+          const ac = parseFloat((t as any).actualCost || '0');
+          if (ts <= monthEnd) {
+            if (te <= monthEnd) planned += est; else {
+              const total = Math.max(1, te.getTime() - ts.getTime());
+              const elapsed = monthEnd.getTime() - ts.getTime();
+              const frac = Math.max(0, Math.min(1, elapsed / total));
+              planned += est * frac;
+            }
+          }
+          if (ts <= monthEnd) actual += ac;
+        }
+        return { key, plannedCumulative: Math.round(planned), actualCumulative: Math.round(actual) };
+      });
+
+      res.json({ projectId: id, start: startDate.toISOString(), end: endDate.toISOString(), data });
+    } catch (e) {
+      res.status(500).json({ message: 'Failed to compute aggregates' });
+    }
+  });
+
+  // Baseline trend series
+  app.get('/api/projects/:id/baselines/trends', async (req, res) => {
+    try {
+      const id = validateRequiredId(req.params.id, 'Project ID');
+      if (!storage.baselines) storage.baselines = [];
+      const series = storage.baselines
+        .filter((b: any) => b.projectId === id)
+        .sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        .map((b: any) => ({ date: b.createdAt, spi: b.spi || 1, cpi: b.cpi || 1, progressPercent: b.progressPercent || 0 }));
+      res.json({ projectId: id, series });
+    } catch (e) {
+      res.status(500).json({ message: 'Failed to fetch trends' });
     }
   });
 
@@ -1004,6 +1101,8 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
       });
       
       storage.baselines.push(baseline);
+      try { if (typeof (storage as any).saveBaselinesToDisk === 'function') await (storage as any).saveBaselinesToDisk(); } catch {}
+      try { broadcastProjectEvent(parseInt(projectId), 'baseline:create', { id: baseline.id }); } catch {}
       
       console.log('📸 Baseline created successfully:', {
         id: baseline.id,
@@ -1089,6 +1188,7 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
             };
 
             storage.baselines.push(defaultBaseline);
+            try { if (typeof (storage as any).saveBaselinesToDisk === 'function') await (storage as any).saveBaselinesToDisk(); } catch {}
             projectBaselines.push({
               id: defaultBaseline.id,
               name: defaultBaseline.name,
@@ -1117,6 +1217,82 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
       console.error('Baseline fetch error:', error);
       res.status(500).json({ error: 'Failed to fetch baselines' });
     }
+  });
+
+  // Activate a baseline (deactivates others for the project)
+  app.post('/api/baselines/:baselineId/activate', async (req, res) => {
+    try {
+      const { baselineId } = req.params;
+      if (!storage.baselines) storage.baselines = [];
+      const target = storage.baselines.find((b: any) => b.id === baselineId);
+      if (!target) return res.status(404).json({ error: 'Baseline not found' });
+      storage.baselines.forEach((b: any) => { if (b.projectId === target.projectId) b.isActive = (b.id === baselineId); });
+      try { await (storage as any).saveBaselinesToDisk?.(); } catch {}
+      try { broadcastProjectEvent(target.projectId, 'baseline:activate', { id: baselineId }); } catch {}
+      res.json({ success: true });
+    } catch (e) {
+      res.status(500).json({ error: 'Failed to activate baseline' });
+    }
+  });
+
+  // Server-side PDF export (optional Puppeteer)
+  app.post('/api/exports/pdf', async (req, res) => {
+    try {
+      console.log('📄 PDF export request received');
+      let puppeteer: any = null;
+      try { puppeteer = require('puppeteer'); } catch {}
+      if (!puppeteer) {
+        console.error('❌ Puppeteer not installed');
+        return res.status(501).json({ error: 'Puppeteer not installed' });
+      }
+      const { html } = req.body || {};
+      if (!html) {
+        console.error('❌ Missing HTML in request');
+        return res.status(400).json({ error: 'Missing html' });
+      }
+      console.log('✅ Starting PDF generation with HTML length:', html.length);
+      console.log('🚀 Launching Puppeteer browser...');
+      const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+      const page = await browser.newPage();
+      console.log('📝 Setting page content...');
+      await page.setContent(html, { waitUntil: 'networkidle0' });
+      console.log('📄 Generating PDF...');
+      const pdf = await page.pdf({ format: 'A4', printBackground: true });
+      await browser.close();
+      console.log('✅ PDF generated successfully, size:', pdf.length, 'bytes');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(pdf.length));
+      res.send(pdf);
+    } catch (e: any) {
+      console.error('❌ PDF generation error:', e);
+      res.status(500).json({ error: 'PDF export failed', message: e?.message || 'unknown' });
+    }
+  });
+
+  // PDF Export Job Queue
+  app.post('/api/exports/pdf/jobs', async (req, res) => {
+    try {
+      const { html, filename } = req.body || {};
+      if (!html) return res.status(400).json({ error: 'Missing html' });
+      const id = enqueuePDF(html, filename || `report_${Date.now()}.pdf`);
+      res.json({ jobId: id });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message || 'Failed to enqueue PDF job' });
+    }
+  });
+
+  app.get('/api/exports/pdf/jobs/:id', (req, res) => {
+    const st = getJobStatus(req.params.id);
+    if (!st) return res.status(404).json({ error: 'Job not found' });
+    res.json(st);
+  });
+
+  app.get('/api/exports/pdf/jobs/:id/download', (req, res) => {
+    const result = getJobResult(req.params.id);
+    if (!result) return res.status(404).json({ error: 'Not ready' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.send(result.pdf);
   });
 
   app.post('/api/ai/analyze-variance', async (req, res) => {

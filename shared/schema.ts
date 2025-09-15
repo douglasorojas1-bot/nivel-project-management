@@ -32,6 +32,8 @@ export const tasks = pgTable("tasks", {
   actualCost: decimal("actual_cost", { precision: 12, scale: 2 }).notNull().default("0"),
   progressPercent: integer("progress_percent").notNull().default(0),
   status: text("status").notNull().default("scheduled"), // scheduled, active, complete, at-risk
+  // Optional manual override for status; when present, UI may prioritize this
+  statusOverride: text("status_override"), // scheduled, active, complete, at-risk (nullable)
   dependencies: text("dependencies"), // comma-separated task IDs
   phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -40,6 +42,7 @@ export const tasks = pgTable("tasks", {
   validProgress: check("valid_progress", sql`${table.progressPercent} >= 0 AND ${table.progressPercent} <= 100`),
   validCosts: check("valid_costs", sql`${table.estimatedCost} >= 0 AND ${table.actualCost} >= 0`),
   validStatus: check("valid_status", sql`${table.status} IN ('scheduled', 'active', 'complete', 'at-risk')`),
+  validStatusOverride: check("valid_status_override", sql`${table.statusOverride} IS NULL OR ${table.statusOverride} IN ('scheduled', 'active', 'complete', 'at-risk')`),
   validPhase: check("valid_phase", sql`${table.phase} IN ('Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other')`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
@@ -480,5 +483,4 @@ export const ROLE_PERMISSIONS = {
   Contributor: ['read', 'write_own'], // Only tasks assigned to them
   Viewer: ['read']
 } as const;
-
 

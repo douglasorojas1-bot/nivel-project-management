@@ -40,6 +40,9 @@ export const AI_CONFIG = {
 // Feature flags for controlling UI visibility without removing code paths
 export const FEATURE_FLAGS = {
   AI_UI: false,
+  DEBUG_LOGGING: process.env.NODE_ENV === 'development',
+  // Allow manual status editing in Split view (off by default to keep status calculated)
+  ALLOW_STATUS_EDIT: true,
 } as const;
 
 export const QUERY_KEYS = {
@@ -67,4 +70,39 @@ export const VALIDATION_RULES = {
   MAX_PROGRESS_PERCENT: 100,
   MIN_COST: 0,
   MAX_COST: 10000000
+} as const;
+
+// View modes for the schedule page
+export const VIEW_MODES = {
+  PROGRESS: 'timeline2',
+  SPLIT: 'split',
+  CALENDAR: 'calendar',
+} as const;
+
+// Task statuses
+export const TASK_STATUSES = {
+  COMPLETE: 'complete',
+  ACTIVE: 'active',
+  AT_RISK: 'at-risk',
+  SCHEDULED: 'scheduled',
+} as const;
+
+// Task phases
+export const TASK_PHASES = {
+  PLANNING: 'Planning',
+  DEMOLITION: 'Demolition',
+  STRUCTURAL: 'Structural',
+  MEP: 'MEP',
+  FINISHES: 'Finishes',
+  OTHER: 'Other',
+} as const;
+
+// Filter types
+export const FILTER_TYPES = {
+  ALL: 'all',
+  AT_RISK: 'at-risk',
+  OVERDUE: 'overdue',
+  UPCOMING: 'upcoming',
+  ACTIVE: 'active',
+  COMPLETED: 'completed',
 } as const;

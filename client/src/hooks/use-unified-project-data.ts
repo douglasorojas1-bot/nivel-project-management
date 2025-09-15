@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useEffect } from "react";
+import { useProjectSSE } from '@/hooks/use-sse';
+import { usePageVisibility } from '@/hooks/use-page-visibility';
 import { Task, Project } from "@shared/schema";
 import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
@@ -68,15 +70,19 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   // ==========================================
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [`/api/projects/${projectId}/dashboard`],
-    staleTime: 1000 * 5, // 5 seconds (extremely responsive)
-    refetchInterval: 1000 * 10, // Auto-refresh every 10 seconds (faster sync)
-    refetchOnWindowFocus: true, // Refresh on focus for latest data
+    staleTime: 1000 * 30, // 30s – rely on SSE for push where available
+    refetchInterval: false, // push-based updates preferred
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     refetchIntervalInBackground: false, // Only when tab is active
   });
 
   const project: Project | undefined = (data as any)?.project;
   const tasks: Task[] = (data as any)?.tasks || [];
+
+  // Subscribe to SSE for this project (push-based updates) and pause when hidden
+  const isVisible = usePageVisibility();
+  useProjectSSE(projectId, { enabled: isVisible });
 
   // ==========================================
   // UNIFIED METRICS - Use server-calculated data for perfect synchronization

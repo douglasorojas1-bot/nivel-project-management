@@ -43,7 +43,7 @@ export default function DemoAppInterface() {
         {/* Sidebar Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           {!sidebarCollapsed && (
-            <span className="text-lg font-bold text-foreground">Astrolabe</span>
+            <span className="text-lg font-bold text-foreground">Pendulum</span>
           )}
           <Button
             variant="ghost"
@@ -80,7 +80,7 @@ export default function DemoAppInterface() {
             {!sidebarCollapsed && (
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">Dev Admin</p>
-                <p className="text-xs text-muted-foreground truncate">admin@astrolabe.com</p>
+                <p className="text-xs text-muted-foreground truncate">admin@pendulum.com</p>
               </div>
             )}
           </div>
@@ -92,7 +92,7 @@ export default function DemoAppInterface() {
         <div className="md:hidden fixed inset-0 bg-black/50 z-50" onClick={() => setMobileMenuOpen(false)}>
           <div className="fixed left-0 top-0 bottom-0 w-64 bg-card border-r border-border">
             <div className="flex items-center justify-between p-4 border-b border-border">
-              <span className="text-lg font-bold text-foreground">Astrolabe</span>
+              <span className="text-lg font-bold text-foreground">Pendulum</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -131,7 +131,7 @@ export default function DemoAppInterface() {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="text-lg font-bold text-foreground">Astrolabe</span>
+          <span className="text-lg font-bold text-foreground">Pendulum</span>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm">
               <Search className="h-4 w-4" />

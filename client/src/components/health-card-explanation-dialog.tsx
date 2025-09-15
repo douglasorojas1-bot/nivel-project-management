@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { Task } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { getDaysRemaining } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { PieChart, Clock, DollarSign, BarChart, BarChart3 } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { getUnifiedRiskLevel } from "@/lib/risk";
 
 interface HealthCardExplanationDialogProps {
   projectId: number;
@@ -68,17 +69,17 @@ export function HealthCardExplanationDialog({
 
   const getCardDetails = () => {
     switch (cardType) {
-      case 'status':
+      case 'status': {
+        const r = getUnifiedRiskLevel(metrics.schedulePerformanceIndex || 1, metrics.costPerformanceIndex || 1);
         return {
           title: "Risk Level",
           icon: <PieChart className="h-5 w-5" />,
-          value: ((metrics.schedulePerformanceIndex || 1) < 0.8 || (metrics.costPerformanceIndex || 1) < 0.8) ? 'Critical Risk' :
-                ((metrics.schedulePerformanceIndex || 1) < 0.95 || (metrics.costPerformanceIndex || 1) < 0.95) ? 'Medium Risk' : 'Low Risk',
+          value: r.level,
           description: "SPI & CPI Analysis - Combined performance assessment",
           formula: "Risk = Combined SPI and CPI performance thresholds",
-          color: ((metrics.schedulePerformanceIndex || 1) < 0.8 || (metrics.costPerformanceIndex || 1) < 0.8) ? 'red' :
-                ((metrics.schedulePerformanceIndex || 1) < 0.95 || (metrics.costPerformanceIndex || 1) < 0.95) ? 'yellow' : 'green'
+          color: r.level === 'CRITICAL' ? 'red' : r.level === 'LOW' ? 'green' : 'yellow'
         };
+      }
       case 'progress':
         return {
           title: "Project Progress",
@@ -217,6 +218,16 @@ export function HealthCardExplanationDialog({
       budgetUtilized: `${totalBudgetUsed.toFixed(1)}%`
     };
   };
+
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
+  // Pagination for optional task list
+  const [showTasks, setShowTasks] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
+  const pagedTasks = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return tasks.slice(start, start + pageSize);
+  }, [tasks, page]);
 
   const details = getCardDetails();
   if (!details) return null;
@@ -394,7 +405,7 @@ export function HealthCardExplanationDialog({
                   {/* Step 3: Task Status Analysis */}
                   <div className="bg-white border border-purple-300 rounded p-3">
                     <h4 className="font-medium text-purple-900 mb-2">Step 3: Task Status Analysis</h4>
-                    <div className="text-xs space-y-4">
+                  <div className="text-xs space-y-4">
                       {/* Status Overview Cards */}
                       <div className="grid grid-cols-4 gap-2">
                         <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
@@ -494,6 +505,27 @@ export function HealthCardExplanationDialog({
                             </div>
                           )}
                         </div>
+                      </div>
+                      {/* Optional paginated task list for performance */}
+                      <div className="mt-3">
+                        <button onClick={() => setShowTasks(!showTasks)} className="text-purple-700 underline">
+                          {showTasks ? 'Hide' : 'Show'} tasks (paged)
+                        </button>
+                        {showTasks && (
+                          <div className="mt-2 border rounded">
+                            {pagedTasks.map((t) => (
+                              <div key={t.id} className="flex items-center justify-between px-2 py-1 border-b last:border-b-0">
+                                <span className="truncate max-w-[60%]" title={t.name}>{t.name}</span>
+                                <span className="text-gray-500">{(t.progressPercent ?? 0)}%</span>
+                              </div>
+                            ))}
+                            <div className="flex items-center justify-between p-2">
+                              <button disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
+                              <span className="text-gray-600">Page {page}</span>
+                              <button disabled={page * pageSize >= tasks.length} onClick={() => setPage((p) => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

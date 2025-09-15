@@ -102,6 +102,7 @@ export class MemStorage implements IStorage {
   
   // Add baselines property for in-memory storage
   public baselines: any[] = [];
+  private baselinesLoadedFromDisk = false;
 
   // Helper method to prevent race conditions using locks
   private async withLock<T>(lockKey: string, operation: () => Promise<T>): Promise<T> {
@@ -155,6 +156,8 @@ export class MemStorage implements IStorage {
     this.initializeSampleSessions();
     this.initializeSampleNotifications();
     this.initializeSamplePreferences();
+    // Try to load persisted baselines if available
+    try { this.loadBaselinesFromDisk(); } catch {}
   }
 
   private initializeSampleData() {
@@ -313,6 +316,33 @@ export class MemStorage implements IStorage {
       this.tasks.set(task.id, task);
     });
     this.currentTaskId = 8;
+  }
+
+  // ---------------- Baseline Persistence (file-based) ----------------
+  loadBaselinesFromDisk() {
+    if (this.baselinesLoadedFromDisk) return;
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const file = path.join(process.cwd(), 'server', 'data', 'baselines.json');
+      if (fs.existsSync(file)) {
+        const raw = fs.readFileSync(file, 'utf-8');
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) this.baselines = arr;
+      }
+    } catch {}
+    this.baselinesLoadedFromDisk = true;
+  }
+
+  async saveBaselinesToDisk() {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const dir = path.join(process.cwd(), 'server', 'data');
+      const file = path.join(dir, 'baselines.json');
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(this.baselines, null, 2), 'utf-8');
+    } catch {}
   }
 
   // Projects

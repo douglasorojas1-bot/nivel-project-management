@@ -1,5 +1,7 @@
 import { Task } from "@shared/schema";
 import { devLog } from "./debug-cleaner";
+import { toNumber } from "./utils";
+import { FEATURE_FLAGS } from "@/lib/constants";
 
 export type TaskStatus = 'complete' | 'at-risk' | 'active' | 'scheduled';
 
@@ -14,9 +16,19 @@ export type TaskStatus = 'complete' | 'at-risk' | 'active' | 'scheduled';
  * 4. Schedule-based activity status
  */
 export function calculateTaskStatus(
-  task: Task, 
+  task: Task & { statusOverride?: string }, 
   currentDate: Date = new Date()
 ): TaskStatus {
+  // Optional manual override: when enabled, respect persisted task.statusOverride app-wide
+  if (FEATURE_FLAGS.ALLOW_STATUS_EDIT && typeof task.statusOverride === 'string') {
+    switch (task.statusOverride as TaskStatus) {
+      case 'complete':
+      case 'active':
+      case 'at-risk':
+      case 'scheduled':
+        return task.statusOverride as TaskStatus;
+    }
+  }
   const progress = task.progressPercent || 0;
   const endDate = new Date(task.endDate);
   const startDate = new Date(task.startDate);
@@ -52,8 +64,8 @@ export function calculateTaskStatus(
   const scheduleVariance = progress - expectedProgress;
   
   // Budget variance analysis
-  const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-  const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+  const estimatedCost = toNumber(task.estimatedCost);
+  const actualCost = toNumber(task.actualCost);
   const budgetVariance = estimatedCost > 0 ? 
     ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
   
@@ -125,8 +137,8 @@ export function calculateEnhancedTaskMetrics(task: Task, currentDate: Date = new
   const scheduleVariance = progress - expectedProgress;
   
   // Budget calculations
-  const estimatedCost = parseFloat(task.estimatedCost?.toString() || '0') || 0;
-  const actualCost = parseFloat(task.actualCost?.toString() || '0') || 0;
+  const estimatedCost = toNumber(task.estimatedCost);
+  const actualCost = toNumber(task.actualCost);
   const budgetVariance = estimatedCost > 0 ? 
     ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
   
@@ -199,4 +211,170 @@ export function getStatusColor(status: TaskStatus): string {
     case 'scheduled': return 'text-gray-700 bg-gray-50';
     default: return 'text-gray-700 bg-gray-50';
   }
+}
+
+/**
+ * Get human-readable status label for display
+ */
+export function getStatusLabel(status: TaskStatus): string {
+  switch (status) {
+    case 'complete': return 'Complete';
+    case 'at-risk': return 'At Risk';
+    case 'active': return 'In Progress';
+    case 'scheduled': return 'Scheduled';
+    default: return 'Unknown';
+  }
+}
+
+/**
+ * Get status description for tooltips and help text
+ */
+export function getStatusDescription(status: TaskStatus): string {
+  switch (status) {
+    case 'complete': return 'Task is fully completed and meets all requirements';
+    case 'at-risk': return 'Task is behind schedule or over budget and needs attention';
+    case 'active': return 'Task is currently in progress';
+    case 'scheduled': return 'Task is planned but has not yet started';
+    default: return 'Status unknown';
+  }
+}
+
+/**
+ * Enhanced task interface for views that need additional calculated properties
+ */
+export interface EnhancedTask extends Task {
+  duration: number;
+  daysRemaining: number;
+  budgetVariance: number;
+  scheduleVariance: number;
+  riskScore: number;
+  riskLevel: 'low' | 'medium' | 'high';
+  completionDate: Date;
+  expectedProgress: number;
+  dynamicStatus: TaskStatus;
+}
+
+/**
+ * Build enhanced task data with calculated metrics for display in views
+ */
+export function buildEnhancedTask(task: Task, currentDate: Date = new Date()): EnhancedTask {
+  const startDate = new Date(task.startDate);
+  const endDate = new Date(task.endDate);
+  const progress = task.progressPercent || 0;
+  const estimatedCost = toNumber(task.estimatedCost);
+  const actualCost = toNumber(task.actualCost);
+
+  // Duration calculation
+  const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+
+  // Days remaining calculation
+  const daysRemaining = progress >= 100 ? 0 : Math.ceil((endDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
+
+  // Budget variance calculation
+  const budgetVariance = estimatedCost > 0 ?
+    ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
+
+  // Schedule variance calculation
+  const daysTotal = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  const daysElapsed = Math.ceil((currentDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  const expectedProgress = Math.min(100, Math.max(0, (daysElapsed / daysTotal) * 100));
+  const scheduleVariance = progress - expectedProgress;
+
+  // Dynamic status calculation (centralized)
+  const dynamicStatus: TaskStatus = calculateTaskStatus(task, currentDate);
+
+  // Risk score calculation
+  let riskScore = 0;
+  if (currentDate > endDate && progress < 100) riskScore += 40; // Overdue
+  if (scheduleVariance < -20) riskScore += 30;
+  else if (scheduleVariance < -10) riskScore += 20;
+  if (budgetVariance > 20) riskScore += 30;
+  else if (budgetVariance > 10) riskScore += 20;
+  riskScore = Math.min(100, riskScore);
+
+  // Risk level calculation
+  let riskLevel: 'low' | 'medium' | 'high' = 'low';
+  if (riskScore > 60) riskLevel = 'high';
+  else if (riskScore > 30) riskLevel = 'medium';
+
+  // Completion date estimation
+  let completionDate = endDate;
+  if (progress < 100 && progress > 0) {
+    const daysElapsedCalc = Math.max(1, (currentDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const progressRate = progress / daysElapsedCalc;
+    if (progressRate > 0) {
+      const daysToComplete = (100 - progress) / progressRate;
+      completionDate = new Date(currentDate.getTime() + daysToComplete * 24 * 60 * 60 * 1000);
+    }
+  }
+
+  return {
+    ...task,
+    duration,
+    daysRemaining,
+    budgetVariance,
+    scheduleVariance,
+    riskScore,
+    riskLevel,
+    completionDate,
+    expectedProgress,
+    dynamicStatus
+  };
+}
+
+/**
+ * Analytics interface for task summary data
+ */
+export interface TaskAnalytics {
+  totalTasks: number;
+  completedTasks: number;
+  atRiskTasks: number;
+  overdueTasks: number;
+  upcomingTasks?: number;
+  totalEstimated: number;
+  totalActual: number;
+  avgProgress: number;
+  budgetVariance: number;
+  totalBudget?: string;
+}
+
+/**
+ * Compute analytics from task data
+ */
+export function computeTaskAnalytics(tasks: Task[], currentDate: Date = new Date()): TaskAnalytics {
+  if (!tasks || tasks.length === 0) {
+    return {
+      totalTasks: 0,
+      completedTasks: 0,
+      atRiskTasks: 0,
+      overdueTasks: 0,
+      totalEstimated: 0,
+      totalActual: 0,
+      avgProgress: 0,
+      budgetVariance: 0
+    };
+  }
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
+  const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
+  const overdueTasks = tasks.filter(t => {
+    const status = calculateTaskStatus(t, currentDate);
+    return status === 'at-risk' && new Date(t.endDate) < currentDate;
+  }).length;
+
+  const totalEstimated = tasks.reduce((sum, t) => sum + toNumber(t.estimatedCost), 0);
+  const totalActual = tasks.reduce((sum, t) => sum + toNumber(t.actualCost), 0);
+  const avgProgress = totalTasks > 0 ? tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / totalTasks : 0;
+  const budgetVariance = totalEstimated > 0 ? ((totalActual - totalEstimated) / totalEstimated) * 100 : 0;
+
+  return {
+    totalTasks,
+    completedTasks,
+    atRiskTasks,
+    overdueTasks,
+    totalEstimated,
+    totalActual,
+    avgProgress,
+    budgetVariance
+  };
 }

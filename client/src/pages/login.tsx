@@ -32,9 +32,9 @@ export default function Login() {
         // Create mock user data
         const userData = {
           id: "1",
-          name: email === "admin@astrolabe.com" ? "Development Admin" : "John Doe",
+          name: email === "admin@pendulum.com" ? "Development Admin" : "John Doe",
           email: email,
-          initials: email === "admin@astrolabe.com" ? "DA" : "JD",
+          initials: email === "admin@pendulum.com" ? "DA" : "JD",
           role: "Admin"
         };
         
@@ -65,7 +65,7 @@ export default function Login() {
         <div className="flex justify-between items-center max-w-7xl mx-auto">
           <Link href="/">
             <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">
-              Astrolabe
+              Pendulum
             </h1>
           </Link>
           <ThemeToggle />

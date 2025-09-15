@@ -12,8 +12,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { 
-  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2 
+import {
+  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2, BarChart3, Grid3x3
 } from 'lucide-react';
 
 import Navigation from '@/components/navigation';
@@ -23,6 +23,7 @@ import { ConsolidatedCharts } from '@/components/consolidated-charts';
 import { ReportsAIHub } from '@/components/reports-ai-hub';
 import { FEATURE_FLAGS } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
+import { getUnifiedRiskLevel } from '@/lib/risk';
 
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 import { exportService, type ExportOptions } from '@/lib/export-service';
@@ -57,17 +58,17 @@ export default function Reports() {
   const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 5_000,
-    refetchInterval: 10_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
 
   // Baselines
   const { data: baselines, isLoading: baselinesLoading, error: baselinesError, refetch: refetchBaselines } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(r => r.json()),
-    staleTime: 5_000,
-    refetchInterval: 10_000,
+    staleTime: 60_000,
+    refetchInterval: false,
     enabled: !!selectedProject,
   });
 
@@ -77,6 +78,20 @@ export default function Reports() {
   useEffect(() => {
     console.log('📊 Reports Page init', { selectedProject, hasError, isLoading });
   }, [selectedProject, hasError, isLoading]);
+
+  // Preload chart captures early for faster export
+  useEffect(() => {
+    const ids = [
+      'cash-flow-forecast-chart',
+      'performance-intelligence-trends-chart',
+      'performance-intelligence-forecasting-chart',
+      'performance-intelligence-forecasting-trajectory-chart',
+    ];
+    const t = setTimeout(() => {
+      try { exportService.preloadChartsForExport(ids, { executiveQuality: true }); } catch {}
+    }, 1200);
+    return () => clearTimeout(t);
+  }, []);
 
   // Initialize selected project from query string (?project=ID) once projects are loaded
   useEffect(() => {
@@ -123,25 +138,31 @@ export default function Reports() {
       if (format === 'pdf') {
         // 1) Cash flow
         if (selectedCharts.cashFlowForecast) {
-          await new Promise(r => setTimeout(r, 500));
-          const img = await exportService.captureChartAsImage('cash-flow-forecast-chart', { backgroundColor: '#ffffff', scale: 2 });
+          // Ensure layout is ready and element is visible
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          document.getElementById('cash-flow-forecast-chart')?.scrollIntoView({ block: 'center' });
+          await new Promise(r => setTimeout(r, 700));
+          const img = await exportService.captureChartAsImageCached('cash-flow-forecast-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
           if (img) chartImages['cashFlowForecast'] = img;
         }
         // 2) Performance Trends (switch tab to ensure render)
         if (selectedCharts.performanceIntelligence) {
           const trendsTab = document.querySelector('[value="trends"]') as HTMLElement | null;
-          if (trendsTab) { trendsTab.click(); await new Promise(r => setTimeout(r, 600)); }
-          const trendsImg = await exportService.captureChartAsImage('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 2 });
+          if (trendsTab) { trendsTab.click(); await new Promise(r => setTimeout(r, 900)); }
+          document.getElementById('performance-intelligence-trends-chart')?.scrollIntoView({ block: 'center' });
+          const trendsImg = await exportService.captureChartAsImageCached('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
           if (trendsImg) chartImages['performanceTrends'] = trendsImg;
 
           // 3) Forecasting
           const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement | null;
-          if (forecastingTab) { forecastingTab.click(); await new Promise(r => setTimeout(r, 600)); }
-          const forecastingImg = await exportService.captureChartAsImage('performance-intelligence-forecasting-chart', { backgroundColor: '#ffffff', scale: 2 });
+          if (forecastingTab) { forecastingTab.click(); await new Promise(r => setTimeout(r, 900)); }
+          document.getElementById('performance-intelligence-forecasting-chart')?.scrollIntoView({ block: 'center' });
+          const forecastingImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
           if (forecastingImg) {
             chartImages['performanceForecasting'] = forecastingImg;
           } else {
-            const trajectoryImg = await exportService.captureChartAsImage('performance-intelligence-forecasting-trajectory-chart', { backgroundColor: '#ffffff', scale: 2 });
+            document.getElementById('performance-intelligence-forecasting-trajectory-chart')?.scrollIntoView({ block: 'center' });
+            const trajectoryImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-trajectory-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
             if (trajectoryImg) chartImages['performanceForecasting'] = trajectoryImg;
           }
         }
@@ -152,7 +173,7 @@ export default function Reports() {
         }
       }
 
-      await exportService.exportReport({
+      const reportData = {
         project: project!,
         tasks: tasks || [],
         earnedValueMetrics,
@@ -160,7 +181,56 @@ export default function Reports() {
         reportType,
         chartsToInclude,
         chartImages
-      }, exportOptions);
+      } as const;
+
+      if (format === 'pdf') {
+        // Try server-side queued PDF first (Puppeteer), then fall back
+        try {
+          const html = await exportService.generatePDFContent(reportData as any);
+          const enqueueRes = await fetch('/api/exports/pdf/jobs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ html, filename: `${project!.name}_${reportType}_report.pdf` })
+          });
+          if (enqueueRes.ok) {
+            const { jobId } = await enqueueRes.json();
+            // Poll status for up to ~20s
+            const started = Date.now();
+            let ready = false;
+            while (!ready && Date.now() - started < 20000) {
+              await new Promise(r => setTimeout(r, 800));
+              const stRes = await fetch(`/api/exports/pdf/jobs/${jobId}`);
+              if (!stRes.ok) break;
+              const st = await stRes.json();
+              if (st.status === 'done') { ready = true; break; }
+              if (st.status === 'error') { throw new Error(st.error || 'Server PDF failed'); }
+            }
+            if (ready) {
+              const dl = await fetch(`/api/exports/pdf/jobs/${jobId}/download`);
+              if (dl.ok) {
+                const blob = await dl.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${project!.name}_${reportType}_report.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                toast({ title: 'Export Successful', description: 'Server PDF generated' });
+                setShowExportDialog(false);
+                setExporting(false);
+                return;
+              }
+            }
+          }
+        } catch (serverPdfErr) {
+          console.warn('Server PDF not available, falling back:', serverPdfErr);
+        }
+      }
+
+      // Client-side fallback (CSV/JSON or PDF fallback)
+      await exportService.exportReport(reportData as any, exportOptions);
 
       toast({ title: 'Export Successful', description: `Report exported as ${format.toUpperCase()}` });
       setShowExportDialog(false);
@@ -170,6 +240,303 @@ export default function Reports() {
     } finally {
       setExporting(false);
     }
+  }
+
+  async function handleGanttExport() {
+    try {
+      setExporting(true);
+      console.log('🎯 Starting Gantt export...', { tasksCount: tasks?.length, projectName: project?.name });
+
+      if (!tasks || !project) {
+        console.error('❌ Export failed: Missing data', { tasks: !!tasks, project: !!project });
+        toast({ title: 'Export Failed', description: 'No task data available. Please try again.', variant: 'destructive' });
+        return;
+      }
+
+      // Create a simple Gantt chart HTML representation
+      const ganttHtml = generateGanttChartHTML(tasks, project);
+
+      const html = `<!DOCTYPE html><html><head><meta charset='utf-8'><title>Schedule Gantt - ${project.name}</title><style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        h2 { margin: 0 0 20px 0; color: #1f2937; }
+        .gantt-container { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
+        .task-row { display: flex; border-bottom: 1px solid #f3f4f6; padding: 8px 12px; align-items: center; }
+        .task-name { flex: 1; font-weight: 500; color: #374151; }
+        .task-dates { width: 200px; font-size: 12px; color: #6b7280; }
+        .task-bar { height: 20px; background: #3b82f6; border-radius: 3px; margin-left: 10px; }
+        .timeline-header { background: #f9fafb; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-weight: 600; color: #374151; }
+        .critical { background: #ef4444 !important; }
+      </style></head><body>
+        <h2>Schedule Gantt - ${project.name}</h2>
+        ${ganttHtml}
+      </body></html>`;
+
+      try {
+        // Try server-side PDF generation first
+        console.log('🌐 Making server PDF request...');
+        const res = await fetch('/api/exports/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html }) });
+        console.log('📡 Server response:', res.status, res.statusText);
+
+        if (res.ok) {
+          console.log('✅ Server PDF successful');
+          const blob = await res.blob();
+          console.log('📦 Blob size:', blob.size, 'bytes');
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
+          return;
+        } else {
+          console.log('❌ Server PDF failed:', res.status, await res.text());
+        }
+      } catch (serverError) {
+        console.log('❌ Server PDF error, falling back to client-side:', serverError);
+      }
+
+      // Fallback: Client-side PDF generation using html2canvas + jsPDF
+      try {
+        // Create a temporary div to render the HTML
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        tempDiv.style.position = 'absolute';
+        tempDiv.style.left = '-9999px';
+        tempDiv.style.width = '800px';
+        document.body.appendChild(tempDiv);
+
+        // Use html2canvas to capture the content
+        const html2canvas = (window as any).html2canvas;
+        if (html2canvas) {
+          const canvas = await html2canvas(tempDiv, {
+            backgroundColor: '#ffffff',
+            scale: 2,
+            useCORS: true,
+            width: 800,
+            height: tempDiv.scrollHeight
+          });
+
+          // Convert to PDF using jsPDF (if available) or download as image
+          const { jsPDF } = await import('jspdf');
+          const pdf = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const imgData = canvas.toDataURL('image/png');
+          const imgWidth = 297; // A4 width in mm
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+          pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+          pdf.save(`${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`);
+
+          // Cleanup
+          document.body.removeChild(tempDiv);
+          toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
+        } else {
+          throw new Error('html2canvas not available');
+        }
+      } catch (clientError) {
+        console.error('Client-side PDF generation failed:', clientError);
+        toast({ title: 'Export Failed', description: 'Unable to generate PDF. Please try again.', variant: 'destructive' });
+      }
+    } catch (e) {
+      console.error(e);
+      toast({ title: 'Export Failed', description: 'Unable to export Gantt chart. Please try again.', variant: 'destructive' });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleTaskGridExport() {
+    try {
+      setExporting(true);
+
+      if (!tasks || !project) {
+        toast({ title: 'Export Failed', description: 'No task data available. Please try again.', variant: 'destructive' });
+        return;
+      }
+
+      // Create a simple task grid HTML table
+      const taskGridHtml = generateTaskGridHTML(tasks, project);
+
+      const html = `<!DOCTYPE html><html><head><meta charset='utf-8'><title>Task Grid - ${project.name}</title><style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        h2 { margin: 0 0 20px 0; color: #1f2937; }
+        table { width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
+        th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; }
+        th { background: #f9fafb; font-weight: 600; color: #374151; }
+        tr:nth-child(even) { background: #f9fafb; }
+        .status-complete { color: #059669; font-weight: 500; }
+        .status-active { color: #3b82f6; font-weight: 500; }
+        .status-at-risk { color: #f59e0b; font-weight: 500; }
+        .status-overdue { color: #ef4444; font-weight: 500; }
+      </style></head><body>
+        <h2>Task Grid - ${project.name}</h2>
+        ${taskGridHtml}
+      </body></html>`;
+
+      try {
+        // Try server-side PDF generation first
+        const res = await fetch('/api/exports/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html }) });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
+          return;
+        } else {
+          console.log('Server PDF failed, trying client-side generation');
+        }
+      } catch (serverError) {
+        console.log('Server PDF error, falling back to client-side:', serverError);
+      }
+
+      // Fallback: Client-side PDF generation using html2canvas + jsPDF
+      try {
+        // Create a temporary div to render the HTML
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        tempDiv.style.position = 'absolute';
+        tempDiv.style.left = '-9999px';
+        tempDiv.style.width = '1000px';
+        document.body.appendChild(tempDiv);
+
+        // Use html2canvas to capture the content
+        const html2canvas = (window as any).html2canvas;
+        if (html2canvas) {
+          const canvas = await html2canvas(tempDiv, {
+            backgroundColor: '#ffffff',
+            scale: 2,
+            useCORS: true,
+            width: 1000,
+            height: tempDiv.scrollHeight
+          });
+
+          // Convert to PDF using jsPDF
+          const { jsPDF } = await import('jspdf');
+          const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const imgData = canvas.toDataURL('image/png');
+          const imgWidth = 210; // A4 width in mm
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+          pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+          pdf.save(`${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`);
+
+          // Cleanup
+          document.body.removeChild(tempDiv);
+          toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
+        } else {
+          throw new Error('html2canvas not available');
+        }
+      } catch (clientError) {
+        console.error('Client-side PDF generation failed:', clientError);
+        toast({ title: 'Export Failed', description: 'Unable to generate PDF. Please try again.', variant: 'destructive' });
+      }
+    } catch (e) {
+      console.error(e);
+      toast({ title: 'Export Failed', description: 'Unable to export Task Grid. Please try again.', variant: 'destructive' });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  // Helper function to generate simple Gantt chart HTML
+  function generateGanttChartHTML(tasks: any[], project: any): string {
+    // Sort tasks by start date
+    const sortedTasks = [...tasks].sort((a, b) => new Date(a.startDate || 0).getTime() - new Date(b.startDate || 0).getTime());
+
+    // Calculate project timeline
+    const projectStart = new Date(project.startDate || Math.min(...tasks.map(t => new Date(t.startDate || Date.now()).getTime())));
+    const projectEnd = new Date(project.endDate || Math.max(...tasks.map(t => new Date(t.endDate || Date.now()).getTime())));
+    const totalDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+
+    const taskRows = sortedTasks.map(task => {
+      const startDate = new Date(task.startDate || Date.now());
+      const endDate = new Date(task.endDate || Date.now());
+      const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      const offsetDays = Math.ceil((startDate.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+      const widthPercent = Math.max(2, (duration / totalDays) * 100);
+      const leftPercent = Math.max(0, (offsetDays / totalDays) * 100);
+
+      const isCritical = task.status === 'at-risk';
+      const barClass = isCritical ? 'critical' : '';
+
+      return `
+        <div class="task-row">
+          <div class="task-name">${task.name || 'Unnamed Task'}</div>
+          <div class="task-dates">${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}</div>
+          <div style="flex: 1; position: relative; height: 24px;">
+            <div class="task-bar ${barClass}" style="width: ${widthPercent}%; left: ${leftPercent}%; position: absolute;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="gantt-container">
+        <div class="timeline-header">Project Timeline: ${projectStart.toLocaleDateString()} - ${projectEnd.toLocaleDateString()}</div>
+        ${taskRows}
+      </div>
+    `;
+  }
+
+  // Helper function to generate task grid HTML table
+  function generateTaskGridHTML(tasks: any[], project: any): string {
+    const taskRows = tasks.map(task => {
+      const startDate = task.startDate ? new Date(task.startDate).toLocaleDateString() : 'Not set';
+      const endDate = task.endDate ? new Date(task.endDate).toLocaleDateString() : 'Not set';
+      const status = task.status || 'scheduled';
+      const statusClass = `status-${status.replace(/\s+/g, '-').toLowerCase()}`;
+      const progress = task.progressPercent !== undefined ? `${task.progressPercent}%` : '0%';
+      const duration = 'Auto-calculated';
+
+      return `
+        <tr>
+          <td>${task.name || 'Unnamed Task'}</td>
+          <td class="${statusClass}">${status}</td>
+          <td>${startDate}</td>
+          <td>${endDate}</td>
+          <td>${duration}</td>
+          <td>${progress}</td>
+          <td>${task.description ? task.description.substring(0, 50) + '...' : 'No description'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th>Task Name</th>
+            <th>Status</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Duration</th>
+            <th>Progress</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${taskRows}
+        </tbody>
+      </table>
+    `;
   }
 
   if (hasError) {
@@ -199,12 +566,10 @@ export default function Reports() {
   const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
 
-  // Standardized risk assessment using combined index (AACE/PMI style bands) with existing 3-level labels
+  // Unified risk assessment across app
   const riskLevel = (() => {
-    const combinedIndex = (spi + cpi) / 2;
-    if (combinedIndex < 0.80) return { level: 'CRITICAL', indicators: [] as string[] };
-    if (combinedIndex < 0.95) return { level: 'HIGH', indicators: [] as string[] };
-    return { level: 'LOW', indicators: [] as string[] };
+    const r = getUnifiedRiskLevel(spi, cpi);
+    return { level: r.level, indicators: r.indicators };
   })();
 
   return (
@@ -214,7 +579,7 @@ export default function Reports() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Pendulum</h1>
               </Link>
               <Navigation />
             </div>
@@ -265,7 +630,7 @@ export default function Reports() {
           {/* Export Tools */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="rounded-full px-6 py-2 bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 border" disabled={exporting}>
+              <Button aria-label="Export report" variant="ghost" size="sm" className="rounded-full px-6 py-2 bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 border" disabled={exporting}>
                 <Download className="w-3 h-3 mr-1" /> Export <ChevronDown className="ml-2 h-3 w-3" />
               </Button>
             </DropdownMenuTrigger>
@@ -285,6 +650,21 @@ export default function Reports() {
                 <div>
                   <div className="font-medium">Excel - Data Export</div>
                   <div className="text-xs text-muted-foreground">Raw data for analysis</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleGanttExport()}>
+                <BarChart3 className="mr-2 h-4 w-4 text-purple-600" />
+                <div>
+                  <div className="font-medium">Gantt Chart PDF</div>
+                  <div className="text-xs text-muted-foreground">Schedule timeline visualization</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleTaskGridExport()}>
+                <Grid3x3 className="mr-2 h-4 w-4 text-orange-600" />
+                <div>
+                  <div className="font-medium">Task Grid PDF</div>
+                  <div className="text-xs text-muted-foreground">Task list with details</div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -328,7 +708,7 @@ export default function Reports() {
                   <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
                   <span className="text-xs bg-blue-100 px-2 py-1 rounded-full text-blue-700 font-medium">SPI: {spi.toFixed(2)}</span>
                 </div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{spi >= 0.95 ? 'On Track' : spi >= 0.8 ? 'At Risk' : 'Critical Delay'}</div>
+                <div className="text-lg font-bold text-gray-900 mb-1">{spi >= 0.95 ? 'On Schedule' : spi >= 0.8 ? 'Behind Schedule' : 'Delay'}</div>
                 <div className="text-xs text-gray-500">{scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}</div>
               </div>
               <div 
@@ -340,7 +720,7 @@ export default function Reports() {
                   <span className="text-sm font-medium text-gray-600">Cost Performance</span>
                   <span className="text-xs bg-teal-100 px-2 py-1 rounded-full text-teal-700 font-medium">CPI: {cpi.toFixed(2)}</span>
                 </div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{cpi >= 0.95 ? 'On Budget' : cpi >= 0.8 ? 'Over Budget' : 'Critical Overrun'}</div>
+                <div className="text-lg font-bold text-gray-900 mb-1">{cpi >= 0.95 ? 'On Budget' : 'Over Budget'}</div>
                 <div className="text-xs text-gray-500">{costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under budget` : costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over budget` : 'on budget'}</div>
               </div>
               <div 
@@ -353,13 +733,13 @@ export default function Reports() {
                 <div className="text-xs text-gray-500">EV: ${earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}</div>
               </div>
               <div 
-                className={`bg-white border border-gray-200 border-l-4 ${riskLevel.level === 'CRITICAL' ? 'border-l-red-500' : riskLevel.level === 'HIGH' ? 'border-l-orange-500' : 'border-l-green-500'} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
+                className={`bg-white border border-gray-200 border-l-4 ${riskLevel.level === 'CRITICAL' ? 'border-l-red-500' : riskLevel.level === 'HIGH' || riskLevel.level === 'MEDIUM' ? 'border-l-orange-500' : 'border-l-green-500'} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
                 onClick={() => handleKPICardClick('status')}
                 title="Click for detailed status analysis"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Risk Level</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' : riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>{riskLevel.level}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' : riskLevel.level === 'HIGH' || riskLevel.level === 'MEDIUM' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>{riskLevel.level}</span>
                 </div>
                 <div className="text-lg font-bold text-gray-900 mb-1">{riskLevel.level}</div>
                 <div className="text-xs text-gray-500">{riskLevel.indicators.join(' • ')}</div>

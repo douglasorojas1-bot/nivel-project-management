@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import type { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { useCPMWorker } from '@/hooks/use-workers';
+import { downsampleLTTB } from '@/lib/downsample';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +19,10 @@ import {
   Flag, X, BarChart3
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import InfoTooltip from '@/components/info-tooltip';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList, BarChart as RechartsBarChart, Bar } from 'recharts';
+import { getUnifiedRiskLevel } from '@/lib/risk';
+import { computeSPI_t, computeTEAC } from '@/lib/forecasting';
 
 interface Baseline {
   id: string;
@@ -56,6 +61,11 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const [selectedBaseline, setSelectedBaseline] = useState<string>('');
   const [activeTab, setActiveTab] = useState('cash-flow');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
+  // Forecast tab: EAC method selection
+  const [eacMethod, setEacMethod] = useState<'cpi' | 'optimistic' | 'timecost' | 'replan'>('cpi');
+  const [replanETC, setReplanETC] = useState<string>('');
+  // Forecast tab: Schedule method selection (timeline)
+  const [timelineMethod, setTimelineMethod] = useState<'es' | 'spi'>('es');
 
   // Reports-only contextual banners to avoid misleading zeros
   const now = new Date();
@@ -73,11 +83,41 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const { toast } = useToast();
   const [roleView, setRoleView] = useState<'executive' | 'pm'>('executive');
+  const [serverCashFlow, setServerCashFlow] = useState<any[] | null>(null);
+  const [serverTrends, setServerTrends] = useState<any[] | null>(null);
 
   // Keep dashboard sections visible by default (decoupled from role)
+  useEffect(() => {
+    let cancelled = false;
+    const pid = currentProject?.id;
+    if (!pid) return;
+    (async () => {
+      try {
+        const res = await fetch(`/api/projects/${pid}/aggregates/cash-flow-monthly`);
+        if (res.ok) {
+          const cf = await res.json();
+          if (!cancelled && Array.isArray(cf?.data)) setServerCashFlow(cf.data);
+        }
+      } catch {}
+      try {
+        const tr = await fetch(`/api/projects/${pid}/baselines/trends`);
+        if (tr.ok) {
+          const tj = await tr.json();
+          if (!cancelled && Array.isArray(tj?.series)) setServerTrends(tj.series);
+        }
+      } catch {}
+    })();
+    return () => { cancelled = true };
+  }, [currentProject?.id]);
 
   // Critical-path overdue amplification
-  const cpmTasks = useMemo(() => (tasks && tasks.length > 0 ? calculateCPM(tasks as Task[]) : []), [tasks]);
+  // Use worker for CPM if task count is large
+  const useWorker = (tasks?.length || 0) > 200;
+  const { cpmTasks: cpmTasksWorker, loading: cpmLoading } = useCPMWorker(tasks as Task[], useWorker);
+  const cpmTasks = useMemo(() => {
+    if (useWorker) return cpmTasksWorker;
+    return (tasks && tasks.length > 0 ? calculateCPM(tasks as Task[]) : []);
+  }, [useWorker, cpmTasksWorker, tasks]);
   const hasOverdueCritical = useMemo(() => {
     if (!cpmTasks || cpmTasks.length === 0) return false;
     const nowTs = Date.now();
@@ -111,82 +151,48 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
   // Helper functions for baseline analytics
   const calculateProjectedCompletion = (baseline: Baseline, project: CurrentProject) => {
-    // PMI Earned Schedule approximation with linear PV(t) fallback
     const projectStart = new Date(project.startDate);
     const projectEnd = new Date(project.endDate);
-    const now = new Date();
-    const PD = (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24); // planned duration (days)
-    const AT = Math.max(0, Math.min(PD, (now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
-
-    // EV fraction of BAC
     const BAC = project.totalBudget || 0;
     const EV = earnedValueMetrics?.earnedValue ?? (baseline.progressPercent ? (baseline.progressPercent / 100) * BAC : 0);
-    const evFrac = BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0;
-
-    // ES approximation (linear PV assumption): ES = PD × EV/BAC
-    const ES = PD * evFrac;
-    const SPI_t = AT > 0 ? ES / AT : 0; // 0 indicates insufficient time data
-
-    const TEAC = SPI_t > 0 ? PD / SPI_t : PD; // time estimate at completion in days (fallback to PD)
-    const projectedEnd = new Date(projectStart.getTime() + TEAC * 24 * 60 * 60 * 1000);
-    const delayDays = Math.round(TEAC - PD);
-
-    return {
-      originalEnd: projectEnd,
-      projectedEnd,
-      delayDays,
-      spi: earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0,
-      originalDuration: Math.round(PD),
-      projectedDuration: Math.round(TEAC)
-    };
+    if (timelineMethod === 'es') {
+      const { PD, TEAC_days, projectedEnd, delayDays } = computeTEAC({ projectStart, projectEnd, BAC, EV });
+      return {
+        originalEnd: projectEnd,
+        projectedEnd,
+        delayDays,
+        spi: earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0,
+        originalDuration: Math.round(PD),
+        projectedDuration: Math.round(TEAC_days)
+      };
+    } else {
+      const PD = Math.max(1, (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+      const currentSPI = earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0;
+      const adjustedDuration = PD / Math.max(currentSPI, 0.1);
+      const projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
+      const delayDays = Math.round(adjustedDuration - PD);
+      return {
+        originalEnd: projectEnd,
+        projectedEnd,
+        delayDays,
+        spi: currentSPI,
+        originalDuration: Math.round(PD),
+        projectedDuration: Math.round(adjustedDuration)
+      };
+    }
   };
 
   const calculateRiskLevel = (baseline: Baseline) => {
-    // Use real-time metrics if available, otherwise fall back to baseline metrics
     const spi = earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0;
     const cpi = earnedValueMetrics?.costPerformanceIndex || baseline.cpi || 1.0;
-    
-    // PMI/AACE International Risk Assessment Standards
-    const combinedIndex = (spi + cpi) / 2;
-    
-    // Identify risk factors
-    const factors: string[] = [];
-    if (spi < 0.90) factors.push('Schedule delay');
-    if (cpi < 0.90) factors.push('Cost overrun');
-    if (spi < 0.80 && cpi < 0.80) factors.push('Critical variance');
-    
-    // AACE recommended thresholds for construction projects
-    if (combinedIndex < 0.80) return { 
-      level: 'CRITICAL', 
-      color: 'text-red-600', 
-      bgColor: 'bg-red-100',
-      description: 'Immediate intervention required per AACE guidelines',
-      factors: factors.length > 0 ? factors : ['Performance below critical threshold'],
-      mitigation: 'Executive escalation required'
-    };
-    if (combinedIndex < 0.90) return { 
-      level: 'HIGH', 
-      color: 'text-orange-600', 
-      bgColor: 'bg-orange-100',
-      description: 'Attention required, implement corrective measures',
-      factors: factors.length > 0 ? factors : ['Performance below target'],
-      mitigation: 'Implement recovery plan'
-    };
-    if (combinedIndex < 0.95) return { 
-      level: 'MEDIUM', 
-      color: 'text-yellow-600', 
-      bgColor: 'bg-yellow-100',
-      description: 'Monitor closely, minor adjustments needed',
-      factors: factors.length > 0 ? factors : ['Minor variances detected'],
-      mitigation: 'Continue monitoring'
-    };
-    return { 
-      level: 'LOW', 
-      color: 'text-green-600', 
-      bgColor: 'bg-green-100',
-      description: 'Excellent performance, maintain current practices',
-      factors: ['On track'],
-      mitigation: 'Maintain current approach'
+    const r = getUnifiedRiskLevel(spi, cpi);
+    return {
+      level: r.level,
+      color: r.color,
+      bgColor: r.bgColor,
+      description: r.description,
+      factors: r.indicators,
+      mitigation: r.level === 'CRITICAL' ? 'Executive escalation required' : r.level === 'HIGH' ? 'Implement recovery plan' : r.level === 'MEDIUM' ? 'Continue monitoring' : 'Maintain current approach'
     };
   };
 
@@ -302,7 +308,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
           <p className="text-sm font-semibold text-gray-900 mb-2">
-            {label} • SPI {spiEntry?.value.toFixed(2)} (-0.08/mo, +{Math.abs(impacts.timelineImpact)} d slip)
+            {label} • SPI {spiEntry?.value?.toFixed(2)} ({
+              (() => {
+                const slope = impacts?.spiSlopePerMonth ?? 0;
+                const sign = slope > 0 ? '+' : slope < 0 ? '' : '';
+                return `${sign}${Math.abs(slope).toFixed(2)}/mo`;
+              })()
+            }, +{Math.abs(impacts.timelineImpact)} d slip)
           </p>
           {cpiEntry && (
             <p className="text-sm text-gray-600">
@@ -338,7 +350,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     );
 
     // HISTORICAL DATA - Pure baseline snapshots (rear-view mirror)
-    let trendData = sortedBaselines.map((baseline, index) => {
+    let trendData = (serverTrends && serverTrends.length > 0 ? serverTrends : sortedBaselines).map((baseline: any) => {
       const baselineDate = new Date(baseline.createdAt);
       const formattedDate = baselineDate.toLocaleDateString('en-US', { 
         month: 'short', 
@@ -347,7 +359,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
       return {
         name: formattedDate, // Use formatted date as display name
-        rawDate: baseline.createdAt,
+        rawDate: baseline.createdAt || baseline.date,
         spi: baseline.spi || 1.0,
         cpi: baseline.cpi || 1.0,
         progress: baseline.progressPercent || 0,
@@ -367,27 +379,63 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       const currentSPI = lastBaseline.spi;
       const currentCPI = lastBaseline.cpi;
 
-      // Calculate project finish projections
+      // Schedule projection via selected method
       const projectStart = new Date(currentProject.startDate);
       const originalEnd = new Date(currentProject.endDate);
+      const BAC = currentProject.totalBudget || 0;
+      const liveEV = (earnedValueMetrics?.earnedValue ?? null) as number | null;
+      const inferredEV = ((lastBaseline.progress || 0) / 100) * BAC;
+      const EV = (typeof liveEV === 'number' ? liveEV : inferredEV);
+      let projectedEnd: Date;
+      let delayDays: number;
       const originalDuration = (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+      if (timelineMethod === 'es') {
+        const { TEAC_days, projectedEnd: pe, delayDays: dd } = computeTEAC({ projectStart, projectEnd: originalEnd, BAC, EV });
+        projectedEnd = pe;
+        delayDays = dd;
+      } else {
+        const PD = Math.max(1, (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+        const currentSPISel = (earnedValueMetrics?.schedulePerformanceIndex ?? currentSPI) || 1.0;
+        const adjustedDuration = PD / Math.max(currentSPISel, 0.1);
+        projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
+        delayDays = Math.round(adjustedDuration - PD);
+      }
 
-      // Project finish with current SPI
-      const adjustedDuration = originalDuration / Math.max(currentSPI, 0.1); // Prevent division by zero
-      const projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
+      // Budget impact based on selected EAC method (unified with Budget card)
+      const AC_live = (earnedValueMetrics?.actualCost ?? null) as number | null;
+      // Fallback AC from CV if needed: CV = EV - AC => AC = EV - CV
+      const CVk = (lastBaseline.costVariance || 0); // in thousands per trendData mapping
+      const AC_inferred = EV - (CVk * 1000);
+      const AC = typeof AC_live === 'number' ? AC_live : AC_inferred;
+      const CPI = (earnedValueMetrics?.costPerformanceIndex ?? currentCPI) || 1.0;
+      const { SPI_t } = computeSPI_t({ projectStart, projectEnd: originalEnd, BAC, EV });
 
-      // Timeline and budget impacts
-      const delayDays = Math.round((projectedEnd.getTime() - originalEnd.getTime()) / (1000 * 60 * 60 * 24));
-      const budgetImpact = Math.round((currentProject.totalBudget / Math.max(currentCPI, 0.1)) - currentProject.totalBudget);
+      // Match card logic for EAC selection
+      const eacSelected = (
+        eacMethod === 'cpi' ? Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))) :
+        eacMethod === 'optimistic' ? Math.max(0, AC + (BAC - EV)) :
+        eacMethod === 'timecost' ? Math.max(0, AC + ((BAC - EV) / Math.max((CPI || 0) * (SPI_t || 0.1), 0.1))) :
+        // Re-plan (AC + ETC). If ETC is blank, treat as 0 to align with card behavior.
+        Math.max(0, AC + (parseFloat(replanETC || '0') || 0))
+      );
+      const budgetImpactRaw = Math.round(eacSelected - BAC);
 
       // Calculate trend slope if we have multiple baselines
       let spiTrend = currentSPI;
       let cpiTrend = currentCPI;
+      let spiSlopePerMonth = 0;
+      let cpiSlopePerMonth = 0;
 
       if (trendData.length >= 2) {
         const firstBaseline = trendData[0];
-        const spiSlope = (currentSPI - firstBaseline.spi) / (trendData.length - 1);
-        const cpiSlope = (currentCPI - firstBaseline.cpi) / (trendData.length - 1);
+        // Compute slope per calendar month between first and last baseline dates
+        const firstDate = new Date(firstBaseline.rawDate);
+        const lastDate = new Date(lastBaseline.rawDate);
+        const monthsBetween = (lastDate.getFullYear() - firstDate.getFullYear()) * 12 + (lastDate.getMonth() - firstDate.getMonth()) || 1;
+        const spiSlope = (currentSPI - firstBaseline.spi) / monthsBetween;
+        const cpiSlope = (currentCPI - firstBaseline.cpi) / monthsBetween;
+        spiSlopePerMonth = spiSlope;
+        cpiSlopePerMonth = cpiSlope;
 
         // Project trend continuing (but don't go below 0.1 or above 1.2)
         spiTrend = Math.max(0.1, Math.min(1.2, currentSPI + spiSlope * 2));
@@ -409,14 +457,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         impacts: {
           timelineImpact: delayDays,
           timelineImpactPercent: Math.round((delayDays / originalDuration) * 100),
-          budgetImpact: budgetImpact / 1000, // Convert to K
-          budgetImpactPercent: Math.round((budgetImpact / currentProject.totalBudget) * 100),
-          successProbability: Math.round((currentSPI + currentCPI) * 50), // Simple heuristic
+          budgetImpact: budgetImpactRaw / 1000, // Convert to K
+          budgetImpactPercent: Math.round((budgetImpactRaw / Math.max(currentProject.totalBudget, 1)) * 100),
+          spiSlopePerMonth,
+          cpiSlopePerMonth,
+          performanceIndicator: Math.round((currentSPI + currentCPI) * 50), // Heuristic indicator
           riskLevel: (function() {
-            const successProbability = Math.round((currentSPI + currentCPI) * 50);
-            return successProbability < 20 ? 'CRITICAL' : 
-                   successProbability <= 39 ? 'HIGH' :
-                   successProbability <= 69 ? 'MEDIUM' : 'LOW';
+            const indicator = Math.round((currentSPI + currentCPI) * 50);
+            return indicator < 20 ? 'CRITICAL' : 
+                   indicator <= 39 ? 'HIGH' :
+                   indicator <= 69 ? 'MEDIUM' : 'LOW';
           })()
         }
       };
@@ -457,7 +507,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       performanceScore: (latestSPI + latestCPI) / 2 * 100,
       confidenceBands: { spi: spiBand, cpi: cpiBand }
     };
-  }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics]);
+  }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics, timelineMethod, eacMethod, replanETC]);
 
   // Unified budget forecast numbers used across cards/badges
   const budgetForecast = useMemo(() => {
@@ -465,10 +515,31 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const EV = earnedValueMetrics?.earnedValue || 0;
     const BAC = currentProject?.totalBudget || 0;
     const CPI = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
-    const { eac } = computeAdaptiveEAC(AC, EV, BAC, CPI, earnedValueMetrics?.schedulePerformanceIndex);
+    const { SPI_t } = computeSPI_t({
+      projectStart: new Date(currentProject.startDate),
+      projectEnd: new Date(currentProject.endDate),
+      BAC,
+      EV,
+    });
+    // EAC variants
+    const eacCPI = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1)));
+    const eacOptimistic = Math.max(0, AC + (BAC - EV));
+    const eacTimeCost = Math.max(0, AC + ((BAC - EV) / Math.max((CPI || 0) * (SPI_t || 0.1), 0.1)));
+    // Re-plan is AC + new ETC; compute on demand using entered value where applicable
+    const eacOptions = {
+      cpi: eacCPI,
+      optimistic: eacOptimistic,
+      timecost: eacTimeCost,
+      replanDefault: eacOptimistic, // baseline if no ETC provided
+    } as const;
+    // Keep legacy single eac for existing callers (default CPI)
+    const eac = eacCPI;
     const vac = BAC - eac;
     const costEfficiency = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
-    return { eac, vac, costEfficiency };
+    // TCPI helpers (note: protect against divide-by-zero)
+    const tcpiToBAC = (BAC - EV) / Math.max(BAC - AC, 1);
+    const tcpiToEAC = (targetEAC: number) => (BAC - EV) / Math.max(targetEAC - AC, 1);
+    return { eac, vac, costEfficiency, eacOptions, AC, EV, BAC, tcpiToBAC, tcpiToEAC };
   }, [earnedValueMetrics, currentProject, analytics?.selected]);
 
   if (!analytics) {
@@ -499,6 +570,20 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   }
 
   const { selected, trendData, projectedCompletion, riskLevel, performanceScore } = analytics;
+  // Dynamic Y-axis for Performance Trends (SPI/CPI) with sane bounds
+  const trendsYAxisDomain = useMemo<[number, number]>(() => {
+    try {
+      const values = (trendData || []).flatMap((d: any) => [d?.spi, d?.cpi]).filter((v: any) => typeof v === 'number' && isFinite(v));
+      if (!values.length) return [0.8, 1.2];
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const lower = Math.max(0.6, min - 0.05);
+      const upper = Math.min(1.4, max + 0.05);
+      return [Number(lower.toFixed(2)), Number(upper.toFixed(2))];
+    } catch {
+      return [0.8, 1.2];
+    }
+  }, [trendData]);
   // Use live server metrics for recommendations when available; fallback to selected baseline
   const liveSPI = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) as number;
   const liveCPI = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) as number;
@@ -540,6 +625,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <DollarSign className="h-5 w-5 text-green-600" />
                 Cash Flow Forecast
+                <InfoTooltip
+                  content={
+                    <div className="text-xs">
+                      Planned curve uses construction S‑curve (20/60/20).<br />
+                      EAC projection allocates remaining budget across future months by planned monthly weights.
+                    </div>
+                  }
+                />
               </CardTitle>
               <p className="text-sm text-gray-600 mt-1">Executive cash flow analysis with real-time budget tracking</p>
             </CardHeader>
@@ -551,6 +644,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     projectStartDate={currentProject?.startDate || new Date()} 
                     projectEndDate={currentProject?.endDate || new Date()} 
                     projectBudget={parseFloat(currentProject?.totalBudget || '0')} 
+                    aggregatedMonthly={serverCashFlow as any}
                     earnedValueMetrics={earnedValueMetrics as any}
                   />
                 </div>
@@ -682,7 +776,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <h4 className="font-semibold text-gray-900">Baseline Snapshot Details</h4>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="text-center p-3 bg-gray-50 rounded">
                       <div className="text-sm text-gray-600">Snapshot Date</div>
                       <div className="text-lg font-bold text-gray-900">
@@ -694,18 +788,36 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </div>
                     
                     <div className="text-center p-3 bg-blue-50 rounded">
-                      <div className="text-sm text-gray-600">Project Phase</div>
-                      <div className="text-lg font-bold text-blue-600">
-                        {selected.progressPercent < 25 ? 'Initiation' :
-                         selected.progressPercent < 50 ? 'Planning' :
-                         selected.progressPercent < 75 ? 'Execution' :
-                         selected.progressPercent < 95 ? 'Monitoring' : 'Closure'}
+                      <div className="text-sm text-gray-600 flex items-center justify-center gap-1">
+                        Baseline Phase
+                        <InfoTooltip
+                          content={<div className="text-xs">Determined from snapshot date vs. project dates and EV% at that snapshot.</div>}
+                        />
                       </div>
-                      <div className="text-xs text-gray-500">
-                        Based on {selected.progressPercent}% completion
-                      </div>
+                      {(() => {
+                        const start = new Date(currentProject.startDate);
+                        const end = new Date(currentProject.endDate);
+                        const snap = new Date(selected.createdAt);
+                        const evPct = Math.max(0, Math.min(100, selected.progressPercent || 0));
+                        let phase = 'Execution';
+                        if (snap < start) {
+                          phase = evPct < 5 ? 'Initiation' : 'Planning';
+                        } else if (snap > end) {
+                          phase = 'Closure';
+                        } else {
+                          if (evPct >= 95) phase = 'Closure';
+                          else if (evPct >= 75) phase = 'Monitoring';
+                          else phase = 'Execution';
+                        }
+                        return (
+                          <>
+                            <div className="text-lg font-bold text-blue-600">{phase}</div>
+                            <div className="text-xs text-gray-500">Snapshot {evPct}% • {snap < start ? 'Pre‑start' : snap > end ? 'Post‑end' : 'In delivery'}</div>
+                          </>
+                        );
+                      })()}
                     </div>
-                    
+
                     <div className="text-center p-3 bg-green-50 rounded">
                       <div className="text-sm text-gray-600">Baseline Status</div>
                       <div className="text-lg font-bold text-green-600">
@@ -715,6 +827,38 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {selected.isActive ? 'Current reference point' : 'Archived snapshot'}
                       </div>
                     </div>
+
+                    {(() => {
+                      // Current phase derived from live EV/BAC and position within project dates (never shows Planning/Initiation after start)
+                      const start = new Date(currentProject.startDate);
+                      const end = new Date(currentProject.endDate);
+                      const now = new Date();
+                      const pct = Math.max(0, Math.min(100, Math.round(overallProgress)));
+                      let phase = 'Execution';
+                      if (now < start) {
+                        phase = pct < 5 ? 'Initiation' : 'Planning';
+                      } else if (now > end) {
+                        phase = 'Closure';
+                      } else {
+                        if (pct >= 95) phase = 'Closure';
+                        else if (pct >= 75) phase = 'Monitoring';
+                        else phase = 'Execution';
+                      }
+                      const phaseColor = phase === 'Initiation' ? 'text-slate-700' : phase === 'Planning' ? 'text-blue-700' : phase === 'Execution' ? 'text-purple-700' : phase === 'Monitoring' ? 'text-amber-700' : 'text-emerald-700';
+                      const bgColor = phase === 'Initiation' ? 'bg-slate-50' : phase === 'Planning' ? 'bg-blue-50' : phase === 'Execution' ? 'bg-purple-50' : phase === 'Monitoring' ? 'bg-amber-50' : 'bg-emerald-50';
+                      return (
+                        <div className={`text-center p-3 rounded ${bgColor}`}>
+                          <div className="text-sm text-gray-600 flex items-center justify-center gap-1">
+                            Current Phase
+                            <InfoTooltip
+                              content={<div className="text-xs">Live EV/BAC and current date vs. project dates.</div>}
+                            />
+                          </div>
+                          <div className={`text-lg font-bold ${phaseColor}`}>{phase}</div>
+                          <div className="text-xs text-gray-500">{now < start ? 'Pre‑start' : now > end ? 'Post‑end' : 'In delivery'} • {pct}% (EV ÷ BAC)</div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </CardContent>
               </Card>
@@ -732,10 +876,21 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <p className="text-sm text-gray-600 mt-1">How SPI & CPI have moved between saved baselines—purely historical data</p>
             </CardHeader>
             <CardContent className="p-4">
+              {/* Plain-English explainer for non-technical users */}
+              <div className="mb-3 text-xs bg-gray-50 border border-gray-200 rounded p-3 text-gray-700">
+                {trendData && trendData.length > 0 ? (
+                  <>
+                    <div>This chart shows how schedule and cost performance changed at each saved snapshot.</div>
+                    <div className="mt-1">{trendData.length} snapshots • values near 1.00 mean “on plan”; above is better, below means slippage/overspend.</div>
+                  </>
+                ) : (
+                  <div>Save at least one snapshot to see how performance changed over time.</div>
+                )}
+              </div>
               <div className="h-80" id="performance-intelligence-trends-chart">
               {trendData && trendData.length >= 2 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <RechartsLineChart data={trendData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
+                    <RechartsLineChart data={trendData.length > 600 ? downsampleLTTB(trendData, 'rawDate' as any, 'spi' as any, 600) : trendData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
@@ -765,7 +920,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                       {/* Y-Axis with Performance Index Label */}
                       <YAxis 
-                        domain={[0, 1.0]}
+                        domain={trendsYAxisDomain}
+                        tickFormatter={(v) => (typeof v === 'number' ? v.toFixed(2) : String(v))}
                         fontSize={10}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
@@ -803,16 +959,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         dot={{ fill: '#2563eb', r: 3 }}
                         activeDot={{ r: 5, stroke: '#2563eb', strokeWidth: 2 }}
                       >
-                        {/* End-Point Data Labels */}
-                        <LabelList 
-                          dataKey="spi" 
-                          position="top" 
-                          formatter={(value: number) => value.toFixed(2)}
-                          fontSize={15}
-                          fill="#2563eb"
-                          fontWeight="bold"
-                          offset={5}
-                        />
+                      {/* End-point label only */}
+                      <LabelList 
+                        dataKey="spi"
+                        content={(props: any) => {
+                          const { index, value, x, y } = props || {};
+                          try {
+                            if (typeof index === 'number' && index === (trendData.length - 1)) {
+                              return (
+                                <text x={x} y={(y || 0) - 6} fill="#2563eb" fontSize={12} fontWeight="bold" textAnchor="middle">
+                                  {Number(value).toFixed(2)}
+                                </text>
+                              );
+                            }
+                          } catch {}
+                          return null;
+                        }}
+                      />
                       </Line>
 
                       {/* Solid Green CPI Line */}
@@ -825,16 +988,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         dot={{ fill: '#16a34a', r: 3 }}
                         activeDot={{ r: 5, stroke: '#16a34a', strokeWidth: 2 }}
                       >
-                        {/* End-Point Data Labels */}
-                        <LabelList 
-                          dataKey="cpi" 
-                          position="bottom" 
-                          formatter={(value: number) => value.toFixed(2)}
-                          fontSize={15}
-                          fill="#16a34a"
-                          fontWeight="bold"
-                          offset={5}
-                        />
+                      {/* End-point label only */}
+                      <LabelList 
+                        dataKey="cpi"
+                        content={(props: any) => {
+                          const { index, value, x, y } = props || {};
+                          try {
+                            if (typeof index === 'number' && index === (trendData.length - 1)) {
+                              return (
+                                <text x={x} y={(y || 0) + 14} fill="#16a34a" fontSize={12} fontWeight="bold" textAnchor="middle">
+                                  {Number(value).toFixed(2)}
+                                </text>
+                              );
+                            }
+                          } catch {}
+                          return null;
+                        }}
+                      />
                       </Line>
                     </RechartsLineChart>
                   </ResponsiveContainer>
@@ -861,33 +1031,87 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <Target className="h-5 w-5 text-blue-600" />
                 Forecast / Predictive Analytics
+                <InfoTooltip
+                  content={
+                    <div className="text-xs">
+                      Schedule uses {timelineMethod === 'es' ? 'Earned Schedule (SPIᵗ) with TEAC' : 'SPI-based (PD ÷ SPI)'} aligned to the planned curve.<br />
+                      Budget impacts use {
+                        eacMethod === 'cpi' ? 'CPI (AC + (BAC − EV) ÷ CPI)' :
+                        eacMethod === 'optimistic' ? 'Optimistic (AC + (BAC − EV))' :
+                        eacMethod === 'timecost' ? 'Time–Cost (AC + (BAC − EV) ÷ (CPI × SPIᵗ))' :
+                        'Re‑plan (AC + ETC)'
+                      }.
+                    </div>
+                  }
+                />
               </CardTitle>
               <p className="text-sm text-gray-600 mt-1">Project schedule & budget if today's performance trend continues</p>
+              {/* KPI badges + method toggles on same row */}
+              <div className="flex items-center justify-between mt-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">Schedule: {timelineMethod === 'es' ? 'SPIᵗ (TEAC)' : 'SPI (PD ÷ SPI)'}</Badge>
+                  <Badge variant="outline" className="text-[10px] bg-green-50 text-green-700 border-green-200">Budget: {
+                    eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : eacMethod === 'timecost' ? 'Time–Cost' : 'Re‑plan'
+                  }</Badge>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                    <span>Schedule</span>
+                    <Select value={timelineMethod} onValueChange={(v) => setTimelineMethod(v as any)}>
+                      <SelectTrigger className="h-7 w-[160px] text-xs">
+                        <SelectValue placeholder="Method" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="es">Earned Schedule (SPIᵗ)</SelectItem>
+                        <SelectItem value="spi">SPI-based</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                    <span>Budget</span>
+                    <Select value={eacMethod} onValueChange={(v) => setEacMethod(v as any)}>
+                      <SelectTrigger className="h-7 w-[170px] text-xs">
+                        <SelectValue placeholder="EAC method" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="cpi">Default (CPI)</SelectItem>
+                        <SelectItem value="optimistic">Optimistic (on budget)</SelectItem>
+                        <SelectItem value="timecost">Time–Cost (CPI×SPIᵗ)</SelectItem>
+                        <SelectItem value="replan">Re‑plan (AC + ETC)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
               <p className="text-xs text-gray-500 mt-1">Note: Projection starts from selected baseline ({analytics?.selected?.name}) and assumes trend slope continues</p>
             </CardHeader>
             <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
+              {/* Controls moved to header row with KPI badges */}
 
-              {/* Removed Risk guardrails banner to reduce redundancy per request */}
-
-
-              {/* Alerts for low SPI/CPI */}
+              {/* Guardrail: Earned Schedule requires EV > 0 after project start */}
               {(() => {
-                const SPI = earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi;
-                const CPI = earnedValueMetrics?.costPerformanceIndex ?? selected.cpi;
-                if (SPI < 0.9 || CPI < 0.9) {
-                  return (
-                    <div className={`mb-4 rounded-md p-3 text-sm ${
-                      SPI < 0.8 || CPI < 0.8 || hasOverdueCritical
-                        ? 'border-red-200 bg-red-50 text-red-800'
-                        : 'border-yellow-200 bg-yellow-50 text-yellow-800'
-                    }`}>
-                      {hasOverdueCritical ? 'Critical path tasks are overdue — severity amplified. ' : ''}
-                      Warning: {SPI < 0.9 ? `Schedule efficiency (SPI) ${SPI.toFixed(2)} below 0.90` : ''}{SPI < 0.9 && CPI < 0.9 ? ' • ' : ''}{CPI < 0.9 ? `Cost efficiency (CPI) ${CPI.toFixed(2)} below 0.90` : ''}. Review recovery actions.
-                    </div>
-                  )
-                }
+                try {
+                  const projectStart = new Date(currentProject.startDate);
+                  const projectEnd = new Date(currentProject.endDate);
+                  const BAC = currentProject.totalBudget || 0;
+                  const EV = earnedValueMetrics?.earnedValue || 0;
+                  const now = new Date();
+                  if (now > projectStart && EV === 0) {
+                    const { AT } = computeSPI_t({ projectStart, projectEnd, BAC, EV, now });
+                    if (AT > 0) {
+                      return (
+                        <div className="mb-4 rounded-md p-3 text-sm border-amber-200 bg-amber-50 text-amber-800">
+                          Earned Schedule note: No earned value reported yet. Schedule forecast uses placeholders until EV &gt; 0. Update progress to enable reliable SPIᵗ.
+                        </div>
+                      );
+                    }
+                  }
+                } catch {}
                 return null;
               })()}
+
+
+              {/* Removed verbose warning banner to reduce clutter */}
 
               {/* Detailed Timeline, Budget & Risk Cards - ULTRA-DYNAMIC based on selected baseline */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -906,6 +1130,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {projectedCompletion.delayDays > 0 ? `+${projectedCompletion.delayDays} days` : 
                          projectedCompletion.delayDays < 0 ? `${projectedCompletion.delayDays} days` : 'On Time'}
                       </Badge>
+                      {/* Method selector is placed above the cards; keep header clean */}
                     </h4>
                         {/* Outside summary content */}
                         <div className="space-y-3">
@@ -935,22 +1160,31 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         </div>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-blue-700 text-sm">Schedule Efficiency (SPIᵗ):</span>
+                        <span className="text-blue-700 text-sm">
+                          {timelineMethod === 'es' ? 'Schedule Efficiency (SPIᵗ):' : 'Schedule Efficiency (SPI):'}
+                        </span>
                         <div className={`font-bold text-right ${
                           (() => {
-                            const spi = earnedValueMetrics?.schedulePerformanceIndex || selected.spi;
-                            return spi >= 0.95 ? 'text-green-600' : spi >= 0.8 ? 'text-orange-600' : 'text-red-600';
+                            const eff = timelineMethod === 'es'
+                              ? (computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC: currentProject.totalBudget || 0, EV: earnedValueMetrics?.earnedValue || 0 }).SPI_t || 1)
+                              : (earnedValueMetrics?.schedulePerformanceIndex || selected.spi || 1);
+                            return eff >= 0.95 ? 'text-green-600' : eff >= 0.8 ? 'text-orange-600' : 'text-red-600';
                           })()
                         }`}>
                           {(() => {
-                            const PD = projectedCompletion.originalDuration || 0;
-                            const now = new Date();
-                            const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                            const BAC = currentProject.totalBudget || 0;
-                            const EV = earnedValueMetrics?.earnedValue || 0;
-                            const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
-                            const SPI_t = AT > 0 ? ES / AT : 0;
-                            return SPI_t > 0 ? `${(SPI_t * 100).toFixed(0)}%` : 'N/A';
+                            if (timelineMethod === 'es') {
+                              const BAC = currentProject.totalBudget || 0;
+                              const EV = earnedValueMetrics?.earnedValue || 0;
+                              const { SPI_t } = computeSPI_t({
+                                projectStart: new Date(currentProject.startDate),
+                                projectEnd: new Date(currentProject.endDate),
+                                BAC,
+                                EV,
+                              });
+                              return SPI_t > 0 ? `${(SPI_t * 100).toFixed(0)}%` : 'N/A';
+                            }
+                            const spi = earnedValueMetrics?.schedulePerformanceIndex || selected.spi || 0;
+                            return `${(spi * 100).toFixed(0)}%`;
                           })()}
                         </div>
                       </div>
@@ -962,9 +1196,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               'On track — schedule looks good.'
                             }
                             <div className="mt-1 text-xs text-blue-700 opacity-80">
-                              Source: Automated analytics (PMI EVM + Earned Schedule)
+                              {timelineMethod === 'es'
+                                ? 'Method: Earned Schedule (SPIᵗ) — infers time from EV vs. planned curve.'
+                                : 'Method: SPI-based — projects finish using current SPI over remaining duration.'}
                             </div>
                           </div>
+                      {/* Click card to view the full method explanation and breakdown */}
+
                       <div className="text-xs text-blue-700 mt-1">
                         {(() => {
                           const delay = projectedCompletion.delayDays || 0;
@@ -1012,10 +1250,101 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <DollarSign className="h-4 w-4 text-green-600" />
                       Budget Forecast
                       <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200 ml-auto">
-                        {budgetForecast.vac >= 0 ? `$${Math.round(budgetForecast.vac/1000)}k under` : `$${Math.round(Math.abs(budgetForecast.vac)/1000)}k over`}
+                        {(() => { const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC; const eacSel = (eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi : eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic : eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost : AC + (parseFloat(replanETC || '0') || 0)); const vac = BAC - eacSel; return vac >= 0 ? `${Math.round(vac/1000)}k under` : `${Math.round(Math.abs(vac)/1000)}k over`; })()}
                       </Badge>
                     </h4>
                     {/* Budget Performance Overview */}
+                    {(() => {
+                      const AC = budgetForecast.AC;
+                      const EV = budgetForecast.EV;
+                      const BAC = budgetForecast.BAC;
+                      const eacSelected = (
+                        eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
+                        eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
+                        eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
+                        AC + (parseFloat(replanETC || '0') || 0)
+                      );
+                      const vacSel = BAC - eacSelected;
+                      const tcpiBAC = budgetForecast.tcpiToBAC;
+                      const tcpiEAC = budgetForecast.tcpiToEAC(eacSelected);
+                      return (
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-600">Estimate at Completion (EAC):</span>
+                            <div className="text-right">
+                              <div className="font-bold text-lg">${Math.round(eacSelected).toLocaleString()}</div>
+                              <div className={`text-xs ${vacSel >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {vacSel >= 0 ? `${Math.round(vacSel/1000)}k under` : `${Math.round(Math.abs(vacSel)/1000)}k over`}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Method explanation + factors */}
+                          <div className="p-2 bg-green-50 border border-green-200 rounded">
+                            <div className="text-[11px] text-green-800">
+                              <div className="font-semibold mb-1">
+                                Method: {
+                                  eacMethod === 'cpi' ? 'Default (CPI)' :
+                                  eacMethod === 'optimistic' ? 'Optimistic (on budget)' :
+                                  eacMethod === 'timecost' ? 'Time–Cost (CPI×SPIᵗ)' : 'Re‑plan (AC + ETC)'
+                                }
+                              </div>
+                              {eacMethod === 'cpi' && (
+                                <>
+                                  <div className="mb-1">Why: Most‑used PMI method; projects current cost efficiency forward.</div>
+                                  <div>Factors: AC (spent), EV (earned), BAC (budget), CPI (cost efficiency). Formula: AC + (BAC − EV) ÷ CPI.</div>
+                                </>
+                              )}
+                              {eacMethod === 'optimistic' && (
+                                <>
+                                  <div className="mb-1">Why: Stakeholder optimistic plan; assumes remaining work follows the original budget.</div>
+                                  <div>Factors: AC, EV, BAC. Formula: AC + (BAC − EV).</div>
+                                </>
+                              )}
+                              {eacMethod === 'timecost' && (
+                                <>
+                                  <div className="mb-1">Why: When schedule delays influence cost burn; couples cost and schedule efficiency.</div>
+                                  <div>Factors: AC, EV, BAC, CPI, SPIᵗ. Formula: AC + (BAC − EV) ÷ (CPI × SPIᵗ).</div>
+                                </>
+                              )}
+                              {eacMethod === 'replan' && (
+                                <>
+                                  <div className="mb-1">Why: Rebaseline remaining work with a fresh Estimate to Complete (ETC).</div>
+                                  <div>Factors: AC, ETC. Formula: AC + ETC.</div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {eacMethod === 'replan' && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-gray-600">ETC (remaining):</span>
+                              <input
+                                value={replanETC}
+                                onChange={(e) => setReplanETC(e.target.value)}
+                                placeholder="e.g., 250000"
+                                className="h-7 w-36 text-xs border rounded px-2"
+                                inputMode="numeric"
+                              />
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div className="bg-gray-50 border border-gray-200 rounded p-2">
+                              <div className="text-gray-600">TCPI to hit BAC</div>
+                              <div className="font-bold text-gray-900">{tcpiBAC.toFixed(2)}</div>
+                              <div className="text-[10px] text-gray-500">(BAC − EV) ÷ (BAC − AC)</div>
+                            </div>
+                            <div className="bg-gray-50 border border-gray-200 rounded p-2">
+                              <div className="text-gray-600">TCPI to hit EAC</div>
+                              <div className="font-bold text-gray-900">{tcpiEAC.toFixed(2)}</div>
+                              <div className="text-[10px] text-gray-500">(BAC − EV) ÷ (EAC − AC)</div>
+                            </div>
+                          </div>
+                          {/* Full method explanation and calculation details are available in the dialog */}
+                        </div>
+                      );
+                    })()}
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-gray-600">Cost Performance Index:</span>
@@ -1034,15 +1363,22 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </div>
 
                       {/* Key outcome numbers shown outside the dialog */}
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600">Budget Variance at Completion:</span>
-                        <div className="text-right">
-                          <div className={`font-bold ${budgetForecast.vac >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {`${budgetForecast.vac >= 0 ? '' : '-'}$${Math.round(Math.abs(budgetForecast.vac)/1000)}k`}
+                      {(() => {
+                        const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC;
+                        const eacSel = (eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi : eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic : eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost : AC + (parseFloat(replanETC || '0') || 0));
+                        const vacSel = BAC - eacSel;
+                        return (
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-600">Budget Variance at Completion:</span>
+                            <div className="text-right">
+                              <div className={`font-bold ${vacSel >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {`${vacSel >= 0 ? '' : '-'}$${Math.round(Math.abs(vacSel)/1000)}k`}
+                              </div>
+                              <div className="text-xs text-gray-500">vs ${formatCurrencyWhole(currentProject.totalBudget)} budget</div>
+                            </div>
                           </div>
-                          <div className="text-xs text-gray-500">vs ${formatCurrencyWhole(currentProject.totalBudget)} budget</div>
-                        </div>
-                      </div>
+                        );
+                      })()}
 
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-gray-600">Cost Efficiency:</span>
@@ -1069,7 +1405,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </div>
 
                       {(() => {
-                        const vac = budgetForecast.vac;
+                        const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC;
+                        const eacSel = (eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi : eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic : eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost : AC + (parseFloat(replanETC || '0') || 0));
+                        const vac = BAC - eacSel;
                         const overrun = vac < 0;
                         const absK = Math.round(Math.abs(vac) / 1000);
                         const severity = (Math.abs(vac) / ((currentProject.totalBudget || 1))) > 0.05; // 5% threshold
@@ -1113,6 +1451,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       }`}>
                         {riskLevel.level}
                       </Badge>
+                      {/* Method selector is placed above the cards; keep header clean */}
                     </h4>
                     {false && (
                       <div className="text-sm text-gray-700">
@@ -1155,8 +1494,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           <div className="text-xs text-gray-600">
                             {(() => {
                               const BAC = currentProject.totalBudget || 0;
-                              const vac = budgetForecast.vac || 0;
-                              const vacRatio = BAC > 0 ? (vac / BAC) : 0;
+                              const AC = budgetForecast.AC;
+                              const EV = budgetForecast.EV;
+                              const eacSel = (
+                                eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
+                                eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
+                                eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
+                                AC + (parseFloat(replanETC || '0') || 0)
+                              );
+                              const vacSel = BAC - eacSel;
+                              const vacRatio = BAC > 0 ? (vacSel / BAC) : 0;
                               if (vacRatio <= -0.10) return 'Avoid >10% over budget';
                               const delay = projectedCompletion.delayDays || 0;
                               if (delay > 30) return 'Prevent delays beyond 30 days';
@@ -1237,9 +1584,22 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         height={60}
                       />
 
-                      {/* Y-Axis: Projected Performance Index */}
+                      {/* Y-Axis: Projected Performance Index (dynamic upper bound to avoid clipping) */}
                       <YAxis 
-                        domain={[0, 1.0]}
+                        domain={[0, (() => {
+                          try {
+                            const vals = analytics.forecast.forecastData.map((d: any) => Math.max(d.spi || 0, d.cpi || 0));
+                            const dataMax = vals.length ? Math.max(...vals) : 1.0;
+                            const bandMax = Math.max(
+                              analytics.confidenceBands?.spi?.upper || 0,
+                              analytics.confidenceBands?.cpi?.upper || 0
+                            );
+                            const maxVal = Math.max(1.0, dataMax, bandMax) + 0.05;
+                            return Math.min(1.5, Number(maxVal.toFixed(2)));
+                          } catch {
+                            return 1.0;
+                          }
+                        })()]}
                         fontSize={10}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
@@ -1329,6 +1689,42 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </div>
               )}
 
+              {/* Plain-English explainer placed below the chart */}
+              {(() => {
+                if (!analytics?.projectedCompletion) return null;
+                // Recompute budget impact from the selected EAC method for the summary line
+                const AC = budgetForecast.AC;
+                const EV = budgetForecast.EV;
+                const BAC = budgetForecast.BAC;
+                const spiT = computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC, EV }).SPI_t || 1;
+                const eacSelected = (
+                  eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
+                  eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
+                  eacMethod === 'timecost' ? Math.max(0, AC + ((BAC - EV) / Math.max((earnedValueMetrics?.costPerformanceIndex || 1) * (spiT || 0.1), 0.1))) :
+                  AC + (parseFloat(replanETC || '0') || 0)
+                );
+                const budgetImpact = Math.round(eacSelected - BAC);
+                const budgetImpactPercent = Math.round((budgetImpact / Math.max(BAC, 1)) * 100);
+                return (
+                  <div className="mt-3 text-xs bg-blue-50 border border-blue-200 rounded p-3 text-blue-800 text-center">
+                    <div>
+                      Based on recent performance, expected finish ≈
+                      {' '}<strong>{analytics.projectedCompletion.projectedEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</strong>
+                      {analytics.projectedCompletion.delayDays > 0 ? (
+                        <> (+{analytics.projectedCompletion.delayDays} days)</>
+                      ) : analytics.projectedCompletion.delayDays < 0 ? (
+                        <> ({Math.abs(analytics.projectedCompletion.delayDays)} days earlier)</>
+                      ) : (
+                        <> (on time)</>
+                      )}
+                      {' '}• Budget impact ≈
+                      {' '}<strong>{budgetImpact >= 0 ? `+$${Math.abs(budgetImpact/1000).toFixed(0)}k` : `-$${Math.abs(budgetImpact/1000).toFixed(0)}k`}</strong>
+                      {' '}({budgetImpactPercent}% vs budget)
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Move EAC/VAC charts into dedicated tab */}
             </CardContent>
           </Card>
@@ -1346,9 +1742,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </CardHeader>
               <CardContent className="p-4">
                 {baselines.length >= 2 ? (
-                  <div className="grid grid-cols-1 gap-6">
+                  <div className="grid grid-cols-1 gap-3">
                     {/* EAC vs Budget */}
-                    <div className="h-72">
+                    <div className="relative h-96">
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart data={analytics.trendData.map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
@@ -1360,33 +1756,49 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           const AC = EV - CV; // AC = EV - CV
                           const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
                           return { name: d.name, eac, bac: BAC };
-                        })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }}>
+                        })} margin={{ top: 16, right: 24, left: 12, bottom: 56 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={[0, 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} fontSize={11} allowDecimals={false} />
+                          <YAxis 
+                            domain={[0, 'dataMax + 50000']} 
+                            tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} 
+                            fontSize={11} 
+                            allowDecimals={false}
+                            label={{ value: 'Cost ($, millions)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' } }}
+                          />
                           <Tooltip formatter={(value: any, name: any) => {
                             const label = typeof name === 'string'
-                              ? (name.toUpperCase() === 'EAC' ? 'Projected Cost'
-                                : name.toUpperCase() === 'BAC' ? 'Budget'
+                              ? (name.toUpperCase().includes('EAC') ? 'Projected Cost (EAC)'
+                                : name.toUpperCase().includes('BAC') ? 'Budget (BAC)'
                                 : name)
                               : String(name);
                             return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
                           }} labelFormatter={(l) => `Snapshot ${l}`} />
-                          <Legend wrapperStyle={{ fontSize: 12 }} />
                           {/* BAC reference line */}
-                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'BAC', position: 'right', fill: '#6b7280', fontSize: 11 }} />
+                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'Budget (BAC)', position: 'right', fill: '#6b7280', fontSize: 11 }} />
                           {/* Current EAC reference line (live) */}
-                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'EAC', position: 'right', fill: '#0ea5e9', fontSize: 11 }} />
-                          {/* Slim legend note */}
-                          <text x="96%" y={12} textAnchor="end" fontSize={11} fill="#6b7280">Tip: Projected vs Budget</text>
-                          <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" name="BAC" dot={false} />
-                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} name="EAC" dot={false} />
+                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'Projected Cost (EAC)', position: 'right', fill: '#0ea5e9', fontSize: 11 }} />
+                          <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" dot={false} />
+                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} dot={false} />
                         </RechartsLineChart>
                       </ResponsiveContainer>
+                      {/* Custom legend overlay inside chart container (bottom-center, non-interactive) */}
+                      <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 z-10">
+                        <div className="bg-white/85 backdrop-blur-sm border border-gray-200 rounded px-2.5 py-1 shadow-sm text-[11px] text-gray-700 flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            <span className="inline-block w-6 h-0.5 bg-gray-500 rounded" />
+                            <span>Budget (BAC)</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-block w-6 h-0.5 bg-emerald-500 rounded" />
+                            <span>Projected Cost (EAC)</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Over / Under Budget */}
-                    <div className="h-72">
+                    <div className="relative h-96 mt-2">
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={analytics.trendData.map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
@@ -1399,25 +1811,47 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
                           const vac = currentProject.totalBudget - eac;
                           return { name: d.name, vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 };
-                        })} margin={{ top: 20, right: 24, left: 12, bottom: 28 }} barCategoryGap="25%" barGap={2}>
+                        })} margin={{ top: 16, right: 24, left: 12, bottom: 56 }} barCategoryGap="25%" barGap={2}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis domain={['dataMin - 50000', 'dataMax + 50000']} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} fontSize={11} allowDecimals={false} />
+                          <YAxis 
+                            domain={['dataMin - 50000', 'dataMax + 50000']} 
+                            tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} 
+                            fontSize={11} 
+                            allowDecimals={false}
+                            label={{ value: 'Variance ($, thousands)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' } }}
+                          />
                           <Tooltip formatter={(value: any, name: any) => {
                             const label = typeof name === 'string'
-                              ? (name.toLowerCase().includes('under') ? 'Under Budget'
-                                : name.toLowerCase().includes('over') ? 'Over Budget'
+                              ? (name.toLowerCase().includes('under') ? 'Under Budget (VAC)'
+                                : name.toLowerCase().includes('over') ? 'Over Budget (VAC)'
                                 : name)
                               : String(name);
                             return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
                           }} labelFormatter={(l) => `Snapshot ${l}`} />
-                          <Legend wrapperStyle={{ fontSize: 12 }} />
                           {/* Zero baseline for over/under */}
                           <ReferenceLine y={0} stroke="#9ca3af" />
-                          <Bar dataKey="vacPos" name="VAC (Under)" fill="#10b981" />
-                          <Bar dataKey="vacNeg" name="VAC (Over)" fill="#ef4444" />
+                          <Bar dataKey="vacPos" name="Under Budget (VAC)" fill="#10b981" />
+                          <Bar dataKey="vacNeg" name="Over Budget (VAC)" fill="#ef4444" />
                         </RechartsBarChart>
                       </ResponsiveContainer>
+                      {/* Custom legend overlay inside chart container (bottom-center, non-interactive) */}
+                      <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 z-10">
+                        <div className="bg-white/85 backdrop-blur-sm border border-gray-200 rounded px-2.5 py-1 shadow-sm text-[11px] text-gray-700 flex items-center gap-4">
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-[2px]" />
+                            <span>Under Budget</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-block w-2.5 h-2.5 bg-red-500 rounded-[2px]" />
+                            <span>Over Budget</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Consolidated notes for Cost Projections (single instance) */}
+                    <div className="mt-1 mb-1 text-[11px] text-gray-600 text-center">
+                      BAC = Budget at Completion • EAC = Estimate at Completion • VAC = Variance at Completion (Budget − EAC) • Budget Method: {eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : eacMethod === 'timecost' ? 'Time–Cost' : 'Re‑plan'}
                     </div>
                   </div>
                 ) : (
@@ -1438,6 +1872,36 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
+            {/* Method Used (schedule) */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h3 className="font-semibold text-blue-900 mb-2">Method Used: {timelineMethod === 'es' ? 'Earned Schedule (SPIᵗ)' : 'SPI-based'}</h3>
+              {timelineMethod === 'es' ? (
+                <div className="text-sm text-blue-800 space-y-1">
+                  <div>Why: Converts earned value to earned time via the planned S‑curve.</div>
+                  <div>Factors: PD (planned duration), AT (actual time), ES (earned schedule), SPIᵗ = ES ÷ AT, TEAC = PD ÷ SPIᵗ.</div>
+                </div>
+              ) : (
+                <div className="text-sm text-blue-800 space-y-1">
+                  <div>Why: Practical fallback when ES isn’t available.</div>
+                  <div>Factors: PD and SPI; Adjusted Duration = PD ÷ SPI.</div>
+                </div>
+              )}
+            </div>
+
+            {/* Schedule Recommendation */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h3 className="font-semibold mb-2 text-blue-900">Recommended Actions</h3>
+              <div className="text-sm text-blue-800">
+                {(() => {
+                  const eff = timelineMethod === 'es'
+                    ? (computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC: currentProject.totalBudget || 0, EV: earnedValueMetrics?.earnedValue || 0 }).SPI_t || 1)
+                    : (earnedValueMetrics?.schedulePerformanceIndex || selected.spi || 1);
+                  if (eff < 0.8) return 'Immediate action: schedule recovery plan and critical path acceleration.';
+                  if (eff < 0.95) return 'Monitor closely: address bottlenecks and protect the critical path.';
+                  return 'Maintain pace: schedule performance is healthy.';
+                })()}
+              </div>
+            </div>
             <div className="bg-white border border-gray-200 rounded-lg p-4">
               <h3 className="font-semibold text-gray-900 mb-3">Timeline Forecast Analysis</h3>
               <div className="space-y-3">
@@ -1482,15 +1946,21 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </h3>
               {earnedValueMetrics ? (
                 <div className="space-y-4">
-                  <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <strong>PMI Earned Schedule:</strong> ES = PD × (EV ÷ BAC); AT = elapsed days; SPI(t) = ES ÷ AT; TEAC = PD ÷ SPI(t)
-                  </div>
-                  
+                  {timelineMethod === 'es' ? (
+                    <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                      <strong>PMI Earned Schedule:</strong> ES = PD × (EV ÷ BAC); AT = elapsed days; SPI(t) = ES ÷ AT; TEAC = PD ÷ SPI(t)
+                    </div>
+                  ) : (
+                    <div className="text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                      <strong>SPI-based Projection:</strong> Adjusted Duration = PD ÷ SPI; Projected End = Start + Adjusted Duration; Delay = Adjusted − PD
+                    </div>
+                  )}
+
                   {/* Step 1: Input Values */}
                   <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
                     <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                      Earned Schedule Inputs
+                      {timelineMethod === 'es' ? 'Earned Schedule Inputs' : 'SPI-based Inputs'}
                     </h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
@@ -1499,52 +1969,75 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         <div><strong>Planned Duration (PD):</strong> {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days</div>
                       </div>
                       <div className="space-y-1">
-                        <div>{(() => {
-                          const now = new Date();
-                          const PD = Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                          const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                          const BAC = currentProject.totalBudget || 0;
-                          const EV = earnedValueMetrics.earnedValue || 0;
-                          const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
-                          const SPIt = AT > 0 ? ES / AT : 0;
-                          return (
-                            <>
-                              <div><strong>Actual Time (AT):</strong> {Math.round(AT)} days</div>
-                              <div><strong>Earned Schedule (ES):</strong> {Math.round(ES)} days</div>
-                              <div><strong>SPI(t):</strong> {SPIt > 0 ? SPIt.toFixed(3) : 'N/A'}</div>
-                            </>
-                          );
-                        })()}</div>
+                        {timelineMethod === 'es' ? (
+                          (() => {
+                            const now = new Date();
+                            const PD = Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                            const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
+                            const BAC = currentProject.totalBudget || 0;
+                            const EV = earnedValueMetrics.earnedValue || 0;
+                            const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
+                            const SPIt = AT > 0 ? ES / AT : 0;
+                            return (
+                              <>
+                                <div><strong>Actual Time (AT):</strong> {Math.round(AT)} days</div>
+                                <div><strong>Earned Schedule (ES):</strong> {Math.round(ES)} days</div>
+                                <div><strong>SPI(t):</strong> {SPIt > 0 ? SPIt.toFixed(3) : 'N/A'}</div>
+                              </>
+                            );
+                          })()
+                        ) : (
+                          <>
+                            <div><strong>SPI:</strong> {(earnedValueMetrics.schedulePerformanceIndex || selected.spi).toFixed(3)}</div>
+                            <div><strong>Adjusted Duration:</strong> {Math.round(projectedCompletion.projectedDuration)} days</div>
+                            <div><strong>Delay:</strong> {projectedCompletion.delayDays > 0 ? `+${projectedCompletion.delayDays}` : projectedCompletion.delayDays} days</div>
+                          </>
+                        )}
                         <div><strong>Current Date:</strong> {new Date().toLocaleDateString()}</div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Step 2: TEAC Calculation */}
+                  {/* Step 2: TEAC Calculation (method-aware) */}
                   <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
                     <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
                       <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
                       Time Estimate At Completion (TEAC)
                     </h4>
                     <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">Formula: TEAC = PD ÷ SPI(t)</div>
-                      <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
-                        {(() => {
-                          const PD = Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24));
-                          const now = new Date();
-                          const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
-                          const BAC = currentProject.totalBudget || 0;
-                          const EV = earnedValueMetrics.earnedValue || 0;
-                          const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
-                          const SPIt = AT > 0 ? ES / AT : 0;
-                          return `TEAC = ${PD} ÷ ${SPIt > 0 ? SPIt.toFixed(3) : 'N/A'}`;
-                        })()}
-                      </div>
+                      {timelineMethod === 'es' ? (
+                        <>
+                          <div className="font-medium text-gray-700">Formula: TEAC = PD ÷ SPI(t)</div>
+                          <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
+                            {(() => {
+                              const PD = Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                              const now = new Date();
+                              const AT = Math.max(0, Math.min(PD, (now.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24)));
+                              const BAC = currentProject.totalBudget || 0;
+                              const EV = earnedValueMetrics.earnedValue || 0;
+                              const ES = PD * (BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0);
+                              const SPIt = AT > 0 ? ES / AT : 0;
+                              return `TEAC = ${PD} ÷ ${SPIt > 0 ? SPIt.toFixed(3) : 'N/A'}`;
+                            })()}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-medium text-gray-700">Formula: Adjusted Duration = PD ÷ SPI</div>
+                          <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
+                            {(() => {
+                              const PD = Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24));
+                              const SPI = earnedValueMetrics.schedulePerformanceIndex || 1.0;
+                              return `Adjusted = ${PD} ÷ ${SPI.toFixed(3)}`;
+                            })()}
+                          </div>
+                        </>
+                      )}
                       <div className="bg-blue-50 p-2 rounded font-mono text-sm text-blue-700">
                         Projected Duration = {projectedCompletion.projectedDuration} days
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
-                        Projected End = {new Date(currentProject.startDate).toLocaleDateString()} + {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (earnedValueMetrics.schedulePerformanceIndex || 1.0))} days = {projectedCompletion.projectedEnd.toLocaleDateString()}
+                        Projected End = {new Date(currentProject.startDate).toLocaleDateString()} + {projectedCompletion.projectedDuration} days = {projectedCompletion.projectedEnd.toLocaleDateString()}
                       </div>
                     </div>
                   </div>
@@ -1708,20 +2201,39 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       EAC Calculation
                     </h4>
                     <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">Formula: EAC = AC + ((BAC - EV) ÷ CPI)</div>
-                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
-                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (($
-                        {formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole(earnedValueMetrics.earnedValue || 0)}) ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
-                      </div>
-                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
-                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + (${formatCurrencyWhole((currentProject.totalBudget - earnedValueMetrics.earnedValue) || 0)} ÷ {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'})
-                      </div>
-                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
-                        EAC = ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)} + ${formatCurrencyWhole(((currentProject.totalBudget - earnedValueMetrics.earnedValue) / earnedValueMetrics.costPerformanceIndex) || 0)}
-                      </div>
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
-                        EAC ≈ ${formatCurrencyWhole(budgetForecast.eac)} = ${(budgetForecast.eac / 1_000_000).toFixed(2)}M
-                      </div>
+                      {(() => {
+                        const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC; const CPI = (earnedValueMetrics.costPerformanceIndex || 1);
+                        const { SPI_t } = computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC, EV });
+                        const ETC = parseFloat(replanETC || '0') || 0;
+                        const eacSel = (
+                          eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
+                          eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
+                          eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
+                          Math.max(0, AC + ETC)
+                        );
+                        const lines = eacMethod === 'cpi' ? [
+                          `EAC = AC + ((BAC − EV) ÷ CPI)`,
+                          `EAC = ${formatCurrencyWhole(AC)} + ((${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)}) ÷ ${CPI.toFixed(3)})`,
+                        ] : eacMethod === 'optimistic' ? [
+                          `EAC = AC + (BAC − EV)`,
+                          `EAC = ${formatCurrencyWhole(AC)} + (${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)})`,
+                        ] : eacMethod === 'timecost' ? [
+                          `EAC = AC + ((BAC − EV) ÷ (CPI × SPIᵗ))`,
+                          `EAC = ${formatCurrencyWhole(AC)} + ((${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)}) ÷ (${CPI.toFixed(3)} × ${SPI_t.toFixed(3)}))`,
+                        ] : [
+                          `EAC = AC + ETC`,
+                          `EAC = ${formatCurrencyWhole(AC)} + ${formatCurrencyWhole(ETC)}`,
+                        ];
+                        return (
+                          <>
+                            <div className="font-medium text-gray-700">Formula: {lines[0]}</div>
+                            <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">{lines[1]}</div>
+                            <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
+                              EAC ≈ ${formatCurrencyWhole(eacSel)} = {(eacSel / 1_000_000).toFixed(2)}M
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1733,12 +2245,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </h4>
                     <div className="text-sm space-y-3">
                       <div className="font-medium text-gray-700">Formula: VAC = BAC - EAC</div>
-                      <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">
-                        VAC = ${formatCurrencyWhole(currentProject.totalBudget || 0)} - ${formatCurrencyWhole(budgetForecast.eac)}
-                      </div>
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
-                        VAC = ${formatCurrencyWhole(budgetForecast.vac)} = ${((budgetForecast.vac) / 1000).toFixed(0)}k
-                      </div>
+                      {(() => { const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC; const eacSel = (eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi : eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic : eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost : AC + (parseFloat(replanETC || '0') || 0)); const vac = BAC - eacSel; return (
+                        <>
+                          <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">VAC = ${formatCurrencyWhole(BAC)} - ${formatCurrencyWhole(eacSel)}</div>
+                          <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">VAC = ${formatCurrencyWhole(vac)} = {((vac) / 1000).toFixed(0)}k</div>
+                        </>
+                      ); })()}
                     </div>
                   </div>
 

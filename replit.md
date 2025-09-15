@@ -1,7 +1,7 @@
-# Astrolabe - Integrated Budget & Schedule Management
+# Pendulum - Integrated Budget & Schedule Management
 
 ## Overview
-Astrolabe is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
+Pendulum is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
 
 ## User Preferences
 - **Error Handling**: Always provide detailed error messages with debugging information

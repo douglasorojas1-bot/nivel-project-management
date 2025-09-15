@@ -18,6 +18,7 @@ export interface ReportData {
     performanceForecasting?: string;
     ganttChart?: string;
   };
+  additionalCharts?: Array<{ title: string; image: string }>;
 }
 
 export interface ExportOptions {
@@ -177,6 +178,27 @@ class ExportService {
         console.error(`❌ Alternative capture failed for "${elementId}":`, alternativeError);
       }
       
+      // Strategy 3: html2canvas fallback for stubborn nodes
+      try {
+        console.log(`🔄 Attempting html2canvas fallback for ${elementId}...`);
+        const element = document.getElementById(elementId);
+        if (element) {
+          const { default: html2canvas } = await import('html2canvas');
+          const canvas = await html2canvas(element as HTMLElement, {
+            backgroundColor: '#ffffff',
+            scale: (fallbackOptions?.scale || 2),
+            useCORS: true,
+            windowWidth: element.scrollWidth,
+            windowHeight: element.scrollHeight,
+          });
+          const png = canvas.toDataURL('image/png', 0.95);
+          console.log(`✅ html2canvas capture successful for ${elementId}`);
+          return png;
+        }
+      } catch (h2cError) {
+        console.error(`❌ html2canvas fallback failed for "${elementId}":`, h2cError);
+      }
+      
       // Strategy 3: Create informative placeholder
       return this.createFallbackImage(elementId, 'Capture failed - multiple attempts');
     }
@@ -238,6 +260,13 @@ class ExportService {
         return null;
       }
 
+      // Wait briefly for layout to stabilize
+      for (let i = 0; i < 10; i++) {
+        if (element.offsetWidth > 0 && element.offsetHeight > 0) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      // Double RAF to allow Recharts to finish first paint
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       console.log(`✅ Found element: ${elementId}, dimensions: ${element.offsetWidth}x${element.offsetHeight}`);
       console.log(`🔍 Element visibility: ${window.getComputedStyle(element).display}, opacity: ${window.getComputedStyle(element).opacity}`);
       
@@ -245,7 +274,15 @@ class ExportService {
       const isExecutiveQuality = options?.executiveQuality || false;
       
       // Check for SVG content (Recharts) and apply optimizations
-      const svgElements = element.querySelectorAll('svg');
+      let svgElements = element.querySelectorAll('svg');
+      // If no svg yet, wait a bit and recheck (up to ~1s)
+      if (svgElements.length === 0) {
+        for (let i = 0; i < 5; i++) {
+          await new Promise(r => setTimeout(r, 200));
+          svgElements = element.querySelectorAll('svg');
+          if (svgElements.length > 0) break;
+        }
+      }
       console.log(`🔍 Found ${svgElements.length} SVG elements in container`);
       if (svgElements.length > 0) {
         const firstSvg = svgElements[0];
@@ -791,6 +828,116 @@ class ExportService {
     }
   }
 
+  // Capture Task Grid from Schedule page
+  async captureTaskGridFromSchedulePage(projectId: string): Promise<string | null> {
+    try {
+      console.log('🔄 Opening Schedule page in hidden iframe to capture Task Grid...');
+
+      // Create a hidden iframe to load the schedule page
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'absolute';
+      iframe.style.left = '-9999px';
+      iframe.style.width = '1200px';
+      iframe.style.height = '800px';
+      iframe.style.border = 'none';
+
+      // Set the source to the schedule page
+      const currentOrigin = window.location.origin;
+      iframe.src = `${currentOrigin}/schedule/${projectId}`;
+
+      document.body.appendChild(iframe);
+
+      return new Promise((resolve) => {
+        const timeout = setTimeout(() => {
+          console.log('⏰ Timeout capturing Task Grid');
+          document.body.removeChild(iframe);
+          resolve(null);
+        }, 15000); // 15 second timeout
+
+        iframe.onload = async () => {
+          try {
+            console.log('📄 Schedule page loaded in iframe');
+
+            // Wait for the page to fully render
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!iframeDoc) {
+              console.log('❌ Cannot access iframe document');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+
+            // Look for the Task Grid button and click it if needed
+            console.log('🔍 Looking for Task Grid...');
+            const taskGridElement = iframeDoc.querySelector('#schedule-grid') as HTMLElement;
+            if (!taskGridElement) {
+              console.log('❌ Task Grid element not found');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+
+            console.log('📊 Found Task Grid element, capturing...');
+
+            // Scroll the element into view
+            taskGridElement.scrollIntoView({ block: 'center' });
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+            // Use html2canvas to capture the Task Grid
+            const html2canvas = (window as any).html2canvas || (await import('html2canvas')).default;
+            if (!html2canvas) {
+              console.log('❌ html2canvas not available');
+              clearTimeout(timeout);
+              document.body.removeChild(iframe);
+              resolve(null);
+              return;
+            }
+
+            const canvas = await html2canvas(taskGridElement, {
+              backgroundColor: '#ffffff',
+              scale: 2,
+              useCORS: true,
+              allowTaint: true,
+              width: taskGridElement.scrollWidth,
+              height: taskGridElement.scrollHeight,
+              scrollX: 0,
+              scrollY: 0
+            });
+
+            const imageData = canvas.toDataURL('image/png', 0.9);
+            console.log('✅ Task Grid captured successfully');
+
+            // Cleanup
+            clearTimeout(timeout);
+            document.body.removeChild(iframe);
+            resolve(imageData);
+
+          } catch (error) {
+            console.error('❌ Error capturing Task Grid:', error);
+            clearTimeout(timeout);
+            document.body.removeChild(iframe);
+            resolve(null);
+          }
+        };
+
+        iframe.onerror = () => {
+          console.log('❌ Error loading Schedule page');
+          clearTimeout(timeout);
+          document.body.removeChild(iframe);
+          resolve(null);
+        };
+      });
+
+    } catch (error) {
+      console.error('❌ Failed to capture Task Grid from Schedule page:', error);
+      return null;
+    }
+  }
+
   // Generate CSV format report
   async generateCSV(data: ReportData): Promise<string> {
     const { project, tasks, earnedValueMetrics } = data;
@@ -874,7 +1021,7 @@ class ExportService {
     return JSON.stringify(report, null, 2);
   }
   
-  // Generate comprehensive PDF-ready HTML content with Astrolabe branding
+  // Generate comprehensive PDF-ready HTML content with Pendulum branding
   async generatePDFContent(data: ReportData): Promise<string> {
     const { project, tasks, earnedValueMetrics, reportType, chartsToInclude = [] } = data;
     
@@ -1758,7 +1905,7 @@ class ExportService {
   ` : ''}
 
   <div class="footer">
-    <p><strong>Astrolabe</strong> - Advanced Construction Project Management Platform</p>
+    <p><strong>Pendulum</strong> - Advanced Construction Project Management Platform</p>
     <p>Report generated on ${exportDate} at ${exportTime} | Confidential & Proprietary</p>
     <p>This report contains ${tasks.length} tasks with ${completedTasks} completed, ${activeTasks} active, ${atRiskTasks} at-risk, and ${scheduledTasks} scheduled.</p>
   </div>

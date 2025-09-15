@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, Area, AreaChart, BarChart, Bar } from "recharts";
@@ -12,6 +12,7 @@ interface CashFlowForecastProps {
   projectStartDate: Date | string;
   projectEndDate: Date | string;
   projectBudget?: number;
+  aggregatedMonthly?: Array<{ key: string; plannedCumulative: number; actualCumulative: number }>;
   earnedValueMetrics?: {
     plannedValue: number;
     earnedValue: number;
@@ -36,7 +37,7 @@ interface CashFlowDataPoint {
   monthlyVariancePercent?: number; // (monthlyVariance ÷ monthlyPlanned) × 100
 }
 
-export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, projectBudget, earnedValueMetrics }: CashFlowForecastProps) {
+export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, projectBudget, aggregatedMonthly, earnedValueMetrics }: CashFlowForecastProps) {
   // Use unified project data passed as props for synchronized updates across the entire application
   
   // State for managing explanation dialogs and monthly chart visibility
@@ -64,136 +65,155 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   };
 
   const generateCashFlowData = useMemo((): CashFlowDataPoint[] => {
+    // Prefer aggregated server series if provided
+    if ((aggregatedMonthly && aggregatedMonthly.length > 0)) {
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const interim = aggregatedMonthly.map((p, idx, arr) => {
+        const [yy, mm] = p.key.split('-');
+        const y = parseInt(yy, 10); const m = parseInt(mm, 10) - 1;
+        const month = `${months[m]} ${String(y).slice(-2)}`;
+        const prev = idx>0?arr[idx-1]:null;
+        const monthlyPlanned = Math.round(p.plannedCumulative) - Math.round(prev?.plannedCumulative||0);
+        const monthlyActual = Math.round(p.actualCumulative) - Math.round(prev?.actualCumulative||0);
+        const variance = Math.round(p.actualCumulative) - Math.round(p.plannedCumulative);
+        const monthlyVariance = monthlyActual - monthlyPlanned;
+        const monthlyVariancePercent = monthlyPlanned>0? (monthlyVariance/monthlyPlanned)*100 : 0;
+        return {
+          date: `${y}-${String(m+1).padStart(2,'0')}-01`,
+          plannedCumulative: Math.round(p.plannedCumulative),
+          actualCumulative: Math.round(p.actualCumulative),
+          eacProjection: 0,
+          month,
+          monthlyPlanned,
+          monthlyActual,
+          variance,
+          monthlyVariance,
+          monthlyVariancePercent
+        } as CashFlowDataPoint;
+      });
+      const lastPastIndex = interim.length - 1;
+      const actualAtCurrent = lastPastIndex>=0? interim[lastPastIndex].actualCumulative : 0;
+      const remaining = Math.max(0, Math.round(eacForecast) - Math.round(actualAtCurrent));
+      let sumW = 0; const weights:number[] = interim.map((p)=>p.monthlyPlanned>0?p.monthlyPlanned:1);
+      for (let i=0;i<weights.length;i++) sumW += i>lastPastIndex? weights[i]:0;
+      let cumW = 0;
+      return interim.map((p, idx) => {
+        if (idx > lastPastIndex) cumW += (weights[idx]||1);
+        const eacProjection = idx<=lastPastIndex ? interim[idx].actualCumulative : Math.round(actualAtCurrent + (remaining * (cumW/Math.max(1,sumW))));
+        return { ...p, eacProjection };
+      });
+    }
     const startDate = new Date(projectStartDate);
     const endDate = new Date(projectEndDate);
     const currentDate = new Date();
-    
-    // Generate monthly data points from start to end of project
-    const dataPoints: CashFlowDataPoint[] = [];
+
+    // First pass: compute planned/actual monthly cumulatives without EAC projection
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    
+    const interim: Array<Omit<CashFlowDataPoint, 'eacProjection'>> = [] as any;
+
     let currentPoint = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-      
     while (currentPoint <= endDate) {
       const monthEnd = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 0);
       const pointDate = monthEnd > endDate ? endDate : monthEnd;
-      
+
       let plannedCumulative = 0;
       let actualCumulative = 0;
-      
-      // Calculate EAC-based projection for this time point
-      let eacProjection = 0;
-      if (pointDate <= currentDate) {
-        // For past/current data points, use actual cumulative cost
-        tasks.forEach(task => {
-          const taskStart = new Date(task.startDate);
-          if (taskStart <= pointDate) {
-            eacProjection += parseFloat(task.actualCost ?? '0');
-          }
-        });
-      } else {
-        // For future data points, use EAC linear projection
-        const projectStart = new Date(projectStartDate);
-        const projectEnd = new Date(projectEndDate);
-        const totalProjectDuration = projectEnd.getTime() - projectStart.getTime();
-        const elapsedToPoint = pointDate.getTime() - projectStart.getTime();
-        const progressToPoint = Math.min(Math.max(elapsedToPoint / totalProjectDuration, 0), 1);
-        
-        eacProjection = eacForecast * progressToPoint;
-      }
 
-      // Calculate cumulative planned and actual costs up to this point
+      // Calculate cumulative planned and actual up to this point
       tasks.forEach(task => {
         const taskStart = new Date(task.startDate);
         const taskEnd = new Date(task.endDate);
         const estimatedCost = parseFloat(task.estimatedCost ?? '0');
-        const actualCost = parseFloat(task.actualCost ?? '0');
-        
-        // Performance-adjusted planned cost calculation
+
         if (taskStart <= pointDate) {
           if (taskEnd <= pointDate) {
-            // Task should be completed by this point
             plannedCumulative += estimatedCost;
           } else {
-            // Task is partially through - calculate based on time elapsed
             const totalDuration = taskEnd.getTime() - taskStart.getTime();
             const elapsedDuration = pointDate.getTime() - taskStart.getTime();
             const timeProgress = Math.min(Math.max(elapsedDuration / totalDuration, 0), 1);
-            
-            // S-Curve Methodology for Construction Projects (AACE International Standards)
-            // Apply construction-specific cash flow patterns
             const isForecasting = pointDate > currentDate;
             let adjustedProgress: number;
-            
             if (isForecasting) {
-              // Use observed schedule performance to project future cash flow
-              const averageSPI = evm.schedulePerformanceIndex || 1.0; // dynamic SPI from current EVM
+              const averageSPI = evm.schedulePerformanceIndex || 1.0;
               adjustedProgress = Math.max(0, timeProgress * averageSPI);
             } else {
-              // Apply S-curve weighting for construction cash flow patterns
-              // Early phase: 20% of costs, Middle phase: 60% of costs, Final phase: 20% of costs
               if (timeProgress <= 0.3) {
-                // Early phase - slower spending (foundation, permits, setup)
-                adjustedProgress = timeProgress * 0.67; // 20% of budget in first 30% of time
+                adjustedProgress = timeProgress * 0.67;
               } else if (timeProgress <= 0.8) {
-                // Middle phase - peak spending (main construction activities)
                 const middleProgress = (timeProgress - 0.3) / 0.5;
-                adjustedProgress = 0.2 + (middleProgress * 0.6); // 60% of budget in middle 50% of time
+                adjustedProgress = 0.2 + (middleProgress * 0.6);
               } else {
-                // Final phase - reduced spending (finishing, closeout)
                 const finalProgress = (timeProgress - 0.8) / 0.2;
-                adjustedProgress = 0.8 + (finalProgress * 0.2); // 20% of budget in final 20% of time
+                adjustedProgress = 0.8 + (finalProgress * 0.2);
               }
             }
-            
             plannedCumulative += estimatedCost * adjustedProgress;
           }
         }
-        
-        // Actual cost calculation - use actual cost field directly for accurate cash flow
+
+        // Actuals to date
         if (taskStart <= pointDate && pointDate <= currentDate) {
-          // If task has started and we're past start date, include actual costs
-          const taskActualCost = parseFloat(task.actualCost ?? '0');
-          actualCumulative += taskActualCost;
+          actualCumulative += parseFloat(task.actualCost ?? '0');
         }
       });
-      
-      // Calculate monthly spend for granular analysis
-      const prevPlanned = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1].plannedCumulative : 0;
-      const prevActual = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1].actualCumulative : 0;
+
+      const prevPlanned = interim.length > 0 ? interim[interim.length - 1].plannedCumulative : 0;
+      const prevActual = interim.length > 0 ? interim[interim.length - 1].actualCumulative : 0;
       const monthlyPlanned = Math.round(plannedCumulative) - prevPlanned;
       const monthlyActual = Math.round(actualCumulative) - prevActual;
       const variance = Math.round(actualCumulative) - Math.round(plannedCumulative);
       const monthlyVariance = monthlyActual - monthlyPlanned;
       const monthlyVariancePercent = monthlyPlanned > 0 ? (monthlyVariance / monthlyPlanned) * 100 : 0;
-
-      // Create consistent month label that represents the period ending at pointDate
       const monthLabel = `${months[currentPoint.getMonth()]} ${currentPoint.getFullYear().toString().slice(-2)}`;
-      
-      dataPoints.push({
+
+      interim.push({
         date: pointDate.toISOString().split('T')[0],
         plannedCumulative: Math.round(plannedCumulative),
         actualCumulative: Math.round(actualCumulative),
-        eacProjection: Math.round(eacProjection),
         month: monthLabel,
         monthlyPlanned,
         monthlyActual,
-          variance,
-          monthlyVariance,
-          monthlyVariancePercent
+        variance,
+        monthlyVariance,
+        monthlyVariancePercent
       });
-      
-      // Current month data point processing
-      
+
       currentPoint = new Date(currentPoint.getFullYear(), currentPoint.getMonth() + 1, 1);
     }
-    
-    return dataPoints;
-  }, [tasks, projectStartDate, projectEndDate]);
+
+    // Second pass: compute EAC-based projection by distributing remaining over future months by planned weights
+    const lastPastIndex = Math.max(0, interim.findIndex(p => new Date(p.date) > currentDate) - 1);
+    const actualAtCurrent = lastPastIndex >= 0 ? interim[lastPastIndex].actualCumulative : 0;
+    const remaining = Math.max(0, Math.round(eacForecast) - Math.round(actualAtCurrent));
+    // Sum of planned weights for months after current
+    let sumW = 0;
+    const weights: number[] = interim.map((p, idx) => {
+      if (idx > lastPastIndex) {
+        const w = Math.max(0, p.monthlyPlanned);
+        sumW += w;
+        return w;
+      }
+      return 0;
+    });
+    if (sumW === 0) {
+      // fallback to equal weights for remaining months
+      const futureCount = interim.length - (lastPastIndex + 1);
+      weights.forEach((w, idx) => { if (idx > lastPastIndex) weights[idx] = 1; });
+      sumW = Math.max(1, futureCount);
+    }
+    let cumW = 0;
+    const result: CashFlowDataPoint[] = interim.map((p, idx) => {
+      if (idx > lastPastIndex) cumW += weights[idx];
+      const eacProjection = idx <= lastPastIndex ? interim[idx].actualCumulative : Math.round(actualAtCurrent + (remaining * (cumW / sumW)));
+      return { ...p, eacProjection } as CashFlowDataPoint;
+    });
+
+    return result;
+  }, [tasks, projectStartDate, projectEndDate, eacForecast]);
 
   // Get current date for today marker
   const currentDate = new Date();
-  const currentDateString = `${currentDate.getFullYear()}-${currentDate.getMonth()}-${currentDate.getDate()}`;
   
   // Find today's position in the chart data - DYNAMIC: Use actual current date
   const todayMarker = useMemo(() => {
@@ -268,6 +288,67 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
     return currentActual / monthsElapsed;
   }, [currentActual, projectStartDate]);
+
+  // Elegant horizontal scroll width for monthly bar chart (no visible scrollbar)
+  const monthlyChartWidth = useMemo(() => {
+    const count = cashFlowData.length || 1;
+    const baseWidth = count * 72;
+    
+    // If bars would be too narrow (less than 50px per month), force wider chart for scrolling
+    if (baseWidth > window.innerWidth * 0.9 || count >= 14) {
+      return baseWidth; // Force horizontal scrolling when too many months
+    }
+    
+    // Otherwise match the container width (same as chart above)
+    return '100%';
+  }, [cashFlowData.length]);
+
+  // Drag-to-pan support (elegant horizontal panning without scrollbars)
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const startScrollLeftRef = useRef(0);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+
+    const onMouseDown = (e: MouseEvent) => {
+      isDraggingRef.current = true;
+      startXRef.current = e.clientX;
+      startScrollLeftRef.current = el.scrollLeft;
+      el.classList.add('cursor-grabbing');
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      const dx = e.clientX - startXRef.current;
+      el.scrollLeft = startScrollLeftRef.current - dx;
+    };
+    const endDrag = () => {
+      isDraggingRef.current = false;
+      el.classList.remove('cursor-grabbing');
+    };
+    const onWheel = (e: WheelEvent) => {
+      // Convert vertical wheel motion to horizontal pan for usability
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        el.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    };
+
+    el.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', endDrag);
+    el.addEventListener('mouseleave', endDrag);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', endDrag);
+      el.removeEventListener('mouseleave', endDrag);
+      el.removeEventListener('wheel', onWheel as any);
+    };
+  }, [scrollerRef.current]);
 
   return (
     <div>
@@ -358,6 +439,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         </div>
         <div>
           {/* Enhanced Chart with Variance Analysis */}
+          {cashFlowData.length === 0 ? (
+            <div className="border border-gray-200 bg-gray-50 text-gray-700 text-sm rounded px-3 py-2">No cash flow data yet. Add tasks and costs to see the forecast.</div>
+          ) : (
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart 
@@ -374,6 +458,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 {/* Enhanced X-axis with Date Label */}
                 <XAxis 
                   dataKey="month" 
+                  padding={{ left: 0, right: 0 }}
                   label={{ 
                     value: 'Date', 
                     position: 'insideBottom', 
@@ -555,6 +640,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               </LineChart>
             </ResponsiveContainer>
           </div>
+          )}
           
           {/* Collapsible Monthly Analysis Button */}
           <div className="mt-6">
@@ -571,90 +657,97 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
           
           {/* Collapsible Monthly Analysis Chart - Much Larger When Visible */}
           {showMonthlyChart && (
-            <div className="h-80 mt-4">
+            <div className="mt-4">
               <h5 className="text-base font-semibold text-foreground mb-3 flex items-center">
                 <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
                 Monthly Spend Breakdown - Variance Analysis
               </h5>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart 
-                data={cashFlowData} 
-                margin={{ top: 20, right: 30, left: 50, bottom: 40 }}
+            {/* Horizontal scroll wrapper with hidden scrollbar */}
+            <div className="relative">
+              <div
+                ref={scrollerRef}
+                className="overflow-x-auto select-none cursor-grab"
+                style={{ WebkitOverflowScrolling: 'touch' }}
               >
-                <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
-                <XAxis 
-                  dataKey="month" 
-                  tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
-                  interval={0}
-                  axisLine={{ stroke: "#D1D5DB" }}
-                  tickLine={{ stroke: "#D1D5DB" }}
-                  angle={-45}
-                  textAnchor="end"
-                  height={60}
-                />
-                <YAxis 
-                  tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
-                  tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
-                  axisLine={{ stroke: "#D1D5DB" }}
-                  tickLine={{ stroke: "#D1D5DB" }}
-                  label={{ 
-                    value: 'Monthly Spend ($k)', 
-                    angle: -90, 
-                    position: 'insideLeft',
-                    style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
-                  }}
-                />
-                <Tooltip 
-                  formatter={(value: number, name: string, props) => {
-                    const payload = (props as any)?.payload ?? {};
-                    if (name === 'monthlyActual') {
-                      const mv = typeof payload.monthlyVariance === 'number' ? payload.monthlyVariance : 0;
-                      const mvPct = typeof payload.monthlyVariancePercent === 'number' ? payload.monthlyVariancePercent : 0;
-                      const varText = mv === 0
-                        ? '(= plan)'
-                        : mv > 0
-                          ? `(+${formatCurrency(mv)} / +${mvPct.toFixed(1)}% over plan)`
-                          : `(${formatCurrency(Math.abs(mv))} / ${mvPct.toFixed(1)}% under plan)`;
-                      return [formatCurrency(value), `Actual Monthly ${varText}`];
-                    }
-                    if (name === 'monthlyPlanned') {
-                      return [formatCurrency(value), 'Planned Monthly'];
-                    }
-                    return [formatCurrency(value), name];
-                  }}
-                  labelFormatter={(label) => `${label} - Monthly Analysis`}
-                  contentStyle={{
-                    backgroundColor: "white",
-                    border: "1px solid #E5E7EB",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                    fontWeight: "500",
-                    padding: "8px 12px"
-                  }}
-                />
-                <Bar 
-                  dataKey="monthlyPlanned" 
-                  fill="#3B82F6" 
-                  fillOpacity={0.6}
-                  name="monthlyPlanned"
-                  radius={[3, 3, 0, 0]}
-                />
-                <Bar 
-                  dataKey="monthlyActual" 
-                  fill="#EF4444" 
-                  name="monthlyActual"
-                  radius={[3, 3, 0, 0]}
-                />
-                <Legend 
-                  formatter={(value) => value === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'}
-                  wrapperStyle={{
-                    fontSize: "12px",
-                    fontWeight: "500",
-                    paddingTop: "10px"
-                  }}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+                <div id="cash-flow-monthly-chart" data-export-chart="Monthly Spend Breakdown" className="h-[28rem]" style={{ width: monthlyChartWidth }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={cashFlowData} 
+                      margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
+                    >
+                      <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
+                      <XAxis 
+                        dataKey="month" 
+                        padding={{ left: 0, right: 0 }}
+                        tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+                        interval={1}
+                        axisLine={{ stroke: "#D1D5DB" }}
+                        tickLine={{ stroke: "#D1D5DB" }}
+                        height={36}
+                      />
+                      <YAxis 
+                        tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+                        tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                        axisLine={{ stroke: "#D1D5DB" }}
+                        tickLine={{ stroke: "#D1D5DB" }}
+                        label={{ 
+                          value: 'Monthly Spend ($k)', 
+                          angle: -90, 
+                          position: 'insideLeft',
+                          style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
+                        }}
+                      />
+                      <Tooltip 
+                        formatter={(value: number, name: string, props) => {
+                          const payload = (props as any)?.payload ?? {};
+                          if (name === 'monthlyActual') {
+                            const mv = typeof payload.monthlyVariance === 'number' ? payload.monthlyVariance : 0;
+                            const mvPct = typeof payload.monthlyVariancePercent === 'number' ? payload.monthlyVariancePercent : 0;
+                            const varText = mv === 0
+                              ? '(= plan)'
+                              : mv > 0
+                                ? `(+${formatCurrency(mv)} / +${mvPct.toFixed(1)}% over plan)`
+                                : `(${formatCurrency(Math.abs(mv))} / ${mvPct.toFixed(1)}% under plan)`;
+                            return [formatCurrency(value), `Actual Monthly ${varText}`];
+                          }
+                          if (name === 'monthlyPlanned') {
+                            return [formatCurrency(value), 'Planned Monthly'];
+                          }
+                          return [formatCurrency(value), name];
+                        }}
+                        labelFormatter={(label) => `${label} - Monthly Analysis`}
+                        contentStyle={{
+                          backgroundColor: "white",
+                          border: "1px solid #E5E7EB",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                          fontWeight: "500",
+                          padding: "8px 12px"
+                        }}
+                      />
+                      <Bar 
+                        dataKey="monthlyPlanned" 
+                        fill="#3B82F6" 
+                        fillOpacity={0.6}
+                        name="monthlyPlanned"
+                        radius={[3, 3, 0, 0]}
+                      />
+                      <Bar 
+                        dataKey="monthlyActual" 
+                        fill="#EF4444" 
+                        name="monthlyActual"
+                        radius={[3, 3, 0, 0]}
+                      />
+                      <Legend 
+                        formatter={(value) => value === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'}
+                        wrapperStyle={{ fontSize: "12px", fontWeight: "500", paddingTop: "10px" }}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              {/* Removed edge fade overlays to ensure exact visual alignment with the chart above */}
+            </div>
             </div>
           )}
           
