@@ -28,7 +28,51 @@ export interface ExportOptions {
   dateRange?: { start: string; end: string };
 }
 
+interface ImagePdfOptions {
+  filename: string;
+  orientation: 'portrait' | 'landscape';
+  title: string;
+  subtitle?: string;
+}
+
+const SERVER_PDF_POLL_INTERVAL_MS = 800;
+const SERVER_PDF_TIMEOUT_MS = 20_000;
+
 class ExportService {
+
+  private sanitizeText(input: unknown): string {
+    const value = typeof input === 'string' ? input : String(input ?? '');
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private downloadBlob(blob: Blob, filename: string) {
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(anchor);
+  }
+
+  private async pollServerPdfJob(jobId: string): Promise<boolean> {
+    const start = Date.now();
+    while (Date.now() - start < SERVER_PDF_TIMEOUT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, SERVER_PDF_POLL_INTERVAL_MS));
+      const statusResponse = await fetch(`/api/exports/pdf/jobs/${jobId}`);
+      if (!statusResponse.ok) return false;
+      const status = await statusResponse.json();
+      if (status.status === 'done') return true;
+      if (status.status === 'error') throw new Error(status.error || 'Server PDF failed');
+    }
+    return false;
+  }
   
   // Enhanced SVG optimization for better PDF rendering
   private optimizeSVGForPDF(svgElement: SVGElement): void {
@@ -414,7 +458,7 @@ class ExportService {
     });
     console.log(`💾 Cached chart: ${cacheKey.split('_')[0]} (${Math.round(data.length / 1024)}KB)`);
   }
-  
+
   // React-PDF chart generation as alternative to dom-to-image
   private async generateChartWithReactPDF(elementId: string, chartData: any): Promise<string | null> {
     try {
@@ -436,7 +480,7 @@ class ExportService {
       return null;
     }
   }
-  
+
   private detectChartType(elementId: string): string {
     if (elementId.includes('cashFlow') || elementId.includes('cash-flow')) return 'line';
     if (elementId.includes('performance') || elementId.includes('trends')) return 'bar';
@@ -445,7 +489,7 @@ class ExportService {
     if (elementId.includes('scatter')) return 'scatter';
     return 'unknown';
   }
-  
+
   // Enhanced capture with caching and react-pdf fallback
   async captureChartAsImageCached(elementId: string, options?: {
     backgroundColor?: string;
@@ -486,7 +530,175 @@ class ExportService {
       return await this.handleCaptureError(elementId, error, options);
     }
   }
-  
+
+  generateGanttChartHTML(tasks: Task[], project: Project): string {
+    const safeProjectName = this.sanitizeText(project.name || 'Project');
+    if (!tasks || tasks.length === 0) {
+      return `
+      <div class="gantt-container">
+        <div class="timeline-header">${safeProjectName} — No scheduled tasks</div>
+      </div>`;
+    }
+
+    const startTimes = tasks.map((task) => new Date(task.startDate || project.startDate || Date.now()).getTime());
+    const endTimes = tasks.map((task) => new Date(task.endDate || project.endDate || Date.now()).getTime());
+    const projectStartTs = Math.min(...startTimes);
+    const projectEndTs = Math.max(...endTimes);
+    const totalDays = Math.max(1, Math.ceil((projectEndTs - projectStartTs) / (1000 * 60 * 60 * 24)));
+
+    const taskRows = tasks.map((task) => {
+      const startDate = new Date(task.startDate || project.startDate || Date.now());
+      const endDate = new Date(task.endDate || project.endDate || Date.now());
+      const duration = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)));
+      const offsetDays = Math.max(0, Math.ceil((startDate.getTime() - projectStartTs) / (1000 * 60 * 60 * 24)));
+      const widthPercent = Math.max(2, (duration / totalDays) * 100);
+      const leftPercent = Math.min(100, (offsetDays / totalDays) * 100);
+      const isCritical = task.status === 'at-risk';
+      const barClass = isCritical ? 'critical' : '';
+
+      return `
+        <div class="task-row">
+          <div class="task-name">${this.sanitizeText(task.name || 'Unnamed Task')}</div>
+          <div class="task-dates">${this.sanitizeText(startDate.toLocaleDateString())} - ${this.sanitizeText(endDate.toLocaleDateString())}</div>
+          <div style="flex: 1; position: relative; height: 24px;">
+            <div class="task-bar ${barClass}" style="width: ${widthPercent}%; left: ${leftPercent}%; position: absolute;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="gantt-container">
+        <div class="timeline-header">Project Timeline: ${this.sanitizeText(new Date(projectStartTs).toLocaleDateString())} - ${this.sanitizeText(new Date(projectEndTs).toLocaleDateString())}</div>
+        ${taskRows}
+      </div>
+    `;
+  }
+
+  generateTaskGridHTML(tasks: Task[], project: Project): string {
+    if (!tasks || tasks.length === 0) {
+      return `
+      <table>
+        <thead>
+          <tr>
+            <th>Task Name</th>
+            <th>Status</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Duration</th>
+            <th>Progress</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7">${this.sanitizeText(project.name || 'Project')} — No tasks available</td>
+          </tr>
+        </tbody>
+      </table>`;
+    }
+
+    const taskRows = tasks.map((task) => {
+      const startDate = task.startDate ? new Date(task.startDate).toLocaleDateString() : 'Not set';
+      const endDate = task.endDate ? new Date(task.endDate).toLocaleDateString() : 'Not set';
+      const status = task.status || 'scheduled';
+      const statusClass = `status-${status.replace(/\s+/g, '-').toLowerCase()}`;
+      const progress = task.progressPercent !== undefined ? `${task.progressPercent}%` : '0%';
+      const duration = (task as any).duration ?? 'Auto-calculated';
+      const description = task.description ? `${task.description.substring(0, 50)}${task.description.length > 50 ? '…' : ''}` : 'No description';
+
+      return `
+        <tr>
+          <td>${this.sanitizeText(task.name || 'Unnamed Task')}</td>
+          <td class="${statusClass}">${this.sanitizeText(status)}</td>
+          <td>${this.sanitizeText(startDate)}</td>
+          <td>${this.sanitizeText(endDate)}</td>
+          <td>${this.sanitizeText(duration)}</td>
+          <td>${this.sanitizeText(progress)}</td>
+          <td>${this.sanitizeText(description)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th>Task Name</th>
+            <th>Status</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Duration</th>
+            <th>Progress</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${taskRows}
+        </tbody>
+      </table>
+    `;
+  }
+
+  async requestServerPdf(html: string, filename: string): Promise<boolean> {
+    try {
+      const enqueueRes = await fetch('/api/exports/pdf/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, filename })
+      });
+      if (!enqueueRes.ok) return false;
+      const { jobId } = await enqueueRes.json();
+      const ready = await this.pollServerPdfJob(jobId);
+      if (!ready) return false;
+      const downloadRes = await fetch(`/api/exports/pdf/jobs/${jobId}/download`);
+      if (!downloadRes.ok) return false;
+      const blob = await downloadRes.blob();
+      this.downloadBlob(blob, filename);
+      return true;
+    } catch (error) {
+      console.error('❌ Server PDF export failed:', error);
+      return false;
+    }
+  }
+
+  async saveImageAsPdf(imageData: string, options: ImagePdfOptions): Promise<void> {
+    const { jsPDF } = await import('jspdf');
+    const pdf = new jsPDF({ orientation: options.orientation, unit: 'mm', format: 'a4' });
+    const pageWidth = options.orientation === 'landscape' ? 297 : 210;
+    const pageHeight = options.orientation === 'landscape' ? 210 : 297;
+    const margin = 12;
+    const titleHeight = options.subtitle ? 18 : 12;
+
+    const image = new Image();
+    image.src = imageData;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Failed to load chart image for PDF export'));
+    });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(18);
+    pdf.text(options.title, pageWidth / 2, margin, { align: 'center' });
+
+    if (options.subtitle) {
+      pdf.setFontSize(11);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(options.subtitle, pageWidth / 2, margin + 7, { align: 'center' });
+    }
+
+    const availableWidth = pageWidth - margin * 2;
+    const availableHeight = pageHeight - margin * 2 - titleHeight;
+    const scale = Math.min(availableWidth / image.width, availableHeight / image.height);
+    const drawWidth = image.width * scale;
+    const drawHeight = image.height * scale;
+    const x = (pageWidth - drawWidth) / 2;
+    const y = margin + titleHeight;
+
+    pdf.addImage(imageData, 'PNG', x, y, drawWidth, drawHeight, undefined, 'FAST');
+    pdf.save(options.filename);
+  }
+
   // Preload charts for faster export
   async preloadChartsForExport(elementIds: string[], options?: any): Promise<void> {
     console.log(`🚀 Preloading ${elementIds.length} charts for export...`);

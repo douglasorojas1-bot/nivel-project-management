@@ -210,7 +210,7 @@ import { FEATURE_FLAGS, VIEW_MODES, TASK_STATUSES, TASK_PHASES, FILTER_TYPES, QU
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/earned-value";
-import { formatDate } from "@/lib/date-utils";
+import { formatDate, validateDateRange } from "@/lib/date-utils";
 import { calculateTaskStatus, calculateEnhancedTaskMetrics, getStatusBadgeVariant, buildEnhancedTask, computeTaskAnalytics, EnhancedTask, TaskAnalytics } from '@/lib/task-status';
 import { toNumber } from '@/lib/utils';
 import { useProjectAnalytics } from '@/hooks/use-project-analytics';
@@ -226,6 +226,7 @@ interface ViewProps {
   project: Project;
   earnedValueMetrics: EarnedValueMetrics | null;
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
+  refreshAll?: () => Promise<void>;
   headerless?: boolean;
   gridId?: string;
   // Optional signal to recenter the gantt view to "today"
@@ -283,11 +284,14 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
   zoomLevel, 
   zoomToFit, 
   onZoomChange,
+  refreshAll: _refreshAll,
   cpmOverlayEnabled = false,
   criticalSet
 }) => {
   const rowsRef = useRef<HTMLDivElement | null>(null);
   const [autoRevealNew, setAutoRevealNew] = useState(true);
+  const previousViewRef = useRef<{ start: Date; end: Date } | null>(null);
+  const overlayWasEnabledRef = useRef<boolean>(cpmOverlayEnabled);
   
   // Build a proper Gantt chart with custom timeline implementation
   // Use actual task range to align the today marker precisely with visible timeline
@@ -697,6 +701,73 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
   useEffect(() => {
     return cleanupGlobalListeners;
   }, [cleanupGlobalListeners]);
+
+  useEffect(() => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const wasEnabled = overlayWasEnabledRef.current;
+    overlayWasEnabledRef.current = cpmOverlayEnabled;
+
+    const hasCriticalOverlay = cpmOverlayEnabled && criticalSet && criticalSet.size > 0;
+
+    if (hasCriticalOverlay) {
+      if (!wasEnabled) {
+        previousViewRef.current = {
+          start: new Date(viewStart),
+          end: new Date(viewEnd)
+        };
+      }
+
+      const criticalTasks = tasks.filter(task => criticalSet?.has(task.id));
+      if (criticalTasks.length === 0) {
+        return;
+      }
+
+      const startTimes = criticalTasks
+        .map(task => new Date(task.startDate).getTime())
+        .filter(time => Number.isFinite(time));
+      const endTimes = criticalTasks
+        .map(task => new Date(task.endDate).getTime())
+        .filter(time => Number.isFinite(time));
+
+      if (startTimes.length === 0 || endTimes.length === 0) {
+        return;
+      }
+
+      const earliest = Math.min(...startTimes);
+      const latest = Math.max(...endTimes);
+      if (!Number.isFinite(earliest) || !Number.isFinite(latest)) {
+        return;
+      }
+
+      const rawRange = Math.max(latest - earliest, DAY_MS);
+      const padding = Math.min(Math.max(rawRange * 0.05, 3 * DAY_MS), 30 * DAY_MS);
+      const nextStart = new Date(earliest - padding);
+      const nextEnd = new Date(latest + padding);
+      const currentStart = viewStart.getTime();
+      const currentEnd = viewEnd.getTime();
+      const needsUpdate = !wasEnabled || nextStart.getTime() < currentStart || nextEnd.getTime() > currentEnd;
+
+      if (needsUpdate) {
+        setViewStart(nextStart);
+        setViewEnd(nextEnd);
+        userHasPannedRef.current = true;
+        didPanRef.current = true;
+        const actualDays = Math.ceil((nextEnd.getTime() - nextStart.getTime()) / DAY_MS);
+        onZoomChange?.(actualDays);
+      }
+      return;
+    }
+
+    if (!cpmOverlayEnabled && wasEnabled && previousViewRef.current) {
+      const { start, end } = previousViewRef.current;
+      setViewStart(start);
+      setViewEnd(end);
+      userHasPannedRef.current = true;
+      previousViewRef.current = null;
+      const actualDays = Math.ceil((end.getTime() - start.getTime()) / DAY_MS);
+      onZoomChange?.(actualDays);
+    }
+  }, [cpmOverlayEnabled, criticalSet, tasks, viewStart, viewEnd, onZoomChange]);
 
   const getTaskColor = (status: string) => {
     switch (status) {
@@ -1159,7 +1230,7 @@ const TaskRow = React.memo(({
   );
 });
 
-const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless = false, gridId = "default" }) => {
+const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, refreshAll, headerless = false, gridId = "default" }) => {
   // Core editing state
   const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
   const [editValues, setEditValues] = useState<{[key: string]: any}>({});
@@ -1533,8 +1604,8 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   };
 
   const handleCellClick = (taskId: number, field: string, currentValue: any) => {
-    // BLOCK EDITING FOR STATUS AND ALL CALCULATED FIELDS
-    if (field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'completionDate' || field === 'riskLevel') {
+    // BLOCK EDITING FOR CALCULATED FIELDS ONLY (allow date editing)
+    if (field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'riskLevel') {
       return; // Completely prevent editing of calculated fields
     }
     try {
@@ -1548,29 +1619,105 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
   const handleCellSave = (taskId: number, field: string) => {
     const key = `${taskId}-${field}`;
     const newValue = editValues[key];
+    const task = tasks.find(t => t.id === taskId);
     
-      // Prepare update data based on field type
-      let updateData: any = {};
-      
-      if (field === 'progressPercent') {
-        updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
-      } else if (field === 'startDate' || field === 'endDate') {
-        updateData[field] = new Date(newValue).toISOString();
-      } else if (field === 'estimatedCost' || field === 'actualCost') {
-        const min = VALIDATION_RULES.MIN_COST;
-        const max = VALIDATION_RULES.MAX_COST;
-        const num = parseFloat(newValue) || 0;
-        updateData[field] = Math.max(min, Math.min(max, num));
-      } else {
-        updateData[field] = newValue;
+    if (!task) return;
+    
+    // Prepare update data based on field type
+    let updateData: any = {};
+    let hasWarning = false;
+    let warningMessage = '';
+    
+    if (field === 'progressPercent') {
+      updateData.progressPercent = Math.min(100, Math.max(0, parseInt(newValue) || 0));
+    } else if (field === 'startDate' || field === 'endDate') {
+      const newDate = new Date(newValue);
+      if (isNaN(newDate.getTime())) {
+        toast({
+          title: "Invalid Date",
+          description: "Please enter a valid date.",
+          variant: "destructive",
+        });
+        return;
       }
+      
+      // Validate date logic
+      if (field === 'startDate' && task.endDate) {
+        const endDate = new Date(task.endDate);
+        if (newDate > endDate) {
+          toast({
+            title: "Date Conflict",
+            description: "Start date cannot be after end date.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } else if (field === 'endDate' && task.startDate) {
+        const startDate = new Date(task.startDate);
+        if (newDate < startDate) {
+          toast({
+            title: "Date Conflict",
+            description: "End date cannot be before start date.",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      
+      updateData[field] = newDate.toISOString();
+    } else if (field === 'estimatedCost' || field === 'actualCost') {
+      const min = VALIDATION_RULES.MIN_COST;
+      const max = VALIDATION_RULES.MAX_COST;
+      const num = parseFloat(newValue) || 0;
+      updateData[field] = Math.max(min, Math.min(max, num));
+      
+      // Check for cost warnings
+      if (field === 'actualCost') {
+        const estimatedCost = task.estimatedCost || 0;
+        if (num > estimatedCost) {
+          hasWarning = true;
+          warningMessage = `Actual cost ($${num.toFixed(2)}) exceeds estimated cost ($${estimatedCost.toFixed(2)})`;
+        }
+      }
+    } else {
+      updateData[field] = newValue;
+    }
 
     // Use mutation to update task
     updateTaskMutation.mutate(
       { taskId, updates: updateData },
       {
         onSuccess: () => {
-      if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Task updated successfully');
+          if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Task updated successfully');
+          
+          // Show warning if applicable
+          if (hasWarning) {
+            toast({
+              title: "Cost Warning",
+              description: warningMessage,
+              variant: "default",
+            });
+          } else if (field !== 'startDate' && field !== 'endDate') {
+            // Only show success toast for non-date fields to avoid interference
+            const fieldDisplayName = field === 'progressPercent' ? 'Progress' :
+                                   field === 'estimatedCost' ? 'Estimated Cost' :
+                                   field === 'actualCost' ? 'Actual Cost' :
+                                   field === 'name' ? 'Task Name' :
+                                   field.charAt(0).toUpperCase() + field.slice(1);
+            toast({
+              title: "Task Updated",
+              description: `${fieldDisplayName} has been updated successfully.`,
+              variant: "default",
+            });
+          }
+        },
+        onError: (error) => {
+          console.error('Error updating task:', error);
+          toast({
+            title: "Update Failed",
+            description: "Failed to update task. Please try again.",
+            variant: "destructive",
+          });
         }
       }
     );
@@ -1612,12 +1759,15 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
         return (
           <input
             type="date"
-            className="w-full px-2 py-1 border rounded text-sm"
+            className="w-full px-2 py-2 border-2 border-blue-300 rounded-md text-sm focus:border-blue-500 focus:outline-none bg-blue-50 font-medium"
             value={editValues[key] || formatDateForInput(value)}
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             autoFocus
+            min="2020-01-01"
+            max="2030-12-31"
           />
         );
       } else if (field === 'progressPercent') {
@@ -1631,6 +1781,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             autoFocus
           />
         );
@@ -1644,6 +1795,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             autoFocus
           />
         );
@@ -1656,6 +1808,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
             onChange={(e) => setEditValues({ ...editValues, [key]: e.target.value })}
             onBlur={() => handleCellSave(task.id, field)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             autoFocus
           />
         );
@@ -1821,7 +1974,7 @@ const GridView: React.FC<ViewProps> = ({ tasks, project, updateTask, headerless 
     return (
       <div
         className="px-3 py-2 rounded min-h-[36px] flex items-center transition-colors duration-150 cursor-pointer hover:bg-gray-100"
-        onClick={field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'completionDate' || field === 'riskLevel' ? undefined : () => handleCellClick(task.id, field, value)}
+        onClick={field === 'status' || field === 'duration' || field === 'daysRemaining' || field === 'budgetVariance' || field === 'scheduleVariance' || field === 'riskScore' || field === 'riskLevel' ? undefined : () => handleCellClick(task.id, field, value)}
       >
         {cellContent}
       </div>
@@ -2253,6 +2406,10 @@ const SplitView: React.FC<ViewProps & {
   const [currentZoomLevel, setCurrentZoomLevel] = useState<number | undefined>(undefined);
   const [shouldFitToScreen, setShouldFitToScreen] = useState(false);
   const [currentViewDays, setCurrentViewDays] = useState<number>(60); // Default view
+  
+  // Today button state (moved up to be accessible by zoom functions)
+  const [todayResetKey, setTodayResetKey] = useState(0);
+  const [isTodayPinned, setIsTodayPinned] = useState(true);
 
   // Use consistent now date for all calculations in this component
   const now = new Date();
@@ -2261,12 +2418,14 @@ const SplitView: React.FC<ViewProps & {
     if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('🔍 Setting zoom level to', days, 'days');
     setCurrentZoomLevel(days);
     setShouldFitToScreen(false); // Reset fit-to-screen when setting specific zoom
+    setIsTodayPinned(false); // Deselect Today button when zoom is changed
   }, []);
 
   const fitToScreen = useCallback(() => {
     if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('📐 Fitting to screen');
     setShouldFitToScreen(true);
     setCurrentZoomLevel(undefined); // Reset zoom level when fitting to screen
+    setIsTodayPinned(false); // Deselect Today button when fitting to screen
   }, []);
 
   const handleZoomChange = useCallback((days: number) => {
@@ -2289,6 +2448,9 @@ const SplitView: React.FC<ViewProps & {
   const [isBudgetExpanded, setIsBudgetExpanded] = useState(false);
   // Critical Path Drawer state
   const [cpDrawerOpen, setCpDrawerOpen] = useState(false);
+  
+  // Critical path highlighting state (use existing cpmOverlay)
+  // const [showCriticalPath, setShowCriticalPath] = useState(false); // Removed - using existing cpmOverlay
   
   // Grid editing state
     const [editingCell, setEditingCell] = useState<{taskId: number, field: string} | null>(null);
@@ -2383,18 +2545,65 @@ const SplitView: React.FC<ViewProps & {
   // Cell editing handlers
   const handleCellEdit = async (taskId: number, field: string, value: string) => {
     try {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      
       const updateData: any = {};
+      let hasWarning = false;
+      let warningMessage = '';
       
       // Convert value based on field type
       if (field === 'progressPercent') {
         updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
       } else if (field === 'startDate' || field === 'endDate') {
-        updateData[field] = new Date(value).toISOString();
+        const newDate = new Date(value);
+        if (isNaN(newDate.getTime())) {
+          toast({
+            title: "Invalid Date",
+            description: "Please enter a valid date.",
+            variant: "destructive",
+          });
+          return;
+        }
+        
+        // Validate date logic
+        if (field === 'startDate' && task.endDate) {
+          const endDate = new Date(task.endDate);
+          if (newDate > endDate) {
+            toast({
+              title: "Date Conflict",
+              description: "Start date cannot be after end date.",
+              variant: "destructive",
+            });
+            return;
+          }
+        } else if (field === 'endDate' && task.startDate) {
+          const startDate = new Date(task.startDate);
+          if (newDate < startDate) {
+            toast({
+              title: "Date Conflict",
+              description: "End date cannot be before start date.",
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+        
+        updateData[field] = newDate.toISOString();
       } else if (field === 'estimatedCost' || field === 'actualCost') {
         const min = VALIDATION_RULES.MIN_COST;
         const max = VALIDATION_RULES.MAX_COST;
         const num = parseFloat(value.replace(/[^\d.]/g, '')) || 0;
         updateData[field] = Math.max(min, Math.min(max, num));
+        
+        // Check for cost warnings
+        if (field === 'actualCost') {
+          const estimatedCost = task.estimatedCost || 0;
+          if (num > estimatedCost) {
+            hasWarning = true;
+            warningMessage = `Actual cost ($${num.toFixed(2)}) exceeds estimated cost ($${estimatedCost.toFixed(2)})`;
+          }
+        }
       } else {
         // Route status edits to statusOverride to avoid colliding with calculated status
         if (field === 'status') {
@@ -2407,15 +2616,32 @@ const SplitView: React.FC<ViewProps & {
       if (updateTask) {
         await updateTask(taskId, updateData);
         
+        // Show warning if applicable
+        if (hasWarning) {
+          toast({
+            title: "Cost Warning",
+            description: warningMessage,
+            variant: "default",
+          });
+        } else if (field !== 'startDate' && field !== 'endDate') {
+          // Only show success toast for non-date fields to avoid interference
+          const fieldDisplayName = field === 'progressPercent' ? 'Progress' :
+                                 field === 'estimatedCost' ? 'Estimated Cost' :
+                                 field === 'actualCost' ? 'Actual Cost' :
+                                 field === 'name' ? 'Task Name' :
+                                 field === 'statusOverride' ? 'Status' :
+                                 field.charAt(0).toUpperCase() + field.slice(1);
+          toast({
+            title: "Task Updated",
+            description: `${fieldDisplayName} has been updated successfully.`,
+            variant: "default",
+          });
+        }
+        
         // Invalidate all relevant queries to refresh data
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ALL_PROJECTS });
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(project.id) });
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(project.id) });
-        
-        toast({
-          title: "Task Updated",
-          description: `${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully`,
-        });
       }
       setEditingCell(null);
     } catch (error) {
@@ -2437,13 +2663,17 @@ const SplitView: React.FC<ViewProps & {
       
       // Format value for editing
       if (field === 'startDate' || field === 'endDate') {
-        try {
-          const formattedDate = currentValue ? formatDate(currentValue) : '';
-          setEditValue(formattedDate.includes('T') ? formattedDate.split('T')[0] : formattedDate);
-        } catch (error) {
-          console.error('Error formatting date:', error);
-          setEditValue('');
-        }
+        const dateValue = currentValue ? new Date(currentValue).toISOString().split('T')[0] : '';
+        setEditValue(dateValue);
+      } else if (field === 'estimatedCost' || field === 'actualCost') {
+        const numericValue = currentValue !== undefined && currentValue !== null ? toNumber(currentValue) : undefined;
+        setEditValue(
+          numericValue !== undefined && Number.isFinite(numericValue)
+            ? numericValue.toString()
+            : ''
+        );
+      } else if (field === 'progressPercent') {
+        setEditValue(currentValue !== undefined && currentValue !== null ? String(currentValue) : '');
       } else {
         setEditValue(currentValue?.toString() || '');
       }
@@ -2473,6 +2703,7 @@ const SplitView: React.FC<ViewProps & {
             onChange={(e) => setEditValue(e.target.value)}
             onBlur={() => handleCellEdit(task.id, field, editValue)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             className="w-full p-1 text-sm border rounded"
             autoFocus
           >
@@ -2490,20 +2721,27 @@ const SplitView: React.FC<ViewProps & {
             onChange={(e) => setEditValue(e.target.value)}
             onBlur={() => handleCellEdit(task.id, field, editValue)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
-            className="w-full p-1 text-sm border rounded"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full p-2 text-sm border-2 border-blue-300 rounded-md focus:border-blue-500 focus:outline-none bg-blue-50 font-medium"
             autoFocus
+            min="2020-01-01"
+            max="2030-12-31"
           />
         );
       } else {
         return (
           <input
-            type={field === 'progressPercent' || field.includes('Cost') ? 'number' : 'text'}
+            type={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' ? 'number' : 'text'}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
             onBlur={() => handleCellEdit(task.id, field, editValue)}
             onKeyDown={(e) => handleKeyPress(e, task.id, field)}
+            onClick={(e) => e.stopPropagation()}
             className="w-full p-1 text-sm border rounded"
             autoFocus
+            min={field === 'progressPercent' || field === 'estimatedCost' || field === 'actualCost' ? 0 : undefined}
+            max={field === 'progressPercent' ? 100 : undefined}
+            step={field === 'estimatedCost' || field === 'actualCost' ? '0.01' : field === 'progressPercent' ? '1' : undefined}
           />
         );
       }
@@ -2783,14 +3021,31 @@ const SplitView: React.FC<ViewProps & {
         {/* Rows - EXACT match to Gantt structure */}
         <div className="flex-1 overflow-y-auto bg-card">
           {filteredTasks.map((task, taskIndex) => {
-            // Row background colors based on task status - consistent with gantt chart
+            // Row background colors based on task status and critical path - consistent with gantt chart
             const getRowClassName = () => {
               const currentStatus = calculateTaskStatus(task, now);
-              if (currentStatus === 'complete') return 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
-              if (currentStatus === 'active') return 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
-              if (currentStatus === 'at-risk') return 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
-              if (currentStatus === 'scheduled') return 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
-              return 'hover:bg-muted/20'; // fallback
+              const isCritical = criticalSet.has(task.id);
+              
+              // Base status colors
+              let baseClass = '';
+              if (currentStatus === 'complete') baseClass = 'bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900';
+              else if (currentStatus === 'active') baseClass = 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900';
+              else if (currentStatus === 'at-risk') baseClass = 'bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900';
+              else if (currentStatus === 'scheduled') baseClass = 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-800';
+              else baseClass = 'hover:bg-muted/20'; // fallback
+              
+              // Apply critical path highlighting if enabled
+              if (cpmOverlay) {
+                if (isCritical) {
+                  // Critical tasks get a red border and slightly stronger colors
+                  return `${baseClass} border-l-4 border-l-red-500 shadow-sm`;
+                } else {
+                  // Non-critical tasks are dimmed
+                  return `${baseClass} opacity-60 hover:opacity-80`;
+                }
+              }
+              
+              return baseClass;
             };
             
             return (
@@ -2865,8 +3120,6 @@ const SplitView: React.FC<ViewProps & {
   };
 
   // Gantt without header component - with consistent alignment
-  const [todayResetKey, setTodayResetKey] = useState(0);
-  const [isTodayPinned, setIsTodayPinned] = useState(true);
   const [cpmOverlay, setCpmOverlay] = useState(false);
   // Remember view per project (zoom only for now)
   useEffect(() => {
@@ -3172,9 +3425,15 @@ const SplitView: React.FC<ViewProps & {
                 size="sm"
                 variant="outline"
                 onClick={() => { 
-                  setTodayResetKey(k => k + 1); 
-                  setIsTodayPinned(true);
-                  setShouldFitToScreen(false);
+                  if (isTodayPinned) {
+                    // If already pinned, deselect it
+                    setIsTodayPinned(false);
+                  } else {
+                    // If not pinned, activate today view
+                    setTodayResetKey(k => k + 1); 
+                    setIsTodayPinned(true);
+                    setShouldFitToScreen(false);
+                  }
                 }}
                 className="border"
                 style={isTodayPinned ? {
@@ -3287,6 +3546,23 @@ const SplitView: React.FC<ViewProps & {
                 <Settings className="w-4 h-4 mr-1" />
                 Columns
               </Button>
+              
+              {/* Critical Path Toggle Button */}
+              <Button 
+                size="sm" 
+                variant={cpmOverlay ? "default" : "outline"}
+                onClick={() => setCpmOverlay(!cpmOverlay)}
+                className="h-8 px-3 border ml-2"
+                style={cpmOverlay ? {
+                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                  borderColor: 'rgba(239, 68, 68, 0.30)',
+                  color: '#dc2626'
+                } : { backgroundColor: 'white', borderColor: '#000', color: '#000' }}
+                title="Highlight critical path tasks and dim non-critical tasks"
+              >
+                <GitBranch className="w-4 h-4 mr-1" />
+                Critical Path
+              </Button>
             </div>
           </div>
 
@@ -3298,7 +3574,7 @@ const SplitView: React.FC<ViewProps & {
               variant={currentZoomLevel === 30 ? "default" : "outline"} 
               onClick={() => setZoomLevel(30)} 
               title="1 Month View" 
-              className="h-7 px-2 text-xs"
+              className="h-6 px-1.5 text-xs scale-90"
             >
               1M
             </Button>
@@ -3307,7 +3583,7 @@ const SplitView: React.FC<ViewProps & {
               variant={currentZoomLevel === 90 ? "default" : "outline"} 
               onClick={() => setZoomLevel(90)} 
               title="3 Months View" 
-              className="h-7 px-2 text-xs"
+              className="h-6 px-1.5 text-xs scale-90"
             >
               3M
             </Button>
@@ -3316,7 +3592,7 @@ const SplitView: React.FC<ViewProps & {
               variant={currentZoomLevel === 180 ? "default" : "outline"} 
               onClick={() => setZoomLevel(180)} 
               title="6 Months View" 
-              className="h-7 px-2 text-xs"
+              className="h-6 px-1.5 text-xs scale-90"
             >
               6M
             </Button>
@@ -3325,7 +3601,7 @@ const SplitView: React.FC<ViewProps & {
               variant={currentZoomLevel === 365 ? "default" : "outline"} 
               onClick={() => setZoomLevel(365)} 
               title="1 Year View" 
-              className="h-7 px-2 text-xs"
+              className="h-6 px-1.5 text-xs scale-90"
             >
               1Y
             </Button>
@@ -3336,7 +3612,7 @@ const SplitView: React.FC<ViewProps & {
               variant={shouldFitToScreen ? "default" : "outline"} 
               onClick={() => fitToScreen()} 
               title="Fit All Tasks - Show complete project timeline from earliest to latest task" 
-              className="h-7 px-2 text-xs"
+              className="h-6 px-1.5 text-xs scale-90"
             >
               📐
             </Button>
@@ -6041,7 +6317,7 @@ export default function Schedule() {
             <div className="flex items-center">
               <div className="flex-shrink-0 flex items-center">
                 <Link href="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
-                  <AstrolabeIcon
+                  <PendulumIcon
                     className="h-10 w-10 text-primary flex-shrink-0"
                     data-testid="icon-logo"
                   />
