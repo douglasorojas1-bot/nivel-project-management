@@ -171,7 +171,7 @@ export default function Dashboard() {
 
     return tasks
       .map((task: Task) => {
-        const currentStatus = calculateTaskStatus({ ...task, statusOverride: task.statusOverride ?? undefined }, now);
+        const currentStatus = calculateTaskStatus({ ...task, statusOverride: task.statusOverride || undefined }, now);
         if (currentStatus === 'complete') return null;
 
         const taskEnd = new Date(task.endDate);
