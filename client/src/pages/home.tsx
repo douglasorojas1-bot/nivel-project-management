@@ -40,7 +40,7 @@ import {
 export default function Home() {
   // SEO Optimization: Set page title and meta description
   useEffect(() => {
-    document.title = "Astrolabe - Construction Project Management Software | Real Estate EVM Platform";
+    document.title = "Pendulum - Construction Project Management Software | Real Estate EVM Platform";
     
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
@@ -54,14 +54,14 @@ export default function Home() {
     const metaTags = [
       { name: 'keywords', content: 'construction project management software, real estate project management, earned value metrics, PMI, construction software, project management platform, EVM software, critical path analysis, CPM' },
       { name: 'robots', content: 'index, follow' },
-      { name: 'author', content: 'Astrolabe' },
+      { name: 'author', content: 'Pendulum' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
-      { property: 'og:title', content: 'Astrolabe - Construction Project Management Software | Real Estate EVM Platform' },
+      { property: 'og:title', content: 'Pendulum - Construction Project Management Software | Real Estate EVM Platform' },
       { property: 'og:description', content: 'Professional construction project management software with earned value metrics, live budget tracking, and critical path analysis for real estate projects.' },
       { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'Astrolabe' },
+      { property: 'og:site_name', content: 'Pendulum' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: 'Astrolabe - Construction Project Management Software' },
+      { name: 'twitter:title', content: 'Pendulum - Construction Project Management Software' },
       { name: 'twitter:description', content: 'Earned value metrics and CPM scheduling for construction and real estate projects.' }
     ];
 
@@ -109,14 +109,14 @@ export default function Home() {
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "Astrolabe",
+        "name": "Pendulum",
         "description": "Construction and real estate project management software with earned value metrics and critical path analysis (CPM)",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web-based",
         
         "manufacturer": {
           "@type": "Organization",
-          "name": "Astrolabe"
+          "name": "Pendulum"
         }
       },
       {
@@ -133,10 +133,10 @@ export default function Home() {
           },
           {
             "@type": "Question",
-            "name": "Is Astrolabe suitable for construction companies?",
+            "name": "Is Pendulum suitable for construction companies?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, Astrolabe is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
+              "text": "Yes, Pendulum is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
             }
           }
         ]
@@ -275,7 +275,7 @@ export default function Home() {
 
   const demoProject: Project = {
     id: 1,
-    name: "Astrolabe HQ – Phase 1",
+    name: "Pendulum HQ – Phase 1",
     description: "New construction of 6‑story mixed‑use building",
     location: "San Francisco, CA",
     startDate: new Date("2025-01-01"),
@@ -710,7 +710,7 @@ export default function Home() {
               Construction Project Management Software FAQ
             </h2>
             <p className="text-xl text-slate-600">
-              Common questions about Astrolabe's construction and real estate project management platform.
+              Common questions about Pendulum's construction and real estate project management platform.
             </p>
           </div>
 
@@ -727,9 +727,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Astrolabe suitable for construction companies?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Pendulum suitable for construction companies?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Yes, Astrolabe is specifically designed for construction and real estate projects. It includes features like 
+                  Yes, Pendulum is specifically designed for construction and real estate projects. It includes features like 
                   critical path analysis, resource management, and budget tracking tailored for the construction industry.
                 </p>
               </CardContent>
@@ -747,9 +747,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Astrolabe compare to other project management tools?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Pendulum compare to other project management tools?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Unlike general project management tools, Astrolabe focuses on construction and real estate with earned value metrics (SPI, CPI),
+                  Unlike general project management tools, Pendulum focuses on construction and real estate with earned value metrics (SPI, CPI),
                   CPM schedule analysis, industry-specific workflows, and executive-level dashboards.
                 </p>
               </CardContent>
@@ -787,7 +787,7 @@ export default function Home() {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-border">
         <div className="max-w-7xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © 2025 Astrolabe. Next-generation project management for construction and real estate.
+            © 2025 Pendulum. Next-generation project management for construction and real estate.
           </p>
         </div>
       </footer>

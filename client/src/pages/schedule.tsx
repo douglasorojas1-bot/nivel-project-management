@@ -6321,7 +6321,7 @@ export default function Schedule() {
                     className="h-10 w-10 text-primary flex-shrink-0"
                     data-testid="icon-logo"
                   />
-                  <span className="text-xl font-bold text-foreground ml-3">Astrolabe</span>
+                  <span className="text-xl font-bold text-foreground ml-3">Pendulum</span>
               </Link>
               </div>
               <Navigation />

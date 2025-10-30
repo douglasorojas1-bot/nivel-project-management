@@ -526,7 +526,7 @@ export default function Dashboard() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Link href="/">
-                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
+                <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Pendulum</h1>
               </Link>
               <Navigation />
             </div>

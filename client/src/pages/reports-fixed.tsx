@@ -5,7 +5,7 @@ export function Reports() {
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Astrolabe</h1>
+              <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Pendulum</h1>
             </div>
           </div>
         </div>
