@@ -520,8 +520,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     };
 
     const forecast = generateForecastData();
-    const forecastData = forecast.forecastData;
-    const impactData = forecast.impacts;
+    const forecastData = forecast?.forecastData || [];
+    const impactData = forecast?.impacts || null;
 
     // Predictive analytics
     if (!selected) return null;
@@ -1641,10 +1641,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
 
               {/* Forecast Chart */}
-              {analytics.forecast.forecastData && analytics.forecast.forecastData.length > 0 && (
+              {analytics?.forecast?.forecastData && analytics.forecast.forecastData.length > 0 && (
                 <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <RechartsLineChart data={analytics.forecast.forecastData} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
+                    <RechartsLineChart data={analytics.forecast?.forecastData || []} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
                       <ReferenceArea y1={0.8} y2={0.9} fill="#eab308" fillOpacity={0.10} />
@@ -1715,7 +1715,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       />
 
                       {/* Forecast Tooltip */}
-                      <Tooltip content={(props) => <ForecastTooltip {...props} impacts={analytics.forecast.impacts} />} />
+                      <Tooltip content={(props) => <ForecastTooltip {...props} impacts={analytics.forecast?.impacts} />} />
 
                       {/* Legend top-right inside plot area - larger for presentations */}
                       <Legend 
