@@ -62,8 +62,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const [activeTab, setActiveTab] = useState('cash-flow');
   const [isCreatingBaseline, setIsCreatingBaseline] = useState(false);
   // Forecast tab: EAC method selection
-  const [eacMethod, setEacMethod] = useState<'cpi' | 'optimistic' | 'timecost' | 'replan'>('cpi');
-  const [replanETC, setReplanETC] = useState<string>('');
+  const [eacMethod, setEacMethod] = useState<'cpi' | 'optimistic' | 'timecost'>('cpi');
   // Forecast tab: Schedule method selection (timeline)
   const [timelineMethod, setTimelineMethod] = useState<'es' | 'spi'>('es');
 
@@ -82,6 +81,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const insufficientBaselines = (baselines?.length || 0) < 2;
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
   const [timelineDetailMethod, setTimelineDetailMethod] = useState<'es' | 'spi'>(timelineMethod);
+  const [budgetDetailMethod, setBudgetDetailMethod] = useState<'cpi' | 'optimistic' | 'timecost'>(eacMethod);
   const { toast } = useToast();
   const [roleView, setRoleView] = useState<'executive' | 'pm'>('executive');
   const [serverCashFlow, setServerCashFlow] = useState<any[] | null>(null);
@@ -189,6 +189,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   useEffect(() => {
     setTimelineDetailMethod(timelineMethod);
   }, [timelineMethod]);
+
+  useEffect(() => {
+    setBudgetDetailMethod(eacMethod);
+  }, [eacMethod]);
 
   // Helper functions for baseline analytics
   const calculateProjectedCompletion = (
@@ -495,9 +499,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       const eacSelected = (
         eacMethod === 'cpi' ? Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))) :
         eacMethod === 'optimistic' ? Math.max(0, AC + (BAC - EV)) :
-        eacMethod === 'timecost' ? Math.max(0, AC + ((BAC - EV) / Math.max((CPI || 0) * (SPI_t || 0.1), 0.1))) :
-        // Re-plan (AC + ETC). If ETC is blank, treat as 0 to align with card behavior.
-        Math.max(0, AC + (parseFloat(replanETC || '0') || 0))
+        Math.max(0, AC + ((BAC - EV) / Math.max((CPI || 0) * (SPI_t || 0.1), 0.1)))
       );
       const budgetImpactRaw = Math.round(eacSelected - BAC);
 
@@ -594,7 +596,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       performanceScore: (latestSPI + latestCPI) / 2 * 100,
       confidenceBands: { spi: spiBand, cpi: cpiBand }
     };
-  }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics, timelineMethod, eacMethod, replanETC, serverTrends]);
+  }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics, timelineMethod, eacMethod, serverTrends]);
 
   // Unified budget forecast numbers used across cards/badges
   const budgetForecast = useMemo(() => {
@@ -612,12 +614,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const eacCPI = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1)));
     const eacOptimistic = Math.max(0, AC + (BAC - EV));
     const eacTimeCost = Math.max(0, AC + ((BAC - EV) / Math.max((CPI || 0) * (SPI_t || 0.1), 0.1)));
-    // Re-plan is AC + new ETC; compute on demand using entered value where applicable
     const eacOptions = {
       cpi: eacCPI,
       optimistic: eacOptimistic,
       timecost: eacTimeCost,
-      replanDefault: eacOptimistic, // baseline if no ETC provided
     } as const;
     // Keep legacy single eac for existing callers (default CPI)
     const eac = eacCPI;
@@ -785,8 +785,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const selectedEac = (
       eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
       eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-      eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
-      AC + (parseFloat(replanETC || '0') || 0)
+      budgetForecast.eacOptions.timecost
     );
     const vacSel = BAC - selectedEac;
     const badgeLabel = vacSel >= 0 ? `${Math.round(vacSel / 1000)}k under` : `${Math.round(Math.abs(vacSel) / 1000)}k over`;
@@ -794,8 +793,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const methodLabel = (
       eacMethod === 'cpi' ? 'Default (CPI)' :
       eacMethod === 'optimistic' ? 'Optimistic (on budget)' :
-      eacMethod === 'timecost' ? 'Time–Cost (CPI×SPIᵗ)' :
-      'Re‑plan (AC + ETC)'
+      'Time–Cost (CPI×SPIᵗ)'
     );
     return {
       AC,
@@ -809,7 +807,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       tcpiToBAC: budgetForecast.tcpiToBAC,
       tcpiToSelected: budgetForecast.tcpiToEAC(selectedEac),
     };
-  }, [budgetForecast, eacMethod, replanETC]);
+  }, [budgetForecast, eacMethod]);
 
   const computeScheduleEfficiency = useCallback(
     (method: 'es' | 'spi') => {
@@ -849,6 +847,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const scheduleMethodLabels: Record<'es' | 'spi', string> = useMemo(() => ({
     es: 'Earned Schedule (SPIᵗ)',
     spi: 'SPI-based (PD ÷ SPI)',
+  }), []);
+
+  const budgetMethodLabels: Record<'cpi' | 'optimistic' | 'timecost', string> = useMemo(() => ({
+    cpi: 'Default (CPI)',
+    optimistic: 'Optimistic (on budget)',
+    timecost: 'Time–Cost (CPI×SPIᵗ)',
   }), []);
 
   const selectedScheduleOutlook = useMemo(() => getScheduleOutlook(primaryScheduleEfficiency.raw), [primaryScheduleEfficiency.raw, getScheduleOutlook]);
@@ -892,7 +896,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     [timelineMethod, alternateMethod, projectedCompletion, projectedCompletionAlternate]
   );
 
-  const renderTimelineDetail = useCallback((method: 'es' | 'spi') => {
+    const renderTimelineDetail = useCallback((method: 'es' | 'spi') => {
     const projection = getProjectionForMethod(method);
     if (!projection || !selected) {
       return (
@@ -1055,6 +1059,193 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     selected,
   ]);
 
+  const renderBudgetDetail = useCallback((method: 'cpi' | 'optimistic' | 'timecost') => {
+    const { AC, EV, BAC, eacOptions, tcpiToBAC, tcpiToEAC } = budgetForecast;
+    const projectStartDate = new Date(currentProject.startDate);
+    const projectEndDate = new Date(currentProject.endDate);
+    const { SPI_t } = computeSPI_t({ projectStart: projectStartDate, projectEnd: projectEndDate, BAC, EV });
+    const cpiLive = earnedValueMetrics?.costPerformanceIndex ?? selected.cpi ?? 1;
+    const methodEac =
+      method === 'cpi'
+        ? eacOptions.cpi
+        : method === 'optimistic'
+          ? eacOptions.optimistic
+          : eacOptions.timecost;
+
+    const methodVac = BAC - methodEac;
+    const varianceDisplay = (methodVac >= 0 ? '+' : '-') + '$' + Math.round(Math.abs(methodVac) / 1000) + 'k';
+    const severity = Math.abs(methodVac) / Math.max(1, BAC) > 0.05;
+    const outlook = methodVac < 0
+      ? (severity ? 'Significant overrun likely—tighten controls immediately.' : 'Overrun risk detected—reinforce cost controls.')
+      : 'Underrun likely—maintain efficiency and contingency.';
+    const guidance = methodVac >= 0
+      ? 'Maintain CPI ≥ 1.00 to protect contingency.'
+      : `Raise CPI to ${tcpiToEAC(methodEac).toFixed(2)} to recover budget.`;
+    const methodLabel = budgetMethodLabels[method];
+
+    const methodWhy = method === 'cpi'
+      ? 'Most-used PMI method projecting current cost efficiency forward.'
+      : method === 'optimistic'
+        ? 'Stakeholder-optimistic scenario assuming remaining work follows baseline.'
+        : 'Couples cost and schedule efficiency when burn is schedule-driven.';
+    const methodFactors = method === 'cpi'
+      ? 'Inputs: AC (spent), EV (earned), BAC (budget), CPI (cost efficiency). Formula: AC + (BAC − EV) ÷ CPI.'
+      : method === 'optimistic'
+        ? 'Inputs: AC, EV, BAC. Formula: AC + (BAC − EV).'
+        : 'Inputs: AC, EV, BAC, CPI, SPIᵗ. Formula: AC + (BAC − EV) ÷ (CPI × SPIᵗ).';
+
+    const formulaLines = method === 'cpi'
+      ? [
+          'EAC = AC + ((BAC − EV) ÷ CPI)',
+          `EAC = $${formatCurrencyWhole(AC)} + (($${formatCurrencyWhole(BAC)} − $${formatCurrencyWhole(EV)}) ÷ ${cpiLive.toFixed(3)})`,
+        ]
+      : method === 'optimistic'
+        ? [
+            'EAC = AC + (BAC − EV)',
+            `EAC = $${formatCurrencyWhole(AC)} + ($${formatCurrencyWhole(BAC)} − $${formatCurrencyWhole(EV)})`,
+          ]
+        : [
+            'EAC = AC + ((BAC − EV) ÷ (CPI × SPIᵗ))',
+            `EAC = $${formatCurrencyWhole(AC)} + (($${formatCurrencyWhole(BAC)} − $${formatCurrencyWhole(EV)}) ÷ (${cpiLive.toFixed(3)} × ${(SPI_t || 0).toFixed(3)}))`,
+          ];
+
+    const actionBullets = methodVac < 0
+      ? [
+          'Freeze discretionary spend and re-baseline the cost plan.',
+          'Escalate procurement renegotiations to improve unit rates.',
+          'Require executive approval for all change orders until variance stabilises.',
+        ]
+      : [
+          'Maintain current cost controls and monitor burn carefully.',
+          'Reinvest savings into high-value scope or contingency reserves.',
+          'Document cost efficiencies to replicate on future phases.',
+        ];
+
+    if (method === 'timecost') {
+      actionBullets.push('Align schedule acceleration efforts with cost recovery to protect margin.');
+    }
+
+    const stepOneLeft = [
+      { label: 'Actual Cost (AC)', value: `$${formatCurrencyWhole(AC)}` },
+      { label: 'Earned Value (EV)', value: `$${formatCurrencyWhole(EV)}` },
+      { label: 'Budget at Completion (BAC)', value: `$${formatCurrencyWhole(BAC)}` },
+    ];
+
+    const stepOneRight =
+      method === 'timecost'
+        ? [
+            { label: 'Current CPI', value: cpiLive.toFixed(3) },
+            { label: 'SPIᵗ', value: (SPI_t || 0).toFixed(3) },
+            { label: 'TCPI Target', value: tcpiToEAC(methodEac).toFixed(2) },
+          ]
+        : [
+            { label: 'Current CPI', value: cpiLive.toFixed(3) },
+            { label: 'EAC (method)', value: `$${formatCurrencyWhole(methodEac)}` },
+            { label: 'Variance (method)', value: `$${formatCurrencyWhole(methodVac)}` },
+          ];
+
+    const tcpiTarget = tcpiToEAC(methodEac).toFixed(2);
+    const tcpiToBudget = tcpiToBAC.toFixed(2);
+
+    return (
+      <div className="space-y-8">
+        <section className="space-y-2">
+          <h3 className="text-lg font-semibold text-foreground">{methodLabel}</h3>
+          <p className="text-sm text-muted-foreground">{methodWhy}</p>
+          <p className="text-xs text-muted-foreground">{methodFactors}</p>
+        </section>
+
+        <section className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-border/60 bg-background px-4 py-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Estimate at Completion</p>
+            <p className="text-sm font-semibold text-foreground">${formatCurrencyWhole(methodEac)}</p>
+            <p className="text-xs text-muted-foreground mt-1">Method-specific projection</p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-background px-4 py-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Variance</p>
+            <p className={`text-sm font-semibold ${methodVac >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{varianceDisplay}</p>
+            <p className="text-xs text-muted-foreground mt-1">Vs {formatCurrencyWhole(currentProject.totalBudget)} budget</p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-background px-4 py-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Cost Efficiency</p>
+            <p className={`text-sm font-semibold ${cpiLive >= 0.95 ? 'text-green-600' : cpiLive >= 0.8 ? 'text-orange-600' : 'text-red-600'}`}>{(cpiLive * 100).toFixed(0)}%</p>
+            <p className="text-xs text-muted-foreground mt-1">Current CPI</p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-background px-4 py-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Runway</p>
+            <p className="text-sm font-semibold text-foreground">{runwayLabel}</p>
+            <p className="text-xs text-muted-foreground mt-1">Budget remaining at current burn</p>
+          </div>
+        </section>
+
+        <section className="rounded-md border border-green-100 bg-green-50/70 px-4 py-3 text-sm text-green-900">
+          <span className="font-semibold">Outlook: </span>{outlook}
+          <div className="text-xs text-green-800 mt-1">{guidance}</div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="rounded-lg border border-border bg-background">
+            <div className="border-b border-border/60 px-4 py-3 text-sm font-medium text-foreground">Step 1 · Inputs</div>
+            <div className="grid gap-3 px-4 py-3 text-xs text-muted-foreground sm:grid-cols-2">
+              <div className="space-y-1">
+                {stepOneLeft.map(({ label, value }) => (
+                  <div key={label}><span className="font-medium text-foreground">{label}:</span> {value}</div>
+                ))}
+              </div>
+              <div className="space-y-1">
+                {stepOneRight.map(({ label, value }) => (
+                  <div key={label}><span className="font-medium text-foreground">{label}:</span> {value}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-background">
+            <div className="border-b border-border/60 px-4 py-3 text-sm font-medium text-foreground">Step 2 · Core Formula</div>
+            <div className="space-y-3 px-4 py-3 text-xs text-muted-foreground">
+              <div className="font-medium text-foreground">{formulaLines[0]}</div>
+              <div className="rounded-md bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-700">{formulaLines[1]}</div>
+              <div className="rounded-md bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-700">
+                EAC ≈ ${formatCurrencyWhole(methodEac)} ({(methodEac / 1_000_000).toFixed(2)}M)
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-background">
+            <div className="border-b border-border/60 px-4 py-3 text-sm font-medium text-foreground">Step 3 · Impact</div>
+            <div className="space-y-2 px-4 py-3 text-xs text-muted-foreground">
+              <div className="rounded-md bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-700">
+                VAC = ${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(methodEac)} = ${formatCurrencyWhole(methodVac)}
+              </div>
+              <div className="rounded-md bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-700">
+                TCPI to BAC = {tcpiToBudget} • TCPI to Target = {tcpiTarget}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-green-100 bg-green-50 px-4 py-3">
+          <p className="text-sm font-semibold text-green-900">Action Checklist</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-green-800">
+            {actionBullets.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    );
+  }, [
+    budgetForecast,
+    budgetMethodLabels,
+    currentProject.endDate,
+    currentProject.startDate,
+    currentProject.totalBudget,
+    earnedValueMetrics,
+    formatCurrencyWhole,
+    runwayLabel,
+    selected.cpi,
+  ]);
+
   const budgetForecastMessage = useMemo(() => {
     const overrun = budgetSummary.vacSel < 0;
     const absolute = Math.abs(budgetSummary.vacSel);
@@ -1065,6 +1256,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const shortfall = overrun ? `You'll need an extra ${Math.round(absolute / 1000)}k—consider a scope review or contingency draw.` : null;
     return { overrun, narrative, shortfall };
   }, [budgetSummary.vacSel, currentProject.totalBudget]);
+
+
   // Dynamic Y-axis for Performance Trends (SPI/CPI) with sane bounds
   const trendsYAxisDomain = useMemo<[number, number]>(() => {
     try {
@@ -1485,8 +1678,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       Budget impacts use {
                         eacMethod === 'cpi' ? 'CPI (AC + (BAC − EV) ÷ CPI)' :
                         eacMethod === 'optimistic' ? 'Optimistic (AC + (BAC − EV))' :
-                        eacMethod === 'timecost' ? 'Time–Cost (AC + (BAC − EV) ÷ (CPI × SPIᵗ))' :
-                        'Re‑plan (AC + ETC)'
+                        'Time–Cost (AC + (BAC − EV) ÷ (CPI × SPIᵗ))'
                       }.
                     </div>
                   }
@@ -1498,7 +1690,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">Schedule: {timelineMethod === 'es' ? 'SPIᵗ (TEAC)' : 'SPI (PD ÷ SPI)'}</Badge>
                   <Badge variant="outline" className="text-[10px] bg-green-50 text-green-700 border-green-200">Budget: {
-                    eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : eacMethod === 'timecost' ? 'Time–Cost' : 'Re‑plan'
+                    eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : 'Time–Cost'
                   }</Badge>
                 </div>
                 <div className="flex items-center gap-4">
@@ -1524,7 +1716,6 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         <SelectItem value="cpi">Default (CPI)</SelectItem>
                         <SelectItem value="optimistic">Optimistic (on budget)</SelectItem>
                         <SelectItem value="timecost">Time–Cost (CPI×SPIᵗ)</SelectItem>
-                        <SelectItem value="replan">Re‑plan (AC + ETC)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1750,8 +1941,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               const eacSel = (
                                 eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
                                 eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-                                eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
-                                AC + (parseFloat(replanETC || '0') || 0)
+                                budgetForecast.eacOptions.timecost
                               );
                               const vacSel = BAC - eacSel;
                               const vacRatio = BAC > 0 ? (vacSel / BAC) : 0;
@@ -1951,8 +2141,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 const eacSelected = (
                   eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
                   eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-                  eacMethod === 'timecost' ? Math.max(0, AC + ((BAC - EV) / Math.max((earnedValueMetrics?.costPerformanceIndex || 1) * (spiT || 0.1), 0.1))) :
-                  AC + (parseFloat(replanETC || '0') || 0)
+                  Math.max(0, AC + ((BAC - EV) / Math.max((earnedValueMetrics?.costPerformanceIndex || 1) * (spiT || 0.1), 0.1)))
                 );
                 const budgetImpact = Math.round(eacSelected - BAC);
                 const budgetImpactPercent = Math.round((budgetImpact / Math.max(BAC, 1)) * 100);
@@ -2102,7 +2291,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     </div>
                     {/* Consolidated notes for Cost Projections (single instance) */}
                     <div className="mt-1 mb-1 text-[11px] text-gray-600 text-center">
-                      BAC = Budget at Completion • EAC = Estimate at Completion • VAC = Variance at Completion (Budget − EAC) • Budget Method: {eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : eacMethod === 'timecost' ? 'Time–Cost' : 'Re‑plan'}
+                      BAC = Budget at Completion • EAC = Estimate at Completion • VAC = Variance at Completion (Budget − EAC) • Budget Method: {eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : 'Time–Cost'}
                     </div>
                   </div>
                 ) : (
@@ -2160,210 +2349,33 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <h3 className="font-semibold text-green-900 mb-3">Current Cost Performance</h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-green-700">Cost Performance Index (CPI):</span>
-                  <div className="font-bold text-lg">{selected.cpi.toFixed(2)}</div>
-                </div>
-                <div>
-                  <span className="text-green-700">Cost Efficiency:</span>
-                  <div className={`font-bold ${
-                    selected.cpi >= 0.95 ? 'text-green-600' : 
-                    selected.cpi >= 0.8 ? 'text-orange-600' : 'text-red-600'
-                  }`}>
-                    {selected.cpi >= 0.95 ? 'Efficient' : 
-                     selected.cpi >= 0.8 ? 'Concerning' : 'Critical'}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <Tabs
+              value={budgetDetailMethod}
+              onValueChange={(value) => setBudgetDetailMethod(value as 'cpi' | 'optimistic' | 'timecost')}
+              className="space-y-4"
+            >
+              <TabsList className="grid w-full grid-cols-3 bg-green-50 border border-green-200 rounded-md">
+                <TabsTrigger value="cpi" className="data-[state=active]:bg-white data-[state=active]:text-green-700">
+                  Default (CPI)
+                </TabsTrigger>
+                <TabsTrigger value="optimistic" className="data-[state=active]:bg-white data-[state=active]:text-green-700">
+                  Optimistic
+                </TabsTrigger>
+                <TabsTrigger value="timecost" className="data-[state=active]:bg-white data-[state=active]:text-green-700">
+                  Time–Cost
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Budget Forecast Analysis</h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span>Original Budget:</span>
-                  <span className="font-medium">${(currentProject.totalBudget / 1000000).toFixed(2)}M</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Estimate at Completion (EAC):</span>
-                  <span className="font-medium">${(budgetForecast.eac / 1_000_000).toFixed(2)}M</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Budget Variance at Completion:</span>
-                  <span className={`font-bold ${budgetForecast.vac >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {`${budgetForecast.vac >= 0 ? '+' : ''}${(budgetForecast.vac / 1000).toFixed(0)}k`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Budget Efficiency:</span>
-                  <span className="font-medium">{(selected.cpi * 100).toFixed(1)}%</span>
-                </div>
-              </div>
-            </div>
+            {renderBudgetDetail(budgetDetailMethod)}
 
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-green-600" />
-                Detailed Calculation Breakdown
-              </h3>
-              {earnedValueMetrics ? (
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-700 bg-green-50 border border-green-200 rounded-lg p-3">
-                    <strong>PMI Standard EAC Formula:</strong> AC + ((BAC - EV) ÷ CPI)
-                  </div>
-                  
-                  {/* Step 1: Input Values */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                      Current Project Values
-                    </h4>
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="space-y-1">
-                        <div><strong>AC (Actual Cost):</strong> ${formatCurrencyWhole(earnedValueMetrics.actualCost || 0)}</div>
-                        <div><strong>EV (Earned Value):</strong> ${formatCurrencyWhole(earnedValueMetrics.earnedValue || 0)}</div>
-                        <div><strong>BAC (Budget):</strong> ${formatCurrencyWhole(currentProject.totalBudget || 0)}</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div><strong>CPI:</strong> {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Remaining Work:</strong> ${formatCurrencyWhole((currentProject.totalBudget - earnedValueMetrics.earnedValue) || 0)}</div>
-                        <div><strong>Cost Efficiency:</strong> {(earnedValueMetrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 2: Calculation */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                      EAC Calculation
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      {(() => {
-                        const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC; const CPI = (earnedValueMetrics.costPerformanceIndex || 1);
-                        const { SPI_t } = computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC, EV });
-                        const ETC = parseFloat(replanETC || '0') || 0;
-                        const eacSel = (
-                          eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
-                          eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-                          eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost :
-                          Math.max(0, AC + ETC)
-                        );
-                        const lines = eacMethod === 'cpi' ? [
-                          `EAC = AC + ((BAC − EV) ÷ CPI)`,
-                          `EAC = ${formatCurrencyWhole(AC)} + ((${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)}) ÷ ${CPI.toFixed(3)})`,
-                        ] : eacMethod === 'optimistic' ? [
-                          `EAC = AC + (BAC − EV)`,
-                          `EAC = ${formatCurrencyWhole(AC)} + (${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)})`,
-                        ] : eacMethod === 'timecost' ? [
-                          `EAC = AC + ((BAC − EV) ÷ (CPI × SPIᵗ))`,
-                          `EAC = ${formatCurrencyWhole(AC)} + ((${formatCurrencyWhole(BAC)} − ${formatCurrencyWhole(EV)}) ÷ (${CPI.toFixed(3)} × ${SPI_t.toFixed(3)}))`,
-                        ] : [
-                          `EAC = AC + ETC`,
-                          `EAC = ${formatCurrencyWhole(AC)} + ${formatCurrencyWhole(ETC)}`,
-                        ];
-                        return (
-                          <>
-                            <div className="font-medium text-gray-700">Formula: {lines[0]}</div>
-                            <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">{lines[1]}</div>
-                            <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">
-                              EAC ≈ ${formatCurrencyWhole(eacSel)} = {(eacSel / 1_000_000).toFixed(2)}M
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  {/* Step 3: VAC Calculation */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                      Budget Variance at Completion
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">Formula: VAC = BAC - EAC</div>
-                      {(() => { const AC = budgetForecast.AC; const EV = budgetForecast.EV; const BAC = budgetForecast.BAC; const eacSel = (eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi : eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic : eacMethod === 'timecost' ? budgetForecast.eacOptions.timecost : AC + (parseFloat(replanETC || '0') || 0)); const vac = BAC - eacSel; return (
-                        <>
-                          <div className="bg-green-50 p-2 rounded font-mono text-sm text-green-700">VAC = ${formatCurrencyWhole(BAC)} - ${formatCurrencyWhole(eacSel)}</div>
-                          <div className="bg-green-50 border border-green-200 rounded-lg p-3 font-mono text-sm font-bold text-green-900">VAC = ${formatCurrencyWhole(vac)} = {((vac) / 1000).toFixed(0)}k</div>
-                        </>
-                      ); })()}
-                    </div>
-                  </div>
-
-                  
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">!</span>
-                      Using Baseline Data (Limited Accuracy)
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
-                      <div><strong>Simplified Formula:</strong> Projected Duration = Original Duration ÷ SPI</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">
-                        Projected Duration = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24))} days ÷ {selected.spi?.toFixed(3) || '1.000'} = {Math.round((projectedCompletion.originalEnd.getTime() - new Date(currentProject.startDate).getTime()) / (1000 * 60 * 60 * 24) / (selected.spi || 1.0))} days
-                      </div>
-                      <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className={`border rounded-lg p-4 ${
-              selected.cpi < 0.8 ? 'bg-red-50 border-red-200' :
-              selected.cpi < 0.95 ? 'bg-orange-50 border-orange-200' :
-              'bg-green-50 border-green-200'
-            }`}>
-              <h3 className={`font-semibold mb-2 ${
-                liveCPI < 0.8 ? 'text-red-900' :
-                liveCPI < 0.95 ? 'text-orange-900' :
-                'text-green-900'
-              }`}>
-                Recommended Actions
-              </h3>
-              <div className={`text-sm space-y-1 ${
-                liveCPI < 0.8 ? 'text-red-800' :
-                liveCPI < 0.95 ? 'text-orange-800' :
-                'text-green-800'
-              }`}>
-                {liveCPI < 0.8 ? (
-                  <>
-                    <p>• <strong>Critical Cost Control:</strong> Immediate intervention required</p>
-                    <p>• Review all expenditures and identify cost reduction opportunities</p>
-                    <p>• Consider value engineering or scope optimization</p>
-                    <p>• Implement strict change control processes</p>
-                    <p>• Daily cost monitoring and weekly budget reviews</p>
-                  </>
-                ) : liveCPI < 0.95 ? (
-                  <>
-                    <p>• <strong>Enhanced Monitoring:</strong> Cost efficiency declining</p>
-                    <p>• Review spending patterns and identify trends</p>
-                    <p>• Implement preventive cost control measures</p>
-                    <p>• Negotiate better rates with vendors/contractors</p>
-                    <p>• Weekly budget variance analysis</p>
-                  </>
-                ) : (
-                  <>
-                    <p>• <strong>Maintain Efficiency:</strong> Cost performance is healthy</p>
-                    <p>• Continue current cost management practices</p>
-                    <p>• Monitor for any changes in cost trends</p>
-                    <p>• Document successful cost control methods</p>
-                    <p>• Regular budget performance reviews</p>
-                  </>
-                )}
-              </div>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-xs text-green-800">
+              <strong>Tip:</strong> Compare methods to see how assumptions shift the EAC and required TCPI.
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
 
       <Dialog open={forecastExplanationDialog === 'risk'} onOpenChange={() => setForecastExplanationDialog(null)}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -2374,251 +2386,132 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <div className={`border rounded-lg p-4 ${
+            <section className={`rounded-lg border p-4 ${
               riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
               riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
               riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200' :
               'bg-green-50 border-green-200'
             }`}>
-              <h3 className={`font-semibold mb-3 ${
-                riskLevel.level === 'CRITICAL' ? 'text-red-900' :
-                riskLevel.level === 'HIGH' ? 'text-orange-900' :
-                riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
-                'text-green-900'
-              }`}>
-                Overall Risk Assessment: {riskLevel.level}
-              </h3>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className={`${
-                    riskLevel.level === 'CRITICAL' ? 'text-red-700' :
-                    riskLevel.level === 'HIGH' ? 'text-orange-700' :
-                    riskLevel.level === 'MEDIUM' ? 'text-yellow-700' :
-                    'text-green-700'
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <h3 className={`text-lg font-semibold ${
+                    riskLevel.level === 'CRITICAL' ? 'text-red-900' :
+                    riskLevel.level === 'HIGH' ? 'text-orange-900' :
+                    riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
+                    'text-green-900'
                   }`}>
-                    Success Probability:
-                  </span>
-                  <div className="font-bold text-lg">{Math.round(performanceScore)}%</div>
-                </div>
-                <div>
-                  <span className={`${
-                    riskLevel.level === 'CRITICAL' ? 'text-red-700' :
-                    riskLevel.level === 'HIGH' ? 'text-orange-700' :
-                    riskLevel.level === 'MEDIUM' ? 'text-yellow-700' :
-                    'text-green-700'
-                  }`}>
-                    Risk Level:
-                  </span>
-                  <div className={`font-bold ${
-                    riskLevel.level === 'CRITICAL' ? 'text-red-600' :
-                    riskLevel.level === 'HIGH' ? 'text-orange-600' :
-                    riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
-                    'text-green-600'
+                    {riskLevel.level} Risk Outlook
+                  </h3>
+                  <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                    riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' :
+                    riskLevel.level === 'HIGH' ? 'bg-orange-100 text-orange-700' :
+                    riskLevel.level === 'MEDIUM' ? 'bg-yellow-100 text-yellow-700' :
+                    'bg-green-100 text-green-700'
                   }`}>
                     {riskLevel.level}
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 text-sm">
+                  <div className="rounded-md border border-border/60 bg-background px-3 py-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Success probability</p>
+                    <p className={`text-sm font-semibold ${
+                      performanceScore > 80 ? 'text-green-700' :
+                      performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
+                    }`}>
+                      {Math.round(performanceScore)}%
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Combined SPI/CPI index</p>
+                  </div>
+                  <div className="rounded-md border border-border/60 bg-background px-3 py-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Primary driver</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {riskLevel.factors && riskLevel.factors.length > 0 ? riskLevel.factors.join(', ') : 'Stable'}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Most influential indicators</p>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold text-gray-900 mb-3">Risk Factor Analysis</h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span>Schedule Risk (SPI):</span>
-                  <span className={`font-medium ${
-                    selected.spi >= 0.8 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {selected.spi.toFixed(2)} - {selected.spi >= 0.8 ? 'Low Risk' : 'High Risk'}
-                  </span>
+            <section className="rounded-lg border border-border bg-background px-4 py-4">
+              <h3 className="text-sm font-semibold text-foreground mb-3">Risk Indicator Snapshot</h3>
+              <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-2">
+                <div className="space-y-1">
+                  <div><span className="font-medium text-foreground">Schedule Risk (SPI):</span> {selected.spi.toFixed(2)}</div>
+                  <div><span className="font-medium text-foreground">Cost Risk (CPI):</span> {selected.cpi.toFixed(2)}</div>
+                  <div><span className="font-medium text-foreground">Success Index:</span> {((selected.spi + selected.cpi) / 2).toFixed(2)}</div>
                 </div>
-                <div className="flex justify-between">
-                  <span>Cost Risk (CPI):</span>
-                  <span className={`font-medium ${
-                    selected.cpi >= 0.8 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {selected.cpi.toFixed(2)} - {selected.cpi >= 0.8 ? 'Low Risk' : 'High Risk'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Primary Risk Factors:</span>
-                  <span className="font-medium text-right">
-                    {selected.spi < 0.8 && selected.cpi < 0.8 ? 'Schedule + Budget' : 
-                     selected.spi < 0.8 ? 'Schedule Delays' :
-                     selected.cpi < 0.8 ? 'Cost Overruns' : 'None Major'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Urgency Level:</span>
-                  <span className={`font-bold ${
-                    riskLevel.level === 'CRITICAL' ? 'text-red-600' :
-                    riskLevel.level === 'HIGH' ? 'text-orange-600' :
-                    riskLevel.level === 'MEDIUM' ? 'text-yellow-600' :
-                    'text-green-600'
-                  }`}>
-                    {riskLevel.level === 'CRITICAL' ? 'Immediate Action' :
-                     riskLevel.level === 'HIGH' ? 'Urgent' :
-                     riskLevel.level === 'MEDIUM' ? 'Monitor Closely' : 'Routine Monitoring'}
-                  </span>
+                <div className="space-y-1">
+                  <div><span className="font-medium text-foreground">Critical Path Exposure:</span> {hasOverdueCritical ? 'High' : 'Controlled'}</div>
+                  <div><span className="font-medium text-foreground">Urgency Level:</span> {riskLevel.level === 'CRITICAL' ? 'Immediate Action' : riskLevel.level === 'HIGH' ? 'Urgent' : riskLevel.level === 'MEDIUM' ? 'Monitor Closely' : 'Routine Monitoring'}</div>
+                  <div><span className="font-medium text-foreground">Assessment Date:</span> {new Date().toLocaleDateString()}</div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-orange-600" />
-                Detailed Risk Calculation Breakdown
-              </h3>
-              {earnedValueMetrics ? (
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-700 bg-orange-50 border border-orange-200 rounded-lg p-3">
-                    <strong>Risk Assessment Basis:</strong> PMI EVM metrics with explicit SPI/CPI bands, overdue tasks, and critical-path impact
-                  </div>
-                  
-                  {/* Step 1: Input Values */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                      Current Performance Values
-                    </h4>
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="space-y-1">
-                        <div><strong>SPI (Schedule):</strong> {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>CPI (Cost):</strong> {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Schedule Efficiency:</strong> {(earnedValueMetrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div><strong>Cost Efficiency:</strong> {(earnedValueMetrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                        <div><strong>Combined Index:</strong> {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 2: Performance Indicators (PMI) */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                      Key Performance Indicators
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">PMI Indicators:</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">SPI = EV ÷ PV → {earnedValueMetrics.schedulePerformanceIndex?.toFixed(3) || 'N/A'}</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">CPI = EV ÷ AC → {earnedValueMetrics.costPerformanceIndex?.toFixed(3) || 'N/A'}</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">Bands: SPI/CPI ≥ 0.95 (Healthy), 0.80–0.94 (At Risk), &lt; 0.80 (Critical)</div>
-                      <div className="bg-orange-50 p-2 rounded font-mono text-sm text-orange-700">Signals: Overdue tasks and critical-path float amplify severity</div>
-                    </div>
-                  </div>
-
-                  {/* Step 3: Risk Level Assessment */}
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                      Risk Level Assessment
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div className="font-medium text-gray-700">AACE International Risk Thresholds:</div>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="bg-red-50 border border-red-200 p-3 rounded-lg">
-                          <strong>CRITICAL:</strong> Combined Index &lt; 0.80<br/>
-                          <span className="text-red-600">Immediate intervention required</span>
-                        </div>
-                        <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg">
-                          <strong>HIGH:</strong> 0.80 - 0.90<br/>
-                          <span className="text-orange-600">Attention required</span>
-                        </div>
-                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
-                          <strong>MEDIUM:</strong> 0.90 - 0.95<br/>
-                          <span className="text-yellow-600">Monitor closely</span>
-                        </div>
-                        <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
-                          <strong>LOW:</strong> &gt; 0.95<br/>
-                          <span className="text-green-600">Excellent performance</span>
-                        </div>
-                      </div>
-                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 font-mono text-sm font-bold text-orange-900">
-                        Current Combined Index: {((earnedValueMetrics.schedulePerformanceIndex + earnedValueMetrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {riskLevel.level} RISK
-                      </div>
-                    </div>
-                  </div>
-
-                  
+            <section className="rounded-lg border border-border bg-background px-4 py-4">
+              <h3 className="text-sm font-semibold text-foreground mb-3">EVM Risk Bands</h3>
+              <div className="grid gap-3 sm:grid-cols-2 text-xs text-muted-foreground">
+                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-3">
+                  <p className="font-semibold text-red-700">SPI / CPI &lt; 0.80</p>
+                  <p>Critical risk: immediate intervention required.</p>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
-                    <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs font-bold">!</span>
-                      Using Baseline Data (Limited Accuracy)
-                    </h4>
-                    <div className="text-sm space-y-3">
-                      <div><strong>Baseline Date:</strong> {selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : 'unknown date'}</div>
-                      <div><strong>Indicators:</strong> SPI {selected.spi?.toFixed(2) || 'N/A'}, CPI {selected.cpi?.toFixed(2) || 'N/A'}; overdue and critical-path considered</div>
-                      <div className="text-orange-700 italic bg-orange-50 border border-orange-200 rounded-lg p-3">⚠️ This uses historical snapshot data, not real-time values</div>
-                    </div>
-                  </div>
+                <div className="rounded-md border border-orange-200 bg-orange-50 px-3 py-3">
+                  <p className="font-semibold text-orange-600">SPI / CPI 0.80 - 0.90</p>
+                  <p>High risk: prioritise mitigation and cost control.</p>
                 </div>
-              )}
-            </div>
+                <div className="rounded-md border border-yellow-200 bg-yellow-50 px-3 py-3">
+                  <p className="font-semibold text-yellow-600">SPI / CPI 0.90 - 0.95</p>
+                  <p>Medium risk: maintain tight monitoring cadence.</p>
+                </div>
+                <div className="rounded-md border border-green-200 bg-green-50 px-3 py-3">
+                  <p className="font-semibold text-green-600">SPI / CPI ≥ 0.95</p>
+                  <p>Low risk: sustain current performance practices.</p>
+                </div>
+              </div>
+            </section>
 
-            <div className={`border rounded-lg p-4 ${
-              riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200' :
-              riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200' :
-              riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200' :
-              'bg-green-50 border-green-200'
+            <section className={`rounded-lg border px-4 py-3 ${
+              riskLevel.level === 'CRITICAL' ? 'bg-red-50 border-red-200 text-red-800' :
+              riskLevel.level === 'HIGH' ? 'bg-orange-50 border-orange-200 text-orange-800' :
+              riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 border-yellow-200 text-yellow-800' :
+              'bg-green-50 border-green-200 text-green-800'
             }`}>
-              <h3 className={`font-semibold mb-2 ${
-                riskLevel.level === 'CRITICAL' ? 'text-red-900' :
-                riskLevel.level === 'HIGH' ? 'text-orange-900' :
-                riskLevel.level === 'MEDIUM' ? 'text-yellow-900' :
-                'text-green-900'
-              }`}>
+              <p className="text-sm font-semibold">
                 Strategic Recommendations
-              </h3>
-              <div className={`text-sm space-y-1 ${
-                riskLevel.level === 'CRITICAL' ? 'text-red-800' :
-                riskLevel.level === 'HIGH' ? 'text-orange-800' :
-                riskLevel.level === 'MEDIUM' ? 'text-yellow-800' :
-                'text-green-800'
-              }`}>
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
                 {riskLevel.level === 'CRITICAL' ? (
                   <>
-                    <p>• <strong>Implement Recovery Plan:</strong> Immediate executive intervention required</p>
-                    <p>• Consider resource reallocation and scope adjustments</p>
-                    <p>• Escalate to senior stakeholders and project sponsors</p>
-                    <p>• Daily monitoring and weekly steering committee reviews</p>
-                    <p>• Prepare contingency plans and alternative approaches</p>
+                    <li>Trigger executive risk response; fast-track recovery plan approval.</li>
+                    <li>Escalate cost and schedule reviews to weekly cadence.</li>
+                    <li>Secure contingency funding and re-baseline high-risk milestones.</li>
                   </>
                 ) : riskLevel.level === 'HIGH' ? (
                   <>
-                    <p>• <strong>Develop Mitigation Strategies:</strong> Proactive risk management needed</p>
-                    <p>• Increase monitoring frequency and stakeholder communication</p>
-                    <p>• Review critical path and identify acceleration opportunities</p>
-                    <p>• Implement cost control measures and budget reviews</p>
-                    <p>• Prepare corrective action plans</p>
+                    <li>Increase monitoring frequency; tighten budget and scope controls.</li>
+                    <li>Address critical path slippage with targeted acceleration.</li>
+                    <li>Engage suppliers/partners on risk mitigation commitments.</li>
                   </>
                 ) : riskLevel.level === 'MEDIUM' ? (
                   <>
-                    <p>• <strong>Continue Monitoring:</strong> Watch for performance deterioration</p>
-                    <p>• Maintain regular performance reviews and status updates</p>
-                    <p>• Prepare contingency plans for potential issues</p>
-                    <p>• Review processes for efficiency improvements</p>
-                    <p>• Document lessons learned for risk prevention</p>
+                    <li>Maintain weekly trend reviews; act on early warning signals.</li>
+                    <li>Lock in contingency plans and validate resource coverage.</li>
+                    <li>Document lessons learned to prevent escalation.</li>
                   </>
                 ) : (
                   <>
-                    <p>• <strong>Maintain Current Practices:</strong> Project performance is healthy</p>
-                    <p>• Continue current risk management and monitoring</p>
-                    <p>• Focus on maintaining performance levels</p>
-                    <p>• Document successful practices for future projects</p>
-                    <p>• Regular performance reviews and stakeholder updates</p>
+                    <li>Keep current governance rhythm; highlight winning practices.</li>
+                    <li>Monitor for scope/cost drift and maintain contingency posture.</li>
+                    <li>Share positive trends with stakeholders to sustain momentum.</li>
                   </>
                 )}
-              </div>
-            </div>
+              </ul>
+            </section>
           </div>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }
