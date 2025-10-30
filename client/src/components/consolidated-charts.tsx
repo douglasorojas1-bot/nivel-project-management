@@ -1301,7 +1301,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 <ReferenceArea y1={0} y2={0.8} fill="#ef4444" fillOpacity={0.10} />
 
                 <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
-                  <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
+                  <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
                     On-Plan
                   </text>
                 </ReferenceLine>
@@ -1310,7 +1310,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                 <XAxis
                   dataKey="name"
-                  fontSize={10}
+                  fontSize={11}
                   tickLine={{ stroke: '#f3f4f6' }}
                   axisLine={{ stroke: '#e5e7eb' }}
                   angle={-45}
@@ -1322,18 +1322,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 <YAxis
                   domain={trendsYAxisDomain}
                   tickFormatter={(v) => (typeof v === 'number' ? v.toFixed(2) : String(v))}
-                  fontSize={10}
+                  fontSize={11}
                   tickLine={{ stroke: '#f3f4f6' }}
                   axisLine={{ stroke: '#e5e7eb' }}
                   label={{
                     value: 'Performance Index (SPI/CPI)',
                     angle: -90,
                     position: 'insideLeft',
-                    style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
+                    style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
                   }}
                 />
 
-                <text x="5%" y="95%" fontSize={10} fill="#374151">
+                <text x="5%" y="95%" fontSize={11} fill="#374151">
                   ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                 </text>
 
@@ -1343,7 +1343,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                   verticalAlign="top"
                   align="right"
                   iconType="line"
-                  wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
+                  wrapperStyle={{ fontSize: '12px', fontWeight: '500', paddingBottom: '5px' }}
                 />
 
                 <Line
@@ -2006,7 +2006,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                       {/* Reference Line at 1.0 - "On-Plan" */}
                       <ReferenceLine y={1.0} stroke="#6b7280" strokeDasharray="2 2" strokeWidth={1}>
-                        <text x="95%" y={1.0} textAnchor="end" fontSize={10} fill="#6b7280" dy="-5">
+                        <text x="95%" y={1.0} textAnchor="end" fontSize={11} fill="#6b7280" dy="-5">
                           On-Plan
                         </text>
                       </ReferenceLine>
@@ -2017,7 +2017,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       {/* X-Axis: baseline date → projected finish date */}
                       <XAxis 
                         dataKey="name" 
-                        fontSize={10}
+                        fontSize={11}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
                         angle={-45}
@@ -2041,14 +2041,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             return 1.0;
                           }
                         })()]}
-                        fontSize={10}
+                        fontSize={11}
                         tickLine={{ stroke: '#f3f4f6' }}
                         axisLine={{ stroke: '#e5e7eb' }}
                         label={{ 
                           value: 'Performance Index (SPI/CPI)', 
                           angle: -90, 
                           position: 'insideLeft',
-                          style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' }
+                          style: { textAnchor: 'middle', fontSize: '12px', fill: '#374151' }
                         }}
                       />
 
@@ -2060,7 +2060,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         verticalAlign="top" 
                         align="right"
                         iconType="line"
-                        wrapperStyle={{ fontSize: '0.875rem', fontWeight: '500', paddingBottom: '5px' }}
+                        wrapperStyle={{ fontSize: '12px', fontWeight: '500', paddingBottom: '5px' }}
                       />
 
                       {/* Visual divider line marking "history ends, projection begins" */}
@@ -2072,7 +2072,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       />
 
                       {/* Zone Band Legend Key below Y-axis - enhanced contrast for projectors */}
-                      <text x="5%" y="95%" fontSize={10} fill="#374151">
+                      <text x="5%" y="95%" fontSize={11} fill="#374151">
                         ≥0.90 = Good | 0.80-0.89 = Caution | &lt;0.80 = Risk
                       </text>
 
@@ -2094,7 +2094,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={15}
+                          fontSize={12}
                           fill="#2563eb"
                           fontWeight="bold"
                           offset={5}
@@ -2119,7 +2119,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           formatter={(value: number, entry: any) => 
                             entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
                           }
-                          fontSize={15}
+                          fontSize={12}
                           fill="#16a34a"
                           fontWeight="bold"
                           offset={5}
@@ -2215,9 +2215,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
                           }} labelFormatter={(l) => `Snapshot ${l}`} />
                           {/* BAC reference line */}
-                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'Budget (BAC)', position: 'right', fill: '#6b7280', fontSize: 11 }} />
+                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'Budget (BAC)', position: 'right', fill: '#6b7280', fontSize: 12 }} />
                           {/* Current EAC reference line (live) */}
-                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'Projected Cost (EAC)', position: 'right', fill: '#0ea5e9', fontSize: 11 }} />
+                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'Projected Cost (EAC)', position: 'right', fill: '#0ea5e9', fontSize: 12 }} />
                           <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" dot={false} />
                           <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} dot={false} />
                         </RechartsLineChart>

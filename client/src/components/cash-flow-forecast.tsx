@@ -466,7 +466,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
                   }}
                   tick={{ 
-                    fontSize: 10, 
+                    fontSize: 11, 
                     fill: "#6B7280",
                     fontWeight: 500 
                   }}
@@ -491,7 +491,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
                   }}
                   tick={{ 
-                    fontSize: 10, 
+                    fontSize: 11, 
                     fill: "#6B7280",
                     fontWeight: 500 
                   }}
