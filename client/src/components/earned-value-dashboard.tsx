@@ -270,7 +270,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       </span>
                     </div>
                   </div>
-                  <p className={`text-lg font-bold ${pvColors.value}`}>
+                  <p className={`text-2xl font-bold ${pvColors.value}`}>
                     {formatCurrency(animatedValues.plannedValue)}
                   </p>
                 </div>
@@ -293,7 +293,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     </div>
                   </div>
                   <div>
-                    <p className={`text-lg font-bold ${evColors.value}`}>
+                    <p className={`text-2xl font-bold ${evColors.value}`}>
                       {formatCurrency(animatedValues.earnedValue)}
                     </p>
                     {trendsData?.trends?.earnedValue && (
@@ -324,7 +324,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     </div>
                   </div>
                   <div>
-                    <p className={`text-lg font-bold ${acColors.value}`}>
+                    <p className={`text-2xl font-bold ${acColors.value}`}>
                       {formatCurrency(animatedValues.actualCost)}
                     </p>
                     {trendsData?.trends?.actualCost && (
@@ -357,7 +357,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     </div>
                   </div>
                   <div>
-                    <p className={`text-lg font-bold ${spiColors.value}`}>
+                    <p className={`text-2xl font-bold ${spiColors.value}`}>
                       {animatedValues.spi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.schedulePerformanceIndex && (
@@ -393,7 +393,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                     </div>
                   </div>
                   <div>
-                    <p className={`text-lg font-bold ${cpiColors.value}`}>
+                    <p className={`text-2xl font-bold ${cpiColors.value}`}>
                       {animatedValues.cpi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.costPerformanceIndex && (
@@ -425,7 +425,7 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
                       )}
                     </div>
                   </div>
-                  <p className={`text-lg font-bold ${svColors.value}`}>
+                  <p className={`text-2xl font-bold ${svColors.value}`}>
                     {formatCurrency(metrics.scheduleVariance)}
                   </p>
                 </div>
