@@ -3466,7 +3466,19 @@ const CalendarView: React.FC<ViewProps & {
 // Modern Timeline 2 View Component
 // ============================================================================
 
-const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics, openScheduleCardDialog, openDetailCardDialog, openMilestoneDrawer }) => {
+const Timeline2View: React.FC<ViewProps> = ({ 
+  tasks, 
+  filteredTasks: parentFilteredTasks, 
+  project, 
+  earnedValueMetrics, 
+  openScheduleCardDialog, 
+  openDetailCardDialog, 
+  openMilestoneDrawer,
+  searchTerm,
+  setSearchTerm,
+  activeFilters,
+  setActiveFilters
+}) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'upcoming' | 'completed'>('all');
@@ -3474,16 +3486,20 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
 
   // Use consistent now date for all calculations in this component
   const now = new Date();
+  
+  // Use parent's filtered tasks if provided, otherwise use all tasks
+  const baseTasksForFiltering = parentFilteredTasks || tasks;
 
   // Group tasks into phases based on task.phase field
+  // Use baseTasksForFiltering to respect parent's search/filter state
   const phases = useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
-      'Planning': tasks.filter(t => t.phase === 'Planning'),
-      'Demolition': tasks.filter(t => t.phase === 'Demolition'),
-      'Structural': tasks.filter(t => t.phase === 'Structural'),
-      'MEP': tasks.filter(t => t.phase === 'MEP'),
-      'Finishes': tasks.filter(t => t.phase === 'Finishes'),
-      'Other': tasks.filter(t => t.phase === 'Other' || !t.phase)
+      'Planning': baseTasksForFiltering.filter(t => t.phase === 'Planning'),
+      'Demolition': baseTasksForFiltering.filter(t => t.phase === 'Demolition'),
+      'Structural': baseTasksForFiltering.filter(t => t.phase === 'Structural'),
+      'MEP': baseTasksForFiltering.filter(t => t.phase === 'MEP'),
+      'Finishes': baseTasksForFiltering.filter(t => t.phase === 'Finishes'),
+      'Other': baseTasksForFiltering.filter(t => t.phase === 'Other' || !t.phase)
     };
     
     // Filter out empty phases
@@ -3544,7 +3560,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
                 completedTasks > 0 ? 'active' : 'scheduled'
       };
     }).filter(phase => phase.totalTasks > 0);
-  }, [tasks]);
+  }, [baseTasksForFiltering]);
 
   // Executive summary metrics - synchronized with dashboard and other views
   const executiveSummary = useMemo(() => {
@@ -3656,8 +3672,9 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
   };
 
   // Filter tasks based on selectedFilter to match Detail view behavior - synchronized
+  // Apply local view filter on top of parent's filtered tasks
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
+    return baseTasksForFiltering.filter(task => {
       const status = calculateTaskStatus(task, now);
       const today = now;
       const taskEndDate = new Date(task.endDate);
@@ -3680,7 +3697,7 @@ const Timeline2View: React.FC<ViewProps> = ({ tasks, project, earnedValueMetrics
           return true; // Show all tasks for 'all' filter
       }
     });
-  }, [tasks, selectedFilter]);
+  }, [baseTasksForFiltering, selectedFilter]);
   
   // Group filtered tasks into phases
   const filteredPhases = useMemo(() => {
