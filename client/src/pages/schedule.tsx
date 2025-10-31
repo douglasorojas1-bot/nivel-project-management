@@ -241,6 +241,12 @@ interface ViewProps {
   openDetailCardDialog?: (card: 'totalTasks' | 'completedTasks' | 'atRiskTasks' | 'overdueTasks' | 'estBudget' | 'actualCost' | 'avgProgress' | 'budgetVariance') => void;
   openMetricDialog?: (metric: 'criticalPath' | 'totalFloat' | 'parallelActivities' | 'riskScore') => void;
   openMilestoneDrawer?: (milestone: any) => void;
+  // Filter state props (for consistent filtering across views)
+  filteredTasks?: Task[];
+  searchTerm?: string;
+  setSearchTerm?: (value: string) => void;
+  activeFilters?: string[];
+  setActiveFilters?: (value: string[]) => void;
 }
 
 // ============================================================================
