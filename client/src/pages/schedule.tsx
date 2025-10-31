@@ -3474,15 +3474,24 @@ const Timeline2View: React.FC<ViewProps> = ({
   openScheduleCardDialog, 
   openDetailCardDialog, 
   openMilestoneDrawer,
-  searchTerm,
-  setSearchTerm,
-  activeFilters,
-  setActiveFilters
+  searchTerm: propSearchTerm,
+  setSearchTerm: propSetSearchTerm,
+  activeFilters: propActiveFilters,
+  setActiveFilters: propSetActiveFilters
 }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'critical' | 'current' | 'overdue' | 'upcoming' | 'completed'>('all');
   const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
+  
+  // Local state as fallback if parent doesn't provide filter state
+  const [localSearchTerm, setLocalSearchTerm] = useState('');
+  const [localActiveFilters, setLocalActiveFilters] = useState<string[]>([]);
+  
+  // Use parent's filter state if provided, otherwise use local state
+  const searchTerm = propSearchTerm ?? localSearchTerm;
+  const setSearchTerm = propSetSearchTerm ?? setLocalSearchTerm;
+  const activeFilters = propActiveFilters ?? localActiveFilters;
+  const setActiveFilters = propSetActiveFilters ?? setLocalActiveFilters;
 
   // Use consistent now date for all calculations in this component
   const now = new Date();
@@ -3671,33 +3680,9 @@ const Timeline2View: React.FC<ViewProps> = ({
     }
   };
 
-  // Filter tasks based on selectedFilter to match Detail view behavior - synchronized
-  // Apply local view filter on top of parent's filtered tasks
-  const filteredTasks = useMemo(() => {
-    return baseTasksForFiltering.filter(task => {
-      const status = calculateTaskStatus(task, now);
-      const today = now;
-      const taskEndDate = new Date(task.endDate);
-      const taskStartDate = new Date(task.startDate);
-      
-      switch (selectedFilter) {
-        case 'critical':
-          return status === 'at-risk';
-        case 'current':
-          return status === 'active';
-        case FILTER_TYPES.OVERDUE:
-          // More precise overdue logic matching dashboard/detail view
-          return status === 'at-risk' && taskEndDate < today;
-        case FILTER_TYPES.UPCOMING:
-          return isUpcomingByStart(task as any);
-        case FILTER_TYPES.COMPLETED:
-          return status === 'complete';
-        case FILTER_TYPES.ALL:
-        default:
-          return true; // Show all tasks for 'all' filter
-      }
-    });
-  }, [baseTasksForFiltering, selectedFilter]);
+  // baseTasksForFiltering already has parent's search/filter applied
+  // Timeline2View uses the parent's filtered tasks directly
+  const filteredTasks = baseTasksForFiltering;
   
   // Group filtered tasks into phases
   const filteredPhases = useMemo(() => {
@@ -3854,56 +3839,62 @@ const Timeline2View: React.FC<ViewProps> = ({
             <div className="flex gap-2">
             {[
               { 
-                key: 'all', 
-                label: 'All Phases',
-                tooltip: 'Show all project phases regardless of status'
-              },
-              { 
-                key: 'current', 
+                key: FILTER_TYPES.ACTIVE, 
                 label: 'Active',
                 tooltip: 'Show phases currently in progress'
               },
               { 
-                key: 'critical', 
+                key: FILTER_TYPES.AT_RISK, 
                 label: 'At Risk',
                 tooltip: 'Show phases with overdue tasks or at-risk milestones'
               },
               { 
-                key: 'overdue', 
+                key: FILTER_TYPES.OVERDUE, 
                 label: 'Overdue',
                 tooltip: 'Show only overdue phases with tasks on the critical path'
               },
               { 
-                key: 'upcoming', 
+                key: FILTER_TYPES.UPCOMING, 
                 label: 'Upcoming',
                 tooltip: 'Show tasks starting today or later'
               },
               { 
-                key: 'completed', 
+                key: FILTER_TYPES.COMPLETED, 
                 label: 'Completed',
                 tooltip: 'Show completed milestones and phases'
               }
-            ].map((filter) => (
-              <Button
-                key={filter.key}
-                size="sm"
-                variant="outline"
-                onClick={() => setSelectedFilter(filter.key as any)}
-                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
-                  selectedFilter === filter.key
-                    ? ''
-                    : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
-                }`}
-                style={selectedFilter === filter.key ? {
-                  backgroundColor: 'rgba(96, 165, 250, 0.15)',  // match phase selector tint
-                  borderColor: 'rgba(96, 165, 250, 0.30)',      // match phase selector border
-                  color: '#1e40af'                               // match phase selector text blue
-                } : undefined}
-                title={filter.tooltip}
-              >
-                <span className="text-sm font-medium">{filter.label}</span>
-              </Button>
-            ))}
+            ].map((filter) => {
+              const isActive = activeFilters.includes(filter.key);
+              return (
+                <Button
+                  key={filter.key}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (isActive) {
+                      // Remove filter
+                      setActiveFilters(activeFilters.filter(f => f !== filter.key));
+                    } else {
+                      // Add filter
+                      setActiveFilters([...activeFilters, filter.key]);
+                    }
+                  }}
+                  className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+                    isActive
+                      ? ''
+                      : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
+                  }`}
+                  style={isActive ? {
+                    backgroundColor: 'rgba(96, 165, 250, 0.15)',  // match phase selector tint
+                    borderColor: 'rgba(96, 165, 250, 0.30)',      // match phase selector border
+                    color: '#1e40af'                               // match phase selector text blue
+                  } : undefined}
+                  title={filter.tooltip}
+                >
+                  <span className="text-sm font-medium">{filter.label}</span>
+                </Button>
+              );
+            })}
           </div>
         </div>
         </div>
