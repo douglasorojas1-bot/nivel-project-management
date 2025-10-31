@@ -5075,7 +5075,19 @@ export default function Schedule() {
               </div>
               
               <CardContent className="p-6">
-                {activeView === VIEW_MODES.PROGRESS && <Timeline2View tasks={tasks} project={project} earnedValueMetrics={earnedValueMetrics} openScheduleCardDialog={openScheduleCardDialog} openDetailCardDialog={openDetailCardDialog} openMilestoneDrawer={openMilestoneDrawer} />}
+                {activeView === VIEW_MODES.PROGRESS && <Timeline2View 
+                  tasks={tasks} 
+                  filteredTasks={filteredTasks}
+                  project={project} 
+                  earnedValueMetrics={earnedValueMetrics} 
+                  openScheduleCardDialog={openScheduleCardDialog} 
+                  openDetailCardDialog={openDetailCardDialog} 
+                  openMilestoneDrawer={openMilestoneDrawer}
+                  searchTerm={searchTerm}
+                  setSearchTerm={setSearchTerm}
+                  activeFilters={activeFilters}
+                  setActiveFilters={setActiveFilters}
+                />}
                 {activeView === VIEW_MODES.SPLIT && <SplitView
                   tasks={tasks}
                   filteredTasks={filteredTasks}
