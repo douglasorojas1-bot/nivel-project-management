@@ -9,12 +9,12 @@ const Logo1 = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Option 2: Three Ascending Bars (KEEP THIS ONE)
+// Option 2: Ascending Bars - Apple Design (SELECTED)
 const Logo2 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="14" y="40" width="10" height="14" rx="1.5" fill="currentColor" opacity="0.4"/>
-    <rect x="27" y="30" width="10" height="24" rx="1.5" fill="currentColor" opacity="0.7"/>
-    <rect x="40" y="20" width="10" height="34" rx="1.5" fill="currentColor"/>
+    <rect x="15" y="42" width="9" height="12" rx="1.5" fill="currentColor" opacity="0.40"/>
+    <rect x="27.5" y="32" width="9" height="22" rx="1.5" fill="currentColor" opacity="0.70"/>
+    <rect x="40" y="22" width="9" height="32" rx="1.5" fill="currentColor" opacity="1"/>
   </svg>
 );
 

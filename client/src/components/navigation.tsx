@@ -30,7 +30,7 @@ const appNavItems = [
   { to: '/permissions', icon: Settings, label: 'Permissions' },
 ];
 
-// Modern Nivel Icon Component - Levels representing elevation
+// Nivel Icon - Apple-Quality Ascending Bars
 const NivelIcon = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 64 64"
@@ -38,51 +38,9 @@ const NivelIcon = ({ className }: { className?: string }) => (
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    {/* Ascending levels - elevation and progress */}
-    <rect
-      x="12"
-      y="42"
-      width="14"
-      height="12"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.85"
-    />
-    <rect
-      x="25"
-      y="32"
-      width="14"
-      height="22"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.9"
-    />
-    <rect
-      x="38"
-      y="22"
-      width="14"
-      height="32"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.95"
-    />
-    {/* Baseline - foundation */}
-    <line
-      x1="10"
-      y1="56"
-      x2="54"
-      y2="56"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      opacity="0.7"
-    />
+    <rect x="15" y="42" width="9" height="12" rx="1.5" fill="currentColor" opacity="0.40" />
+    <rect x="27.5" y="32" width="9" height="22" rx="1.5" fill="currentColor" opacity="0.70" />
+    <rect x="40" y="22" width="9" height="32" rx="1.5" fill="currentColor" opacity="1" />
   </svg>
 );
 

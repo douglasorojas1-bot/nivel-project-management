@@ -1,4 +1,4 @@
-// Modern Nivel Icon Component - Professional Levels Design
+// Nivel Icon - Apple-Quality Ascending Bars Design
 const NivelIcon = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 64 64"
@@ -6,73 +6,33 @@ const NivelIcon = ({ className }: { className?: string }) => (
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    {/* Ascending levels - elevation and progress */}
+    {/* Three ascending bars with perfect Apple-style proportions */}
     <rect
-      x="12"
+      x="15"
       y="42"
-      width="14"
+      width="9"
       height="12"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.85"
+      rx="1.5"
+      fill="currentColor"
+      opacity="0.40"
     />
-    
     <rect
-      x="25"
+      x="27.5"
       y="32"
-      width="14"
+      width="9"
       height="22"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.9"
+      rx="1.5"
+      fill="currentColor"
+      opacity="0.70"
     />
-    
     <rect
-      x="38"
+      x="40"
       y="22"
-      width="14"
+      width="9"
       height="32"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      fill="none"
-      strokeLinejoin="round"
-      opacity="0.95"
-    />
-    
-    {/* Baseline - foundation */}
-    <line
-      x1="10"
-      y1="56"
-      x2="54"
-      y2="56"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      opacity="0.7"
-    />
-    
-    {/* Upward arrow - growth and elevation */}
-    <path
-      d="M48 18 L52 14 L56 18"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity="0.9"
-    />
-    <line
-      x1="52"
-      y1="14"
-      x2="52"
-      y2="24"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      opacity="0.9"
+      rx="1.5"
+      fill="currentColor"
+      opacity="1"
     />
   </svg>
 );
