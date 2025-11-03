@@ -2,122 +2,120 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-// Option 1: Current Ascending Levels
+// Option 1: Minimal Letter N with Level Lines
 const Logo1 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="12" y="42" width="14" height="12" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinejoin="round" opacity="0.85" />
-    <rect x="25" y="32" width="14" height="22" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinejoin="round" opacity="0.9" />
-    <rect x="38" y="22" width="14" height="32" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinejoin="round" opacity="0.95" />
-    <line x1="10" y1="56" x2="54" y2="56" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+    <path d="M18 48 L18 16 L28 38 L28 16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    <line x1="35" y1="28" x2="46" y2="28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <line x1="35" y1="36" x2="46" y2="36" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <line x1="35" y1="44" x2="46" y2="44" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
   </svg>
 );
 
-// Option 2: Stacked Horizontal Bars (Simple)
+// Option 2: Three Ascending Bars (Refined)
 const Logo2 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="16" y="20" width="32" height="6" rx="1" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.7" />
-    <rect x="16" y="29" width="32" height="6" rx="1" stroke="currentColor" strokeWidth="2" fill="none" opacity="0.85" />
-    <rect x="16" y="38" width="32" height="6" rx="1" stroke="currentColor" strokeWidth="2" fill="none" opacity="1" />
-    <path d="M48 14 L52 10 L56 14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
-    <line x1="52" y1="10" x2="52" y2="18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
+    <rect x="14" y="40" width="10" height="14" rx="1.5" fill="currentColor" opacity="0.4"/>
+    <rect x="27" y="30" width="10" height="24" rx="1.5" fill="currentColor" opacity="0.7"/>
+    <rect x="40" y="20" width="10" height="34" rx="1.5" fill="currentColor"/>
   </svg>
 );
 
-// Option 3: Mountain Peak (Elevation)
+// Option 3: Geometric Mountain with Dot
 const Logo3 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 54 L20 38 L32 10 L44 26 L56 54 Z" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinejoin="round" opacity="0.9" />
-    <path d="M20 38 L32 22 L44 38" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" opacity="0.6" />
-    <line x1="8" y1="56" x2="56" y2="56" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+    <path d="M12 50 L26 26 L32 16 L38 26 L52 50 Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="miter" strokeLinecap="round" fill="none"/>
+    <circle cx="32" cy="16" r="2.5" fill="currentColor"/>
   </svg>
 );
 
-// Option 4: Staircase Steps
+// Option 4: Layered Horizon Lines
 const Logo4 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M10 54 L10 44 L22 44 L22 34 L34 34 L34 24 L46 24 L46 14 L56 14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.9" />
-    <line x1="8" y1="56" x2="56" y2="56" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-    <circle cx="56" cy="14" r="3" fill="currentColor" opacity="0.9" />
+    <path d="M12 44 Q32 40 52 44" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.3"/>
+    <path d="M12 32 Q32 26 52 32" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.6"/>
+    <path d="M12 20 Q32 14 52 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
   </svg>
 );
 
-// Option 5: Layered Circles (Levels)
+// Option 5: Single Upward Chevron
 const Logo5 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="32" cy="32" r="22" stroke="currentColor" strokeWidth="2" opacity="0.5" />
-    <circle cx="32" cy="32" r="15" stroke="currentColor" strokeWidth="2.5" opacity="0.75" />
-    <circle cx="32" cy="32" r="8" stroke="currentColor" strokeWidth="3" opacity="1" />
-    <line x1="32" y1="10" x2="32" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+    <path d="M16 40 L32 16 L48 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M22 40 L32 24 L42 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.4"/>
   </svg>
 );
 
-// Option 6: Upward Arrow Chart
+// Option 6: Geometric Staircase (Clean)
 const Logo6 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M10 50 L10 40 L20 40 L20 30 L30 30 L30 20 L40 20 L40 15 L50 15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
-    <path d="M44 12 L50 6 L56 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    <line x1="50" y1="6" x2="50" y2="15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    <line x1="8" y1="56" x2="56" y2="56" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+    <path d="M14 48 L14 40 L22 40 L22 32 L30 32 L30 24 L38 24 L38 16 L46 16" stroke="currentColor" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter"/>
+    <circle cx="46" cy="16" r="3" fill="currentColor"/>
   </svg>
 );
 
 export default function LogoShowcase() {
   const logos = [
-    { id: 1, name: "Ascending Levels (Current)", component: Logo1, description: "Three rising bars showing progression" },
-    { id: 2, name: "Stacked Bars", component: Logo2, description: "Horizontal layers with upward arrow" },
-    { id: 3, name: "Mountain Peak", component: Logo3, description: "Mountain symbolizing elevation" },
-    { id: 4, name: "Staircase", component: Logo4, description: "Steps showing upward movement" },
-    { id: 5, name: "Layered Circles", component: Logo5, description: "Concentric circles representing levels" },
-    { id: 6, name: "Growth Chart", component: Logo6, description: "Performance chart with arrow" },
+    { id: 1, name: "N + Levels", component: Logo1, description: "Letter N with level indicators - combines brand with meaning" },
+    { id: 2, name: "Ascending Bars", component: Logo2, description: "Three rising bars - clean, minimal progression" },
+    { id: 3, name: "Summit", component: Logo3, description: "Geometric peak - reaching the highest level" },
+    { id: 4, name: "Horizon", component: Logo4, description: "Layered curves - multiple levels of intelligence" },
+    { id: 5, name: "Apex", component: Logo5, description: "Upward chevron - elevation and growth" },
+    { id: 6, name: "Ascent", component: Logo6, description: "Geometric staircase - step-by-step elevation" },
   ];
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-8 py-12">
+        <div className="mb-12">
           <Link href="/">
-            <Button variant="outline" className="mb-4">← Back to Home</Button>
+            <Button variant="ghost" className="mb-6 -ml-3">← Back</Button>
           </Link>
-          <h1 className="text-4xl font-bold text-foreground mb-2">Nivel Logo Options</h1>
-          <p className="text-muted-foreground">Choose your favorite logo design for Nivel</p>
+          <h1 className="text-5xl font-bold text-foreground mb-3 tracking-tight">Nivel Logos</h1>
+          <p className="text-lg text-muted-foreground">Select your preferred mark</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
           {logos.map(({ id, name, component: LogoComponent, description }) => (
-            <Card key={id} className="p-6 hover:shadow-lg transition-shadow">
-              <div className="flex flex-col items-center">
-                <div className="bg-primary/5 rounded-lg p-8 mb-4 w-full flex items-center justify-center">
-                  <LogoComponent className="h-24 w-24 text-primary" />
+            <Card key={id} className="p-0 overflow-hidden hover:shadow-xl transition-all duration-300 border-0 ring-1 ring-border hover:ring-primary/20">
+              <div className="flex flex-col">
+                <div className="bg-muted/30 p-12 flex items-center justify-center aspect-square">
+                  <LogoComponent className="h-28 w-28 text-foreground" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2 text-center">
-                  Option {id}: {name}
-                </h3>
-                <p className="text-sm text-muted-foreground text-center mb-4">
-                  {description}
-                </p>
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <LogoComponent className="h-8 w-8 text-primary" />
-                  <span className="font-bold text-foreground">Nivel</span>
+                <div className="p-6 bg-card">
+                  <div className="flex items-center gap-3 mb-3">
+                    <LogoComponent className="h-7 w-7 text-foreground flex-shrink-0" />
+                    <span className="text-xl font-semibold text-foreground">Nivel</span>
+                  </div>
+                  <h3 className="text-sm font-medium text-foreground/60 mb-1.5 uppercase tracking-wide">
+                    {name}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {description}
+                  </p>
                 </div>
               </div>
             </Card>
           ))}
         </div>
 
-        <div className="mt-12 p-6 bg-card rounded-lg border">
-          <h2 className="text-xl font-semibold mb-4">Preview in Context</h2>
-          <div className="space-y-6">
-            {logos.map(({ id, component: LogoComponent, name }) => (
-              <div key={id} className="flex items-center gap-4 p-4 bg-background rounded-md">
-                <LogoComponent className="h-12 w-12 text-primary flex-shrink-0" />
-                <div>
-                  <span className="text-xl font-bold text-foreground">Nivel</span>
-                  <p className="text-xs text-muted-foreground">Option {id}: {name}</p>
+        <Card className="border-0 ring-1 ring-border bg-muted/20">
+          <div className="p-8">
+            <h2 className="text-2xl font-semibold mb-6 text-foreground">Navigation Preview</h2>
+            <div className="space-y-3">
+              {logos.map(({ id, component: LogoComponent, name }) => (
+                <div key={id} className="flex items-center gap-4 p-5 bg-background rounded-lg ring-1 ring-border/50">
+                  <LogoComponent className="h-10 w-10 text-primary flex-shrink-0" />
+                  <div className="flex-1">
+                    <span className="text-xl font-semibold text-foreground">Nivel</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">{name}</p>
+                  </div>
+                  <div className="text-xs text-muted-foreground font-mono">Option {id}</div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
