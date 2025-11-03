@@ -10,7 +10,7 @@ import { Project, Task } from "@shared/schema";
 
 import Navigation from "@/components/navigation";
 
-import PendulumIcon from "@/components/pendulum-icon";
+import PrecludeIcon from "@/components/preclude-icon";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -1189,7 +1189,7 @@ export default function Schedule() {
 
                 <Link href="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
 
-                  <PendulumIcon
+                  <PrecludeIcon
 
                     className="h-10 w-10 text-primary flex-shrink-0"
 
@@ -1197,7 +1197,7 @@ export default function Schedule() {
 
                   />
 
-                  <span className="text-xl font-bold text-foreground ml-3">Pendulum</span>
+                  <span className="text-xl font-bold text-foreground ml-3">Preclude</span>
 
               </Link>
 
