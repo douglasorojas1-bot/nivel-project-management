@@ -1233,7 +1233,7 @@ class ExportService {
     return JSON.stringify(report, null, 2);
   }
   
-  // Generate comprehensive PDF-ready HTML content with Pendulum branding
+  // Generate comprehensive PDF-ready HTML content with Preclude branding
   async generatePDFContent(data: ReportData): Promise<string> {
     const { project, tasks, earnedValueMetrics, reportType, chartsToInclude = [] } = data;
     
@@ -2117,7 +2117,7 @@ class ExportService {
   ` : ''}
 
   <div class="footer">
-    <p><strong>Pendulum</strong> - Advanced Construction Project Management Platform</p>
+    <p><strong>Preclude</strong> - Profit Protection for Real Estate & Construction</p>
     <p>Report generated on ${exportDate} at ${exportTime} | Confidential & Proprietary</p>
     <p>This report contains ${tasks.length} tasks with ${completedTasks} completed, ${activeTasks} active, ${atRiskTasks} at-risk, and ${scheduledTasks} scheduled.</p>
   </div>
