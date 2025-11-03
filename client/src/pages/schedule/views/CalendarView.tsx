@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Task } from "@shared/schema";
 
-import { UiCalendar } from "@/components/ui/calendar";
+import { Calendar as UiCalendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FEATURE_FLAGS } from "@/lib/constants";
 import { calculateTaskStatus } from "@/lib/task-status";
+import { toNumber } from "@/lib/utils";
 import { ViewProps } from "../types";
 import { Calendar, ChevronLeft, ChevronRight, Filter } from "lucide-react";
 
@@ -37,52 +38,43 @@ const CalendarView: React.FC<ViewProps & {
   
   // Dynamic weeks calculation based on calendar view and available space
   const getOptimalWeeksAndRowHeight = useCallback(() => {
-    if (!calendarRef.current) return { weeksInView: 6, rowHeight: 120 }; // fallback
-    
-    const containerRect = calendarRef.current.getBoundingClientRect();
-    // Account for calendar header (navigation controls) when not headerless
-    const CALENDAR_HEADER_HEIGHT = headerless ? 0 : 80; // Height of the calendar's own header with navigation
-    const availableHeight = containerRect.height - DAY_HEADER_HEIGHT - CALENDAR_HEADER_HEIGHT - 10; // 10px buffer
-    
-    // For month view, calculate how many complete weeks we can fit
-    if (calendarView === 'month') {
-      // Minimum row height for usability - optimized to show full calendar
-      const MIN_ROW_HEIGHT = 45; // Reduced to fit more weeks
-      const IDEAL_ROW_HEIGHT = 80; // Reduced ideal height
-      
-      // Calculate how many weeks we can fit with different heights
-      const idealWeeks = Math.floor(availableHeight / IDEAL_ROW_HEIGHT);
-      const maxWeeks = Math.floor(availableHeight / MIN_ROW_HEIGHT);
-      
-      // For month view, prioritize showing 6 weeks (standard calendar month view)
-      let optimalWeeks;
-      if (maxWeeks >= 6) {
-        optimalWeeks = 6; // Standard month view (6 weeks covers all months properly)
-      } else if (maxWeeks >= 5) {
-        optimalWeeks = 5; // At least 5 weeks for most months
-      } else {
-        optimalWeeks = Math.max(5, maxWeeks); // Always try to show at least 5 weeks, prefer 6
-      }
-      
-      const optimalRowHeight = Math.floor(availableHeight / optimalWeeks);
-      
-      // Debug logging to understand space calculation
-      if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Calendar space calculation:', {
-        containerHeight: containerRect.height,
-        availableHeight,
-        maxWeeks,
-        optimalWeeks,
-        optimalRowHeight,
-        CALENDAR_HEADER_HEIGHT,
-        DAY_HEADER_HEIGHT
-      });
-      
-      return { weeksInView: optimalWeeks, rowHeight: optimalRowHeight };
+    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+    if (!calendarRef.current) {
+      const fallbackWeeks = Math.ceil((firstDayOfMonth.getDay() + lastDayOfMonth.getDate()) / 7);
+      const weeksInView = Math.max(4, Math.min(6, fallbackWeeks));
+      return { weeksInView, rowHeight: 140 };
     }
-    
-    // For week and day views, use available space differently
-    return { weeksInView: 1, rowHeight: availableHeight };
-  }, [calendarView, headerless]);
+
+    const containerRect = calendarRef.current.getBoundingClientRect();
+    const CALENDAR_HEADER_HEIGHT = headerless ? 0 : 80;
+    const gutter = 10;
+    const availableHeight = Math.max(240, containerRect.height - DAY_HEADER_HEIGHT - CALENDAR_HEADER_HEIGHT - gutter);
+
+    if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Calendar space calculation:', {
+      containerHeight: containerRect.height,
+      availableHeight,
+      CALENDAR_HEADER_HEIGHT,
+      DAY_HEADER_HEIGHT
+    });
+
+    if (calendarView === 'month') {
+      const totalWeeks = Math.ceil((firstDayOfMonth.getDay() + lastDayOfMonth.getDate()) / 7);
+      const weeksInView = Math.min(6, Math.max(4, totalWeeks));
+      const ensuredWeeks = Math.max(weeksInView, 6); // Always render 6 rows (like Google Calendar) to avoid truncation
+      const computed = Math.floor(availableHeight / ensuredWeeks);
+      const clamped = Math.max(60, computed);
+      const optimalRowHeight = Math.min(clamped, availableHeight / ensuredWeeks);
+      return { weeksInView: ensuredWeeks, rowHeight: optimalRowHeight || 80 };
+    }
+
+    if (calendarView === 'week') {
+      return { weeksInView: 1, rowHeight: Math.max(260, availableHeight) };
+    }
+
+    return { weeksInView: 1, rowHeight: Math.max(340, availableHeight) };
+  }, [calendarRef, calendarView, currentDate, headerless]);
 
     const { weeksInView: WEEKS_IN_VIEW, rowHeight: ROW_HEIGHT } = getOptimalWeeksAndRowHeight();
   const DAY_LABEL_AREA = Math.max(26, Math.floor(ROW_HEIGHT * 0.32)); // 32% of row height, minimum 26px for date numbers
@@ -532,8 +524,8 @@ const CalendarView: React.FC<ViewProps & {
       {/* Calendar Container - contained within shell; no page scroll */}
       <div
         ref={calendarRef}
-        className="flex-1 bg-white overflow-hidden calendar-container overscroll-contain relative"
-        style={{ paddingLeft: '20px', paddingRight: '20px' }}
+        className="flex-1 h-full bg-white overflow-hidden calendar-container calendar-scroll-container overscroll-contain relative"
+        style={{ paddingLeft: '20px', paddingRight: '20px', paddingBottom: '20px', minHeight: '100%' }}
         onWheelCapture={handleCalendarScroll}
       >
         {calendarView === 'month' && (
@@ -562,7 +554,7 @@ const CalendarView: React.FC<ViewProps & {
               <div 
                 className={`grid h-full ${showFilters.showWeekends ? 'grid-cols-7' : 'grid-cols-5'}`} 
                 style={{ 
-                  gridTemplateRows: `repeat(${WEEKS_IN_VIEW}, 1fr)`
+                  gridTemplateRows: `repeat(${WEEKS_IN_VIEW}, minmax(${Math.round(ROW_HEIGHT)}px, 1fr))`
                 }}
               >
                 {dates

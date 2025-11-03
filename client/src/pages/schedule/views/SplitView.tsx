@@ -1754,35 +1754,28 @@ const SplitView: React.FC<
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
-                <CardContent className="p-4">
-                    return (
-                      <div className="space-y-2">
-                        <div className="font-bold text-red-600">Critical Path Analysis - Complete Task Breakdown:</div>
-                        <div className="max-h-64 overflow-y-auto space-y-2 pr-2">
-                          {criticalTasks.map((task, index) => {
-                            const originalTask = tasks.find(t => t.id === task.id);
-                            const taskDays = originalTask ? Math.ceil((new Date(originalTask.endDate).getTime() - new Date(originalTask.startDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
-                            return (
-                              <div key={task.id} className="pl-4 border-l-2 border-red-600/30 bg-red-50/30 rounded-r p-2">
-                                <div className="flex justify-between items-center">
-                                  <div className="font-medium text-red-700">{index + 1}. {originalTask?.name}</div>
-                                  <div className="text-xs bg-red-100 px-2 py-1 rounded">{taskDays} days</div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-3">
-                          <div>Max EF: <span className="font-bold text-red-700">{maxEF}</span></div>
-                          <div>Min ES: <span className="font-bold text-red-700">{minES}</span></div>
-                          <div>CP Length = Max EF - Min ES = <span className="font-bold text-red-700">{scheduleMetrics.criticalPathLength} days</span></div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </CardContent>
-            </Card>
+                <CardContent className="p-4 space-y-2">
+                  <div className="font-bold text-red-600">Critical Path Task Highlights</div>
+                  <p className="text-sm text-muted-foreground">
+                    Use the Gantt view to inspect the critical path. Tasks highlighted in red have zero float and directly
+                    influence the finish date.
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Tip: enable the “Highlight Critical Path” toggle in the split view to review each task in sequence.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4 space-y-2">
+                  <div className="font-bold text-red-600">Mitigation Guidance</div>
+                  <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                    <li>Confirm owners and due dates for each critical task.</li>
+                    <li>Crash or fast-track items that threaten the target completion date.</li>
+                    <li>Review dependencies daily while the critical path overlay is enabled.</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

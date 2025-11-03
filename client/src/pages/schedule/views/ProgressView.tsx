@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskPhaseSelector } from "@/components/task-phase-selector";
-import { FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
+import { FEATURE_FLAGS, FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
@@ -46,6 +46,9 @@ const ProgressView: React.FC<ViewProps> = ({
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'completed' | 'critical' | 'current' | 'overdue' | 'upcoming'>(
+    'all'
+  );
   
   // Local state as fallback if parent doesn't provide filter state
   const [localSearchTerm, setLocalSearchTerm] = useState('');
@@ -400,66 +403,42 @@ const ProgressView: React.FC<ViewProps> = ({
               className="mr-4"
             />
             
-            <div className="flex gap-2">
-            {[
-              { 
-                key: FILTER_TYPES.ACTIVE, 
-                label: 'Active',
-                tooltip: 'Show phases currently in progress'
-              },
-              { 
-                key: FILTER_TYPES.AT_RISK, 
-                label: 'At Risk',
-                tooltip: 'Show phases with overdue tasks or at-risk milestones'
-              },
-              { 
-                key: FILTER_TYPES.OVERDUE, 
-                label: 'Overdue',
-                tooltip: 'Show only overdue phases with tasks on the critical path'
-              },
-              { 
-                key: FILTER_TYPES.UPCOMING, 
-                label: 'Upcoming',
-                tooltip: 'Show tasks starting today or later'
-              },
-              { 
-                key: FILTER_TYPES.COMPLETED, 
-                label: 'Completed',
-                tooltip: 'Show completed milestones and phases'
-              }
-            ].map((filter) => {
-              const isActive = activeFilters.includes(filter.key);
-              return (
-                <Button
-                  key={filter.key}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    if (isActive) {
-                      // Remove filter
-                      setActiveFilters(activeFilters.filter(f => f !== filter.key));
-                    } else {
-                      // Add filter
-                      setActiveFilters([...activeFilters, filter.key]);
-                    }
-                  }}
-                  className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
-                    isActive
-                      ? ''
-                      : 'bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white'
-                  }`}
-                  style={isActive ? {
-                    backgroundColor: 'rgba(96, 165, 250, 0.15)',  // match phase selector tint
-                    borderColor: 'rgba(96, 165, 250, 0.30)',      // match phase selector border
-                    color: '#1e40af'                               // match phase selector text blue
-                  } : undefined}
-                  title={filter.tooltip}
-                >
-                  <span className="text-sm font-medium">{filter.label}</span>
-                </Button>
-              );
-            })}
-          </div>
+        <div className="flex gap-2">
+          {[
+            { key: "all" as const, label: "All" },
+            { key: "current" as const, label: "In Progress" },
+            { key: "critical" as const, label: "Critical" },
+            { key: "overdue" as const, label: "Overdue" },
+            { key: "upcoming" as const, label: "Upcoming" },
+            { key: "completed" as const, label: "Completed" }
+          ].map((filter) => {
+            const isActive = selectedFilter === filter.key;
+            return (
+              <Button
+                key={filter.key}
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedFilter(filter.key)}
+                className={`rounded-full px-6 py-2 transition-all font-medium shadow-sm border ${
+                  isActive
+                    ? ""
+                    : "bg-white border-black text-black hover:bg-gray-50 hover:border-black dark:bg-transparent dark:text-white dark:border-white"
+                }`}
+                style={
+                  isActive
+                    ? {
+                        backgroundColor: "rgba(96, 165, 250, 0.15)",
+                        borderColor: "rgba(96, 165, 250, 0.30)",
+                        color: "#1e40af"
+                      }
+                    : undefined
+                }
+              >
+                <span className="text-sm font-medium">{filter.label}</span>
+              </Button>
+            );
+          })}
+        </div>
         </div>
         </div>
       </div>
@@ -866,6 +845,8 @@ const ProgressView: React.FC<ViewProps> = ({
                   description: task.description || progressNarrative, // Use progress narrative if no description
                   phase: task.phase || 'Project Task',
                   status: task.status,
+                  startDate: task.startDate || fullBaseTask?.startDate,
+                  endDate: task.endDate || fullBaseTask?.endDate,
                   targetDate: task.targetDate,
                   actualDate: task.actualDate,
                   costBudget: task.totalBudget,
