@@ -391,14 +391,6 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <div className={`p-2 rounded-lg ${getStatusColor(currentStatus)}`}>
-                  {getStatusIcon(currentStatus)}
-                </div>
-                <div className={`p-2 rounded-lg ${getSeverityColor(riskAnalysis.riskLevel)}`}>
-                  {getSeverityIcon(riskAnalysis.riskLevel, riskAnalysis.riskType)}
-                </div>
-              </div>
               <div>
                 <div className="text-lg font-semibold">{task.name}</div>
                 <div className="text-sm text-muted-foreground font-normal">
