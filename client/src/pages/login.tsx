@@ -65,7 +65,7 @@ export default function Login() {
         <div className="flex justify-between items-center max-w-7xl mx-auto">
           <Link href="/">
             <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">
-              Preclude
+              Nivel
             </h1>
           </Link>
           <ThemeToggle />

@@ -30,42 +30,58 @@ const appNavItems = [
   { to: '/permissions', icon: Settings, label: 'Permissions' },
 ];
 
-// Modern Preclude Icon Component - Shield representing protection
-const PrecludeIcon = ({ className }: { className?: string }) => (
+// Modern Nivel Icon Component - Levels representing elevation
+const NivelIcon = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 64 64"
     className={className}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    {/* Shield outline - protection and security */}
-    <path
-      d="M32 8 L48 14 L48 28 C48 40 42 50 32 56 C22 50 16 40 16 28 L16 14 Z"
+    {/* Ascending levels - elevation and progress */}
+    <rect
+      x="12"
+      y="42"
+      width="14"
+      height="12"
       stroke="currentColor"
       strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       fill="none"
+      strokeLinejoin="round"
+      opacity="0.85"
+    />
+    <rect
+      x="25"
+      y="32"
+      width="14"
+      height="22"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      fill="none"
+      strokeLinejoin="round"
       opacity="0.9"
     />
-    
-    {/* Inner checkmark - prevention success */}
-    <path
-      d="M25 32 L30 37 L40 25"
+    <rect
+      x="38"
+      y="22"
+      width="14"
+      height="32"
       stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
+      strokeWidth="2.5"
+      fill="none"
       strokeLinejoin="round"
-      opacity="1"
+      opacity="0.95"
     />
-    
-    {/* Accent lines showing strength */}
-    <path
-      d="M32 12 L32 20"
+    {/* Baseline - foundation */}
+    <line
+      x1="10"
+      y1="56"
+      x2="54"
+      y2="56"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="2"
       strokeLinecap="round"
-      opacity="0.6"
+      opacity="0.7"
     />
   </svg>
 );
@@ -82,11 +98,11 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
               <Link to="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
-                <PrecludeIcon
+                <NivelIcon
                   className="h-10 w-10 text-primary flex-shrink-0"
                   data-testid="icon-logo"
                 />
-                <span className="text-xl font-bold text-foreground ml-3">Preclude</span>
+                <span className="text-xl font-bold text-foreground ml-3">Nivel</span>
               </Link>
             </div>
           </div>

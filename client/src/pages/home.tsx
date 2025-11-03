@@ -40,29 +40,29 @@ import {
 export default function Home() {
   // SEO Optimization: Set page title and meta description
   useEffect(() => {
-    document.title = "Preclude - Profit Protection for Real Estate & Construction | Predictive EVM Platform";
+    document.title = "Nivel - Enterprise Intelligence at Every Level | Predictive EVM Platform";
     
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
     metaDescription.setAttribute('name', 'description');
-    metaDescription.setAttribute('content', 'Preclude prevents project disasters through predictive intelligence. Advanced EVM analytics (PV, EV, AC, SPI, CPI), critical path analysis, and AI-powered insights protect your construction and real estate investments.');
+    metaDescription.setAttribute('content', 'Nivel delivers enterprise-grade project intelligence at every level. Advanced EVM analytics (PV, EV, AC, SPI, CPI), critical path analysis, and AI-powered insights elevate your construction and real estate project performance.');
     if (!document.querySelector('meta[name="description"]')) {
       document.head.appendChild(metaDescription);
     }
 
     // Add comprehensive meta tags for SEO
     const metaTags = [
-      { name: 'keywords', content: 'construction project management, real estate project management, earned value metrics, PMI, construction software, profit protection, EVM software, critical path analysis, CPM, predictive analytics' },
+      { name: 'keywords', content: 'construction project management, real estate project management, earned value metrics, PMI, construction software, EVM software, critical path analysis, CPM, predictive analytics, project intelligence' },
       { name: 'robots', content: 'index, follow' },
-      { name: 'author', content: 'Preclude' },
+      { name: 'author', content: 'Nivel' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
-      { property: 'og:title', content: 'Preclude - Profit Protection for Real Estate & Construction' },
-      { property: 'og:description', content: 'Prevent project disasters with predictive intelligence. Advanced EVM analytics and AI-powered insights for construction and real estate.' },
+      { property: 'og:title', content: 'Nivel - Enterprise Intelligence at Every Level' },
+      { property: 'og:description', content: 'Enterprise-grade project intelligence with advanced EVM analytics and AI-powered insights for construction and real estate.' },
       { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'Preclude' },
+      { property: 'og:site_name', content: 'Nivel' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: 'Preclude - Profit Protection Platform' },
-      { name: 'twitter:description', content: 'Predictive EVM and critical path analysis to prevent construction project disasters.' }
+      { name: 'twitter:title', content: 'Nivel - Project Intelligence Platform' },
+      { name: 'twitter:description', content: 'Predictive EVM and critical path analysis delivering enterprise intelligence at every level.' }
     ];
 
     metaTags.forEach(tag => {
@@ -109,14 +109,14 @@ export default function Home() {
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "Preclude",
-        "description": "Profit protection platform for construction and real estate with predictive EVM analytics, critical path analysis, and AI-powered disaster prevention",
+        "name": "Nivel",
+        "description": "Enterprise intelligence platform for construction and real estate with predictive EVM analytics, critical path analysis, and AI-powered insights at every level",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web-based",
         
         "manufacturer": {
           "@type": "Organization",
-          "name": "Preclude"
+          "name": "Nivel"
         }
       },
       {
@@ -133,10 +133,10 @@ export default function Home() {
           },
           {
             "@type": "Question",
-            "name": "Is Preclude suitable for construction companies?",
+            "name": "Is Nivel suitable for construction companies?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, Preclude is specifically designed for construction and real estate projects. It prevents disasters through predictive intelligence, with features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
+              "text": "Yes, Nivel is specifically designed for construction and real estate projects. It delivers enterprise intelligence at every level, with features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
             }
           }
         ]
@@ -710,7 +710,7 @@ export default function Home() {
               Construction Project Management Software FAQ
             </h2>
             <p className="text-xl text-slate-600">
-              Common questions about Preclude's profit protection platform for construction and real estate.
+              Common questions about Preclude's enterprise intelligence platform for construction and real estate.
             </p>
           </div>
 
@@ -749,7 +749,7 @@ export default function Home() {
               <CardContent className="pt-8 pb-8">
                 <h3 className="font-heading text-xl text-slate-900 mb-4">How does Preclude compare to other project management tools?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Unlike general project management tools, Preclude focuses on profit protection for construction and real estate with earned value metrics (SPI, CPI),
+                  Unlike general project management tools, Preclude focuses on enterprise intelligence for construction and real estate with earned value metrics (SPI, CPI),
                   CPM schedule analysis, industry-specific workflows, and executive-level dashboards.
                 </p>
               </CardContent>

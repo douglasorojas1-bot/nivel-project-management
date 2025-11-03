@@ -1782,7 +1782,7 @@ class ExportService {
 <body>
   <div class="page-header">
     <div class="logo-section">
-      <div class="logo">PRECLUDE</div>
+      <div class="logo">NIVEL</div>
       <div>
         <h1 class="project-title">${project.name}</h1>
         <p class="report-subtitle">${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</p>

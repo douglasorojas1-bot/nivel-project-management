@@ -10,7 +10,7 @@ import { Project, Task } from "@shared/schema";
 
 import Navigation from "@/components/navigation";
 
-import PrecludeIcon from "@/components/preclude-icon";
+import NivelIcon from "@/components/nivel-icon";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -1189,7 +1189,7 @@ export default function Schedule() {
 
                 <Link href="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
 
-                  <PrecludeIcon
+                  <NivelIcon
 
                     className="h-10 w-10 text-primary flex-shrink-0"
 
@@ -1197,7 +1197,7 @@ export default function Schedule() {
 
                   />
 
-                  <span className="text-xl font-bold text-foreground ml-3">Preclude</span>
+                  <span className="text-xl font-bold text-foreground ml-3">Nivel</span>
 
               </Link>
 

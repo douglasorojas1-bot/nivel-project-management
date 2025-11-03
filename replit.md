@@ -1,7 +1,7 @@
-# Preclude - Profit Protection for Real Estate & Construction
+# Nivel - Enterprise Intelligence at Every Level
 
 ## Overview
-Preclude is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
+Nivel (NEE-vel) is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
 
 ## User Preferences
 - **Error Handling**: Always provide detailed error messages with debugging information
@@ -53,12 +53,13 @@ Preclude is a comprehensive web application for real estate and construction pro
 - Comprehensive date and timezone handling (UTC-first approach) for global consistency.
 
 ## Recent Changes (November 3, 2025)
-- **COMPLETE REBRANDING**: Application rebranded from "Pendulum" to "PRECLUDE" throughout entire codebase
-- **Strategic Positioning**: Shifted from "project management tool" to "profit protection system" - prevents disasters through predictive intelligence
-- **Brand Identity**: New shield icon representing protection and prevention (replacing pendulum icon)
+- **COMPLETE REBRANDING TO NIVEL**: Application rebranded from "PRECLUDE" to "NIVEL" (NEE-vel) throughout entire codebase
+- **Strategic Positioning**: "Enterprise Intelligence at Every Level" - positive framing focused on elevating project performance through comprehensive visibility and insights
+- **Brand Identity**: New levels/elevation icon representing ascending performance and intelligence at every level of the organization
 - **Updated Components**: All pages, navigation, SEO metadata, export reports, AI services, demo pages, and loading screens
-- **Backward Compatibility**: localStorage migration from pendulum_user to preclude_user maintains user sessions
-- **Value Proposition**: Target audience is PMO executives and real estate developers needing financial protection and disaster prevention
+- **Backward Compatibility**: localStorage migration from preclude_user to nivel_user maintains user sessions (also supports migration from pendulum_user)
+- **Value Proposition**: Target audience is PMO executives and real estate developers needing enterprise-grade project intelligence and performance visibility
+- **Tagline**: "Nivel - Enterprise Intelligence at Every Level" emphasizes the platform's comprehensive, multi-level approach to project management
 
 ## External Dependencies
 - **Anthropic Claude AI**: (Migrated to **xAI Grok**) for intelligent project analysis, insights, and scenario generation. Uses `XAI_API_KEY`.

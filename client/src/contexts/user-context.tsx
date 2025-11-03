@@ -26,21 +26,24 @@ export function UserProvider({ children }: { children: ReactNode }) {
   // Check for existing session on mount
   useEffect(() => {
     // Migrate from old keys and prefer new brand key
+    const savedNivel = localStorage.getItem("nivel_user");
     const savedPreclude = localStorage.getItem("preclude_user");
     const savedPendulum = localStorage.getItem("pendulum_user");
     const savedLegacy = localStorage.getItem("projectrojas_user");
-    const raw = savedPreclude ?? savedPendulum ?? savedLegacy;
+    const raw = savedNivel ?? savedPreclude ?? savedPendulum ?? savedLegacy;
     if (raw) {
       try {
         setUser(JSON.parse(raw));
-        // Migrate old keys to new Preclude brand
-        if ((savedLegacy || savedPendulum) && !savedPreclude) {
-          localStorage.setItem("preclude_user", raw);
+        // Migrate old keys to new Nivel brand
+        if ((savedLegacy || savedPendulum || savedPreclude) && !savedNivel) {
+          localStorage.setItem("nivel_user", raw);
           localStorage.removeItem("projectrojas_user");
           localStorage.removeItem("pendulum_user");
+          localStorage.removeItem("preclude_user");
         }
       } catch (error) {
         console.error("Failed to parse saved user:", error);
+        localStorage.removeItem("nivel_user");
         localStorage.removeItem("preclude_user");
         localStorage.removeItem("pendulum_user");
         localStorage.removeItem("projectrojas_user");
@@ -51,12 +54,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const login = (userData: User) => {
     setUser(userData);
-    localStorage.setItem("preclude_user", JSON.stringify(userData));
+    localStorage.setItem("nivel_user", JSON.stringify(userData));
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("preclude_user");
+    localStorage.removeItem("nivel_user");
   };
 
   return (
