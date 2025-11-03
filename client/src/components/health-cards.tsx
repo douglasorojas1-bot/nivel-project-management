@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
-import { Clock, DollarSign, PieChart, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Clock } from "lucide-react";
 import { getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { getDaysRemaining } from "@/lib/date-utils";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
@@ -211,18 +211,15 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${progressColors.border} ${progressColors.bg}`} onClick={() => setSelectedCard('progress')}>
         <CardContent className="p-4">
           <div className="flex flex-col space-y-2">
-            <div className="flex items-center justify-between">
-              <div className={`p-1.5 rounded-full ${progressColors.accent} bg-opacity-10`}>
-                <PieChart className={`h-4 w-4 ${progressColors.icon}`} />
-              </div>
-              {earnedValueMetricsWithTrends?.trends?.percentComplete && (
+            {earnedValueMetricsWithTrends?.trends?.percentComplete && (
+              <div className="flex justify-end">
                 <TrendIndicator 
                   trend={earnedValueMetricsWithTrends.trends.percentComplete} 
                   size="sm"
                   formatValue={(value) => `${value.toFixed(1)}%`}
                 />
-              )}
-            </div>
+              </div>
+            )}
             <div>
               <p className="text-xs font-medium text-muted-foreground">Percent Complete</p>
               <p className={`text-2xl font-bold ${progressColors.value}`}>
@@ -240,13 +237,6 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${statusColors.border} ${statusColors.bg}`} onClick={() => setSelectedCard('status')}>
         <CardContent className="p-4">
           <div className="flex flex-col space-y-2">
-            <div className="flex items-center justify-between">
-              <div className={`p-1.5 rounded-full ${statusColors.accent} bg-opacity-10`}>
-                <div className={statusColors.icon}>
-                  {statusInfo.icon}
-                </div>
-              </div>
-            </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground">Project Status</p>
               <p className={`text-2xl font-bold ${statusColors.value}`}>
@@ -264,18 +254,15 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${budgetColors.border} ${budgetColors.bg}`} onClick={() => setSelectedCard('budget')}>
         <CardContent className="p-4">
           <div className="flex flex-col space-y-2">
-            <div className="flex items-center justify-between">
-              <div className={`p-1.5 rounded-full ${budgetColors.accent} bg-opacity-10`}>
-                <DollarSign className={`h-4 w-4 ${budgetColors.icon}`} />
-              </div>
-              {earnedValueMetricsWithTrends?.trends?.actualCost && (
+            {earnedValueMetricsWithTrends?.trends?.actualCost && (
+              <div className="flex justify-end">
                 <TrendIndicator 
                   trend={earnedValueMetricsWithTrends.trends.actualCost} 
                   size="sm"
                   formatValue={(value) => formatCurrency(value)}
                 />
-              )}
-            </div>
+              </div>
+            )}
             <div>
               <p className="text-xs font-medium text-muted-foreground">Budget Usage</p>
               <p className={`text-2xl font-bold ${budgetColors.value}`}>
@@ -293,18 +280,15 @@ export function HealthCards({ projectId }: HealthCardsProps) {
       <Card className={`cursor-pointer card-depth transition-all duration-300 hover:scale-105 hover:shadow-lg border-2 ${scheduleColors.border} ${scheduleColors.bg}`} onClick={() => setSelectedCard('schedule')}>
         <CardContent className="p-4">
           <div className="flex flex-col space-y-2">
-            <div className="flex items-center justify-between">
-              <div className={`p-1.5 rounded-full ${scheduleColors.accent} bg-opacity-10`}>
-                <Clock className={`h-4 w-4 ${scheduleColors.icon}`} />
-              </div>
-              {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
+            {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
+              <div className="flex justify-end">
                 <TrendIndicator 
                   trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
                   size="sm"
                   formatValue={(value) => value.toFixed(3)}
                 />
-              )}
-            </div>
+              </div>
+            )}
             <div>
               <p className="text-xs font-medium text-muted-foreground">Schedule</p>
               <p className={`text-2xl font-bold ${scheduleColors.value}`}>
