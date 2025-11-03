@@ -52,12 +52,13 @@ Preclude is a comprehensive web application for real estate and construction pro
 - Automated data integrity shield with database constraints, API validation (Zod), and end-to-end testing.
 - Comprehensive date and timezone handling (UTC-first approach) for global consistency.
 
-## Recent Changes (July 31, 2025)
-- **CRITICAL SYSTEM-WIDE FIX COMPLETED**: Implemented centralized task status system across ALL application components 
-- **Components Updated**: Dashboard, Schedule page, Gantt chart, TaskListEfficient, network-diagram-custom, risk-alerts-drawer, task-detail-drawer
-- **PMI Standard Compliance**: All overdue incomplete tasks now correctly show red "at-risk" status instead of blue "active" everywhere
-- **Centralized Status Logic**: calculateTaskStatus() function now handles all status calculations with consistent date injection
-- **User Validation Required**: Demolition task (75% progress, past end date) must show red status consistently across entire application
+## Recent Changes (November 3, 2025)
+- **COMPLETE REBRANDING**: Application rebranded from "Pendulum" to "PRECLUDE" throughout entire codebase
+- **Strategic Positioning**: Shifted from "project management tool" to "profit protection system" - prevents disasters through predictive intelligence
+- **Brand Identity**: New shield icon representing protection and prevention (replacing pendulum icon)
+- **Updated Components**: All pages, navigation, SEO metadata, export reports, AI services, demo pages, and loading screens
+- **Backward Compatibility**: localStorage migration from pendulum_user to preclude_user maintains user sessions
+- **Value Proposition**: Target audience is PMO executives and real estate developers needing financial protection and disaster prevention
 
 ## External Dependencies
 - **Anthropic Claude AI**: (Migrated to **xAI Grok**) for intelligent project analysis, insights, and scenario generation. Uses `XAI_API_KEY`.
