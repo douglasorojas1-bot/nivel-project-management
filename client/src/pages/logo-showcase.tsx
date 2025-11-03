@@ -2,17 +2,14 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-// Option 1: Minimal Letter N with Level Lines
+// Option 1: Letter N - Geometric Precision
 const Logo1 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M18 48 L18 16 L28 38 L28 16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-    <line x1="35" y1="28" x2="46" y2="28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <line x1="35" y1="36" x2="46" y2="36" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <line x1="35" y1="44" x2="46" y2="44" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M20 48 L20 16 L44 48 L44 16" stroke="currentColor" strokeWidth="4.5" strokeLinecap="square" strokeLinejoin="miter"/>
   </svg>
 );
 
-// Option 2: Three Ascending Bars (Refined)
+// Option 2: Three Ascending Bars (KEEP THIS ONE)
 const Logo2 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="14" y="40" width="10" height="14" rx="1.5" fill="currentColor" opacity="0.4"/>
@@ -21,47 +18,48 @@ const Logo2 = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Option 3: Geometric Mountain with Dot
+// Option 3: Stacked Layers - Architectural
 const Logo3 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 50 L26 26 L32 16 L38 26 L52 50 Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="miter" strokeLinecap="round" fill="none"/>
-    <circle cx="32" cy="16" r="2.5" fill="currentColor"/>
+    <rect x="16" y="42" width="32" height="4" rx="2" fill="currentColor" opacity="0.35"/>
+    <rect x="16" y="33" width="32" height="4" rx="2" fill="currentColor" opacity="0.65"/>
+    <rect x="16" y="24" width="32" height="4" rx="2" fill="currentColor"/>
   </svg>
 );
 
-// Option 4: Layered Horizon Lines
+// Option 4: Rising Triangle - Perfect Geometry
 const Logo4 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 44 Q32 40 52 44" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.3"/>
-    <path d="M12 32 Q32 26 52 32" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.6"/>
-    <path d="M12 20 Q32 14 52 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M32 14 L52 50 L12 50 Z" fill="currentColor" opacity="0.15"/>
+    <path d="M32 14 L52 50 L12 50 Z" stroke="currentColor" strokeWidth="3" strokeLinejoin="miter"/>
   </svg>
 );
 
-// Option 5: Single Upward Chevron
+// Option 5: Elevation Ring - Concentric Growth
 const Logo5 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M16 40 L32 16 L48 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M22 40 L32 24 L42 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.4"/>
+    <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="3"/>
+    <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="3"/>
+    <circle cx="32" cy="32" r="4" fill="currentColor"/>
   </svg>
 );
 
-// Option 6: Geometric Staircase (Clean)
+// Option 6: Vertical Ascent - Bold Statement
 const Logo6 = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M14 48 L14 40 L22 40 L22 32 L30 32 L30 24 L38 24 L38 16 L46 16" stroke="currentColor" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter"/>
-    <circle cx="46" cy="16" r="3" fill="currentColor"/>
+    <path d="M32 48 L32 16" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+    <path d="M24 24 L32 16 L40 24" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
 );
 
 export default function LogoShowcase() {
   const logos = [
-    { id: 1, name: "N + Levels", component: Logo1, description: "Letter N with level indicators - combines brand with meaning" },
+    { id: 1, name: "Monogram", component: Logo1, description: "Bold letter N in perfect geometric form - timeless and unmistakable" },
     { id: 2, name: "Ascending Bars", component: Logo2, description: "Three rising bars - clean, minimal progression" },
-    { id: 3, name: "Summit", component: Logo3, description: "Geometric peak - reaching the highest level" },
-    { id: 4, name: "Horizon", component: Logo4, description: "Layered curves - multiple levels of intelligence" },
-    { id: 5, name: "Apex", component: Logo5, description: "Upward chevron - elevation and growth" },
-    { id: 6, name: "Ascent", component: Logo6, description: "Geometric staircase - step-by-step elevation" },
+    { id: 3, name: "Strata", component: Logo3, description: "Architectural layers - enterprise structure and foundation" },
+    { id: 4, name: "Peak", component: Logo4, description: "Pure triangle - reaching the apex with elegant simplicity" },
+    { id: 5, name: "Rings", component: Logo5, description: "Concentric circles - expanding levels of intelligence from core" },
+    { id: 6, name: "Elevate", component: Logo6, description: "Upward arrow - direct and powerful elevation symbol" },
   ];
 
   return (
