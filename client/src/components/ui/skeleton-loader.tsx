@@ -6,7 +6,7 @@ export function SkeletonLoader() {
       <div className="text-center">
         {/* Logo */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-blue-600 mb-2">Preclude</h1>
+          <h1 className="text-4xl font-bold text-blue-600 mb-2">Nivel</h1>
           <p className="text-sm text-muted-foreground">Profit Protection Platform</p>
         </div>
         

@@ -286,7 +286,7 @@ export default function Home() {
 
   // Optional testimonials: render only if provided at runtime
   const testimonials: Array<{ quote: string; author: string; role?: string; company?: string }> | undefined =
-    typeof window !== 'undefined' ? (window as any).PRECLUDE_TESTIMONIALS : undefined;
+    typeof window !== 'undefined' ? (window as any).NIVEL_TESTIMONIALS : undefined;
 
   const technologies = [
     { name: "React 18", description: "Modern frontend framework" },
@@ -710,7 +710,7 @@ export default function Home() {
               Construction Project Management Software FAQ
             </h2>
             <p className="text-xl text-slate-600">
-              Common questions about Preclude's enterprise intelligence platform for construction and real estate.
+              Common questions about Nivel's enterprise intelligence platform for construction and real estate.
             </p>
           </div>
 
@@ -727,9 +727,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Preclude suitable for construction companies?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Nivel suitable for construction companies?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Yes, Preclude is specifically designed for construction and real estate projects. It prevents disasters through predictive intelligence with features like 
+                  Yes, Nivel is specifically designed for construction and real estate projects. It prevents disasters through predictive intelligence with features like 
                   critical path analysis, resource management, and budget tracking tailored for the construction industry.
                 </p>
               </CardContent>
@@ -747,9 +747,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Preclude compare to other project management tools?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Nivel compare to other project management tools?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Unlike general project management tools, Preclude focuses on enterprise intelligence for construction and real estate with earned value metrics (SPI, CPI),
+                  Unlike general project management tools, Nivel focuses on enterprise intelligence for construction and real estate with earned value metrics (SPI, CPI),
                   CPM schedule analysis, industry-specific workflows, and executive-level dashboards.
                 </p>
               </CardContent>
@@ -787,7 +787,7 @@ export default function Home() {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-border">
         <div className="max-w-7xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © 2025 Preclude. Profit protection for real estate & construction.
+            © 2025 Nivel. Enterprise Intelligence at Every Level.
           </p>
         </div>
       </footer>
