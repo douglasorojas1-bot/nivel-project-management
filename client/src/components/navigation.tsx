@@ -30,83 +30,42 @@ const appNavItems = [
   { to: '/permissions', icon: Settings, label: 'Permissions' },
 ];
 
-// Modern Pendulum Icon Component - Clean and Contemporary
-const PendulumIcon = ({ className }: { className?: string }) => (
+// Modern Preclude Icon Component - Shield representing protection
+const PrecludeIcon = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 64 64"
     className={className}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    {/* Pivot point - solid and modern */}
-    <circle
-      cx="32"
-      cy="8"
-      r="3"
-      fill="currentColor"
+    {/* Shield outline - protection and security */}
+    <path
+      d="M32 8 L48 14 L48 28 C48 40 42 50 32 56 C22 50 16 40 16 28 L16 14 Z"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      opacity="0.9"
+    />
+    
+    {/* Inner checkmark - prevention success */}
+    <path
+      d="M25 32 L30 37 L40 25"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       opacity="1"
     />
     
-    {/* Support structure - clean lines */}
+    {/* Accent lines showing strength */}
     <path
-      d="M20 8 L44 8 M28 6 L28 10 M36 6 L36 10"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      opacity="0.8"
-    />
-
-    {/* Pendulum rod - sleek and precise */}
-    <line
-      x1="32"
-      y1="11"
-      x2="32"
-      y2="48"
+      d="M32 12 L32 20"
       stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"
-      opacity="0.9"
-    />
-
-    {/* Pendulum bob - weighted and modern */}
-    <circle
-      cx="32"
-      cy="52"
-      r="6"
-      fill="currentColor"
-      opacity="0.95"
-    />
-    
-    {/* Inner detail on bob */}
-    <circle
-      cx="32"
-      cy="52"
-      r="3"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="0.8"
       opacity="0.6"
-    />
-
-    {/* Motion arc indicators - suggesting movement */}
-    <path
-      d="M18 45 Q32 40 46 45"
-      stroke="currentColor"
-      strokeWidth="1"
-      strokeLinecap="round"
-      fill="none"
-      opacity="0.4"
-      strokeDasharray="2,3"
-    />
-    
-    <path
-      d="M22 48 Q32 44 42 48"
-      stroke="currentColor"
-      strokeWidth="0.8"
-      strokeLinecap="round"
-      fill="none"
-      opacity="0.3"
-      strokeDasharray="1,2"
     />
   </svg>
 );
@@ -123,11 +82,11 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
               <Link to="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
-                <PendulumIcon
+                <PrecludeIcon
                   className="h-10 w-10 text-primary flex-shrink-0"
                   data-testid="icon-logo"
                 />
-                <span className="text-xl font-bold text-foreground ml-3">Pendulum</span>
+                <span className="text-xl font-bold text-foreground ml-3">Preclude</span>
               </Link>
             </div>
           </div>

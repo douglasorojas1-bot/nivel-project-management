@@ -64,8 +64,8 @@ export default function DemoHomepage() {
         <div className="mx-auto px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
-              <span className="text-xl font-bold text-foreground">Pendulum</span>
-              <Badge variant="secondary" className="ml-3 text-xs">Construction PM</Badge>
+              <span className="text-xl font-bold text-foreground">Preclude</span>
+              <Badge variant="secondary" className="ml-3 text-xs">Profit Protection</Badge>
             </div>
             
 
@@ -220,7 +220,7 @@ export default function DemoHomepage() {
             Ready to transform your project management?
           </h3>
           <p className="text-lg text-muted-foreground mb-8">
-            Join construction professionals who trust Pendulum for accurate project tracking and professional reporting.
+            Join construction professionals who trust Preclude for profit protection and predictive intelligence.
           </p>
           <Link href="/login">
             <Button size="lg" className="px-12">

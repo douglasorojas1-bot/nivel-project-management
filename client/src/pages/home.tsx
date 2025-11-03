@@ -40,29 +40,29 @@ import {
 export default function Home() {
   // SEO Optimization: Set page title and meta description
   useEffect(() => {
-    document.title = "Pendulum - Construction Project Management Software | Real Estate EVM Platform";
+    document.title = "Preclude - Profit Protection for Real Estate & Construction | Predictive EVM Platform";
     
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]') || document.createElement('meta');
     metaDescription.setAttribute('name', 'description');
-    metaDescription.setAttribute('content', 'Construction project management software with earned value metrics (PV, EV, AC, SPI, CPI), live budget tracking, critical path analysis (CPM), and executive dashboards for real estate projects.');
+    metaDescription.setAttribute('content', 'Preclude prevents project disasters through predictive intelligence. Advanced EVM analytics (PV, EV, AC, SPI, CPI), critical path analysis, and AI-powered insights protect your construction and real estate investments.');
     if (!document.querySelector('meta[name="description"]')) {
       document.head.appendChild(metaDescription);
     }
 
     // Add comprehensive meta tags for SEO
     const metaTags = [
-      { name: 'keywords', content: 'construction project management software, real estate project management, earned value metrics, PMI, construction software, project management platform, EVM software, critical path analysis, CPM' },
+      { name: 'keywords', content: 'construction project management, real estate project management, earned value metrics, PMI, construction software, profit protection, EVM software, critical path analysis, CPM, predictive analytics' },
       { name: 'robots', content: 'index, follow' },
-      { name: 'author', content: 'Pendulum' },
+      { name: 'author', content: 'Preclude' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
-      { property: 'og:title', content: 'Pendulum - Construction Project Management Software | Real Estate EVM Platform' },
-      { property: 'og:description', content: 'Professional construction project management software with earned value metrics, live budget tracking, and critical path analysis for real estate projects.' },
+      { property: 'og:title', content: 'Preclude - Profit Protection for Real Estate & Construction' },
+      { property: 'og:description', content: 'Prevent project disasters with predictive intelligence. Advanced EVM analytics and AI-powered insights for construction and real estate.' },
       { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'Pendulum' },
+      { property: 'og:site_name', content: 'Preclude' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: 'Pendulum - Construction Project Management Software' },
-      { name: 'twitter:description', content: 'Earned value metrics and CPM scheduling for construction and real estate projects.' }
+      { name: 'twitter:title', content: 'Preclude - Profit Protection Platform' },
+      { name: 'twitter:description', content: 'Predictive EVM and critical path analysis to prevent construction project disasters.' }
     ];
 
     metaTags.forEach(tag => {
@@ -109,14 +109,14 @@ export default function Home() {
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "Pendulum",
-        "description": "Construction and real estate project management software with earned value metrics and critical path analysis (CPM)",
+        "name": "Preclude",
+        "description": "Profit protection platform for construction and real estate with predictive EVM analytics, critical path analysis, and AI-powered disaster prevention",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web-based",
         
         "manufacturer": {
           "@type": "Organization",
-          "name": "Pendulum"
+          "name": "Preclude"
         }
       },
       {
@@ -133,10 +133,10 @@ export default function Home() {
           },
           {
             "@type": "Question",
-            "name": "Is Pendulum suitable for construction companies?",
+            "name": "Is Preclude suitable for construction companies?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, Pendulum is specifically designed for construction and real estate projects. It includes features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
+              "text": "Yes, Preclude is specifically designed for construction and real estate projects. It prevents disasters through predictive intelligence, with features like critical path analysis, resource management, and budget tracking tailored for the construction industry."
             }
           }
         ]
@@ -275,7 +275,7 @@ export default function Home() {
 
   const demoProject: Project = {
     id: 1,
-    name: "Pendulum HQ – Phase 1",
+    name: "Harbor Point Tower – Phase 1",
     description: "New construction of 6‑story mixed‑use building",
     location: "San Francisco, CA",
     startDate: new Date("2025-01-01"),
@@ -286,7 +286,7 @@ export default function Home() {
 
   // Optional testimonials: render only if provided at runtime
   const testimonials: Array<{ quote: string; author: string; role?: string; company?: string }> | undefined =
-    typeof window !== 'undefined' ? (window as any).ASTROLABE_TESTIMONIALS : undefined;
+    typeof window !== 'undefined' ? (window as any).PRECLUDE_TESTIMONIALS : undefined;
 
   const technologies = [
     { name: "React 18", description: "Modern frontend framework" },
@@ -710,7 +710,7 @@ export default function Home() {
               Construction Project Management Software FAQ
             </h2>
             <p className="text-xl text-slate-600">
-              Common questions about Pendulum's construction and real estate project management platform.
+              Common questions about Preclude's profit protection platform for construction and real estate.
             </p>
           </div>
 
@@ -727,9 +727,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Pendulum suitable for construction companies?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">Is Preclude suitable for construction companies?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Yes, Pendulum is specifically designed for construction and real estate projects. It includes features like 
+                  Yes, Preclude is specifically designed for construction and real estate projects. It prevents disasters through predictive intelligence with features like 
                   critical path analysis, resource management, and budget tracking tailored for the construction industry.
                 </p>
               </CardContent>
@@ -747,9 +747,9 @@ export default function Home() {
 
             <Card className="border border-slate-200 shadow-lg bg-white rounded-lg">
               <CardContent className="pt-8 pb-8">
-                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Pendulum compare to other project management tools?</h3>
+                <h3 className="font-heading text-xl text-slate-900 mb-4">How does Preclude compare to other project management tools?</h3>
                 <p className="text-base text-slate-600 leading-relaxed">
-                  Unlike general project management tools, Pendulum focuses on construction and real estate with earned value metrics (SPI, CPI),
+                  Unlike general project management tools, Preclude focuses on profit protection for construction and real estate with earned value metrics (SPI, CPI),
                   CPM schedule analysis, industry-specific workflows, and executive-level dashboards.
                 </p>
               </CardContent>
@@ -787,7 +787,7 @@ export default function Home() {
       <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-border">
         <div className="max-w-7xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © 2025 Pendulum. Next-generation project management for construction and real estate.
+            © 2025 Preclude. Profit protection for real estate & construction.
           </p>
         </div>
       </footer>

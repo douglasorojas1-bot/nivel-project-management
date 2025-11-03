@@ -6,8 +6,8 @@ export function SkeletonLoader() {
       <div className="text-center">
         {/* Logo */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-blue-600 mb-2">Pendulum</h1>
-          <p className="text-sm text-muted-foreground">Construction Project Management</p>
+          <h1 className="text-4xl font-bold text-blue-600 mb-2">Preclude</h1>
+          <p className="text-sm text-muted-foreground">Profit Protection Platform</p>
         </div>
         
         {/* Spinner */}
