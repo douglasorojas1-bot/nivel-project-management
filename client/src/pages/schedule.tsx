@@ -1918,7 +1918,17 @@ export default function Schedule() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <DrawerTitle className="text-2xl font-semibold text-gray-900">
-                    {selectedMilestone?.title || selectedMilestone?.name || 'Milestone Details'}
+                    {selectedMilestone && (
+                      <InlineEditable
+                        value={selectedMilestone.title || selectedMilestone.name || ''}
+                        onCommit={handleTaskTitleCommit}
+                        format={(v) => v}
+                        parse={(raw) => raw.trim() || null}
+                        ariaLabel="Task name"
+                        className="text-2xl font-semibold text-gray-900"
+                      />
+                    )}
+                    {!selectedMilestone && 'Milestone Details'}
                   </DrawerTitle>
                   {selectedMilestone?.description && (
                     <DrawerDescription className="mt-2 text-sm text-gray-600">
@@ -1965,7 +1975,17 @@ export default function Schedule() {
                       accent="blue"
                       value={
                         <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-semibold text-gray-900">{milestoneProgress}%</span>
+                          <InlineEditable
+                            value={milestoneProgress}
+                            onCommit={handleProgressCommit}
+                            format={(v) => `${v}%`}
+                            parse={(raw) => {
+                              const num = parseFloat(raw.replace('%', '').trim());
+                              return Number.isNaN(num) ? null : num;
+                            }}
+                            ariaLabel="Progress percentage"
+                            className="text-2xl font-semibold text-gray-900"
+                          />
                           <span className="text-xs font-medium text-gray-500">Complete</span>
                         </div>
                       }
@@ -1986,12 +2006,32 @@ export default function Schedule() {
                       <ul className="mt-3 space-y-2 text-sm text-gray-700">
                         {selectedMilestone.startDate && (
                           <li>
-                            <span className="font-medium text-gray-600">Start</span> · {formatDate(selectedMilestone.startDate)}
+                            <span className="font-medium text-gray-600">Start</span> · <InlineEditable
+                              value={selectedMilestone.startDate}
+                              onCommit={(isoValue) => handleTimelineCommit('startDate', isoValue)}
+                              format={(v) => formatDate(v)}
+                              parse={(raw) => {
+                                const parsed = new Date(raw);
+                                return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+                              }}
+                              ariaLabel="Start date"
+                              className="text-sm text-gray-700"
+                            />
                           </li>
                         )}
                         {selectedMilestone.targetDate && (
                           <li>
-                            <span className="font-medium text-gray-600">Target</span> · {formatDate(selectedMilestone.targetDate)}
+                            <span className="font-medium text-gray-600">Target</span> · <InlineEditable
+                              value={selectedMilestone.targetDate}
+                              onCommit={(isoValue) => handleTimelineCommit('targetDate', isoValue)}
+                              format={(v) => formatDate(v)}
+                              parse={(raw) => {
+                                const parsed = new Date(raw);
+                                return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+                              }}
+                              ariaLabel="Target date"
+                              className="text-sm text-gray-700"
+                            />
                           </li>
                         )}
                         {selectedMilestone.actualDate && (
@@ -2019,13 +2059,39 @@ export default function Schedule() {
                           {milestoneBudgetPlanned != null && (
                             <div className="flex items-center justify-between">
                               <dt className="text-gray-600">Planned</dt>
-                              <dd className="font-semibold text-gray-900">{formatCurrency(milestoneBudgetPlanned)}</dd>
+                              <dd className="font-semibold text-gray-900">
+                                <InlineEditable
+                                  value={milestoneBudgetPlanned}
+                                  onCommit={(amount) => handleBudgetCommit('planned', amount)}
+                                  format={(v) => formatCurrency(v)}
+                                  parse={(raw) => {
+                                    const cleaned = raw.replace(/[$,]/g, '').trim();
+                                    const num = parseFloat(cleaned);
+                                    return Number.isNaN(num) ? null : num;
+                                  }}
+                                  ariaLabel="Planned budget"
+                                  className="font-semibold text-gray-900"
+                                />
+                              </dd>
                             </div>
                           )}
                           {milestoneBudgetActual != null && (
                             <div className="flex items-center justify-between">
                               <dt className="text-gray-600">Actual</dt>
-                              <dd className="font-semibold text-gray-900">{formatCurrency(milestoneBudgetActual)}</dd>
+                              <dd className="font-semibold text-gray-900">
+                                <InlineEditable
+                                  value={milestoneBudgetActual}
+                                  onCommit={(amount) => handleBudgetCommit('actual', amount)}
+                                  format={(v) => formatCurrency(v)}
+                                  parse={(raw) => {
+                                    const cleaned = raw.replace(/[$,]/g, '').trim();
+                                    const num = parseFloat(cleaned);
+                                    return Number.isNaN(num) ? null : num;
+                                  }}
+                                  ariaLabel="Actual budget"
+                                  className="font-semibold text-gray-900"
+                                />
+                              </dd>
                             </div>
                           )}
                         </dl>
