@@ -1671,6 +1671,7 @@ export default function Schedule() {
                       setSearchTerm={setSearchTerm}
                       activeFilters={activeFilters}
                       setActiveFilters={setActiveFilters}
+                      openMilestoneDrawer={openMilestoneDrawer}
                     />
                   </div>
                 </div>
