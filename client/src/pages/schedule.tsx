@@ -252,6 +252,8 @@ export default function Schedule() {
 
     try {
       await updateTask(taskId, { name: trimmed });
+      // Keep indicator visible for minimum 800ms
+      await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
@@ -289,6 +291,8 @@ export default function Schedule() {
 
     try {
       await updateTaskProgress(taskId, sanitized);
+      // Keep indicator visible for minimum 800ms
+      await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
@@ -335,6 +339,8 @@ export default function Schedule() {
       } else {
         await updateTask(taskId, { endDate: normalizedValue });
       }
+      // Keep indicator visible for minimum 800ms
+      await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
@@ -389,6 +395,8 @@ export default function Schedule() {
       } else {
         await updateTask(taskId, { actualCost: stringValue });
       }
+      // Keep indicator visible for minimum 800ms
+      await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
