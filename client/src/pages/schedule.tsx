@@ -1,4 +1,4 @@
- import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useParams, Link } from "wouter";
 
@@ -64,6 +64,118 @@ type ScheduleView = typeof VIEW_MODES[keyof typeof VIEW_MODES];
 
 
 
+type InlineEditableParser<T> = (raw: string) => T | null;
+
+interface InlineEditableProps<T> {
+  value: T;
+  onCommit: (nextValue: T) => Promise<void> | void;
+  format: (value: T) => string;
+  parse: InlineEditableParser<T>;
+  className?: string;
+  ariaLabel: string;
+  placeholder?: string;
+}
+
+function InlineEditable<T>({
+  value,
+  onCommit,
+  format,
+  parse,
+  className,
+  ariaLabel,
+  placeholder,
+}: InlineEditableProps<T>) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [isEditable, setIsEditable] = useState(false);
+  const displayValue = format(value) || placeholder || "";
+  const lastDisplayRef = useRef(displayValue);
+
+  useEffect(() => {
+    lastDisplayRef.current = displayValue;
+    if (ref.current && document.activeElement !== ref.current) {
+      ref.current.textContent = displayValue;
+    }
+  }, [displayValue]);
+
+  const revert = useCallback(() => {
+    if (ref.current) {
+      ref.current.textContent = lastDisplayRef.current;
+    }
+  }, []);
+
+  const commit = useCallback(async () => {
+    const raw = ref.current?.textContent ?? "";
+    const parsed = parse(raw);
+    if (parsed === null) {
+      revert();
+      return;
+    }
+
+    try {
+      await onCommit(parsed);
+    } catch (error) {
+      console.error(error);
+      revert();
+    }
+  }, [onCommit, parse, revert]);
+
+  return (
+    <span
+      ref={ref}
+      role="textbox"
+      tabIndex={0}
+      aria-label={ariaLabel}
+      contentEditable={isEditable}
+      suppressContentEditableWarning
+      spellCheck={false}
+      className={`${className ?? ""} cursor-text focus:outline-none focus:ring-0`}
+      onMouseEnter={() => setIsEditable(true)}
+      onMouseLeave={() => {
+        if (document.activeElement === ref.current) {
+          return;
+        }
+        setIsEditable(false);
+      }}
+      onFocus={() => setIsEditable(true)}
+      onBlur={async () => {
+        await commit();
+        setIsEditable(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          ref.current?.blur();
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          revert();
+          ref.current?.blur();
+        }
+      }}
+    >
+      {displayValue}
+    </span>
+  );
+}
+
+const isSameDateValue = (a?: string | Date | null, b?: string | Date | null) => {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  const dateA = new Date(a);
+  const dateB = new Date(b);
+  if (Number.isNaN(dateA.getTime()) || Number.isNaN(dateB.getTime())) {
+    return false;
+  }
+  return dateA.toISOString() === dateB.toISOString();
+};
+
+
+const coerceIsoDate = (value: string | Date): string => {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+};
+
+
 export default function Schedule() {
 
   const params = useParams();
@@ -107,6 +219,173 @@ export default function Schedule() {
     setSelectedMilestone(null);
 
   };
+
+  
+
+  // Fetch project data for the selected project (moved here to be available for callbacks)
+
+  const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll } = useUnifiedProjectData(selectedProjectId);
+
+
+
+  const handleTaskTitleCommit = useCallback(async (nextTitle: string) => {
+    if (!selectedMilestone) return;
+    const trimmed = nextTitle.trim();
+    const previousTitle = selectedMilestone.title ?? selectedMilestone.name ?? "";
+    if (!trimmed) {
+      throw new Error("Task name cannot be empty");
+    }
+    if (trimmed === previousTitle) {
+      return;
+    }
+
+    const taskId = selectedMilestone.id;
+    setSelectedMilestone((prev: any) => {
+      if (!prev || prev.id !== taskId) return prev;
+      return { ...prev, title: trimmed };
+    });
+
+    try {
+      await updateTask(taskId, { name: trimmed });
+    } catch (error) {
+      setSelectedMilestone((prev: any) => {
+        if (!prev || prev.id !== taskId) return prev;
+        return { ...prev, title: previousTitle };
+      });
+      throw error;
+    }
+  }, [selectedMilestone, updateTask]);
+
+
+
+  const handleProgressCommit = useCallback(async (value: number) => {
+    if (!selectedMilestone) return;
+    const sanitized = Math.max(0, Math.min(100, Math.round(value)));
+    const previousProgress = selectedMilestone.progressPercent ?? 0;
+    if (sanitized === previousProgress) {
+      return;
+    }
+
+    const taskId = selectedMilestone.id;
+    const previousStatus = selectedMilestone.status;
+    const nextStatus = sanitized >= 100
+      ? 'complete'
+      : sanitized > 0 && previousStatus === 'scheduled'
+        ? 'active'
+        : previousStatus;
+
+    setSelectedMilestone((prev: any) => {
+      if (!prev || prev.id !== taskId) return prev;
+      return { ...prev, progressPercent: sanitized, status: nextStatus };
+    });
+
+    try {
+      await updateTaskProgress(taskId, sanitized);
+    } catch (error) {
+      setSelectedMilestone((prev: any) => {
+        if (!prev || prev.id !== taskId) return prev;
+        return { ...prev, progressPercent: previousProgress, status: previousStatus };
+      });
+      throw error;
+    }
+  }, [selectedMilestone, updateTaskProgress]);
+
+
+
+  const handleTimelineCommit = useCallback(async (field: 'startDate' | 'targetDate', isoValue: string) => {
+    if (!selectedMilestone || !isoValue) return;
+    const normalizedValue = coerceIsoDate(isoValue);
+    if (!normalizedValue) {
+      throw new Error('Invalid date');
+    }
+
+    const taskId = selectedMilestone.id;
+    const previousStart = selectedMilestone.startDate ?? null;
+    const previousTarget = selectedMilestone.targetDate ?? selectedMilestone.endDate ?? null;
+
+    if (
+      (field === 'startDate' && isSameDateValue(previousStart, normalizedValue)) ||
+      (field === 'targetDate' && isSameDateValue(previousTarget, normalizedValue))
+    ) {
+      return;
+    }
+
+    setSelectedMilestone((prev: any) => {
+      if (!prev || prev.id !== taskId) return prev;
+      if (field === 'startDate') {
+        return { ...prev, startDate: normalizedValue };
+      }
+      return { ...prev, targetDate: normalizedValue, endDate: normalizedValue };
+    });
+
+    try {
+      if (field === 'startDate') {
+        await updateTask(taskId, { startDate: normalizedValue });
+      } else {
+        await updateTask(taskId, { endDate: normalizedValue });
+      }
+    } catch (error) {
+      setSelectedMilestone((prev: any) => {
+        if (!prev || prev.id !== taskId) return prev;
+        if (field === 'startDate') {
+          return { ...prev, startDate: previousStart };
+        }
+        return { ...prev, targetDate: previousTarget, endDate: previousTarget };
+      });
+      throw error;
+    }
+  }, [selectedMilestone, updateTask]);
+
+
+
+  const handleBudgetCommit = useCallback(async (field: 'planned' | 'actual', amount: number) => {
+    if (!selectedMilestone) return;
+    const normalized = Math.max(0, Math.round(amount * 100) / 100);
+    const stringValue = Number.isFinite(normalized)
+      ? (normalized % 1 === 0 ? normalized.toFixed(0) : normalized.toFixed(2))
+      : '0';
+
+    const taskId = selectedMilestone.id;
+    const previousPlanned = selectedMilestone.costBudget;
+    const previousActual = selectedMilestone.costSpent;
+
+    if (field === 'planned') {
+      const previousNumeric = previousPlanned != null ? Number(previousPlanned) : null;
+      if (previousNumeric != null && Math.abs(previousNumeric - Number(stringValue)) < 0.005) {
+        return;
+      }
+    } else {
+      const previousNumeric = previousActual != null ? Number(previousActual) : null;
+      if (previousNumeric != null && Math.abs(previousNumeric - Number(stringValue)) < 0.005) {
+        return;
+      }
+    }
+
+    setSelectedMilestone((prev: any) => {
+      if (!prev || prev.id !== taskId) return prev;
+      if (field === 'planned') {
+        return { ...prev, costBudget: stringValue };
+      }
+      return { ...prev, costSpent: stringValue };
+    });
+
+    try {
+      if (field === 'planned') {
+        await updateTask(taskId, { estimatedCost: stringValue });
+      } else {
+        await updateTask(taskId, { actualCost: stringValue });
+      }
+    } catch (error) {
+      setSelectedMilestone((prev: any) => {
+        if (!prev || prev.id !== taskId) return prev;
+        if (field === 'planned') {
+          return { ...prev, costBudget: previousPlanned };
+        }
+        return { ...prev, costSpent: previousActual };
+      });
+      throw error;
+    }
+  }, [selectedMilestone, updateTask]);
 
 
 
@@ -173,12 +452,6 @@ export default function Schedule() {
     staleTime: 5 * 60 * 1000, // 5 minutes
 
   });
-
-
-
-  // Fetch project data for the selected project
-
-  const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, refreshAll } = useUnifiedProjectData(selectedProjectId);
 
   const [activeView, setActiveView] = useState<ScheduleView>(VIEW_MODES.PROGRESS);
 

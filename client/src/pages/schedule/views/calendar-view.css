@@ -1,0 +1,159 @@
+.nivel-calendar {
+  --fc-border-color: #e5e7eb;
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: #f9fafb;
+  --fc-list-event-hover-bg-color: rgba(37, 99, 235, 0.08);
+  --fc-button-text-color: #1f2937;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: #d1d5db;
+  --fc-button-hover-bg-color: #f3f4f6;
+  --fc-button-hover-border-color: #cbd5f5;
+  --fc-today-bg-color: rgba(59, 130, 246, 0.1);
+  --fc-highlight-color: rgba(59, 130, 246, 0.12);
+  --fc-now-indicator-color: #2563eb;
+  --nivel-text-muted: #6b7280;
+  --nivel-text-strong: #111827;
+}
+
+.nivel-calendar .fc {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+}
+
+.nivel-calendar .fc-scrollgrid,
+.nivel-calendar .fc-scrollgrid-section > * {
+  border-color: var(--fc-border-color);
+}
+
+.nivel-calendar .fc-daygrid-day-number {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--nivel-text-strong);
+  padding-right: 0.75rem;
+}
+
+.nivel-calendar .fc-daygrid-day-top {
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+}
+
+.nivel-calendar .fc-daygrid-day.fc-day-today {
+  background: var(--fc-today-bg-color);
+}
+
+.nivel-calendar .fc-daygrid-event {
+  border: none;
+  padding: 0;
+  margin-top: 0.25rem;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.nivel-calendar .fc-daygrid-event:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.1);
+}
+
+.nivel-calendar .fc-timegrid-event {
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  padding: 0;
+}
+
+.nivel-calendar .fc-col-header-cell-cushion {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.75rem 0;
+  color: var(--nivel-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.nivel-calendar-event {
+  border-radius: 6px;
+  padding: 1px 6px;
+  display: block;
+  font-weight: 500;
+  border: none;
+  margin-top: 1px;
+}
+
+.nivel-calendar-event-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.nivel-calendar-event-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.nivel-calendar-event-time {
+  font-weight: 600;
+  font-size: 0.6rem;
+  opacity: 0.85;
+}
+
+.nivel-calendar-event-progress {
+  font-size: 0.55rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.nivel-status-at-risk {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.nivel-status-behind {
+  background: #fde68a;
+  color: #92400e;
+}
+
+.nivel-status-active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.nivel-status-complete {
+  background: #dcfce7;
+  color: #047857;
+}
+
+.nivel-status-scheduled {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.nivel-calendar .fc-theme-standard td,
+.nivel-calendar .fc-theme-standard th {
+  border-color: var(--fc-border-color);
+}
+
+.nivel-calendar .fc-timegrid-axis {
+  font-size: 0.75rem;
+  color: var(--nivel-text-muted);
+}
+
+.nivel-calendar .fc-timegrid-axis-cushion {
+  padding: 0.35rem 0.5rem;
+}
+
+.nivel-calendar .fc-timegrid-slot-label-cushion {
+  padding: 0.35rem 0.5rem;
+}
+
+.nivel-calendar .fc-scrollgrid-sync-inner {
+  background-color: #ffffff;
+}
+
+.nivel-calendar .fc-daygrid-more-link {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  margin-top: 4px;
+}

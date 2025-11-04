@@ -1,6 +1,7 @@
 import { Task, Project } from "@shared/schema";
 
 import { EarnedValueMetrics } from "@/types/metrics";
+import { TaskDrawerData } from "./utils/task-drawer";
 
 export interface ViewProps {
   tasks: Task[];
@@ -28,11 +29,10 @@ export interface ViewProps {
       | "budgetVariance"
   ) => void;
   openMetricDialog?: (metric: "criticalPath" | "totalFloat" | "parallelActivities" | "riskScore") => void;
-  openMilestoneDrawer?: (milestone: unknown) => void;
+  openMilestoneDrawer?: (milestone: TaskDrawerData) => void;
   filteredTasks?: Task[];
   searchTerm?: string;
   setSearchTerm?: (value: string) => void;
   activeFilters?: string[];
   setActiveFilters?: (value: string[]) => void;
 }
-

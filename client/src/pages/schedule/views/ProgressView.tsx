@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { toNumber } from "@/lib/utils";
 import { ViewProps } from "../types";
+import { buildTaskDrawerData } from "../utils/task-drawer";
 import {
   Activity,
   AlertTriangle,
@@ -771,111 +772,6 @@ const ProgressView: React.FC<ViewProps> = ({
                 );
               };
 
-              // Pass real task data directly to drawer - optimized for Project Progress UX
-              const enhanceTaskForDrawer = (task: any) => {
-                const progress = task.progressPercent || 0;
-                const isCompleted = progress === 100;
-                const isInProgress = progress > 0 && progress < 100;
-                
-                // Create progress-focused narrative based on status
-                let progressNarrative = '';
-                let nextStep = '';
-                
-                if (task.status === 'completed-on-time') {
-                  progressNarrative = `Task completed successfully at ${progress}% completion.`;
-                  nextStep = 'Task completed - monitor for any follow-up requirements';
-                } else if (task.status === 'active') {
-                  progressNarrative = `Task is ${progress}% complete and actively progressing.`;
-                  nextStep = `Continue monitoring progress - currently ${progress}% complete`;
-                } else if (task.status === 'overdue') {
-                  progressNarrative = `Task is overdue and requires immediate attention. Current progress: ${progress}%.`;
-                  nextStep = 'Prioritize this task - deadline has passed';
-                } else if (task.status === 'at-risk') {
-                  progressNarrative = `Task is at risk with deadline approaching soon. Current progress: ${progress}%.`;
-                  nextStep = 'Monitor closely - deadline approaching within 7 days';
-                } else if (task.status === 'upcoming') {
-                  progressNarrative = `Task is upcoming and will begin soon. Currently ${progress}% ready.`;
-                  nextStep = 'Track task initiation and early progress indicators';
-                } else { // planned
-                  progressNarrative = `Task is planned for future execution. Currently ${progress}% ready.`;
-                  nextStep = 'Monitor planning progress and resource allocation';
-                }
-
-                // Compute predecessors and successors from real task data
-                // Match against the original full tasks list by id
-                const fullBaseTask = tasks.find((t) => t.id === task.id);
-                let predecessors: Array<{ id: number; title: string; status: string; targetDate: string }> = [];
-                let successors: Array<{ id: number; title: string; status: string; targetDate: string }> = [];
-                if (fullBaseTask) {
-                  const depIds = (fullBaseTask.dependencies || '')
-                    .split(',')
-                    .map((s) => parseInt(s.trim(), 10))
-                    .filter((n) => !isNaN(n));
-
-                  // Predecessors: tasks this task depends on
-                  predecessors = tasks
-                    .filter((t) => depIds.includes(t.id))
-                    .map((t) => ({
-                      id: t.id,
-                      title: t.name,
-                      status: calculateTaskStatus(t, new Date()),
-                      targetDate: t.endDate as unknown as string,
-                    }));
-
-                  // Successors: tasks that depend on this task
-                  successors = tasks
-                    .filter((t) => {
-                      const tDeps = (t.dependencies || '')
-                        .split(',')
-                        .map((s) => parseInt(s.trim(), 10))
-                        .filter((n) => !isNaN(n));
-                      return tDeps.includes(fullBaseTask.id);
-                    })
-                    .map((t) => ({
-                      id: t.id,
-                      title: t.name,
-                      status: calculateTaskStatus(t, new Date()),
-                      targetDate: t.endDate as unknown as string,
-                    }));
-                }
-                
-                return {
-                  id: task.id,
-                  title: task.title,
-                  description: task.description || progressNarrative, // Use progress narrative if no description
-                  phase: task.phase || 'Project Task',
-                  status: task.status,
-                  startDate: task.startDate || fullBaseTask?.startDate,
-                  endDate: task.endDate || fullBaseTask?.endDate,
-                  targetDate: task.targetDate,
-                  actualDate: task.actualDate,
-                  costBudget: task.totalBudget,
-                  costSpent: task.budgetSpent,
-                  progressPercent: progress,
-                  // Context indicators for better UX
-                  isProjectProgress: true, // Flag to indicate this is from Project Progress tab
-                  progressNarrative: progressNarrative, // Custom narrative for progress context
-                  nextStep: nextStep, // Realistic next step based on progress
-                  // Explicitly prevent artificial data generation
-                  blockers: [], // No fake blockers
-                  risks: [], // No fake risks  
-                  predecessors,
-                  successors,
-                  nextMilestone: null, // No fake next milestones
-                  lastUpdated: new Date().toISOString().split('T')[0], // Real current date
-                  lastNote: task.status === 'overdue' ? `OVERDUE: Task past deadline with ${progress}% progress.` :
-                           task.status === 'at-risk' ? `AT RISK: Deadline approaching - ${progress}% complete.` :
-                           task.status === 'active' ? `IN PROGRESS: ${progress}% complete, work continuing.` :
-                           task.status === 'completed-on-time' ? `COMPLETED: Task finished successfully.` :
-                           task.status === 'upcoming' ? `UPCOMING: Task will begin soon, ${progress}% prepared.` :
-                           `PLANNED: Task scheduled for future, ${progress}% prepared.`,
-                  attachment: null, // No fake attachments
-                  health: progress >= 75 ? 'healthy' : progress >= 25 ? 'concern' : 'critical', // Progress-based health
-                  // Real task data only - no artificial enhancement
-                  isTask: true
-                };
-              };
-
               const CompactMilestoneCard = ({ milestone, onViewDetails }: any) => {
                 // Enhanced status info with synchronized data
                 const getStatusInfo = () => {
@@ -1048,7 +944,7 @@ const ProgressView: React.FC<ViewProps> = ({
                             }}
                             onClick={() => {
                               if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Button clicked for task:', milestone.title);
-                              const taskData = enhanceTaskForDrawer(milestone);
+                              const taskData = buildTaskDrawerData(milestone, tasks, { context: "progress" });
                               if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Real task data:', taskData);
                               onViewDetails(taskData);
                             }}
