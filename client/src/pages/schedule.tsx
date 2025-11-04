@@ -128,7 +128,7 @@ function InlineEditable<T>({
       contentEditable={isEditable}
       suppressContentEditableWarning
       spellCheck={false}
-      className={`${className ?? ""} cursor-text hover:underline hover:decoration-dotted focus:outline-none focus:ring-0 transition-all`}
+      className={`${className ?? ""} cursor-text hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded px-1 -mx-1 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:bg-blue-50 dark:focus:bg-blue-900/20 transition-all`}
       onMouseEnter={() => setIsEditable(true)}
       onMouseLeave={() => {
         if (document.activeElement === ref.current) {
