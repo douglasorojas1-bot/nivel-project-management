@@ -194,6 +194,8 @@ export default function Schedule() {
 
   const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
 
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
 
 
   const openMilestoneDrawer = (milestone: any) => {
@@ -218,6 +220,8 @@ export default function Schedule() {
 
     setSelectedMilestone(null);
 
+    setHasUnsavedChanges(false);
+
   };
 
   
@@ -240,6 +244,7 @@ export default function Schedule() {
     }
 
     const taskId = selectedMilestone.id;
+    setHasUnsavedChanges(true);
     setSelectedMilestone((prev: any) => {
       if (!prev || prev.id !== taskId) return prev;
       return { ...prev, title: trimmed };
@@ -247,11 +252,13 @@ export default function Schedule() {
 
     try {
       await updateTask(taskId, { name: trimmed });
+      setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
         if (!prev || prev.id !== taskId) return prev;
         return { ...prev, title: previousTitle };
       });
+      setHasUnsavedChanges(false);
       throw error;
     }
   }, [selectedMilestone, updateTask]);
@@ -274,6 +281,7 @@ export default function Schedule() {
         ? 'active'
         : previousStatus;
 
+    setHasUnsavedChanges(true);
     setSelectedMilestone((prev: any) => {
       if (!prev || prev.id !== taskId) return prev;
       return { ...prev, progressPercent: sanitized, status: nextStatus };
@@ -281,11 +289,13 @@ export default function Schedule() {
 
     try {
       await updateTaskProgress(taskId, sanitized);
+      setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
         if (!prev || prev.id !== taskId) return prev;
         return { ...prev, progressPercent: previousProgress, status: previousStatus };
       });
+      setHasUnsavedChanges(false);
       throw error;
     }
   }, [selectedMilestone, updateTaskProgress]);
@@ -310,6 +320,7 @@ export default function Schedule() {
       return;
     }
 
+    setHasUnsavedChanges(true);
     setSelectedMilestone((prev: any) => {
       if (!prev || prev.id !== taskId) return prev;
       if (field === 'startDate') {
@@ -324,6 +335,7 @@ export default function Schedule() {
       } else {
         await updateTask(taskId, { endDate: normalizedValue });
       }
+      setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
         if (!prev || prev.id !== taskId) return prev;
@@ -332,6 +344,7 @@ export default function Schedule() {
         }
         return { ...prev, targetDate: previousTarget, endDate: previousTarget };
       });
+      setHasUnsavedChanges(false);
       throw error;
     }
   }, [selectedMilestone, updateTask]);
@@ -361,6 +374,7 @@ export default function Schedule() {
       }
     }
 
+    setHasUnsavedChanges(true);
     setSelectedMilestone((prev: any) => {
       if (!prev || prev.id !== taskId) return prev;
       if (field === 'planned') {
@@ -375,6 +389,7 @@ export default function Schedule() {
       } else {
         await updateTask(taskId, { actualCost: stringValue });
       }
+      setHasUnsavedChanges(false);
     } catch (error) {
       setSelectedMilestone((prev: any) => {
         if (!prev || prev.id !== taskId) return prev;
@@ -383,6 +398,7 @@ export default function Schedule() {
         }
         return { ...prev, costSpent: previousActual };
       });
+      setHasUnsavedChanges(false);
       throw error;
     }
   }, [selectedMilestone, updateTask]);
@@ -1945,6 +1961,11 @@ export default function Schedule() {
               </div>
               {selectedMilestone && (
                 <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                  {hasUnsavedChanges && (
+                    <span className="inline-flex items-center rounded-full bg-blue-600 px-3 py-1 text-xs font-medium text-white shadow-sm">
+                      Saving...
+                    </span>
+                  )}
                   {selectedMilestone.startDate && (
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-blue-500" />
