@@ -33,8 +33,10 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/projects" component={Projects} />
-      <Route path="/schedule/:id?" component={Schedule} />
-      <Route path="/reports/:id?" component={Reports} />
+      <Route path="/schedule" component={Schedule} />
+      <Route path="/schedule/:id" component={Schedule} />
+      <Route path="/reports" component={Reports} />
+      <Route path="/reports/:id" component={Reports} />
       <Route path="/permissions" component={Permissions} />
       <Route path="/login" component={Login} />
       <Route path="/profile" component={Profile} />
