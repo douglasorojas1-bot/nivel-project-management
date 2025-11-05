@@ -12,7 +12,6 @@ import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
 import Navigation from "@/components/navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
@@ -165,7 +164,6 @@ export default function Projects() {
               <Navigation />
             </div>
             <div className="flex items-center space-x-4">
-              <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>

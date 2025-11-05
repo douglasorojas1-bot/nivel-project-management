@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 
 import Navigation from '@/components/navigation';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
 import { FEATURE_FLAGS } from '@/lib/constants';
@@ -832,7 +831,6 @@ export default function Reports() {
               <Navigation />
             </div>
             <div className="flex items-center space-x-4">
-              <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>

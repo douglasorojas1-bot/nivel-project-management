@@ -6,15 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
-import { Settings, Globe, Moon, Sun, Monitor, Save, Palette } from "lucide-react";
+import { Settings, Globe, Save, Palette } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useTheme } from "@/components/theme-provider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function Account() {
   const { toast } = useToast();
-  const { theme: currentTheme, setTheme: setCurrentTheme } = useTheme();
   const queryClient = useQueryClient();
 
   // Fetch user preferences
@@ -28,7 +26,6 @@ export default function Account() {
     timezone: "America/New_York",
     dateFormat: "MM/dd/yyyy",
     currency: "USD",
-    theme: "system",
     compactMode: false,
     showTutorials: true,
     autoSave: true,
@@ -45,7 +42,6 @@ export default function Account() {
         timezone: (preferences as any).timezone || "America/New_York",
         dateFormat: (preferences as any).dateFormat || "MM/dd/yyyy",
         currency: (preferences as any).currency || "USD",
-        theme: (preferences as any).theme || "system",
         compactMode: (preferences as any).compactMode || false,
         showTutorials: (preferences as any).showTutorials !== false,
         autoSave: (preferences as any).autoSave !== false,
@@ -78,11 +74,6 @@ export default function Account() {
   });
 
   const handleSave = () => {
-    // Update the actual theme when saving
-    if (settings.theme === "light" || settings.theme === "dark") {
-      setCurrentTheme(settings.theme);
-    }
-    
     savePreferencesMutation.mutate(settings);
   };
 
@@ -92,11 +83,6 @@ export default function Account() {
 
   const handleChange = (setting: string, value: string) => {
     setSettings(prev => ({ ...prev, [setting]: value }));
-    
-    // Immediately apply theme change for instant feedback
-    if (setting === "theme" && (value === "light" || value === "dark")) {
-      setCurrentTheme(value);
-    }
   };
 
   if (isLoading) {
@@ -219,35 +205,6 @@ export default function Account() {
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="theme">Theme</Label>
-                  <Select value={settings.theme} onValueChange={(value) => handleChange('theme', value)}>
-                    <SelectTrigger id="theme" className="rounded-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="light">
-                        <div className="flex items-center gap-2">
-                          <Sun className="h-4 w-4" />
-                          Light
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="dark">
-                        <div className="flex items-center gap-2">
-                          <Moon className="h-4 w-4" />
-                          Dark
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="system">
-                        <div className="flex items-center gap-2">
-                          <Monitor className="h-4 w-4" />
-                          System
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div className="flex items-center justify-between">
                   <div>
                     <Label htmlFor="compactMode" className="text-sm font-medium">Compact Mode</Label>

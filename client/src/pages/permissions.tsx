@@ -19,7 +19,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { UserProfileDropdown } from "@/components/user-profile-dropdown";
 import { useUser } from "@/contexts/user-context";
 import { Link } from "wouter";
@@ -97,7 +96,6 @@ export default function Permissions() {
               <Navigation />
             </div>
             <div className="flex items-center space-x-4">
-              <ThemeToggle />
               {isLoggedIn && user ? (
                 <UserProfileDropdown user={user} />
               ) : (

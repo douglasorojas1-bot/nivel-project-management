@@ -4,7 +4,6 @@ import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
 import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
 import Navigation from "@/components/navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
@@ -478,7 +477,6 @@ export default function Dashboard() {
                 <Navigation />
               </div>
               <div className="flex items-center space-x-4">
-                <ThemeToggle />
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                   <span className="text-primary-foreground text-sm font-medium">JD</span>
                 </div>
@@ -531,7 +529,6 @@ export default function Dashboard() {
               <Navigation />
             </div>
             <div className="flex items-center space-x-4">
-              <ThemeToggle />
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>

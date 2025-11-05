@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
 import {
@@ -81,7 +80,6 @@ export default function Navigation() {
                 {label}
               </Link>
             ))}
-            <ThemeToggle />
             {isLoggedIn && user ? (
               <UserProfileDropdown user={user} />
             ) : (
@@ -96,7 +94,6 @@ export default function Navigation() {
 
           {/* Mobile menu button */}
           <div className="md:hidden flex items-center space-x-2">
-            <ThemeToggle />
             {isLoggedIn && user ? (
               <UserProfileDropdown user={user} />
             ) : (

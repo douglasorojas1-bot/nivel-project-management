@@ -12,8 +12,6 @@ import Navigation from "@/components/navigation";
 
 import NivelIcon from "@/components/nivel-icon";
 
-import { ThemeToggle } from "@/components/theme-toggle";
-
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1562,8 +1560,6 @@ export default function Schedule() {
                 </SelectContent>
 
               </Select>
-
-              <ThemeToggle />
 
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
 

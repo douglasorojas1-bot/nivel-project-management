@@ -103,62 +103,6 @@
   --sidebar-ring: 217.2 91.2% 59.8%;
 }
 
-.dark {
-  /* Asana-inspired Dark Mode - Dark gray canvas with lighter surfaces */
-  --background: 218 6% 8.5%;     /* #151618 - Dark gray canvas */
-  --foreground: 0 0% 98%;        /* #FAFAFA - High contrast white text */
-  --muted: 218 6% 15%;           /* Muted backgrounds */
-  --muted-foreground: 0 0% 65%;  /* #A6A6A6 - Secondary text */
-  --popover: 218 6% 12.5%;       /* #202123 - Slightly lighter surfaces */
-  --popover-foreground: 0 0% 98%; /* High contrast white text */
-  --card: 218 6% 12.5%;          /* #202123 - Slightly lighter surfaces */
-  --card-foreground: 0 0% 98%;   /* High contrast white text */
-  --border: 218 6% 18%;          /* #2D2E31 - Subtle borders defining surfaces */
-  --input: 218 6% 12.5%;         /* Input background matches card */
-  --primary: 207 90% 54%;        /* Keep vibrant blue primary */
-  --primary-foreground: 0 0% 100%;
-  --secondary: 218 6% 15%;       /* Secondary surfaces */
-  --secondary-foreground: 0 0% 98%; /* High contrast white text */
-  --accent: 218 6% 15%;          /* Accent surfaces */
-  --accent-foreground: 0 0% 98%; /* High contrast white text */
-  --destructive: 0 84% 60%;      /* Functional red for errors */
-  --destructive-foreground: 0 0% 100%;
-  --ring: 0 0% 40%;              /* Focus rings */
-  --radius: 0.5rem;
-
-  /* Functional status colors for Asana-inspired theme */
-  --success: 123 47% 55%;        /* #4CAF50 - Green status indicator */
-  --warning: 36 100% 60%;        /* #FF9800 - Orange status indicator */
-  --error: 4 90% 65%;            /* #F44336 - Red status indicator */
-  --surface: 218 6% 12.5%;       /* #202123 - Surface matches cards */
-
-  /* Enhanced depth and elevation system */
-  --primary-light: 207 90% 61%;
-  --primary-dark: 207 90% 47%;
-  --surface-elevated: 218 6% 16%; /* Elevated surface (lighter) */
-  --surface-hover: 218 6% 20%;   /* Hover state */
-  --surface-active: 218 6% 24%;  /* Active state */
-
-  /* Enhanced shadow system for premium dark mode depth */
-  --shadow-soft: 0 0% 0% / 0.3;    /* Soft shadows for subtle elevation */
-  --shadow-medium: 0 0% 0% / 0.4;  /* Medium shadows for cards */
-  --shadow-strong: 0 0% 0% / 0.5;  /* Strong shadows for elevated elements */
-  --shadow-premium: 0 0% 0% / 0.6; /* Premium shadows for maximum depth */
-
-  /* Text color hierarchy for optimal readability */
-  --text-primary: 0 0% 98%;      /* #FAFAFA - High contrast main text */
-  --text-secondary: 0 0% 85%;    /* #D9D9D9 - Secondary text */
-  --text-muted: 0 0% 65%;        /* #A6A6A6 - Muted text */
-  --text-placeholder: 0 0% 55%;  /* #8C8C8C - Placeholder text */
-
-  /* Chart colors optimized for Asana-inspired dark mode */
-  --chart-1: 220 70% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
-}
-
 @layer base {
   * {
     @apply border-border;
@@ -177,11 +121,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.01em;
-  }
-
-  /* Dark mode body background - Asana-inspired canvas */
-  .dark body {
-    background: hsl(var(--background)); /* #151618 - Dark gray canvas */
   }
 }
 
@@ -905,13 +844,6 @@
   .schedule-toolbar .border-blue-200,
   .schedule-toolbar .border-blue-300 {
     border-color: #7fb3c7 !important; /* light marine outline */
-  }
-  /* Dark mode tweaks for marine shade variants */
-  .dark .schedule-toolbar [class*="border-blue-800"] {
-    border-color: #00435a !important;
-  }
-  .dark .schedule-toolbar [class*="bg-blue-900"] {
-    background-color: rgba(0, 105, 148, 0.20) !important;
   }
 
   /* Consistent status chips for Schedule toolbar (match Project Progress) */
