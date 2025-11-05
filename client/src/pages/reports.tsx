@@ -144,7 +144,7 @@ function assessProgressPerformance(
   const baseline = Number.isFinite(timelinePercent) ? timelinePercent : progressPercent;
   const delta = progressPercent - baseline;
 
-  let severity: Severity;
+  let severity: InsightSeverity;
   if (progressPercent >= 100 && baseline >= 100) severity = 'positive';
   else if (delta >= 5) severity = 'positive';
   else if (delta >= -3) severity = 'stable';
@@ -413,6 +413,49 @@ export default function Reports() {
     reportLogger.debug('AI analysis triggered', { projectId: project?.id });
     toast({ title: 'AI Analysis', description: 'Analysis request sent to the insights engine.' });
   }, [project?.id, toast]);
+
+  // KPI calculations with defensive checks for loading/error states
+  const spi = earnedValueMetrics?.schedulePerformanceIndex ?? 1;
+  const cpi = earnedValueMetrics?.costPerformanceIndex ?? 1;
+  const scheduleVariance = earnedValueMetrics?.scheduleVariance ?? 0;
+  const costVariance = earnedValueMetrics?.costVariance ?? 0;
+  const totalBudget = parseFloat(project?.totalBudget || '0') || 0;
+  const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
+  const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+  const plannedValue = earnedValueMetrics?.plannedValue ?? 0;
+  const progressBaseline = Number.isFinite(timelineProgress)
+    ? (timelineProgress as number)
+    : typeof percentComplete === 'number'
+    ? percentComplete
+    : earnedValuePercentage;
+
+  const scheduleInsight = useMemo(
+    () => assessSchedulePerformance(spi, scheduleVariance, plannedValue, totalBudget),
+    [spi, scheduleVariance, plannedValue, totalBudget]
+  );
+  const costInsight = useMemo(
+    () => assessCostPerformance(cpi, costVariance, totalBudget, budgetUtilization),
+    [cpi, costVariance, totalBudget, budgetUtilization]
+  );
+  const progressInsight = useMemo(
+    () => assessProgressPerformance(earnedValuePercentage, progressBaseline),
+    [earnedValuePercentage, progressBaseline]
+  );
+  const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);
+  const costAccent = useMemo(() => getSeverityAccent(costInsight.severity), [costInsight]);
+  const progressAccent = useMemo(() => getSeverityAccent(progressInsight.severity), [progressInsight]);
+
+  // Unified risk assessment across app
+  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, cpi), [spi, cpi]);
+  const riskSeverity: InsightSeverity =
+    riskAssessment.level === 'CRITICAL'
+      ? 'critical'
+      : riskAssessment.level === 'HIGH'
+      ? 'warning'
+      : riskAssessment.level === 'MEDIUM'
+      ? 'stable'
+      : 'positive';
+  const riskAccent = useMemo(() => getSeverityAccent(riskSeverity), [riskSeverity]);
 
   async function handleExport(format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline') {
     const previousActiveTab = typeof document !== 'undefined'
@@ -773,50 +816,9 @@ export default function Reports() {
 
   if (isLoading || !project) return <SkeletonLoader />;
 
-  // KPI calculations (defensive)
-  const spi = earnedValueMetrics?.schedulePerformanceIndex ?? 1;
-  const cpi = earnedValueMetrics?.costPerformanceIndex ?? 1;
-  const scheduleVariance = earnedValueMetrics?.scheduleVariance ?? 0;
-  const costVariance = earnedValueMetrics?.costVariance ?? 0;
-  const totalBudget = parseFloat(project?.totalBudget || '0') || 0;
-  const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
-  const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+  // Format values for display (after loading check)
   const formattedEarnedValue = formatFinancialNumber(earnedValue);
   const formattedTotalBudget = formatFinancialNumber(totalBudget);
-  const plannedValue = earnedValueMetrics?.plannedValue ?? 0;
-  const progressBaseline = Number.isFinite(timelineProgress)
-    ? (timelineProgress as number)
-    : typeof percentComplete === 'number'
-    ? percentComplete
-    : earnedValuePercentage;
-
-  const scheduleInsight = useMemo(
-    () => assessSchedulePerformance(spi, scheduleVariance, plannedValue, totalBudget),
-    [spi, scheduleVariance, plannedValue, totalBudget]
-  );
-  const costInsight = useMemo(
-    () => assessCostPerformance(cpi, costVariance, totalBudget, budgetUtilization),
-    [cpi, costVariance, totalBudget, budgetUtilization]
-  );
-  const progressInsight = useMemo(
-    () => assessProgressPerformance(earnedValuePercentage, progressBaseline),
-    [earnedValuePercentage, progressBaseline]
-  );
-  const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);
-  const costAccent = useMemo(() => getSeverityAccent(costInsight.severity), [costInsight]);
-  const progressAccent = useMemo(() => getSeverityAccent(progressInsight.severity), [progressInsight]);
-
-  // Unified risk assessment across app
-  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, cpi), [spi, cpi]);
-  const riskSeverity: InsightSeverity =
-    riskAssessment.level === 'CRITICAL'
-      ? 'critical'
-      : riskAssessment.level === 'HIGH'
-      ? 'warning'
-      : riskAssessment.level === 'MEDIUM'
-      ? 'stable'
-      : 'positive';
-  const riskAccent = useMemo(() => getSeverityAccent(riskSeverity), [riskSeverity]);
 
   return (
     <div className="min-h-screen bg-background">
