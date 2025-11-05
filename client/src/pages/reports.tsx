@@ -332,7 +332,9 @@ export default function Reports() {
   const { data: baselines, isLoading: baselinesLoading, error: baselinesError, refetch: refetchBaselines } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
     queryFn: async () => {
-      const response = await fetch(`/api/baselines/${selectedProject}`);
+      const response = await fetch(`/api/baselines/${selectedProject}`, {
+        credentials: 'include',
+      });
       if (!response.ok) {
         reportLogger.warn('Baselines fetch failed', { status: response.status, statusText: response.statusText });
         throw new Error(`Failed to load baselines (${response.status})`);
@@ -401,6 +403,14 @@ export default function Reports() {
       if (exists && parsed !== selectedProject) {
         setSelectedProject(parsed);
       }
+    }
+  }, [projectList, selectedProject, setSelectedProject]);
+
+  useEffect(() => {
+    if (projectList.length === 0) return;
+    const projectExists = projectList.some((project) => project.id === selectedProject);
+    if (!projectExists) {
+      setSelectedProject(projectList[0].id);
     }
   }, [projectList, selectedProject, setSelectedProject]);
 
