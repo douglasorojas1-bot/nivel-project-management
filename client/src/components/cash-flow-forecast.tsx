@@ -183,29 +183,44 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     }
 
     // Second pass: compute EAC-based projection by distributing remaining over future months by planned weights
-    const lastPastIndex = Math.max(0, interim.findIndex(p => new Date(p.date) > currentDate) - 1);
+    const futureStartIndex = interim.findIndex((p) => new Date(p.date) > currentDate);
+    let lastPastIndex = futureStartIndex === -1 ? interim.length - 1 : futureStartIndex - 1;
+    if (lastPastIndex < -1) {
+      lastPastIndex = -1;
+    }
     const actualAtCurrent = lastPastIndex >= 0 ? interim[lastPastIndex].actualCumulative : 0;
+    const hasFutureMonths = futureStartIndex !== -1 && futureStartIndex < interim.length;
     const remaining = Math.max(0, Math.round(eacForecast) - Math.round(actualAtCurrent));
-    // Sum of planned weights for months after current
-    let sumW = 0;
-    const weights: number[] = interim.map((p, idx) => {
-      if (idx > lastPastIndex) {
-        const w = Math.max(0, p.monthlyPlanned);
-        sumW += w;
-        return w;
-      }
-      return 0;
+
+    let weights: number[] = interim.map((p, idx) => {
+      if (!hasFutureMonths) return 0;
+      if (idx < futureStartIndex) return 0;
+      const weight = Math.max(0, p.monthlyPlanned);
+      return weight > 0 ? weight : 1;
     });
-    if (sumW === 0) {
-      // fallback to equal weights for remaining months
-      const futureCount = interim.length - (lastPastIndex + 1);
-      weights.forEach((w, idx) => { if (idx > lastPastIndex) weights[idx] = 1; });
+
+    let sumW = hasFutureMonths ? weights.reduce((sum, value) => sum + value, 0) : 0;
+    if (hasFutureMonths && sumW === 0) {
+      const futureCount = interim.length - futureStartIndex;
+      weights = weights.map((value, idx) => (idx >= futureStartIndex ? 1 : 0));
       sumW = Math.max(1, futureCount);
     }
+
     let cumW = 0;
     const result: CashFlowDataPoint[] = interim.map((p, idx) => {
-      if (idx > lastPastIndex) cumW += weights[idx];
-      const eacProjection = idx <= lastPastIndex ? interim[idx].actualCumulative : Math.round(actualAtCurrent + (remaining * (cumW / sumW)));
+      if (!hasFutureMonths || sumW === 0) {
+        const projection =
+          lastPastIndex >= 0 && idx > lastPastIndex ? actualAtCurrent : p.actualCumulative;
+        return { ...p, eacProjection: projection } as CashFlowDataPoint;
+      }
+
+      if (idx <= lastPastIndex) {
+        return { ...p, eacProjection: p.actualCumulative } as CashFlowDataPoint;
+      }
+
+      cumW += weights[idx];
+      const share = sumW > 0 ? cumW / sumW : 0;
+      const eacProjection = Math.round(actualAtCurrent + remaining * share);
       return { ...p, eacProjection } as CashFlowDataPoint;
     });
 

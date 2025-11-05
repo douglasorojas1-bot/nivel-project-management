@@ -23,6 +23,13 @@ import InfoTooltip from '@/components/info-tooltip';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList, BarChart as RechartsBarChart, Bar } from 'recharts';
 import { getUnifiedRiskLevel } from '@/lib/risk';
 import { computeSPI_t, computeTEAC } from '@/lib/forecasting';
+import {
+  InsightSeverity,
+  mergeSeverity,
+  severityFromDelay,
+  severityFromIndex,
+  severityFromVariance
+} from '@/lib/performance-insights';
 
 interface Baseline {
   id: string;
@@ -56,6 +63,7 @@ interface ConsolidatedChartsProps {
   onOpenWhatIf: () => void;
   onCardClick?: (cardType: 'status' | 'progress' | 'budget' | 'schedule') => void;
 }
+
 
 export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetrics, tasks = [], onRefresh, onOpenWhatIf, onCardClick }: ConsolidatedChartsProps) {
   const [selectedBaseline, setSelectedBaseline] = useState<string>('');
@@ -795,6 +803,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       eacMethod === 'optimistic' ? 'Optimistic (on budget)' :
       'Time–Cost (CPI×SPIᵗ)'
     );
+    const variancePct = BAC > 0 ? (vacSel / BAC) * 100 : 0;
+    const severity = mergeSeverity(severityFromVariance(variancePct));
+    const headline =
+      severity === 'positive'
+        ? 'Forecast under budget'
+        : severity === 'stable'
+        ? 'Forecast on budget'
+        : severity === 'warning'
+        ? 'Forecast over budget'
+        : 'Forecast severely over budget';
     return {
       AC,
       EV,
@@ -806,6 +824,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       methodLabel,
       tcpiToBAC: budgetForecast.tcpiToBAC,
       tcpiToSelected: budgetForecast.tcpiToEAC(selectedEac),
+      severity,
+      headline,
+      variancePct,
     };
   }, [budgetForecast, eacMethod]);
 
@@ -835,13 +856,32 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     [computeScheduleEfficiency, timelineMethod]
   );
 
-  const getScheduleOutlook = useCallback((raw?: number | null) => {
+  const getScheduleOutlook = useCallback((raw?: number | null, delayDays?: number | null) => {
+    const indexSeverity = severityFromIndex(raw);
+    const delaySeverity = severityFromDelay(delayDays);
+    const severity = mergeSeverity(indexSeverity, delaySeverity);
+
     if (!raw || !Number.isFinite(raw) || raw <= 0) {
+      if (severity === 'critical') {
+        return `Critical slip${delayDays ? ` (+${delayDays} days)` : ''} — escalate recovery planning immediately.`;
+      }
+      if (severity === 'warning') {
+        return 'Early warning — confirm baseline dates and protect near-term milestones.';
+      }
       return 'Awaiting updated schedule data.';
     }
-    if (raw < 0.8) return 'Urgent — significant schedule delay expected. Take action now.';
-    if (raw < 0.95) return 'Warning — schedule is slipping. Monitor closely.';
-    return 'On track — schedule looks good.';
+
+    switch (severity) {
+      case 'critical':
+        return `Critical slip${delayDays ? ` (+${delayDays} days)` : ''} — launch a recovery plan now.`;
+      case 'warning':
+        return 'At risk — tighten daily variance tracking and secure critical-path resources.';
+      case 'positive':
+        return 'Ahead of plan — protect float and accelerate downstream work where possible.';
+      case 'stable':
+      default:
+        return 'On track — maintain cadence and keep dependencies aligned.';
+    }
   }, []);
 
   const scheduleMethodLabels: Record<'es' | 'spi', string> = useMemo(() => ({
@@ -855,14 +895,26 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     timecost: 'Time–Cost (CPI×SPIᵗ)',
   }), []);
 
-  const selectedScheduleOutlook = useMemo(() => getScheduleOutlook(primaryScheduleEfficiency.raw), [primaryScheduleEfficiency.raw, getScheduleOutlook]);
+  const selectedScheduleOutlook = useMemo(
+    () => getScheduleOutlook(primaryScheduleEfficiency.raw, timelineSummary?.delayDays ?? null),
+    [primaryScheduleEfficiency.raw, timelineSummary?.delayDays, getScheduleOutlook]
+  );
 
   const deriveScheduleGuidance = useCallback(
     (summary: ReturnType<typeof buildTimelineSummary> | null, raw?: number | null) => {
       if (!summary) return 'Awaiting baseline comparison.';
-      if (summary.delayDays > 30) return 'Avoid delays beyond 30 days';
-      if (raw && raw < 0.9) return 'Prevent schedule slippage (SPI < 0.90)';
-      return 'Maintain on-plan schedule';
+      const severity = mergeSeverity(severityFromIndex(raw), severityFromDelay(summary.delayDays));
+      switch (severity) {
+        case 'critical':
+          return 'Escalate recovery planning and prepare a rebaseline with sponsors.';
+        case 'warning':
+          return 'Hold a recovery workshop and focus on critical-path acceleration.';
+        case 'positive':
+          return 'Bank the float and pull successor work forward where possible.';
+        case 'stable':
+        default:
+          return 'Maintain cadence and keep milestone reviews weekly.';
+      }
     },
     []
   );
@@ -908,7 +960,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
     const summary = buildTimelineSummary(projection);
     const efficiency = computeScheduleEfficiency(method);
-    const outlook = getScheduleOutlook(efficiency.raw);
+    const outlook = getScheduleOutlook(efficiency.raw, summary?.delayDays);
     const guidance = deriveScheduleGuidance(summary, efficiency.raw);
     const methodLabel = scheduleMethodLabels[method];
 
@@ -1074,13 +1126,27 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
     const methodVac = BAC - methodEac;
     const varianceDisplay = (methodVac >= 0 ? '+' : '-') + '$' + Math.round(Math.abs(methodVac) / 1000) + 'k';
-    const severity = Math.abs(methodVac) / Math.max(1, BAC) > 0.05;
-    const outlook = methodVac < 0
-      ? (severity ? 'Significant overrun likely—tighten controls immediately.' : 'Overrun risk detected—reinforce cost controls.')
-      : 'Underrun likely—maintain efficiency and contingency.';
-    const guidance = methodVac >= 0
-      ? 'Maintain CPI ≥ 1.00 to protect contingency.'
-      : `Raise CPI to ${tcpiToEAC(methodEac).toFixed(2)} to recover budget.`;
+    const variancePct = BAC > 0 ? (methodVac / BAC) * 100 : 0;
+    const scenarioSeverity = severityFromVariance(variancePct);
+    const outlook = (() => {
+      switch (scenarioSeverity) {
+        case 'critical':
+          return 'Critical overrun expected — escalate controls immediately.';
+        case 'warning':
+          return 'Overrun risk detected — reinforce cost controls.';
+        case 'positive':
+          return 'Underrun likely — maintain efficiency and contingency.';
+        case 'stable':
+        default:
+          return 'Tracking to budget — keep CPI monitoring active.';
+      }
+    })();
+    const guidance =
+      scenarioSeverity === 'critical'
+        ? `Raise CPI to ${tcpiToEAC(methodEac).toFixed(2)} and prepare financing options.`
+        : scenarioSeverity === 'warning'
+        ? `Target CPI ${tcpiToEAC(methodEac).toFixed(2)} and freeze discretionary spend.`
+        : 'Maintain CPI ≥ 1.00 to protect contingency.';
     const methodLabel = budgetMethodLabels[method];
 
     const methodWhy = method === 'cpi'
@@ -1109,11 +1175,17 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             `EAC = $${formatCurrencyWhole(AC)} + (($${formatCurrencyWhole(BAC)} − $${formatCurrencyWhole(EV)}) ÷ (${cpiLive.toFixed(3)} × ${(SPI_t || 0).toFixed(3)}))`,
           ];
 
-    const actionBullets = methodVac < 0
+    const actionBullets = scenarioSeverity === 'critical'
       ? [
           'Freeze discretionary spend and re-baseline the cost plan.',
           'Escalate procurement renegotiations to improve unit rates.',
-          'Require executive approval for all change orders until variance stabilises.',
+          `Secure executive approval for funding coverage of $${formatCurrencyWhole(Math.abs(methodVac))}.`,
+        ]
+      : scenarioSeverity === 'warning'
+      ? [
+          'Move to weekly variance reviews and challenge major cost drivers.',
+          `Target CPI ${tcpiToEAC(methodEac).toFixed(2)} by reallocating contingency.`,
+          'Engage suppliers for revised pricing and delivery assurances.',
         ]
       : [
           'Maintain current cost controls and monitor burn carefully.',
@@ -1247,15 +1319,33 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   ]);
 
   const budgetForecastMessage = useMemo(() => {
-    const overrun = budgetSummary.vacSel < 0;
-    const absolute = Math.abs(budgetSummary.vacSel);
-    const severity = (absolute / Math.max(1, currentProject.totalBudget || 1)) > 0.05;
-    const narrative = overrun
-      ? (severity ? 'Significant overrun likely — tighten controls and re-baseline if needed.' : 'Overrun likely — increase cost controls and review scope.')
-      : 'Underrun likely — maintain efficiencies and consider reinvestment.';
-    const shortfall = overrun ? `You'll need an extra ${Math.round(absolute / 1000)}k—consider a scope review or contingency draw.` : null;
-    return { overrun, narrative, shortfall };
-  }, [budgetSummary.vacSel, currentProject.totalBudget]);
+    const { severity, vacSel } = budgetSummary;
+    const absolute = Math.abs(vacSel);
+    let narrative: string;
+    let action: string | null = null;
+
+    switch (severity) {
+      case 'positive':
+        narrative = 'Underrun likely — maintain efficiencies and consider strategic reinvestment.';
+        action = 'Review priority backlog for value-add scope or reinforce contingency.';
+        break;
+      case 'stable':
+        narrative = 'Tracking to budget — keep CPI monitoring weekly and protect contingency.';
+        action = 'Continue variance reviews and confirm vendor commitments.';
+        break;
+      case 'warning':
+        narrative = 'Overrun forming — tighten cost controls and align with finance.';
+        action = `Target CPI ${budgetSummary.tcpiToSelected.toFixed(2)} to recover; potential shortfall ~$${formatCurrencyWhole(absolute)}.`;
+        break;
+      case 'critical':
+      default:
+        narrative = 'Critical overrun — escalate with sponsors and prepare funding options.';
+        action = `Immediate funding gap: $${formatCurrencyWhole(absolute)}. Initiate executive review.`;
+        break;
+    }
+
+    return { severity, narrative, action };
+  }, [budgetSummary]);
 
 
   // Dynamic Y-axis for Performance Trends (SPI/CPI) with sane bounds
@@ -1823,6 +1913,19 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           Budget Forecast
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">{budgetSummary.methodLabel}</p>
+                        <p
+                          className={`text-xs font-medium mt-1 ${
+                            budgetSummary.severity === 'critical'
+                              ? 'text-red-600'
+                              : budgetSummary.severity === 'warning'
+                              ? 'text-amber-600'
+                              : budgetSummary.severity === 'positive'
+                              ? 'text-emerald-600'
+                              : 'text-blue-600'
+                          }`}
+                        >
+                          {budgetSummary.headline}
+                        </p>
                       </div>
                       <Badge variant="outline" className="text-xs font-medium bg-green-50 text-green-700 border-green-200">
                         {budgetSummary.badgeLabel}
@@ -1856,21 +1959,53 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       </div>
                     </div>
 
-                    <div className="rounded-md border border-green-100 bg-green-50/70 px-4 py-3 text-sm text-green-900">
-                      <span className="font-semibold">Outlook: </span>{budgetForecastMessage.narrative}
-                      {budgetForecastMessage.shortfall && (
-                        <p className="text-xs text-green-800 mt-1">{budgetForecastMessage.shortfall}</p>
-                      )}
-                    </div>
+                    {(() => {
+                      const outlookAccent =
+                        budgetForecastMessage.severity === 'critical'
+                          ? 'border-red-100 bg-red-50 text-red-900'
+                          : budgetForecastMessage.severity === 'warning'
+                          ? 'border-amber-100 bg-amber-50 text-amber-900'
+                          : 'border-green-100 bg-green-50 text-green-900';
+                      const actionColor =
+                        budgetForecastMessage.severity === 'critical'
+                          ? 'text-red-700'
+                          : budgetForecastMessage.severity === 'warning'
+                          ? 'text-amber-700'
+                          : 'text-green-800';
+                      return (
+                        <div className={`rounded-md border px-4 py-3 text-sm ${outlookAccent}`}>
+                          <span className="font-semibold">Outlook: </span>
+                          {budgetForecastMessage.narrative}
+                          {budgetForecastMessage.action && (
+                            <p className={`text-xs mt-1 ${actionColor}`}>{budgetForecastMessage.action}</p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
-                    <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-green-400"></span>
-                      <span>
-                        {budgetSummary.vacSel >= 0 
-                          ? `Maintain CPI ≥ 1.00 to protect contingency.`
-                          : `Raise CPI to ${budgetSummary.tcpiToSelected.toFixed(2)} to recover budget.`}
-                      </span>
-                    </div>
+                    {(() => {
+                      const bulletColor =
+                        budgetSummary.severity === 'critical'
+                          ? 'bg-red-400'
+                          : budgetSummary.severity === 'warning'
+                          ? 'bg-amber-400'
+                          : 'bg-green-400';
+                      const guidanceText =
+                        budgetSummary.severity === 'positive'
+                          ? 'Lock in savings and update stakeholders on the underrun scenario.'
+                          : budgetSummary.severity === 'stable'
+                          ? 'Maintain CPI ≥ 1.00 and keep monthly variance reviews.'
+                          : budgetSummary.severity === 'warning'
+                          ? `Target CPI ${budgetSummary.tcpiToSelected.toFixed(2)} and freeze discretionary spend until variance stabilises.`
+                          : `Escalate with finance to secure $${formatCurrencyWhole(Math.abs(budgetSummary.vacSel))} coverage.`;
+                      return (
+                        <div className="flex items-start gap-2 text-xs text-muted-foreground">
+                          <span className={`mt-0.5 h-1.5 w-1.5 rounded-full ${bulletColor}`}></span>
+                          <span>{guidanceText}</span>
+                        </div>
+                      );
+                    })()}
+
                   </CardContent>
                 </Card>
 

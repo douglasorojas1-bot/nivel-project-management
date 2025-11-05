@@ -45,6 +45,7 @@ import { toNumber } from "@/lib/utils";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES } from "@/lib/constants";
 
 import { isUpcomingByStart } from "./schedule/utils";
+import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
 
 
 
@@ -190,27 +191,11 @@ export default function Schedule() {
 
   // Milestone drawer state
 
-  const [selectedMilestone, setSelectedMilestone] = useState<any>(null);
+  const [selectedMilestone, setSelectedMilestone] = useState<TaskDrawerData | null>(null);
 
   const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-
-
-  const openMilestoneDrawer = (milestone: any) => {
-
-    if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Opening milestone drawer with:', milestone);
-
-    if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('Current drawer state:', { milestoneDrawerOpen, selectedMilestone });
-
-    setSelectedMilestone(milestone);
-
-    setMilestoneDrawerOpen(true);
-
-    if (FEATURE_FLAGS.DEBUG_LOGGING) console.log('After setting state - drawer should open');
-
-  };
 
 
 
@@ -230,12 +215,75 @@ export default function Schedule() {
 
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll } = useUnifiedProjectData(selectedProjectId);
 
+  const recomputeSelectedMilestone = useCallback(
+    (overrides?: Partial<TaskDrawerData>) => {
+      setSelectedMilestone((previous) => {
+        if (!previous) return previous;
+
+        const context = overrides?.context ?? previous.context;
+        const merged = { ...previous, ...(overrides ?? {}) } as Partial<TaskDrawerData> & { id: number };
+        const dynamicFieldMeta = [
+          { field: "progressNarrative" as const, metaKey: "progressNarrativeGenerated" as const },
+          { field: "nextStep" as const, metaKey: "nextStepGenerated" as const },
+          { field: "lastNote" as const, metaKey: "lastNoteGenerated" as const },
+          { field: "health" as const, metaKey: "healthGenerated" as const },
+          { field: "description" as const, metaKey: "descriptionGenerated" as const },
+        ];
+
+        const sanitized: Record<string, unknown> = { ...merged };
+        for (const { field, metaKey } of dynamicFieldMeta) {
+          const overrideIncludesField = overrides ? Object.prototype.hasOwnProperty.call(overrides, field) : false;
+          if (!overrideIncludesField) {
+            const wasGenerated = previous.meta?.[metaKey];
+            if (wasGenerated) {
+              delete sanitized[field];
+            }
+          }
+        }
+
+        delete sanitized.meta;
+
+        const rebuilt = buildTaskDrawerData(sanitized as any, tasks, { context });
+        return rebuilt;
+      });
+    },
+    [tasks]
+  );
+
+  const openMilestoneDrawer = useCallback(
+    (milestone: TaskDrawerData) => {
+      if (FEATURE_FLAGS.DEBUG_LOGGING) {
+        console.log('Opening milestone drawer with:', milestone);
+      }
+
+      const context = milestone.context;
+      const sanitized = { ...milestone } as Record<string, unknown>;
+      delete sanitized.meta;
+
+      const computed = buildTaskDrawerData(sanitized as any, tasks, { context });
+
+      setSelectedMilestone(computed);
+      setMilestoneDrawerOpen(true);
+      setHasUnsavedChanges(false);
+
+      if (FEATURE_FLAGS.DEBUG_LOGGING) {
+        console.log('After setting state - drawer should open');
+      }
+    },
+    [tasks]
+  );
+
+  useEffect(() => {
+    if (!selectedMilestone) return;
+    recomputeSelectedMilestone();
+  }, [tasks, selectedMilestone?.id, recomputeSelectedMilestone]);
+
 
 
   const handleTaskTitleCommit = useCallback(async (nextTitle: string) => {
     if (!selectedMilestone) return;
     const trimmed = nextTitle.trim();
-    const previousTitle = selectedMilestone.title ?? selectedMilestone.name ?? "";
+    const previousTitle = selectedMilestone.title ?? "";
     if (!trimmed) {
       throw new Error("Task name cannot be empty");
     }
@@ -245,10 +293,7 @@ export default function Schedule() {
 
     const taskId = selectedMilestone.id;
     setHasUnsavedChanges(true);
-    setSelectedMilestone((prev: any) => {
-      if (!prev || prev.id !== taskId) return prev;
-      return { ...prev, title: trimmed };
-    });
+    recomputeSelectedMilestone({ id: taskId, title: trimmed });
 
     try {
       await updateTask(taskId, { name: trimmed });
@@ -256,14 +301,11 @@ export default function Schedule() {
       await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
-      setSelectedMilestone((prev: any) => {
-        if (!prev || prev.id !== taskId) return prev;
-        return { ...prev, title: previousTitle };
-      });
+      recomputeSelectedMilestone({ id: taskId, title: previousTitle });
       setHasUnsavedChanges(false);
       throw error;
     }
-  }, [selectedMilestone, updateTask]);
+  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
 
 
 
@@ -284,10 +326,7 @@ export default function Schedule() {
         : previousStatus;
 
     setHasUnsavedChanges(true);
-    setSelectedMilestone((prev: any) => {
-      if (!prev || prev.id !== taskId) return prev;
-      return { ...prev, progressPercent: sanitized, status: nextStatus };
-    });
+    recomputeSelectedMilestone({ id: taskId, progressPercent: sanitized, status: nextStatus });
 
     try {
       await updateTaskProgress(taskId, sanitized);
@@ -295,14 +334,11 @@ export default function Schedule() {
       await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
-      setSelectedMilestone((prev: any) => {
-        if (!prev || prev.id !== taskId) return prev;
-        return { ...prev, progressPercent: previousProgress, status: previousStatus };
-      });
+      recomputeSelectedMilestone({ id: taskId, progressPercent: previousProgress, status: previousStatus });
       setHasUnsavedChanges(false);
       throw error;
     }
-  }, [selectedMilestone, updateTaskProgress]);
+  }, [selectedMilestone, updateTaskProgress, recomputeSelectedMilestone]);
 
 
 
@@ -325,13 +361,11 @@ export default function Schedule() {
     }
 
     setHasUnsavedChanges(true);
-    setSelectedMilestone((prev: any) => {
-      if (!prev || prev.id !== taskId) return prev;
-      if (field === 'startDate') {
-        return { ...prev, startDate: normalizedValue };
-      }
-      return { ...prev, targetDate: normalizedValue, endDate: normalizedValue };
-    });
+    if (field === 'startDate') {
+      recomputeSelectedMilestone({ id: taskId, startDate: normalizedValue });
+    } else {
+      recomputeSelectedMilestone({ id: taskId, targetDate: normalizedValue, endDate: normalizedValue });
+    }
 
     try {
       if (field === 'startDate') {
@@ -343,17 +377,16 @@ export default function Schedule() {
       await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
-      setSelectedMilestone((prev: any) => {
-        if (!prev || prev.id !== taskId) return prev;
-        if (field === 'startDate') {
-          return { ...prev, startDate: previousStart };
-        }
-        return { ...prev, targetDate: previousTarget, endDate: previousTarget };
-      });
+      if (field === 'startDate') {
+        recomputeSelectedMilestone({ id: taskId, startDate: previousStart ?? undefined });
+      } else {
+        const fallbackTarget = previousTarget ?? undefined;
+        recomputeSelectedMilestone({ id: taskId, targetDate: fallbackTarget, endDate: fallbackTarget });
+      }
       setHasUnsavedChanges(false);
       throw error;
     }
-  }, [selectedMilestone, updateTask]);
+  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
 
 
 
@@ -381,13 +414,11 @@ export default function Schedule() {
     }
 
     setHasUnsavedChanges(true);
-    setSelectedMilestone((prev: any) => {
-      if (!prev || prev.id !== taskId) return prev;
-      if (field === 'planned') {
-        return { ...prev, costBudget: stringValue };
-      }
-      return { ...prev, costSpent: stringValue };
-    });
+    if (field === 'planned') {
+      recomputeSelectedMilestone({ id: taskId, costBudget: stringValue });
+    } else {
+      recomputeSelectedMilestone({ id: taskId, costSpent: stringValue });
+    }
 
     try {
       if (field === 'planned') {
@@ -399,17 +430,15 @@ export default function Schedule() {
       await new Promise(resolve => setTimeout(resolve, 800));
       setHasUnsavedChanges(false);
     } catch (error) {
-      setSelectedMilestone((prev: any) => {
-        if (!prev || prev.id !== taskId) return prev;
-        if (field === 'planned') {
-          return { ...prev, costBudget: previousPlanned };
-        }
-        return { ...prev, costSpent: previousActual };
-      });
+      if (field === 'planned') {
+        recomputeSelectedMilestone({ id: taskId, costBudget: previousPlanned ?? undefined });
+      } else {
+        recomputeSelectedMilestone({ id: taskId, costSpent: previousActual ?? undefined });
+      }
       setHasUnsavedChanges(false);
       throw error;
     }
-  }, [selectedMilestone, updateTask]);
+  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
 
 
 

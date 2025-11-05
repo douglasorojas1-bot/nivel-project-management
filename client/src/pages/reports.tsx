@@ -1,7 +1,7 @@
 //
 // Reports Page
 //
-import { useState, useEffect, useMemo, Suspense, useCallback, lazy } from 'react';
+import { useState, useEffect, useMemo, Suspense, useCallback, lazy, type SetStateAction } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,9 +9,6 @@ import { Button } from '@/components/ui/button';
 import { 
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel 
 } from '@/components/ui/dropdown-menu';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import {
   Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2, BarChart3, Grid3x3
 } from 'lucide-react';
@@ -41,6 +38,15 @@ import type {
   ProjectSummary,
   BaselineSnapshot
 } from './reports-types';
+import {
+  InsightSeverity,
+  getSeverityAccent,
+  mergeSeverity,
+  severityFromDelay,
+  severityFromIndex,
+  severityFromVariance
+} from '@/lib/performance-insights';
+import ReportExportDialog from './reports/ReportExportDialog';
 
 type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
@@ -55,6 +61,111 @@ const ReportsAIHubLazy = lazy(async () => {
   const module = await import('@/components/reports-ai-hub');
   return { default: module.ReportsAIHub };
 });
+
+function formatFinancialNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const hasFraction = Math.abs(value - Math.trunc(value)) > 0.0005;
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
+  });
+}
+
+interface PerformanceInsight {
+  severity: InsightSeverity;
+  label: string;
+  detail: string;
+}
+
+function assessSchedulePerformance(
+  spi: number,
+  scheduleVariance: number,
+  plannedValue: number,
+  totalBudget: number
+): PerformanceInsight {
+  const safeSPI = Number.isFinite(spi) && spi > 0 ? spi : 1;
+  const baseline = plannedValue > 0 ? plannedValue : Math.max(totalBudget * 0.1, 1);
+  const variancePct = baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
+  const absVariance = Math.abs(scheduleVariance);
+
+  const severity = mergeSeverity(severityFromIndex(safeSPI), severityFromVariance(variancePct));
+
+  const label =
+    severity === 'positive'
+      ? 'Ahead of plan'
+      : severity === 'stable'
+      ? 'On schedule'
+      : severity === 'warning'
+      ? 'Schedule slipping'
+      : 'Severely delayed';
+  const direction = variancePct >= 0 ? 'ahead of plan' : 'behind plan';
+  const detail = `SPI ${safeSPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
+    absVariance > 0 ? ` ($${formatFinancialNumber(absVariance)})` : ''
+  }`;
+  return { severity, label, detail };
+}
+
+function assessCostPerformance(
+  cpi: number,
+  costVariance: number,
+  totalBudget: number,
+  budgetUtilization?: number
+): PerformanceInsight {
+  const safeCPI = Number.isFinite(cpi) && cpi > 0 ? cpi : 1;
+  const baseline = totalBudget > 0 ? totalBudget : 1;
+  const variancePct = baseline > 0 ? (costVariance / baseline) * 100 : 0;
+  const absVariance = Math.abs(costVariance);
+
+  const severity = mergeSeverity(severityFromIndex(safeCPI), severityFromVariance(variancePct));
+
+  const label =
+    severity === 'positive'
+      ? 'Cost efficiency locked in'
+      : severity === 'stable'
+      ? 'On budget'
+      : severity === 'warning'
+      ? 'Overrun risk'
+      : 'Critical overrun';
+  const direction = costVariance >= 0 ? 'under budget' : 'over budget';
+  const utilizationText =
+    typeof budgetUtilization === 'number' && Number.isFinite(budgetUtilization)
+      ? ` • ${budgetUtilization.toFixed(1)}% budget used`
+      : '';
+  const detail = `CPI ${safeCPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
+    absVariance > 0 ? ` ($${formatFinancialNumber(absVariance)})` : ''
+  }${utilizationText}`;
+  return { severity, label, detail };
+}
+
+function assessProgressPerformance(
+  progressPercent: number,
+  timelinePercent: number
+): PerformanceInsight {
+  const baseline = Number.isFinite(timelinePercent) ? timelinePercent : progressPercent;
+  const delta = progressPercent - baseline;
+
+  let severity: Severity;
+  if (progressPercent >= 100 && baseline >= 100) severity = 'positive';
+  else if (delta >= 5) severity = 'positive';
+  else if (delta >= -3) severity = 'stable';
+  else if (delta >= -10) severity = 'warning';
+  else severity = 'critical';
+
+  const label =
+    severity === 'positive'
+      ? 'Ahead on deliverables'
+      : severity === 'stable'
+      ? 'Tracking to plan'
+      : severity === 'warning'
+      ? 'Lagging behind'
+      : 'Critical execution gap';
+
+  const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% time elapsed (${
+    delta >= 0 ? '+' : ''
+  }${delta.toFixed(1)} pts)`;
+
+  return { severity, label, detail };
+}
 
 function resolveInitialProject(): number {
   if (typeof window === 'undefined') return 1;
@@ -89,7 +200,10 @@ function useProjectSelection(initialProject: number) {
 function useExportState(initialSelection: ExportChartSelection) {
   const [isExporting, setExporting] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedCharts, setSelectedCharts] = useState<ExportChartSelection>(initialSelection);
+  const [selectedChartsState, setSelectedChartsState] = useState<ExportChartSelection>(() => ({
+    ...initialSelection,
+    kpiMetrics: true,
+  }));
   const [selectedKPICard, setSelectedKPICard] = useState<KPICardType | null>(null);
   const [kpiDialogOpen, setKpiDialogOpen] = useState(false);
 
@@ -98,12 +212,25 @@ function useExportState(initialSelection: ExportChartSelection) {
     setKpiDialogOpen(true);
   }, []);
 
+  const setSelectedCharts = useCallback(
+    (updater: SetStateAction<ExportChartSelection>) => {
+      setSelectedChartsState((previous) => {
+        const nextValue =
+          typeof updater === 'function'
+            ? (updater as (prevState: ExportChartSelection) => ExportChartSelection)(previous)
+            : updater;
+        return { ...nextValue, kpiMetrics: true };
+      });
+    },
+    []
+  );
+
   return {
     isExporting,
     setExporting,
     dialogOpen,
     setDialogOpen,
-    selectedCharts,
+    selectedCharts: selectedChartsState,
     setSelectedCharts,
     selectedKPICard,
     openKpiDialog,
@@ -147,6 +274,36 @@ async function waitForChartReady(elementId: string): Promise<HTMLElement> {
   });
 }
 
+function activatePerformanceTab(tabValue: 'overview' | 'forecasting'): boolean {
+  if (typeof document === 'undefined') return false;
+  const trigger = document.querySelector<HTMLElement>(`[role="tab"][value="${tabValue}"]`);
+  if (!trigger) {
+    reportLogger.warn('Export tab trigger not found', { tabValue });
+    return false;
+  }
+  trigger.click();
+  return true;
+}
+
+function scrollElementIntoView(element: HTMLElement) {
+  try {
+    element.scrollIntoView({ block: 'center' });
+  } catch (error) {
+    reportLogger.warn('Failed to scroll element during export', { elementId: element.id, error: (error as Error)?.message });
+  }
+}
+
+async function prepareChartImage(elementId: string): Promise<HTMLElement | null> {
+  try {
+    const element = await waitForChartReady(elementId);
+    scrollElementIntoView(element);
+    return element;
+  } catch (error) {
+    reportLogger.warn('Chart did not become ready in time', { elementId, error: (error as Error)?.message });
+    return null;
+  }
+}
+
 export default function Reports() {
   const { selectedProject, setSelectedProject } = useProjectSelection(resolveInitialProject());
   const exportState = useExportState(defaultChartSelection);
@@ -155,7 +312,16 @@ export default function Reports() {
   const { toast } = useToast();
 
   // Unified data (project, tasks, earned value)
-  const { project, tasks, earnedValueMetrics, isLoading: projectLoading, error: projectError } = useUnifiedProjectData(selectedProject);
+  const {
+    project,
+    tasks,
+    earnedValueMetrics,
+    timelineProgress,
+    percentComplete,
+    budgetUtilization,
+    isLoading: projectLoading,
+    error: projectError,
+  } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
     staleTime: 60_000,
@@ -166,7 +332,30 @@ export default function Reports() {
   // Baselines
   const { data: baselines, isLoading: baselinesLoading, error: baselinesError, refetch: refetchBaselines } = useQuery({
     queryKey: ['/api/baselines', selectedProject],
-    queryFn: () => fetch(`/api/baselines/${selectedProject}`).then(r => r.json()),
+    queryFn: async () => {
+      const response = await fetch(`/api/baselines/${selectedProject}`);
+      if (!response.ok) {
+        reportLogger.warn('Baselines fetch failed', { status: response.status, statusText: response.statusText });
+        throw new Error(`Failed to load baselines (${response.status})`);
+      }
+
+      const payload = await response.text();
+      if (!payload) {
+        return [];
+      }
+
+      try {
+        const parsed = JSON.parse(payload);
+        if (!Array.isArray(parsed)) {
+          reportLogger.warn('Baselines payload was not an array', { typeofPayload: typeof parsed });
+          return [];
+        }
+        return parsed;
+      } catch (error) {
+        reportLogger.warn('Baselines response was not valid JSON', { error: (error as Error)?.message });
+        return [];
+      }
+    },
     staleTime: 60_000,
     refetchInterval: false,
     enabled: !!selectedProject,
@@ -259,61 +448,56 @@ export default function Reports() {
       if (format === 'pdf') {
         // 1) Cash flow
         if (selectedCharts.cashFlowForecast) {
-          try {
-            const element = await waitForChartReady('cash-flow-forecast-chart');
-            element.scrollIntoView({ block: 'center' });
+          const element = await prepareChartImage('cash-flow-forecast-chart');
+          if (element) {
             const img = await exportService.captureChartAsImageCached('cash-flow-forecast-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-            if (img) chartImages['cashFlowForecast'] = img;
-          } catch (error) {
-            reportLogger.warn('Cash flow chart capture failed', { error: (error as Error)?.message });
+            if (img) {
+              chartImages['cashFlowForecast'] = img;
+            } else {
+              reportLogger.warn('Cash flow chart capture returned empty result');
+            }
           }
         }
         // 2) Performance Trends (switch tab to ensure render)
         if (selectedCharts.performanceIntelligence) {
-          const overviewTab = document.querySelector('[value="overview"]') as HTMLElement | null;
-          if (overviewTab) {
-            overviewTab.click();
-            try {
-              await waitForChartReady('performance-intelligence-trends-chart');
-            } catch (error) {
-              reportLogger.warn('Trends chart did not become ready', { error: (error as Error)?.message });
+          activatePerformanceTab('overview');
+
+          const trendsElement = await prepareChartImage('performance-intelligence-trends-chart');
+          if (trendsElement) {
+            const trendsImg = await exportService.captureChartAsImageCached('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
+            if (trendsImg) {
+              chartImages['performanceTrends'] = trendsImg;
+            } else {
+              reportLogger.warn('Performance trends chart capture returned empty result');
             }
           }
 
-          const chartElement = document.getElementById('performance-intelligence-trends-chart');
-          if (chartElement) {
-            chartElement.scrollIntoView({ block: 'center' });
-            const trendsImg = await exportService.captureChartAsImageCached('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-            if (trendsImg) chartImages['performanceTrends'] = trendsImg;
-          }
-
           // 3) Forecasting
-          const forecastingTab = document.querySelector('[value="forecasting"]') as HTMLElement | null;
-          if (forecastingTab) {
-            forecastingTab.click();
-          }
+          activatePerformanceTab('forecasting');
 
           let forecastingCaptured = false;
-          try {
-            const forecastingElement = await waitForChartReady('performance-intelligence-forecasting-chart');
-            forecastingElement.scrollIntoView({ block: 'center' });
+          const forecastingElement = await prepareChartImage('performance-intelligence-forecasting-chart');
+          if (forecastingElement) {
             const forecastingImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
             if (forecastingImg) {
               chartImages['performanceForecasting'] = forecastingImg;
               forecastingCaptured = true;
+            } else {
+              reportLogger.warn('Forecasting chart capture returned empty result');
             }
-          } catch (error) {
-            reportLogger.warn('Forecasting chart capture failed, attempting trajectory fallback', { error: (error as Error)?.message });
+          } else {
+            reportLogger.warn('Forecasting chart preparation failed, attempting trajectory fallback');
           }
 
           if (!forecastingCaptured) {
-            try {
-              const fallbackElement = await waitForChartReady('performance-intelligence-forecasting-trajectory-chart');
-              fallbackElement.scrollIntoView({ block: 'center' });
+            const fallbackElement = await prepareChartImage('performance-intelligence-forecasting-trajectory-chart');
+            if (fallbackElement) {
               const trajectoryImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-trajectory-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-              if (trajectoryImg) chartImages['performanceForecasting'] = trajectoryImg;
-            } catch (error) {
-              reportLogger.warn('Forecasting trajectory capture failed', { error: (error as Error)?.message });
+              if (trajectoryImg) {
+                chartImages['performanceForecasting'] = trajectoryImg;
+              } else {
+                reportLogger.warn('Forecasting trajectory capture returned empty result');
+              }
             }
           }
         }
@@ -597,12 +781,42 @@ export default function Reports() {
   const totalBudget = parseFloat(project?.totalBudget || '0') || 0;
   const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
+  const formattedEarnedValue = formatFinancialNumber(earnedValue);
+  const formattedTotalBudget = formatFinancialNumber(totalBudget);
+  const plannedValue = earnedValueMetrics?.plannedValue ?? 0;
+  const progressBaseline = Number.isFinite(timelineProgress)
+    ? (timelineProgress as number)
+    : typeof percentComplete === 'number'
+    ? percentComplete
+    : earnedValuePercentage;
+
+  const scheduleInsight = useMemo(
+    () => assessSchedulePerformance(spi, scheduleVariance, plannedValue, totalBudget),
+    [spi, scheduleVariance, plannedValue, totalBudget]
+  );
+  const costInsight = useMemo(
+    () => assessCostPerformance(cpi, costVariance, totalBudget, budgetUtilization),
+    [cpi, costVariance, totalBudget, budgetUtilization]
+  );
+  const progressInsight = useMemo(
+    () => assessProgressPerformance(earnedValuePercentage, progressBaseline),
+    [earnedValuePercentage, progressBaseline]
+  );
+  const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);
+  const costAccent = useMemo(() => getSeverityAccent(costInsight.severity), [costInsight]);
+  const progressAccent = useMemo(() => getSeverityAccent(progressInsight.severity), [progressInsight]);
 
   // Unified risk assessment across app
-  const riskLevel = (() => {
-    const r = getUnifiedRiskLevel(spi, cpi);
-    return { level: r.level, indicators: r.indicators };
-  })();
+  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, cpi), [spi, cpi]);
+  const riskSeverity: InsightSeverity =
+    riskAssessment.level === 'CRITICAL'
+      ? 'critical'
+      : riskAssessment.level === 'HIGH'
+      ? 'warning'
+      : riskAssessment.level === 'MEDIUM'
+      ? 'stable'
+      : 'positive';
+  const riskAccent = useMemo(() => getSeverityAccent(riskSeverity), [riskSeverity]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -734,49 +948,59 @@ export default function Reports() {
             <div className="w-full h-px bg-gray-200 mb-4" />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                className={`bg-white border border-gray-200 border-l-4 ${scheduleAccent.border} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
                 onClick={() => handleKPICardClick('schedule')}
                 title="Click for detailed schedule analysis"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
-                  <span className="text-xs bg-blue-100 px-2 py-1 rounded-full text-blue-700 font-medium">SPI: {spi.toFixed(2)}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${scheduleAccent.pill}`}>SPI {spi.toFixed(2)}</span>
                 </div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{spi >= 0.95 ? 'On Schedule' : spi >= 0.8 ? 'Behind Schedule' : 'Delay'}</div>
-                <div className="text-xs text-gray-500">{scheduleVariance > 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} ahead` : scheduleVariance < 0 ? `$${Math.round(Math.abs(scheduleVariance)).toLocaleString()} behind` : 'on schedule'}</div>
+                <div className={`text-lg font-bold mb-1 ${scheduleAccent.title}`}>{scheduleInsight.label}</div>
+                <div className="text-xs text-gray-500">{scheduleInsight.detail}</div>
               </div>
               <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-teal-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                className={`bg-white border border-gray-200 border-l-4 ${costAccent.border} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
                 onClick={() => handleKPICardClick('budget')}
                 title="Click for detailed budget analysis"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Cost Performance</span>
-                  <span className="text-xs bg-teal-100 px-2 py-1 rounded-full text-teal-700 font-medium">CPI: {cpi.toFixed(2)}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${costAccent.pill}`}>CPI {cpi.toFixed(2)}</span>
                 </div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{cpi >= 0.95 ? 'On Budget' : 'Over Budget'}</div>
-                <div className="text-xs text-gray-500">{costVariance > 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} under budget` : costVariance < 0 ? `$${Math.round(Math.abs(costVariance)).toLocaleString()} over budget` : 'on budget'}</div>
+                <div className={`text-lg font-bold mb-1 ${costAccent.title}`}>{costInsight.label}</div>
+                <div className="text-xs text-gray-500">{costInsight.detail}</div>
               </div>
               <div 
-                className="bg-white border border-gray-200 border-l-4 border-l-violet-500 p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+                className={`bg-white border border-gray-200 border-l-4 ${progressAccent.border} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
                 onClick={() => handleKPICardClick('progress')}
                 title="Click for detailed progress analysis"
               >
-                <div className="flex items-center justify-between mb-2"><span className="text-sm font-medium text-gray-600">Project Progress</span></div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% Complete</div>
-                <div className="text-xs text-gray-500">EV: ${earnedValue ? Math.round(earnedValue).toLocaleString() : '0'} of {project?.totalBudget ? parseInt(project.totalBudget).toLocaleString() : '0'}</div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-gray-600">Project Progress</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${progressAccent.pill}`}>
+                    Time {Math.round(progressBaseline)}%
+                  </span>
+                </div>
+                <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% complete</div>
+                <div className={`text-xs font-medium ${progressAccent.title}`}>{progressInsight.label}</div>
+                <div className="text-xs text-gray-500 mt-1">EV: ${formattedEarnedValue} of ${formattedTotalBudget}</div>
+                <div className="text-xs text-gray-500">{progressInsight.detail}</div>
               </div>
               <div 
-                className={`bg-white border border-gray-200 border-l-4 ${riskLevel.level === 'CRITICAL' ? 'border-l-red-500' : riskLevel.level === 'HIGH' || riskLevel.level === 'MEDIUM' ? 'border-l-orange-500' : 'border-l-green-500'} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
+                className={`bg-white border border-gray-200 border-l-4 ${riskAccent.border} p-4 rounded-lg shadow-sm min-h-[6rem] cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200`}
                 onClick={() => handleKPICardClick('status')}
                 title="Click for detailed status analysis"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Risk Level</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskLevel.level === 'CRITICAL' ? 'bg-red-100 text-red-700' : riskLevel.level === 'HIGH' || riskLevel.level === 'MEDIUM' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>{riskLevel.level}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskAccent.pill}`}>{riskAssessment.level}</span>
                 </div>
-                <div className="text-lg font-bold text-gray-900 mb-1">{riskLevel.level}</div>
-                <div className="text-xs text-gray-500">{riskLevel.indicators.join(' • ')}</div>
+                <div className={`text-lg font-bold mb-1 ${riskAccent.title}`}>{riskAssessment.level}</div>
+                <div className={`text-xs font-medium ${riskAccent.title}`}>{riskAssessment.description}</div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {riskAssessment.indicators.length > 0 ? riskAssessment.indicators.join(' • ') : 'No active risk indicators'}
+                </div>
               </div>
             </div>
           </div>
@@ -793,36 +1017,14 @@ export default function Reports() {
         </div>
 
         {/* Export Dialog */}
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><Printer className="h-5 w-5 text-blue-600" /> Export Report</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Select Charts to Include:</Label>
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="kpi-metrics" checked={selectedCharts.kpiMetrics} onCheckedChange={(c) => setSelectedCharts(p => ({ ...p, kpiMetrics: c as boolean }))} />
-                    <Label htmlFor="kpi-metrics" className="text-sm">KPI Metrics (Always included)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="cash-flow" checked={selectedCharts.cashFlowForecast} onCheckedChange={(c) => setSelectedCharts(p => ({ ...p, cashFlowForecast: c as boolean }))} />
-                    <Label htmlFor="cash-flow" className="text-sm">Cash Flow Forecast</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="pi" checked={selectedCharts.performanceIntelligence} onCheckedChange={(c) => setSelectedCharts(p => ({ ...p, performanceIntelligence: c as boolean }))} />
-                    <Label htmlFor="pi" className="text-sm">Performance Intelligence (Trends + Forecasting)</Label>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <DialogFooter className="pt-4">
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={() => handleExport('pdf', 'executive')} disabled={isExporting}>{isExporting ? 'Exporting…' : 'Export PDF'}</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ReportExportDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          isExporting={isExporting}
+          selectedCharts={selectedCharts}
+          setSelectedCharts={setSelectedCharts}
+          onConfirm={() => handleExport('pdf', 'executive')}
+        />
 
         <HealthCardExplanationDialog projectId={selectedProject} cardType={selectedKPICard} open={kpiDialogOpen} onOpenChange={setKpiDialogOpen} />
       </main>
