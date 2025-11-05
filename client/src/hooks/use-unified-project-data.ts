@@ -186,6 +186,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(updates),
       });
       if (!response.ok) throw new Error('Failed to update task');
@@ -205,6 +206,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       const response = await fetch(`/api/tasks/${taskId}/progress`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ progressPercent: progress }),
       });
       if (!response.ok) throw new Error('Failed to update progress');
@@ -224,6 +226,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       const response = await fetch(`/api/projects/${projectId}/tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(newTask),
       });
       if (!response.ok) throw new Error('Failed to add task');
@@ -242,6 +245,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     mutationFn: async (taskId: number) => {
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to delete task');
       return response.json();
@@ -260,6 +264,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       const response = await fetch(`/api/projects/${projectId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(updates),
       });
       if (!response.ok) throw new Error('Failed to update project');

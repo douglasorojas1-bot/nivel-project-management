@@ -179,9 +179,11 @@ export default function Schedule() {
 
   const params = useParams();
 
-  const projectId = params.id ? parseInt(params.id) : 1;
+  const routeProjectId = params.id ? toNumber(params.id, Number.NaN) : Number.NaN;
 
-  const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const [selectedProjectId, setSelectedProjectId] = useState<number>(() =>
+    Number.isFinite(routeProjectId) ? routeProjectId : 1
+  );
 
   const [showAIDialog, setShowAIDialog] = useState(false);
 
@@ -668,7 +670,11 @@ export default function Schedule() {
 
   };
 
-
+  useEffect(() => {
+    if (Number.isFinite(routeProjectId) && routeProjectId !== selectedProjectId) {
+      setSelectedProjectId(routeProjectId);
+    }
+  }, [routeProjectId, selectedProjectId]);
 
   // Detail card dialog functions
 
@@ -707,6 +713,8 @@ export default function Schedule() {
         method: 'POST',
 
         headers: { 'Content-Type': 'application/json' },
+
+        credentials: 'include',
 
         body: JSON.stringify({
 
@@ -757,6 +765,8 @@ export default function Schedule() {
         method: 'POST',
 
         headers: { 'Content-Type': 'application/json' },
+
+        credentials: 'include',
 
         body: JSON.stringify({
 
