@@ -1,7 +1,9 @@
 # Nivel - Enterprise Intelligence at Every Level
 
 ## Overview
-Nivel (NEE-vel) is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. AI-assisted insights are planned and currently in development.
+Nivel (NEE-vel) is a comprehensive web application for real estate and construction project management. It provides earned value tracking, visual timelines, risk alerts, and interactive task management. Key capabilities include calculating earned value metrics (PV, EV, AC, SPI, CPI), tracking progress, and exporting executive dashboards. 
+
+**Note**: AI-assisted features are currently disabled via feature flag (`FEATURE_FLAGS.AI_UI = false`) and do not require API keys to run the application.
 
 ## User Preferences
 - **Error Handling**: Always provide detailed error messages with debugging information
@@ -32,18 +34,18 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 - **Reports**: Detailed financial reporting, cash flow forecasts, and baseline snapshots.
 - **Schedule**: Advanced timeline visualizations, Gantt charts, critical path analysis, and milestone tracking.
 - **Task Management**: Interactive task cards, detail drawers, and spreadsheet-style inline editing.
-- **AI Chat/Hub**: Centralized interface for AI-powered data analysis, scenario building, and insights.
+- **AI Chat/Hub**: Centralized interface for AI-powered data analysis, scenario building, and insights (currently disabled).
 - **Design System**: Comprehensive white card design with light-gray frames and unified accent palette for data visualization. Semantic CSS variables for theme adaptation (Asana/GitHub inspired dark mode). Professional typography (Inter, Roboto).
 
 ### Backend (Express + TypeScript)
 - **Data Storage**: In-memory storage with sample construction project data (Brooklyn Heights, Manhattan Office).
 - **API Routes**: RESTful endpoints for projects, tasks, progress updates, baselines, permissions, and audit logs.
-- **AI Integration**: Unified AI architecture with a single client, consolidated prompts, and centralized services.
+- **AI Integration**: Unified AI architecture with a single client, consolidated prompts, and centralized services (currently disabled).
 
 ### Key Features
 - Real-time earned value calculations (PV, EV, AC, SPI, CPI) with PMI/ANSI/EIA-748 compliance.
-- AI-powered predictive modeling for what-if scenarios, variance analysis, and recovery plans.
-- Multi-project roll-up (Portfolio View) with executive health indicators and AI analysis.
+- AI-powered predictive modeling for what-if scenarios, variance analysis, and recovery plans (currently disabled).
+- Multi-project roll-up (Portfolio View) with executive health indicators.
 - Baseline snapshots for historical variance comparison.
 - Role-based access control (Executive, Project Manager, Contributor, Viewer) and comprehensive audit trail.
 - Integrated cash flow forecast and budget analysis with real-time updates.
@@ -52,7 +54,15 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 - Automated data integrity shield with database constraints, API validation (Zod), and end-to-end testing.
 - Comprehensive date and timezone handling (UTC-first approach) for global consistency.
 
-## Recent Changes (November 3, 2025)
+## Recent Changes
+
+### November 5, 2025
+- **AI Features Disabled**: All AI functionality disabled via feature flag (`FEATURE_FLAGS.AI_UI = false`)
+- **No API Keys Required**: Application runs without xAI API key dependency
+- **Clean Export Ready**: Codebase can be exported to GitHub without any active API key dependencies
+- **UI Cleanup**: All AI-related buttons, chat interfaces, and analysis features hidden from user interface
+
+### November 3, 2025
 - **COMPLETE REBRANDING TO NIVEL**: Application rebranded from "PRECLUDE" to "NIVEL" (NEE-vel) throughout entire codebase
 - **Strategic Positioning**: "Enterprise Intelligence at Every Level" - positive framing focused on elevating project performance through comprehensive visibility and insights
 - **Brand Identity**: New levels/elevation icon representing ascending performance and intelligence at every level of the organization
@@ -62,7 +72,7 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 - **Tagline**: "Nivel - Enterprise Intelligence at Every Level" emphasizes the platform's comprehensive, multi-level approach to project management
 
 ## External Dependencies
-- **Anthropic Claude AI**: (Migrated to **xAI Grok**) for intelligent project analysis, insights, and scenario generation. Uses `XAI_API_KEY`.
+- **xAI Grok** (DISABLED): AI integration code exists but is disabled via `FEATURE_FLAGS.AI_UI = false`. No `XAI_API_KEY` required to run application.
 - **React 18**: Frontend framework.
 - **TypeScript**: For type safety across frontend and backend.
 - **Wouter**: For client-side routing.
