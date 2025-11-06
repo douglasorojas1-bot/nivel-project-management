@@ -341,7 +341,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
         
-        const task = await storage.updateTask(id, req.body);
+        const task = await storage.updateTask(id, req.body, user.name);
         if (!task) {
           return res.status(404).json({ message: "Task not found" });
         }
@@ -425,7 +425,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
         
-        const updatedTask = await storage.updateTask(taskId, { progressPercent });
+        const updatedTask = await storage.updateTask(taskId, { progressPercent }, user.name);
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
         }
@@ -442,8 +442,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // PATCH endpoint for task cost updates - Frontend compatibility fix
-  app.patch("/api/tasks/:taskId/cost", async (req, res) => {
+  app.patch("/api/tasks/:taskId/cost", 
+    requirePermission('write'),
+    async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const taskId = parseInt(req.params.taskId);
         const { actualCost, estimatedCost } = req.body;
         
@@ -451,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (actualCost !== undefined) updateData.actualCost = actualCost;
         if (estimatedCost !== undefined) updateData.estimatedCost = estimatedCost;
         
-        const updatedTask = await storage.updateTask(taskId, updateData);
+        const updatedTask = await storage.updateTask(taskId, updateData, user.name);
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
         }

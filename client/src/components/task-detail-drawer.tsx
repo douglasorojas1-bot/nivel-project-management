@@ -413,21 +413,29 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           </DrawerTitle>
           
           {!isEditingTask && (
-            <div className="flex items-center gap-4 pt-2">
-              <Badge variant={currentStatus === 'complete' ? 'default' : 'secondary'} className="capitalize">
-                {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
-              </Badge>
-              <Badge 
-                variant={riskAnalysis.riskLevel === 'high' ? 'destructive' : riskAnalysis.riskLevel === 'medium' ? 'secondary' : 'outline'}
-                className="text-xs font-medium"
-              >
-                {riskAnalysis.riskDescription}
-              </Badge>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Target className="h-3 w-3" />
-                <span>{task.progressPercent}% Complete</span>
+            <>
+              <div className="flex items-center gap-4 pt-2">
+                <Badge variant={currentStatus === 'complete' ? 'default' : 'secondary'} className="capitalize">
+                  {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
+                </Badge>
+                <Badge 
+                  variant={riskAnalysis.riskLevel === 'high' ? 'destructive' : riskAnalysis.riskLevel === 'medium' ? 'secondary' : 'outline'}
+                  className="text-xs font-medium"
+                >
+                  {riskAnalysis.riskDescription}
+                </Badge>
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <Target className="h-3 w-3" />
+                  <span>{task.progressPercent}% Complete</span>
+                </div>
               </div>
-            </div>
+              
+              {task.lastModifiedBy && task.lastModifiedAt && (
+                <div className="text-xs text-muted-foreground pt-1">
+                  Last updated by {task.lastModifiedBy} on {format(new Date(task.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
+                </div>
+              )}
+            </>
           )}
         </DrawerHeader>
         

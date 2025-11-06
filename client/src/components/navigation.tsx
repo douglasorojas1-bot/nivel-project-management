@@ -26,7 +26,6 @@ const appNavItems = [
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
-  { to: '/permissions', icon: Settings, label: 'Permissions' },
 ];
 
 // Nivel Icon - Apple-Quality Ascending Bars

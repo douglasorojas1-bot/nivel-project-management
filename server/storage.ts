@@ -11,7 +11,7 @@ export interface IStorage {
   getTask(id: number): Promise<Task | undefined>;
   getTasksByProject(projectId: number): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
-  updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined>;
+  updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string): Promise<Task | undefined>;
 
   // Progress Updates
   getProgressUpdate(id: number): Promise<ProgressUpdate | undefined>;
@@ -204,7 +204,11 @@ export class MemStorage implements IStorage {
         actualCost: "15000",
         progressPercent: 100,
         status: "complete",
+        statusOverride: null,
+        phase: "Planning",
         dependencies: "",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
       {
@@ -220,7 +224,11 @@ export class MemStorage implements IStorage {
         actualCost: "42000",
         progressPercent: 85,
         status: "active",
+        statusOverride: null,
+        phase: "Demolition",
         dependencies: "1",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
       {
@@ -236,7 +244,11 @@ export class MemStorage implements IStorage {
         actualCost: "95000",
         progressPercent: 35,
         status: "at-risk",
+        statusOverride: null,
+        phase: "Structural",
         dependencies: "2",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
       {
@@ -252,7 +264,11 @@ export class MemStorage implements IStorage {
         actualCost: "25000",
         progressPercent: 20,
         status: "active",
+        statusOverride: null,
+        phase: "MEP",
         dependencies: "3",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
       {
@@ -268,7 +284,11 @@ export class MemStorage implements IStorage {
         actualCost: "0",
         progressPercent: 0,
         status: "scheduled",
+        statusOverride: null,
+        phase: "Finishes",
         dependencies: "4",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
     ];
@@ -289,7 +309,11 @@ export class MemStorage implements IStorage {
         actualCost: "95000",
         progressPercent: 60,
         status: "active",
+        statusOverride: null,
+        phase: "Planning",
         dependencies: "",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
       {
@@ -305,7 +329,11 @@ export class MemStorage implements IStorage {
         actualCost: "0",
         progressPercent: 0,
         status: "scheduled",
+        statusOverride: null,
+        phase: "Structural",
         dependencies: "6",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
         createdAt: new Date(),
       },
 
@@ -395,13 +423,17 @@ export class MemStorage implements IStorage {
         baselineStartDate: null,
         baselineEndDate: null,
         dependencies: insertTask.dependencies || null,
+        statusOverride: insertTask.statusOverride || null,
+        phase: insertTask.phase || "Other",
+        lastModifiedBy: null,
+        lastModifiedAt: null,
       };
       this.tasks.set(id, task);
       return task;
     });
   }
 
-  async updateTask(id: number, updateData: Partial<InsertTask>): Promise<Task | undefined> {
+  async updateTask(id: number, updateData: Partial<InsertTask>, modifiedBy?: string): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
 
@@ -417,6 +449,12 @@ export class MemStorage implements IStorage {
         // Task has started - automatically set status to active
         updatedTask.status = 'active';
       }
+    }
+    
+    // Track who modified the task and when - only if modifiedBy is provided
+    if (modifiedBy) {
+      updatedTask.lastModifiedBy = modifiedBy;
+      updatedTask.lastModifiedAt = new Date();
     }
     
     this.tasks.set(id, updatedTask);

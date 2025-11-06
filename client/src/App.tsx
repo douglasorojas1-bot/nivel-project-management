@@ -14,7 +14,6 @@ import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
-import Permissions from "@/pages/permissions";
 import Login from "@/pages/login";
 import Profile from "@/pages/profile";
 import Account from "@/pages/account";
@@ -36,7 +35,6 @@ function Router() {
       <Route path="/schedule/:id" component={Schedule} />
       <Route path="/reports" component={Reports} />
       <Route path="/reports/:id" component={Reports} />
-      <Route path="/permissions" component={Permissions} />
       <Route path="/login" component={Login} />
       <Route path="/profile" component={Profile} />
       <Route path="/account" component={Account} />

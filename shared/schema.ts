@@ -36,6 +36,8 @@ export const tasks = pgTable("tasks", {
   statusOverride: text("status_override"), // scheduled, active, complete, at-risk (nullable)
   dependencies: text("dependencies"), // comma-separated task IDs
   phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
+  lastModifiedBy: text("last_modified_by"), // User who last modified the task
+  lastModifiedAt: timestamp("last_modified_at"), // When the task was last modified
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
   // Database-level constraints for data integrity
