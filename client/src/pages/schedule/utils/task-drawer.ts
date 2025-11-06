@@ -31,6 +31,7 @@ export interface TaskDrawerLink {
 export interface TaskDrawerData {
   id: number;
   title: string;
+  name?: string;
   description?: string | null;
   phase?: string | null;
   status: string;
@@ -124,11 +125,11 @@ const deriveNarrative = ({
 
   const dependencyDescriptor =
     predecessors > 0 && successors > 0
-      ? `Links ${predecessors} upstream and ${successors} downstream task${successors === 1 ? "" : "s"}`
+      ? `Has ${predecessors} task${predecessors === 1 ? "" : "s"} that must finish first and ${successors} task${successors === 1 ? "" : "s"} that start${successors === 1 ? "s" : ""} after this one`
       : successors > 0
-      ? `Touches ${successors} downstream task${successors === 1 ? "" : "s"}`
+      ? `Has ${successors} task${successors === 1 ? "" : "s"} that start${successors === 1 ? "s" : ""} after this one`
       : predecessors > 0
-      ? `Depends on ${predecessors} upstream task${predecessors === 1 ? "" : "s"}`
+      ? `Needs ${predecessors} task${predecessors === 1 ? "" : "s"} finished before it can begin`
       : null;
 
   let timelineDescriptor: string | null = null;

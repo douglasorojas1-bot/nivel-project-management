@@ -22,6 +22,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
+import { useToast } from "@/hooks/use-toast";
+
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -64,15 +66,20 @@ type ScheduleView = typeof VIEW_MODES[keyof typeof VIEW_MODES];
 
 
 type InlineEditableParser<T> = (raw: string) => T | null;
+type InlineEditableCommitResult = { warning?: string } | void;
+type InlineEditableCommit<T> = (nextValue: T) => Promise<InlineEditableCommitResult> | InlineEditableCommitResult;
 
 interface InlineEditableProps<T> {
   value: T;
-  onCommit: (nextValue: T) => Promise<void> | void;
+  onCommit: InlineEditableCommit<T>;
   format: (value: T) => string;
   parse: InlineEditableParser<T>;
   className?: string;
   ariaLabel: string;
   placeholder?: string;
+  onValidationError?: (message: string) => void;
+  onValidationWarning?: (message: string) => void;
+  invalidMessage?: string;
 }
 
 function InlineEditable<T>({
@@ -83,6 +90,9 @@ function InlineEditable<T>({
   className,
   ariaLabel,
   placeholder,
+  onValidationError,
+  onValidationWarning,
+  invalidMessage,
 }: InlineEditableProps<T>) {
   const ref = useRef<HTMLSpanElement>(null);
   const [isEditable, setIsEditable] = useState(false);
@@ -106,17 +116,23 @@ function InlineEditable<T>({
     const raw = ref.current?.textContent ?? "";
     const parsed = parse(raw);
     if (parsed === null) {
+      onValidationError?.(invalidMessage ?? "Please enter a valid value.");
       revert();
       return;
     }
 
     try {
-      await onCommit(parsed);
+      const result = await onCommit(parsed);
+      if (result && typeof result === "object" && "warning" in result && result.warning) {
+        onValidationWarning?.(result.warning);
+      }
     } catch (error) {
       console.error(error);
+      const message = error instanceof Error ? error.message : "Unable to save change.";
+      onValidationError?.(message);
       revert();
     }
-  }, [onCommit, parse, revert]);
+  }, [onCommit, parse, revert, onValidationError, invalidMessage, onValidationWarning]);
 
   return (
     <span
@@ -174,10 +190,41 @@ const coerceIsoDate = (value: string | Date): string => {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 };
 
+const toStatusReadyTask = (task: Task): Task & { statusOverride?: string } => {
+  if (task.statusOverride === null || typeof task.statusOverride === "undefined") {
+    const { statusOverride: _ignored, ...rest } = task;
+    return rest as Task & { statusOverride?: string };
+  }
+  return task as Task & { statusOverride?: string };
+};
+
 
 export default function Schedule() {
 
   const params = useParams();
+
+  const { toast } = useToast();
+
+  const showValidationError = useCallback(
+    (message: string) => {
+      toast({
+        title: "Invalid entry",
+        description: message,
+        variant: "destructive",
+      });
+    },
+    [toast]
+  );
+
+  const showValidationWarning = useCallback(
+    (message: string) => {
+      toast({
+        title: "Check this update",
+        description: message,
+      });
+    },
+    [toast]
+  );
 
   const routeProjectId = params.id ? toNumber(params.id, Number.NaN) : Number.NaN;
 
@@ -280,165 +327,327 @@ export default function Schedule() {
 
 
 
-  const handleTaskTitleCommit = useCallback(async (nextTitle: string) => {
-    if (!selectedMilestone) return;
-    const trimmed = nextTitle.trim();
-    const previousTitle = selectedMilestone.title ?? "";
-    if (!trimmed) {
-      throw new Error("Task name cannot be empty");
-    }
-    if (trimmed === previousTitle) {
-      return;
-    }
-
-    const taskId = selectedMilestone.id;
-    setHasUnsavedChanges(true);
-    recomputeSelectedMilestone({ id: taskId, title: trimmed });
-
-    try {
-      await updateTask(taskId, { name: trimmed });
-      // Keep indicator visible for minimum 800ms
-      await new Promise(resolve => setTimeout(resolve, 800));
-      setHasUnsavedChanges(false);
-    } catch (error) {
-      recomputeSelectedMilestone({ id: taskId, title: previousTitle });
-      setHasUnsavedChanges(false);
-      throw error;
-    }
-  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
-
-
-
-  const handleProgressCommit = useCallback(async (value: number) => {
-    if (!selectedMilestone) return;
-    const sanitized = Math.max(0, Math.min(100, Math.round(value)));
-    const previousProgress = selectedMilestone.progressPercent ?? 0;
-    if (sanitized === previousProgress) {
-      return;
-    }
-
-    const taskId = selectedMilestone.id;
-    const previousStatus = selectedMilestone.status;
-    const nextStatus = sanitized >= 100
-      ? 'complete'
-      : sanitized > 0 && previousStatus === 'scheduled'
-        ? 'active'
-        : previousStatus;
-
-    setHasUnsavedChanges(true);
-    recomputeSelectedMilestone({ id: taskId, progressPercent: sanitized, status: nextStatus });
-
-    try {
-      await updateTaskProgress(taskId, sanitized);
-      // Keep indicator visible for minimum 800ms
-      await new Promise(resolve => setTimeout(resolve, 800));
-      setHasUnsavedChanges(false);
-    } catch (error) {
-      recomputeSelectedMilestone({ id: taskId, progressPercent: previousProgress, status: previousStatus });
-      setHasUnsavedChanges(false);
-      throw error;
-    }
-  }, [selectedMilestone, updateTaskProgress, recomputeSelectedMilestone]);
-
-
-
-  const handleTimelineCommit = useCallback(async (field: 'startDate' | 'targetDate', isoValue: string) => {
-    if (!selectedMilestone || !isoValue) return;
-    const normalizedValue = coerceIsoDate(isoValue);
-    if (!normalizedValue) {
-      throw new Error('Invalid date');
-    }
-
-    const taskId = selectedMilestone.id;
-    const previousStart = selectedMilestone.startDate ?? null;
-    const previousTarget = selectedMilestone.targetDate ?? selectedMilestone.endDate ?? null;
-
-    if (
-      (field === 'startDate' && isSameDateValue(previousStart, normalizedValue)) ||
-      (field === 'targetDate' && isSameDateValue(previousTarget, normalizedValue))
-    ) {
-      return;
-    }
-
-    setHasUnsavedChanges(true);
-    if (field === 'startDate') {
-      recomputeSelectedMilestone({ id: taskId, startDate: normalizedValue });
-    } else {
-      recomputeSelectedMilestone({ id: taskId, targetDate: normalizedValue, endDate: normalizedValue });
-    }
-
-    try {
-      if (field === 'startDate') {
-        await updateTask(taskId, { startDate: normalizedValue });
-      } else {
-        await updateTask(taskId, { endDate: normalizedValue });
+  const handleTaskTitleCommit = useCallback(
+    async (nextTitle: string): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone) return;
+      const trimmed = nextTitle.trim();
+      if (!trimmed) {
+        throw new Error("Task name is required.");
       }
-      // Keep indicator visible for minimum 800ms
-      await new Promise(resolve => setTimeout(resolve, 800));
-      setHasUnsavedChanges(false);
-    } catch (error) {
-      if (field === 'startDate') {
-        recomputeSelectedMilestone({ id: taskId, startDate: previousStart ?? undefined });
-      } else {
-        const fallbackTarget = previousTarget ?? undefined;
-        recomputeSelectedMilestone({ id: taskId, targetDate: fallbackTarget, endDate: fallbackTarget });
+      if (trimmed.length < 3) {
+        throw new Error("Task name must be at least 3 characters long.");
       }
-      setHasUnsavedChanges(false);
-      throw error;
-    }
-  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
+      if (/^[0-9\s]+$/.test(trimmed)) {
+        throw new Error("Task name must include at least one letter.");
+      }
+
+      let warning: string | undefined;
+      const normalizedTitle = trimmed.replace(/\s{2,}/g, " ");
+      if (normalizedTitle !== trimmed) {
+        warning = "Extra spaces were removed from the task name.";
+      }
+      if (!warning && normalizedTitle.length > 60) {
+        warning = "Task name is quite long. Make sure it remains readable in reports.";
+      }
+
+      const previousTitle = selectedMilestone.title ?? "";
+      if (normalizedTitle === previousTitle) {
+        return warning ? { warning } : undefined;
+      }
+
+      const taskId = selectedMilestone.id;
+      setHasUnsavedChanges(true);
+      recomputeSelectedMilestone({ id: taskId, title: normalizedTitle });
+
+      try {
+        await updateTask(taskId, { name: normalizedTitle });
+        // Keep indicator visible for minimum 800ms
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        setHasUnsavedChanges(false);
+        return warning ? { warning } : undefined;
+      } catch (error) {
+        recomputeSelectedMilestone({ id: taskId, title: previousTitle });
+        setHasUnsavedChanges(false);
+        throw error;
+      }
+    },
+    [selectedMilestone, updateTask, recomputeSelectedMilestone]
+  );
 
 
 
-  const handleBudgetCommit = useCallback(async (field: 'planned' | 'actual', amount: number) => {
-    if (!selectedMilestone) return;
-    const normalized = Math.max(0, Math.round(amount * 100) / 100);
-    const stringValue = Number.isFinite(normalized)
-      ? (normalized % 1 === 0 ? normalized.toFixed(0) : normalized.toFixed(2))
-      : '0';
+  const handleProgressCommit = useCallback(
+    async (value: number): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone) return;
+      if (!Number.isFinite(value)) {
+        throw new Error("Progress must be a number between 0 and 100.");
+      }
+      const sanitized = Math.max(0, Math.min(100, Math.round(value)));
+      const previousProgress = selectedMilestone.progressPercent ?? 0;
+      const nowDate = new Date();
+      let warning: string | undefined;
 
-    const taskId = selectedMilestone.id;
-    const previousPlanned = selectedMilestone.costBudget;
-    const previousActual = selectedMilestone.costSpent;
+      const startDate = selectedMilestone.startDate ? new Date(selectedMilestone.startDate) : null;
+      if (startDate && !Number.isNaN(startDate.getTime()) && startDate > nowDate && sanitized > 0) {
+        warning = "Progress is recorded before the planned start date.";
+      }
 
-    if (field === 'planned') {
-      const previousNumeric = previousPlanned != null ? Number(previousPlanned) : null;
-      if (previousNumeric != null && Math.abs(previousNumeric - Number(stringValue)) < 0.005) {
+      const targetDate = selectedMilestone.targetDate ? new Date(selectedMilestone.targetDate) : null;
+      if (!warning && targetDate && !Number.isNaN(targetDate.getTime()) && sanitized >= 100 && targetDate > nowDate) {
+        warning = "Task is marked complete ahead of its target date. Confirm the schedule update is intentional.";
+      }
+
+      if (!warning && sanitized < previousProgress && previousProgress - sanitized >= 20) {
+        warning = "Progress dropped by more than 20 points. Double-check the rollback.";
+      }
+
+      if (!warning && sanitized > previousProgress && sanitized - previousProgress >= 40) {
+        warning = "Progress jumped by 40 points or more. Confirm downstream tasks are ready.";
+      }
+
+      if (sanitized === previousProgress) {
+        return warning ? { warning } : undefined;
+      }
+
+      const taskId = selectedMilestone.id;
+      const previousStatus = selectedMilestone.status;
+      const nextStatus = sanitized >= 100
+        ? 'complete'
+        : sanitized > 0 && previousStatus === 'scheduled'
+          ? 'active'
+          : previousStatus;
+
+      setHasUnsavedChanges(true);
+      recomputeSelectedMilestone({ id: taskId, progressPercent: sanitized, status: nextStatus });
+
+      try {
+        await updateTaskProgress(taskId, sanitized);
+        // Keep indicator visible for minimum 800ms
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        setHasUnsavedChanges(false);
+        return warning ? { warning } : undefined;
+      } catch (error) {
+        recomputeSelectedMilestone({ id: taskId, progressPercent: previousProgress, status: previousStatus });
+        setHasUnsavedChanges(false);
+        throw error;
+      }
+    },
+    [selectedMilestone, updateTaskProgress, recomputeSelectedMilestone]
+  );
+
+
+
+  const handleTimelineCommit = useCallback(
+    async (field: 'startDate' | 'targetDate', isoValue: string): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone || !isoValue) return;
+      const normalizedValue = coerceIsoDate(isoValue);
+      if (!normalizedValue) {
+        throw new Error('Enter a valid date.');
+      }
+
+      const normalizedDate = new Date(normalizedValue);
+      if (Number.isNaN(normalizedDate.getTime())) {
+        throw new Error('Enter a valid date.');
+      }
+
+      const taskId = selectedMilestone.id;
+      const previousStart = selectedMilestone.startDate ?? null;
+      const previousTarget = selectedMilestone.targetDate ?? selectedMilestone.endDate ?? null;
+      const previousStartDate = previousStart ? new Date(previousStart) : null;
+      const previousTargetDate = previousTarget ? new Date(previousTarget) : null;
+
+      if (
+        (field === 'startDate' && isSameDateValue(previousStart, normalizedValue)) ||
+        (field === 'targetDate' && isSameDateValue(previousTarget, normalizedValue))
+      ) {
         return;
       }
-    } else {
-      const previousNumeric = previousActual != null ? Number(previousActual) : null;
-      if (previousNumeric != null && Math.abs(previousNumeric - Number(stringValue)) < 0.005) {
-        return;
-      }
-    }
 
-    setHasUnsavedChanges(true);
-    if (field === 'planned') {
-      recomputeSelectedMilestone({ id: taskId, costBudget: stringValue });
-    } else {
-      recomputeSelectedMilestone({ id: taskId, costSpent: stringValue });
-    }
+      if (field === 'startDate' && previousTargetDate && normalizedDate > previousTargetDate) {
+        throw new Error('Start date cannot be after the current target date.');
+      }
 
-    try {
-      if (field === 'planned') {
-        await updateTask(taskId, { estimatedCost: stringValue });
-      } else {
-        await updateTask(taskId, { actualCost: stringValue });
+      if (field === 'targetDate' && previousStartDate && normalizedDate < previousStartDate) {
+        throw new Error('Target date cannot be earlier than the start date.');
       }
-      // Keep indicator visible for minimum 800ms
-      await new Promise(resolve => setTimeout(resolve, 800));
-      setHasUnsavedChanges(false);
-    } catch (error) {
-      if (field === 'planned') {
-        recomputeSelectedMilestone({ id: taskId, costBudget: previousPlanned ?? undefined });
-      } else {
-        recomputeSelectedMilestone({ id: taskId, costSpent: previousActual ?? undefined });
+
+      let warning: string | undefined;
+      const nowDate = new Date();
+
+      if (project) {
+        const projectStart = new Date(project.startDate);
+        const projectEnd = new Date(project.endDate);
+        if (
+          field === 'startDate' &&
+          !Number.isNaN(projectStart.getTime()) &&
+          normalizedDate < projectStart
+        ) {
+          warning = 'Start date is earlier than the project kickoff. Ensure the dependency order is correct.';
+        }
+        if (
+          field === 'targetDate' &&
+          !Number.isNaN(projectEnd.getTime()) &&
+          normalizedDate > projectEnd
+        ) {
+          warning = warning ?? 'Target date extends past the project finish. Consider updating the project baseline.';
+        }
       }
-      setHasUnsavedChanges(false);
-      throw error;
-    }
-  }, [selectedMilestone, updateTask, recomputeSelectedMilestone]);
+
+      if (
+        field === 'targetDate' &&
+        selectedMilestone.progressPercent < 100 &&
+        normalizedDate < nowDate
+      ) {
+        warning = warning ?? 'Target date is in the past while the task is still open.';
+      }
+
+      if (previousStartDate && field === 'startDate') {
+        const diffDays = Math.round((normalizedDate.getTime() - previousStartDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (Math.abs(diffDays) >= 30) {
+          warning = warning ?? 'Start date moved by 30 days or more. Review linked tasks for ripple effects.';
+        }
+      }
+
+      if (previousTargetDate && field === 'targetDate') {
+        const diffDays = Math.round((normalizedDate.getTime() - previousTargetDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (Math.abs(diffDays) >= 30) {
+          warning = warning ?? 'Target date shifted by at least 30 days. Confirm stakeholders are informed.';
+        }
+      }
+
+      setHasUnsavedChanges(true);
+      if (field === 'startDate') {
+        recomputeSelectedMilestone({ id: taskId, startDate: normalizedValue });
+      } else {
+        recomputeSelectedMilestone({ id: taskId, targetDate: normalizedValue, endDate: normalizedValue });
+      }
+
+      try {
+        if (field === 'startDate') {
+          await updateTask(taskId, { startDate: new Date(normalizedValue) });
+        } else {
+          await updateTask(taskId, { endDate: new Date(normalizedValue) });
+        }
+        // Keep indicator visible for minimum 800ms
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        setHasUnsavedChanges(false);
+        return warning ? { warning } : undefined;
+      } catch (error) {
+        if (field === 'startDate') {
+          recomputeSelectedMilestone({ id: taskId, startDate: previousStart ?? undefined });
+        } else {
+          const fallbackTarget = previousTarget ?? undefined;
+          recomputeSelectedMilestone({ id: taskId, targetDate: fallbackTarget, endDate: fallbackTarget });
+        }
+        setHasUnsavedChanges(false);
+        throw error;
+      }
+    },
+    [selectedMilestone, updateTask, recomputeSelectedMilestone, project]
+  );
+
+
+
+  const handleBudgetCommit = useCallback(
+    async (field: 'planned' | 'actual', amount: number): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone) return;
+      if (!Number.isFinite(amount)) {
+        throw new Error('Enter a valid dollar amount.');
+      }
+      const normalized = Math.max(0, Math.round(amount * 100) / 100);
+      const stringValue = (normalized % 1 === 0 ? normalized.toFixed(0) : normalized.toFixed(2));
+
+      const taskId = selectedMilestone.id;
+      const previousPlanned = selectedMilestone.costBudget;
+      const previousActual = selectedMilestone.costSpent;
+
+      const parseNumeric = (value: unknown): number | null => {
+        if (value === null || value === undefined) return null;
+        const cleaned =
+          typeof value === 'string' ? value.replace(/[$,]/g, '') : String(value);
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : null;
+      };
+
+      const previousPlannedNumeric = parseNumeric(previousPlanned);
+      const previousActualNumeric = parseNumeric(previousActual);
+
+      if (field === 'planned') {
+        if (previousPlannedNumeric != null && Math.abs(previousPlannedNumeric - normalized) < 0.005) {
+          return;
+        }
+      } else {
+        if (previousActualNumeric != null && Math.abs(previousActualNumeric - normalized) < 0.005) {
+          return;
+        }
+      }
+
+      let warning: string | undefined;
+
+      if (field === 'planned') {
+        if (previousActualNumeric != null && normalized < previousActualNumeric) {
+          warning = 'Planned budget is now below the amount already spent. Reports will show an overrun.';
+        }
+        if (!warning && previousPlannedNumeric != null) {
+          const diff = normalized - previousPlannedNumeric;
+          const diffRatio = previousPlannedNumeric === 0 ? (diff !== 0 ? Infinity : 0) : Math.abs(diff) / previousPlannedNumeric;
+          if (diffRatio >= 0.5) {
+            warning = 'Planned budget changed by 50% or more. Confirm updated approvals.';
+          }
+        }
+        if (!warning && normalized === 0) {
+          warning = 'Planned budget is zero. Make sure the task truly has no cost impact.';
+        }
+      } else {
+        if (previousPlannedNumeric != null && previousPlannedNumeric > 0) {
+          const variance = ((normalized - previousPlannedNumeric) / previousPlannedNumeric) * 100;
+          if (variance >= 20) {
+            warning = `Actual spend is ${Math.round(variance)}% over the plan. Review the variance drivers.`;
+          } else if (variance <= -20) {
+            warning = `Actual spend is ${Math.round(Math.abs(variance))}% under the plan. Confirm costs are recorded.`;
+          }
+        }
+        if (!warning && selectedMilestone.progressPercent < 25 && normalized > 0) {
+          if (previousPlannedNumeric != null && previousPlannedNumeric > 0) {
+            const spendRatio = normalized / previousPlannedNumeric;
+            if (spendRatio > 0.8) {
+              warning = 'Spend is high relative to progress. Validate that invoices align with work completed.';
+            }
+          } else if (normalized > 0) {
+            warning = 'Spend recorded before a plan budget exists. Update the planned cost for accurate variance.';
+          }
+        }
+      }
+
+      setHasUnsavedChanges(true);
+      if (field === 'planned') {
+        recomputeSelectedMilestone({ id: taskId, costBudget: stringValue });
+      } else {
+        recomputeSelectedMilestone({ id: taskId, costSpent: stringValue });
+      }
+
+      try {
+        if (field === 'planned') {
+          await updateTask(taskId, { estimatedCost: stringValue });
+        } else {
+          await updateTask(taskId, { actualCost: stringValue });
+        }
+        // Keep indicator visible for minimum 800ms
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        setHasUnsavedChanges(false);
+        return warning ? { warning } : undefined;
+      } catch (error) {
+        if (field === 'planned') {
+          recomputeSelectedMilestone({ id: taskId, costBudget: previousPlanned ?? undefined });
+        } else {
+          recomputeSelectedMilestone({ id: taskId, costSpent: previousActual ?? undefined });
+        }
+        setHasUnsavedChanges(false);
+        throw error;
+      }
+    },
+    [selectedMilestone, updateTask, recomputeSelectedMilestone]
+  );
 
 
 
@@ -554,7 +763,7 @@ export default function Schedule() {
 
       filtered = filtered.filter(task => {
 
-        const status = calculateTaskStatus(task, now);
+        const status = calculateTaskStatus(toStatusReadyTask(task), now);
 
 
 
@@ -804,11 +1013,11 @@ export default function Schedule() {
 
     const total = tasks?.length || 0;
 
-    const completed = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
+    const completed = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'complete').length;
 
-    const active = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'active').length;
+    const active = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'active').length;
 
-    const atRisk = (tasks || []).filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const atRisk = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'at-risk').length;
 
     const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -1000,7 +1209,7 @@ export default function Schedule() {
 
     const activeTasks = tasks.filter(t => {
 
-      const currentStatus = calculateTaskStatus(t, new Date());
+      const currentStatus = calculateTaskStatus(toStatusReadyTask(t), new Date());
 
       return currentStatus === 'active' || currentStatus === 'at-risk';
 
@@ -1012,7 +1221,7 @@ export default function Schedule() {
 
     // Risk Score - based on schedule performance
 
-    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'at-risk').length;
 
     const riskScore = Math.min(10, (behindScheduleTasks / Math.max(tasks.length, 1)) * 10);
 
@@ -1058,11 +1267,11 @@ export default function Schedule() {
 
     const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
 
-    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
+    const atRiskTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), currentDate) === 'at-risk').length;
 
     const overdueTasks = tasks.filter(t => {
 
-      const status = calculateTaskStatus(t, currentDate);
+      const status = calculateTaskStatus(toStatusReadyTask(t), currentDate);
 
       return status === 'at-risk' && new Date(t.endDate) < currentDate;
 
@@ -1178,6 +1387,7 @@ export default function Schedule() {
 
   const scheduleCardContent = useMemo(() => {
     if (!selectedScheduleCard) return null;
+    if (!project) return null;
     const { daysRemaining, daysElapsed, duration, atRisk, percentComplete, status, total: totalTasks, completed, active } = scheduleSignals;
     const overdueCount = analytics.overdueTasks;
     const statusTokens: Record<string, { label: string; tone: 'positive' | 'warning' | 'danger' | 'info' }> = {
@@ -1986,6 +2196,9 @@ export default function Schedule() {
                         parse={(raw) => raw.trim() || null}
                         ariaLabel="Task name"
                         className="text-2xl font-semibold text-gray-900"
+                        onValidationError={showValidationError}
+                        onValidationWarning={showValidationWarning}
+                        invalidMessage="Enter a task name before saving."
                       />
                     )}
                     {!selectedMilestone && 'Milestone Details'}
@@ -2050,6 +2263,9 @@ export default function Schedule() {
                             }}
                             ariaLabel="Progress percentage"
                             className="text-2xl font-semibold text-gray-900"
+                            onValidationError={showValidationError}
+                            onValidationWarning={showValidationWarning}
+                            invalidMessage="Enter a number between 0 and 100."
                           />
                           <span className="text-xs font-medium text-gray-500">Complete</span>
                         </div>
@@ -2072,30 +2288,36 @@ export default function Schedule() {
                         {selectedMilestone.startDate && (
                           <li>
                             <span className="font-medium text-gray-600">Start</span> · <InlineEditable
-                              value={selectedMilestone.startDate}
+                              value={selectedMilestone.startDate ? coerceIsoDate(selectedMilestone.startDate) : ''}
                               onCommit={(isoValue) => handleTimelineCommit('startDate', isoValue)}
-                              format={(v) => formatDate(v)}
+                              format={(v) => (v ? formatDate(v) : '')}
                               parse={(raw) => {
                                 const parsed = new Date(raw);
                                 return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
                               }}
                               ariaLabel="Start date"
                               className="text-sm text-gray-700"
+                              onValidationError={showValidationError}
+                              onValidationWarning={showValidationWarning}
+                              invalidMessage="Enter a valid date (e.g., 2025-03-15)."
                             />
                           </li>
                         )}
                         {selectedMilestone.targetDate && (
                           <li>
                             <span className="font-medium text-gray-600">Target</span> · <InlineEditable
-                              value={selectedMilestone.targetDate}
+                              value={selectedMilestone.targetDate ? coerceIsoDate(selectedMilestone.targetDate) : ''}
                               onCommit={(isoValue) => handleTimelineCommit('targetDate', isoValue)}
-                              format={(v) => formatDate(v)}
+                              format={(v) => (v ? formatDate(v) : '')}
                               parse={(raw) => {
                                 const parsed = new Date(raw);
                                 return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
                               }}
                               ariaLabel="Target date"
                               className="text-sm text-gray-700"
+                              onValidationError={showValidationError}
+                              onValidationWarning={showValidationWarning}
+                              invalidMessage="Enter a valid date (e.g., 2025-03-15)."
                             />
                           </li>
                         )}
@@ -2136,6 +2358,9 @@ export default function Schedule() {
                                   }}
                                   ariaLabel="Planned budget"
                                   className="font-semibold text-gray-900"
+                                  onValidationError={showValidationError}
+                                  onValidationWarning={showValidationWarning}
+                                  invalidMessage="Enter a valid dollar amount."
                                 />
                               </dd>
                             </div>
@@ -2155,6 +2380,9 @@ export default function Schedule() {
                                   }}
                                   ariaLabel="Actual budget"
                                   className="font-semibold text-gray-900"
+                                  onValidationError={showValidationError}
+                                  onValidationWarning={showValidationWarning}
+                                  invalidMessage="Enter a valid dollar amount."
                                 />
                               </dd>
                             </div>

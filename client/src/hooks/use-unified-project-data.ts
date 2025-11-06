@@ -64,12 +64,13 @@ interface UnifiedProjectData {
 export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const dashboardQueryKey = [`/api/projects/${projectId}/dashboard`] as const;
 
   // ==========================================
   // PRIMARY DATA SOURCE - React Query
   // ==========================================
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [`/api/projects/${projectId}/dashboard`],
+    queryKey: dashboardQueryKey,
     staleTime: 1000 * 30, // 30s – rely on SSE for push where available
     refetchInterval: false, // push-based updates preferred
     refetchOnWindowFocus: false,
@@ -192,12 +193,31 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       if (!response.ok) throw new Error('Failed to update task');
       return response.json();
     },
-    onSuccess: async () => {
-      await invalidateAllData();
+    onMutate: async ({ taskId, updates }) => {
+      await queryClient.cancelQueries({ queryKey: dashboardQueryKey });
+      const previousData = queryClient.getQueryData<any>(dashboardQueryKey);
+      if (previousData) {
+        const updatedTasks = (previousData.tasks ?? []).map((task: Task) =>
+          task.id === taskId ? { ...task, ...updates } : task
+        );
+        queryClient.setQueryData(dashboardQueryKey, {
+          ...previousData,
+          tasks: updatedTasks,
+        });
+      }
+      return { previousData };
+    },
+    onSuccess: () => {
       toast({ title: "Task updated", description: "All data synchronized across application" });
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(dashboardQueryKey, context.previousData);
+      }
       toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    },
+    onSettled: async () => {
+      await invalidateAllData();
     }
   });
 
@@ -212,12 +232,43 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       if (!response.ok) throw new Error('Failed to update progress');
       return response.json();
     },
-    onSuccess: async () => {
-      await invalidateAllData();
+    onMutate: async ({ taskId, progress }) => {
+      await queryClient.cancelQueries({ queryKey: dashboardQueryKey });
+      const previousData = queryClient.getQueryData<any>(dashboardQueryKey);
+      if (previousData) {
+        const updatedTasks = (previousData.tasks ?? []).map((task: Task) => {
+          if (task.id !== taskId) return task;
+          const nextStatus = progress >= 100
+            ? "complete"
+            : progress > 0 && task.status === "scheduled"
+            ? "active"
+            : task.status === "complete" && progress < 100
+            ? "active"
+            : task.status;
+          return {
+            ...task,
+            progressPercent: progress,
+            status: nextStatus,
+          };
+        });
+        queryClient.setQueryData(dashboardQueryKey, {
+          ...previousData,
+          tasks: updatedTasks,
+        });
+      }
+      return { previousData };
+    },
+    onSuccess: () => {
       toast({ title: "Progress updated", description: "All calculations updated across application" });
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(dashboardQueryKey, context.previousData);
+      }
       toast({ title: "Progress update failed", description: error.message, variant: "destructive" });
+    },
+    onSettled: async () => {
+      await invalidateAllData();
     }
   });
 
