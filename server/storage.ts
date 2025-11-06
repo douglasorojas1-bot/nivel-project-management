@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory } from "@shared/schema";
 
 export interface IStorage {
@@ -12,6 +14,7 @@ export interface IStorage {
   getTasksByProject(projectId: number): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string): Promise<Task | undefined>;
+  deleteTask(id: number): Promise<boolean>;
 
   // Progress Updates
   getProgressUpdate(id: number): Promise<ProgressUpdate | undefined>;
@@ -350,27 +353,27 @@ export class MemStorage implements IStorage {
   loadBaselinesFromDisk() {
     if (this.baselinesLoadedFromDisk) return;
     try {
-      const fs = require('fs');
-      const path = require('path');
       const file = path.join(process.cwd(), 'server', 'data', 'baselines.json');
       if (fs.existsSync(file)) {
         const raw = fs.readFileSync(file, 'utf-8');
         const arr = JSON.parse(raw);
         if (Array.isArray(arr)) this.baselines = arr;
       }
-    } catch {}
+    } catch (error) {
+      console.error('Failed to load baselines from disk:', error);
+    }
     this.baselinesLoadedFromDisk = true;
   }
 
   async saveBaselinesToDisk() {
     try {
-      const fs = require('fs');
-      const path = require('path');
       const dir = path.join(process.cwd(), 'server', 'data');
       const file = path.join(dir, 'baselines.json');
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(file, JSON.stringify(this.baselines, null, 2), 'utf-8');
-    } catch {}
+    } catch (error) {
+      console.error('Failed to save baselines to disk:', error);
+    }
   }
 
   // Projects
@@ -459,6 +462,10 @@ export class MemStorage implements IStorage {
     
     this.tasks.set(id, updatedTask);
     return updatedTask;
+  }
+
+  async deleteTask(id: number): Promise<boolean> {
+    return this.tasks.delete(id);
   }
 
   // Progress Updates

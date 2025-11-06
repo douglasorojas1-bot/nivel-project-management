@@ -1,5 +1,5 @@
 // Enhanced with multi-sliders, generative AI, predictive (weather API stub), mini-visual.
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Task } from '@shared/schema';
 import { useProjectStore } from '@/stores/projectStore';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { differenceInCalendarDays } from 'date-fns';
+import { toNumber } from '@/lib/utils';
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -40,6 +42,23 @@ interface ScenarioImpacts {
   totalCostImpact: number;
 }
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const coerceMetric = (value: unknown, fallback: number): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : fallback;
+  }
+  if (typeof value === 'string') {
+    return toNumber(value, fallback);
+  }
+  return fallback;
+};
+
+const resolveDate = (value: string | Date): Date => {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+};
+
 export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuilderProps, 'open' | 'onClose'>) {
   const [durationAdj, setDurationAdj] = useState(0);
   const [costAdj, setCostAdj] = useState(0);
@@ -54,11 +73,39 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   const { toast } = useToast();
   const { addAuditLog } = useProjectStore();
 
+  const baseMetrics = useMemo(() => {
+    const spi = clamp(
+      coerceMetric(
+        (earnedValueMetrics as any)?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi,
+        1
+      ),
+      0.1,
+      3
+    );
+    const cpi = clamp(
+      coerceMetric(
+        (earnedValueMetrics as any)?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi,
+        1
+      ),
+      0.1,
+      3
+    );
+    const sv = coerceMetric(
+      (earnedValueMetrics as any)?.scheduleVariance ?? (earnedValueMetrics as any)?.sv,
+      0
+    );
+    const cv = coerceMetric(
+      (earnedValueMetrics as any)?.costVariance ?? (earnedValueMetrics as any)?.cv,
+      0
+    );
+    return { spi, cpi, sv, cv };
+  }, [earnedValueMetrics]);
+
   // NEW: Dynamic Scenario Management
   const queryClient = useQueryClient();
   
   // Load existing scenarios for this task
-  const { data: savedScenarios = [], isLoading: scenariosLoading } = useQuery({
+  const { data: savedScenarios = [] } = useQuery({
     queryKey: ['/api/tasks', task.id, 'scenarios'],
     queryFn: () => fetch(`/api/tasks/${task.id}/scenarios`).then(res => res.json()),
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -159,34 +206,49 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
   // Mock metrics; replace with EVM calcs
   const calculateImpacts = (): ScenarioImpacts => {
-    // Use real EVM metrics if available, otherwise use fallback values
-    const baseSPI = earnedValueMetrics?.schedulePerformanceIndex || 0.404;
-    const baseCPI = earnedValueMetrics?.costPerformanceIndex || 0.644;
-    const baseSV = earnedValueMetrics?.scheduleVariance || -168000;
-    const baseCV = earnedValueMetrics?.costVariance || -63000;
-    
-    // Calculate adjustments based on sliders with construction-specific factors
-    const durationImpactFactor = durationAdj * 0.001; // Each day = 0.1% SPI impact
-    const costImpactFactor = costAdj * 0.00001; // Each $100 = 0.1% CPI impact
-    const weatherImpactFactor = weatherImpact * 0.002; // Weather has 0.2% SPI impact per day
-    
-    const newSPI = Math.max(0.1, baseSPI - durationImpactFactor - weatherImpactFactor);
-    const newCPI = Math.max(0.1, baseCPI - costImpactFactor);
-    const newSV = baseSV - (durationAdj * 1000); // $1000 SV per day delay
-    const newCV = baseCV - costAdj; // Direct cost impact
-    
-    // Calculate new end date
-    const originalEndDate = new Date(task.endDate);
+    const { spi: baseSPI, cpi: baseCPI, sv: baseSV, cv: baseCV } = baseMetrics;
+
+    const startDate = resolveDate(task.startDate as any);
+    const endDate = resolveDate(task.endDate as any);
+    const plannedDuration = Math.max(
+      1,
+      Math.abs(differenceInCalendarDays(endDate, startDate)) || 1
+    );
+
+    const totalDurationDelta = durationAdj + weatherImpact;
+    const rawScheduleRatio = plannedDuration > 0 ? totalDurationDelta / plannedDuration : 0;
+    const scheduleRatio = clamp(Number.isFinite(rawScheduleRatio) ? rawScheduleRatio : 0, -0.9, 1.5);
+
+    const plannedCost = toNumber(task.estimatedCost as any, 0);
+    const actualCost = toNumber(task.actualCost as any, 0);
+    const baselineCost = actualCost > 0 ? actualCost : plannedCost;
+    const scheduleCostBase = plannedCost > 0 ? plannedCost : baselineCost;
+
+    const rawCostRatio = baselineCost > 0 ? costAdj / baselineCost : 0;
+    const costRatio = clamp(Number.isFinite(rawCostRatio) ? rawCostRatio : 0, -0.9, 1.5);
+
+    const denominatorSPI = 1 + scheduleRatio;
+    const denominatorCPI = 1 + costRatio;
+
+    const newSPI = clamp(baseSPI / (denominatorSPI <= 0 ? 0.1 : denominatorSPI), 0.1, 3);
+    const newCPI = clamp(baseCPI / (denominatorCPI <= 0 ? 0.1 : denominatorCPI), 0.1, 3);
+
+    const newSV = baseSV - scheduleRatio * scheduleCostBase;
+    const newCV = baseCV - costAdj;
+
+    const originalEndDate = endDate;
     const newEndDate = new Date(originalEndDate);
-    newEndDate.setDate(newEndDate.getDate() + durationAdj + weatherImpact);
-    
+    newEndDate.setDate(newEndDate.getDate() + totalDurationDelta);
+
+    const delayCostImpact = scheduleRatio > 0 ? scheduleRatio * scheduleCostBase : 0;
+
     return {
       spi: newSPI,
       cpi: newCPI,
       sv: newSV,
       cv: newCV,
       newEndDate: newEndDate.toISOString().split('T')[0],
-      totalCostImpact: costAdj
+      totalCostImpact: costAdj + delayCostImpact
     };
   };
 
@@ -199,8 +261,8 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       durationAdj,
       costAdj,
       weatherImpact,
-      baseSPI: earnedValueMetrics?.schedulePerformanceIndex || 0.404,
-      baseCPI: earnedValueMetrics?.costPerformanceIndex || 0.644,
+      baseSPI: baseMetrics.spi,
+      baseCPI: baseMetrics.cpi,
       timestamp: new Date().toISOString()
     };
 
@@ -521,10 +583,40 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     });
   };
 
-  const getImpactColor = (value: number, isGoodWhenHigh: boolean = true) => {
-    const isPositive = isGoodWhenHigh ? value > 0 : value < 0;
-    return isPositive ? 'text-green-600' : 'text-red-600';
-  };
+const getIndexColor = (value: number) => {
+  if (!Number.isFinite(value)) {
+    return 'text-gray-500';
+  }
+  if (value >= 1) {
+    return 'text-green-600';
+  }
+  if (value >= 0.9) {
+    return 'text-amber-600';
+  }
+  return 'text-red-600';
+};
+
+const getVarianceColor = (value: number) => {
+  if (!Number.isFinite(value)) {
+    return 'text-gray-500';
+  }
+  if (value > 0) {
+    return 'text-green-600';
+  }
+  if (value < 0) {
+    return 'text-red-600';
+  }
+  return 'text-gray-600';
+};
+
+const formatVariance = (value: number) => {
+  if (!Number.isFinite(value) || value === 0) {
+    return '$0';
+  }
+  const formatted = Math.abs(value).toLocaleString();
+  const sign = value > 0 ? '+' : '-';
+  return `${sign}$${formatted}`;
+};
 
   return (
     <div className="space-y-4">
@@ -683,7 +775,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                     <div className="text-center">
                       <TrendingUp className="h-5 w-5 mx-auto mb-1 text-blue-600" />
                       <p className="text-xs text-gray-600">SPI</p>
-                      <p className={`text-sm font-semibold ${getImpactColor(impacts.spi, true)}`}>
+                      <p className={`text-sm font-semibold ${getIndexColor(impacts.spi)}`}>
                         {impacts.spi.toFixed(3)}
                       </p>
                     </div>
@@ -695,7 +787,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                     <div className="text-center">
                       <TrendingUp className="h-5 w-5 mx-auto mb-1 text-green-600" />
                       <p className="text-xs text-gray-600">CPI</p>
-                      <p className={`text-sm font-semibold ${getImpactColor(impacts.cpi, true)}`}>
+                      <p className={`text-sm font-semibold ${getIndexColor(impacts.cpi)}`}>
                         {impacts.cpi.toFixed(3)}
                       </p>
                     </div>
@@ -707,8 +799,8 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                     <div className="text-center">
                       <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-orange-600" />
                       <p className="text-xs text-gray-600">Schedule Variance</p>
-                      <p className={`text-sm font-semibold ${getImpactColor(impacts.sv, false)}`}>
-                        -${Math.abs(impacts.sv).toLocaleString()}
+                      <p className={`text-sm font-semibold ${getVarianceColor(impacts.sv)}`}>
+                        {formatVariance(impacts.sv)}
                       </p>
                     </div>
                   </CardContent>
@@ -719,8 +811,8 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
                     <div className="text-center">
                       <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-red-600" />
                       <p className="text-xs text-gray-600">Cost Variance</p>
-                      <p className={`text-sm font-semibold ${getImpactColor(impacts.cv, false)}`}>
-                        -${Math.abs(impacts.cv).toLocaleString()}
+                      <p className={`text-sm font-semibold ${getVarianceColor(impacts.cv)}`}>
+                        {formatVariance(impacts.cv)}
                       </p>
                     </div>
                   </CardContent>
@@ -730,7 +822,9 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
               <Card>
                 <CardContent className="pt-3">
                   <p className="text-sm"><strong>New End Date:</strong> {impacts.newEndDate}</p>
-                  <p className="text-sm"><strong>Total Cost Impact:</strong> ${impacts.totalCostImpact.toLocaleString()}</p>
+                  <p className="text-sm">
+                    <strong>Total Cost Impact:</strong> {formatVariance(impacts.totalCostImpact)}
+                  </p>
                 </CardContent>
               </Card>
             </div>

@@ -43,7 +43,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { toNumber } from "@/lib/utils";
 
-import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES } from "@/lib/constants";
+import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, DEFAULT_VALUES } from "@/lib/constants";
 
 import { isUpcomingByStart } from "./schedule/utils";
 import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
@@ -59,6 +59,7 @@ import CalendarView from "./schedule/views/CalendarView";
 
 
 import { Calendar, Clock, DollarSign, CheckCircle2, ArrowRight, Activity, HeartPulse, ClipboardList, Lightbulb, MessageCircle, GitBranch } from "lucide-react";
+import { getStoredProjectId, saveProjectId } from "@/lib/project-validation";
 
 
 
@@ -228,10 +229,17 @@ export default function Schedule() {
   );
 
   const routeProjectId = params.id ? toNumber(params.id, Number.NaN) : Number.NaN;
+  const storedProjectId = getStoredProjectId(DEFAULT_VALUES.PROJECT_ID);
 
   const [selectedProjectId, setSelectedProjectId] = useState<number>(() =>
-    Number.isFinite(routeProjectId) ? routeProjectId : 1
+    Number.isFinite(routeProjectId) ? routeProjectId : storedProjectId
   );
+
+  useEffect(() => {
+    if (Number.isFinite(selectedProjectId)) {
+      saveProjectId(selectedProjectId);
+    }
+  }, [selectedProjectId, saveProjectId]);
 
   const [showAIDialog, setShowAIDialog] = useState(false);
 
@@ -716,6 +724,20 @@ export default function Schedule() {
 
   });
 
+  useEffect(() => {
+    if (!projects.length) {
+      return;
+    }
+
+    const exists = projects.some((project) => project.id === selectedProjectId);
+    if (!exists) {
+      const fallbackId = projects[0]?.id ?? storedProjectId ?? DEFAULT_VALUES.PROJECT_ID;
+      if (fallbackId !== selectedProjectId) {
+        setSelectedProjectId(fallbackId);
+      }
+    }
+  }, [projects, selectedProjectId, storedProjectId, setSelectedProjectId]);
+
   const [activeView, setActiveView] = useState<ScheduleView>(VIEW_MODES.PROGRESS);
 
 
@@ -1014,13 +1036,59 @@ export default function Schedule() {
 
     const total = tasks?.length || 0;
 
-    const completed = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'complete').length;
+    const now = new Date();
 
-    const active = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'active').length;
+    let completed = 0;
 
-    const atRisk = (tasks || []).filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'at-risk').length;
+    let active = 0;
 
-    const percentComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
+    let atRisk = 0;
+
+    let totalProgress = 0;
+
+    for (const task of tasks || []) {
+
+      const statusReady = toStatusReadyTask(task);
+
+      const status = calculateTaskStatus(statusReady, now);
+
+      if (status === 'complete') {
+
+        completed += 1;
+
+      } else if (status === 'active') {
+
+        active += 1;
+
+      } else if (status === 'at-risk') {
+
+        atRisk += 1;
+
+      }
+
+
+
+      const baseProgress =
+
+        typeof task.progressPercent === 'number'
+
+          ? task.progressPercent
+
+          : status === 'complete'
+
+            ? 100
+
+            : 0;
+
+      const normalizedProgress = Math.min(100, Math.max(0, baseProgress));
+
+      totalProgress += normalizedProgress;
+
+    }
+
+
+
+    const percentComplete = Math.min(100, Math.max(0, total > 0 ? totalProgress / total : 0));
 
     const today = new Date();
 
@@ -1184,6 +1252,8 @@ export default function Schedule() {
 
 
 
+    const now = new Date();
+
     const cmpTasks = calculateCPM(tasks);
 
 
@@ -1192,9 +1262,15 @@ export default function Schedule() {
 
     const criticalTasks = cmpTasks.filter(t => t.isCritical);
 
-    const criticalPathLength = criticalTasks.length > 0 
+    const criticalPathLength = criticalTasks.length > 0
 
-      ? Math.max(...cmpTasks.map(t => t.ef)) - Math.min(...cmpTasks.map(t => t.es))
+      ? Math.max(
+
+          0,
+
+          Math.max(...criticalTasks.map(t => t.ef)) - Math.min(...criticalTasks.map(t => t.es))
+
+        )
 
       : 0;
 
@@ -1208,21 +1284,83 @@ export default function Schedule() {
 
     // Parallel Activities - count of concurrent tasks
 
-    const activeTasks = tasks.filter(t => {
+    const dayMs = 24 * 60 * 60 * 1000;
 
-      const currentStatus = calculateTaskStatus(toStatusReadyTask(t), new Date());
+    const concurrentIntervals = tasks
 
-      return currentStatus === 'active' || currentStatus === 'at-risk';
+      .map(task => {
 
-    });
+        const status = calculateTaskStatus(toStatusReadyTask(task), now);
 
-    const parallelActivities = activeTasks.length;
+        if (status !== 'active' && status !== 'at-risk') {
+
+          return null;
+
+        }
+
+
+
+        const start = new Date(task.startDate);
+
+        const end = new Date(task.endDate);
+
+        const startMs = start.getTime();
+
+        const endMs = end.getTime();
+
+        if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
+
+          return null;
+
+        }
+
+
+
+        const normalizedStart = Math.min(startMs, endMs);
+
+        const normalizedEnd = Math.max(endMs, startMs);
+
+        const adjustedEnd = normalizedEnd <= normalizedStart ? normalizedStart + dayMs : normalizedEnd;
+
+        return { start: normalizedStart, end: adjustedEnd };
+
+      })
+
+      .filter((interval): interval is { start: number; end: number } => interval !== null);
+
+
+
+    let parallelActivities = 0;
+
+    if (concurrentIntervals.length > 0) {
+
+      const events = concurrentIntervals.flatMap(interval => [
+
+        { time: interval.start, delta: 1 },
+
+        { time: interval.end, delta: -1 },
+
+      ]);
+
+      events.sort((a, b) => (a.time === b.time ? b.delta - a.delta : a.time - b.time));
+
+      let current = 0;
+
+      for (const event of events) {
+
+        current += event.delta;
+
+        parallelActivities = Math.max(parallelActivities, current);
+
+      }
+
+    }
 
 
 
     // Risk Score - based on schedule performance
 
-    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), new Date()) === 'at-risk').length;
+    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), now) === 'at-risk').length;
 
     const riskScore = Math.min(10, (behindScheduleTasks / Math.max(tasks.length, 1)) * 10);
 
@@ -1256,7 +1394,11 @@ export default function Schedule() {
 
         avgProgress: 0,
 
-        budgetVariance: 0
+        budgetVariance: 0,
+
+        activeTasks: 0,
+
+        onTrackTasks: 0,
 
       };
 
@@ -1269,6 +1411,8 @@ export default function Schedule() {
     const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
 
     const atRiskTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), currentDate) === 'at-risk').length;
+
+    const activeTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), currentDate) === 'active').length;
 
     const overdueTasks = tasks.filter(t => {
 
@@ -1290,6 +1434,8 @@ export default function Schedule() {
 
 
 
+    const onTrackTasks = Math.max(tasks.length - completedTasks - atRiskTasks, 0);
+
     return {
 
       totalTasks: tasks.length,
@@ -1306,7 +1452,11 @@ export default function Schedule() {
 
       avgProgress,
 
-      budgetVariance
+      budgetVariance,
+
+      activeTasks,
+
+      onTrackTasks,
 
     };
 
@@ -1491,6 +1641,8 @@ export default function Schedule() {
     const atRiskCount = analytics.atRiskTasks;
     const overdueCount = analytics.overdueTasks;
     const avgProgress = Math.round(analytics.avgProgress);
+    const onTrackCount = Math.max(analytics.onTrackTasks ?? totalTasks - completedTasks - atRiskCount, 0);
+    const activeTaskCount = analytics.activeTasks ?? 0;
     const estimatedBudget = formatCurrency(analytics.totalEstimated);
     const actualBudget = formatCurrency(analytics.totalActual);
     const budgetVarianceValue = analytics.totalEstimated > 0 ? analytics.budgetVariance : 0;
@@ -1505,7 +1657,7 @@ export default function Schedule() {
           insight: getCardNarrative("totalTasks", "interpretation"),
           metrics: [
             { label: "Completed", value: `${completedTasks}`, hint: `${(completedTasks / Math.max(totalTasks, 1) * 100).toFixed(0)}% complete` },
-            { label: "Active", value: `${totalTasks - completedTasks - atRiskCount - overdueCount}`, hint: "Currently progressing" },
+            { label: "On Track", value: `${onTrackCount}`, hint: `${activeTaskCount} actively in progress` },
             { label: "At Risk / Overdue", value: `${atRiskCount}/${overdueCount}`, hint: "Critical workload" }
           ],
           bullets: [

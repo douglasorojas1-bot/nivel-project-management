@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { createServer, type Server } from "http";
 import { broadcastProjectEvent, addSSEClient, removeSSEClient, getSSEStats } from './lib/sse';
 import { enqueuePDF, getJobStatus, getJobResult } from './lib/pdf-queue';
@@ -12,7 +12,14 @@ import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
 import { requirePermission, requireRole, getCurrentUser } from "./lib/permission-middleware";
 import { AuditService } from "./lib/audit-service";
-import { safeParseInt, validateRequiredId } from "./lib/safe-parsing";
+import { safeParseInt, validateRequiredId, ClientError } from "./lib/safe-parsing";
+
+const handleRouteError = (res: Response, error: unknown, message: string) => {
+  if (error instanceof ClientError) {
+    return res.status(error.statusCode).json({ message: error.message });
+  }
+  return res.status(500).json({ message });
+};
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -211,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json(project);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch project" });
+      return handleRouteError(res, error, "Failed to fetch project");
     }
   });
 
@@ -281,7 +288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         res.json(project);
       } catch (error) {
-        res.status(500).json({ message: "Failed to update project" });
+        return handleRouteError(res, error, "Failed to update project");
       }
     }
   );
@@ -293,7 +300,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tasks = await storage.getTasksByProject(projectId);
       res.json(tasks);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch tasks" });
+      return handleRouteError(res, error, "Failed to fetch tasks");
     }
   });
 
@@ -323,36 +330,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try { broadcastProjectEvent(projectId, 'task:create', { id: task.id }); } catch {}
         res.status(201).json(task);
       } catch (error) {
-        res.status(500).json({ message: "Failed to create task" });
+        return handleRouteError(res, error, "Failed to create task");
       }
     }
   );
 
-  app.patch("/api/tasks/:id", 
+  app.patch("/api/tasks/:id",
     requirePermission('write'),
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const id = validateRequiredId(req.params.id, "Project ID");
-        
+        const id = validateRequiredId(req.params.id, "Task ID");
+
         // Get old task for audit log
         const oldTask = await storage.getTask(id);
         if (!oldTask) {
           return res.status(404).json({ message: "Task not found" });
         }
-        
+
         const task = await storage.updateTask(id, req.body, user.name);
         if (!task) {
           return res.status(404).json({ message: "Task not found" });
         }
-        
+
         // Audit log the task update
         await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, task);
-        
+
         try { if (task?.projectId) broadcastProjectEvent(task.projectId, 'task:update', { id: task.id }); } catch {}
         res.json(task);
       } catch (error) {
-        res.status(500).json({ message: "Failed to update task" });
+        return handleRouteError(res, error, "Failed to update task");
+      }
+    }
+  );
+
+  app.delete("/api/tasks/:id",
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const user = getCurrentUser(req);
+        const id = validateRequiredId(req.params.id, "Task ID");
+
+        const task = await storage.getTask(id);
+        if (!task) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+
+        const deleted = await storage.deleteTask(id);
+        if (!deleted) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+
+        await AuditService.logTaskDelete(user.id, id.toString(), task);
+        try { if (task?.projectId) broadcastProjectEvent(task.projectId, 'task:delete', { id: task.id }); } catch {}
+        return res.status(204).send();
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to delete task");
       }
     }
   );
@@ -461,7 +494,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:cost', { id: updatedTask.id }); } catch {}
         res.json(updatedTask);
       } catch (error) {
-        res.status(500).json({ message: "Failed to update task cost" });
+        return handleRouteError(res, error, "Failed to update task cost");
       }
     }
   );
@@ -495,7 +528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch dashboard data" });
+      return handleRouteError(res, error, "Failed to fetch dashboard data");
     }
   });
 
@@ -542,8 +575,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json({ projectId: id, start: startDate.toISOString(), end: endDate.toISOString(), data });
-    } catch (e) {
-      res.status(500).json({ message: 'Failed to compute aggregates' });
+    } catch (error) {
+      return handleRouteError(res, error, 'Failed to compute aggregates');
     }
   });
 
@@ -557,8 +590,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
         .map((b: any) => ({ date: b.createdAt, spi: b.spi || 1, cpi: b.cpi || 1, progressPercent: b.progressPercent || 0 }));
       res.json({ projectId: id, series });
-    } catch (e) {
-      res.status(500).json({ message: 'Failed to fetch trends' });
+    } catch (error) {
+      return handleRouteError(res, error, 'Failed to fetch trends');
     }
   });
 
@@ -2415,7 +2448,7 @@ Format your response as a clear, professional summary suitable for executive rev
       res.json(messages);
     } catch (error) {
       console.error("Failed to fetch chat messages:", error);
-      res.status(500).json({ error: "Failed to fetch chat messages" });
+      return handleRouteError(res, error, "Failed to fetch chat messages");
     }
   });
 
@@ -2428,7 +2461,7 @@ Format your response as a clear, professional summary suitable for executive rev
       res.status(201).json(message);
     } catch (error) {
       console.error("Failed to save chat message:", error);
-      res.status(500).json({ error: "Failed to save chat message" });
+      return handleRouteError(res, error, "Failed to save chat message");
     }
   });
 
@@ -2440,7 +2473,7 @@ Format your response as a clear, professional summary suitable for executive rev
       res.status(204).send();
     } catch (error) {
       console.error("Failed to clear chat messages:", error);
-      res.status(500).json({ error: "Failed to clear chat messages" });
+      return handleRouteError(res, error, "Failed to clear chat messages");
     }
   });
 
