@@ -58,10 +58,6 @@ externalPort = 8000
 localPort = 45059
 externalPort = 6000
 
-[[ports]]
-localPort = 45657
-externalPort = 8080
-
 [web]
 defaultPage = "/"
 
