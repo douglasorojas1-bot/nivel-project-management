@@ -56,6 +56,14 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 
 ## Recent Changes
 
+### November 6, 2025
+- **Task Modification Tracking**: Added "last modified by" tracking to tasks
+  - New fields: `lastModifiedBy` and `lastModifiedAt` in task schema
+  - All task update APIs (general, progress, cost) now capture user information
+  - Task detail drawer displays "Last updated by [User] on [Date/Time]" below status badges
+  - MVP implementation uses "Development Admin" as the user name
+- **Navigation Cleanup**: Removed non-functional Permissions page from navigation
+
 ### November 5, 2025
 - **AI Features Disabled**: All AI functionality disabled via feature flag (`FEATURE_FLAGS.AI_UI = false`)
 - **No API Keys Required**: Application runs without xAI API key dependency
