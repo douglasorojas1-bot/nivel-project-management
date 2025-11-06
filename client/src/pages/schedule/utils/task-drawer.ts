@@ -51,6 +51,8 @@ export interface TaskDrawerData {
   isTask: boolean;
   context?: "progress" | "calendar";
   projectId?: number;
+  lastModifiedBy?: string | null;
+  lastModifiedAt?: Date | null;
   meta: {
     progressNarrativeGenerated: boolean;
     nextStepGenerated: boolean;
@@ -463,6 +465,8 @@ export function buildTaskDrawerData(
     isTask: true,
     context: options?.context,
     projectId: baseTask?.projectId ?? task.projectId,
+    lastModifiedBy: baseTask?.lastModifiedBy ?? null,
+    lastModifiedAt: baseTask?.lastModifiedAt ?? null,
     meta: {
       progressNarrativeGenerated: !hasCustomNarrative,
       nextStepGenerated: !hasCustomNextStep,
