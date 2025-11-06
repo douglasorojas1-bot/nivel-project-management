@@ -17,10 +17,20 @@ export function validatePositiveNumber(value: number, fieldName: string): void {
   }
 }
 
+export class ClientError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 400) {
+    super(message);
+    this.name = "ClientError";
+    this.statusCode = statusCode;
+  }
+}
+
 export function validateRequiredId(id: string | undefined, fieldName: string): number {
   const parsed = safeParseInt(id);
   if (parsed <= 0) {
-    throw new Error(`${fieldName} must be a valid positive integer, got: ${id}`);
+    throw new ClientError(`${fieldName} must be a valid positive integer, got: ${id}`);
   }
   return parsed;
 }
