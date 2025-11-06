@@ -15,6 +15,7 @@ import { FEATURE_FLAGS, FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
 import { buildEnhancedTask, calculateTaskStatus, computeTaskAnalytics, EnhancedTask } from "@/lib/task-status";
+import { toNumber } from "@/lib/utils";
 import { isUpcomingByStart } from "../utils";
 import { ViewProps } from "../types";
 import {
@@ -684,7 +685,7 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             </div>
           )}
           {tasks.map((task, index) => {
-            // CRITICAL FIX: Calculate current status for React key uniqueness  
+            // CRITICAL FIX: Calculate current status for React key uniqueness
             const currentStatus = calculateTaskStatus(task, now);
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
@@ -715,6 +716,8 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             const width = Math.max(0, ((clampedEndMs - clampedStartMs) / timelineRange) * 100);
             
             const dim = cpmOverlayEnabled && criticalSet && !criticalSet.has(task.id);
+            const normalizedProgress = Math.max(0, Math.min(100, toNumber(task.progressPercent, 0)));
+            const progressWidth = normalizedProgress === 0 ? 0 : Math.min(100, Math.max(normalizedProgress, 5));
             return (
               <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-40' : ''}`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
@@ -723,41 +726,41 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
                     {formatDate(task.startDate)} - {formatDate(task.endDate)}
                   </div>
                 </div>
-                
+
                 <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                   {/* Task Bar Background */}
-                  <div 
+                  <div
                     className="absolute h-6 rounded bg-gray-100 border border-gray-300 shadow-sm z-20 transition-all duration-200"
                     style={{ left: `${left}%`, width: `${width}%`, minWidth: '2px' }}
                   >
                     {/* Progress Fill */}
-                    <div 
+                    <div
                       className={`h-full rounded transition-all duration-300 ${
-                        calculateTaskStatus(task, now) === TASK_STATUSES.COMPLETE ? 'bg-green-500' :
-                        calculateTaskStatus(task, now) === TASK_STATUSES.ACTIVE ? 'bg-blue-500' :
-                        calculateTaskStatus(task, now) === TASK_STATUSES.AT_RISK ? 'bg-red-500' :
+                        currentStatus === TASK_STATUSES.COMPLETE ? 'bg-green-500' :
+                        currentStatus === TASK_STATUSES.ACTIVE ? 'bg-blue-500' :
+                        currentStatus === TASK_STATUSES.AT_RISK ? 'bg-red-500' :
                         'bg-gray-400'
                       }`}
-                      style={{ 
-                        width: `${Math.max(task.progressPercent || 0, 5)}%`,
-                        minWidth: task.progressPercent > 0 ? '4px' : '0px'
+                      style={{
+                        width: `${progressWidth}%`,
+                        minWidth: normalizedProgress > 0 ? '4px' : '0px'
                       }}
                     />
-                    
+
                     {/* Progress Text - Always Show for Better Consistency */}
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className={`text-xs font-medium transition-colors duration-200 ${
-                        (task.progressPercent || 0) > 50 ? 'text-white' : 'text-gray-700'
+                        normalizedProgress > 50 ? 'text-white' : 'text-gray-700'
                       }`}>
-                        {task.progressPercent || 0}%
+                        {Math.round(normalizedProgress)}%
                       </span>
                     </div>
-                    
+
                     {/* Status Indicator - Small dot for visual consistency */}
                     <div className={`absolute right-1 top-1 w-2 h-2 rounded-full ${
-                      calculateTaskStatus(task, now) === TASK_STATUSES.COMPLETE ? 'bg-green-200' :
-                      calculateTaskStatus(task, now) === TASK_STATUSES.ACTIVE ? 'bg-blue-200' :
-                      calculateTaskStatus(task, now) === TASK_STATUSES.AT_RISK ? 'bg-red-200 animate-pulse' :
+                      currentStatus === TASK_STATUSES.COMPLETE ? 'bg-green-200' :
+                      currentStatus === TASK_STATUSES.ACTIVE ? 'bg-blue-200' :
+                      currentStatus === TASK_STATUSES.AT_RISK ? 'bg-red-200 animate-pulse' :
                       'bg-gray-200'
                     }`}></div>
                   </div>

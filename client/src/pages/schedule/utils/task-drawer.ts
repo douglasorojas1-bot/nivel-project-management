@@ -322,12 +322,10 @@ export function buildTaskDrawerData(
   const targetDate = task.targetDate ?? endDate;
   const actualDate = task.actualDate ?? null;
 
-  const progressPercent =
-    typeof task.progressPercent === "number"
-      ? task.progressPercent
-      : typeof baseTask?.progressPercent === "number"
-      ? baseTask.progressPercent
-      : 0;
+  const progressSource =
+    (task as { progressPercent?: string | number | null | undefined }).progressPercent ??
+    (baseTask?.progressPercent as unknown as string | number | null | undefined);
+  const progressPercent = Math.max(0, Math.min(100, toNumber(progressSource, 0)));
 
   const normalizedStatus =
     task.status ??

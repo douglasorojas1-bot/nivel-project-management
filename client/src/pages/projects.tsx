@@ -18,6 +18,7 @@ import { PortfolioView } from "@/components/portfolio-view";
 import { useQuery } from "@tanstack/react-query";
 import { useUIState } from "@/lib/ui-state";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
+import { safeParseNumber } from "@/lib/project-validation";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -69,11 +70,16 @@ export default function Projects() {
       const elapsed = Math.max(0, Math.min(now.getTime() - start.getTime(), totalDuration));
       const timelineProgress = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0;
 
-      const budget = parseFloat(project.totalBudget);
+      const budget = safeParseNumber(project.totalBudget) ?? 0;
       const portfolioProject = portfolioMetrics?.projects.find((p) => p.id === project.id);
-      const spi = portfolioProject?.spi ?? 1;
-      const cpi = portfolioProject?.cpi ?? 1;
-      const progressPercent = portfolioProject?.progressPercent ?? Math.round(timelineProgress);
+      const spiValue = safeParseNumber(portfolioProject?.spi);
+      const cpiValue = safeParseNumber(portfolioProject?.cpi);
+      const spi = typeof spiValue === 'number' && Number.isFinite(spiValue) ? spiValue : 1;
+      const cpi = typeof cpiValue === 'number' && Number.isFinite(cpiValue) ? cpiValue : 1;
+      const progressSource = safeParseNumber(portfolioProject?.progressPercent);
+      const progressPercent = typeof progressSource === 'number' && Number.isFinite(progressSource)
+        ? Math.max(0, Math.min(100, Math.round(progressSource)))
+        : Math.max(0, Math.min(100, Math.round(timelineProgress)));
       const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
       const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
       const riskLevel = portfolioProject?.riskLevel

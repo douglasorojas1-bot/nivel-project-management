@@ -395,7 +395,7 @@ export function useUpdateTaskProgress() {
         throw new Error('Project ID is required for progress updates');
       }
       
-      const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}/progress`, { progressPercent });
+      const response = await apiRequest('PATCH', API_ENDPOINTS.TASK_PROGRESS(taskId), { progressPercent });
       const responseData = await response.json();
       
       // Enhanced type safety with Zod parsing
@@ -683,9 +683,51 @@ export function useDeleteTask() {
       }
       
       const response = await apiRequest('DELETE', `${API_ENDPOINTS.TASKS}/${taskId}`);
-      const responseData = await response.json();
-      
-      return { ...responseData, projectId, taskId }; // Include both for cache invalidation
+
+      if (response.status === 204) {
+        return { projectId, taskId };
+      }
+
+      const contentType = response.headers.get('content-type') ?? '';
+      const bodyText = await response.text();
+      const isJson = contentType.includes('application/json');
+
+      if (!response.ok) {
+        let message = `Failed to delete task (${response.status})`;
+        let details: Record<string, unknown> | undefined;
+
+        if (isJson && bodyText) {
+          try {
+            const parsed = JSON.parse(bodyText) as Record<string, unknown>;
+            const parsedMessage = typeof parsed.message === 'string' ? parsed.message : undefined;
+            message = parsedMessage ?? message;
+            details = parsed;
+          } catch {
+            // fall back to default message below
+          }
+        }
+
+        if (bodyText && !isJson) {
+          message = bodyText;
+        }
+
+        const error = new Error(message) as Error & { details?: Record<string, unknown> };
+        if (details) {
+          error.details = details;
+        }
+        throw error;
+      }
+
+      if (!isJson || !bodyText) {
+        return { projectId, taskId };
+      }
+
+      try {
+        const parsed = JSON.parse(bodyText) as Record<string, unknown>;
+        return { ...parsed, projectId, taskId };
+      } catch {
+        return { projectId, taskId };
+      }
     },
     // Optimistic updates for instant task deletion
     onMutate: async ({ taskId, projectId }) => {
@@ -731,11 +773,13 @@ export function useCreateProgressUpdate() {
   return useMutation({
     mutationFn: async (data: Partial<ProgressUpdate>) => {
       // Validate required fields
-      if (!data.taskId || data.progressPercent === undefined) {
+      const taskId = data.taskId;
+      if (!taskId || taskId <= 0 || data.progressPercent === undefined) {
         throw new Error('Task ID and progress percent are required');
       }
-      
-      const response = await apiRequest('POST', API_ENDPOINTS.PROGRESS, data);
+
+      const { taskId: _omit, ...payload } = data;
+      const response = await apiRequest('POST', API_ENDPOINTS.TASK_PROGRESS(taskId), payload);
       const responseData = await response.json();
       
       // Enhanced type safety with Zod validation instead of simple validation

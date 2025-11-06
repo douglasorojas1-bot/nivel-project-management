@@ -38,7 +38,7 @@ import { ScenarioBuilder } from "@/components/scenario-builder";
 import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
 import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
-import type { Task } from "@shared/schema";
+import type { Project, Task } from "@shared/schema";
 
 // NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
@@ -66,13 +66,30 @@ export default function Dashboard() {
   }, [params?.id]);
 
   // Fetch all projects for cascade dropdown
-  const { data: projects } = useQuery({
+  const { data: projects } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 1000 * 10, // 10 seconds
     refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+
+  useEffect(() => {
+    if (!projects || projects.length === 0) {
+      return;
+    }
+
+    const exists = projects.some((proj) => proj.id === projectId);
+    if (!exists) {
+      const fallbackId = projects[0]?.id ?? DEFAULT_VALUES.PROJECT_ID;
+      if (fallbackId && fallbackId !== projectId) {
+        setProjectId(fallbackId);
+        setSelectedProjectId(fallbackId);
+        saveProjectId(fallbackId);
+        setLocation(`/project/${fallbackId}`);
+      }
+    }
+  }, [projects, projectId, setLocation, setProjectId, setSelectedProjectId, saveProjectId]);
 
   // Persist current project selection without reading back to avoid flip/flop
   useEffect(() => {

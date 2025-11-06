@@ -30,6 +30,17 @@ import {
   severityFromIndex,
   severityFromVariance
 } from '@/lib/performance-insights';
+import { safeParseNumber } from '@/lib/project-validation';
+
+const toFiniteNumber = (value: unknown, fallback = 0): number => {
+  const parsed = safeParseNumber(value);
+  return parsed !== null && Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const optionalNumber = (value: unknown): number | null => {
+  const parsed = safeParseNumber(value);
+  return parsed !== null && Number.isFinite(parsed) ? parsed : null;
+};
 
 interface Baseline {
   id: string;
@@ -78,13 +89,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const now = new Date();
   const projectStart = new Date(currentProject?.startDate || now);
   const hasStarted = now >= projectStart;
-  const ev = earnedValueMetrics?.earnedValue || 0;
-  const ac = earnedValueMetrics?.actualCost || 0;
+  const budgetAtCompletion = toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget);
+  const ev = toFiniteNumber(earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev);
+  const ac = toFiniteNumber(earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac);
   const overallProgress = useMemo(() => {
-    const BAC = currentProject?.totalBudget || 0;
-    if (BAC > 0 && ev >= 0) return (ev / BAC) * 100;
-    return currentProject?.progressPercent || 0;
-  }, [currentProject?.totalBudget, currentProject?.progressPercent, ev]);
+    if (budgetAtCompletion > 0 && ev >= 0) return (ev / budgetAtCompletion) * 100;
+    const fallbackProgress = toFiniteNumber((currentProject as any)?.progressPercent);
+    return fallbackProgress;
+  }, [budgetAtCompletion, currentProject, ev]);
   const noDataYet = hasStarted && ev === 0 && ac === 0 && Math.round(overallProgress) === 0;
   const insufficientBaselines = (baselines?.length || 0) < 2;
   const [forecastExplanationDialog, setForecastExplanationDialog] = useState<'timeline' | 'budget' | 'risk' | null>(null);
@@ -240,8 +252,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   };
 
   const calculateRiskLevel = (baseline: Baseline) => {
-    const spi = earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0;
-    const cpi = earnedValueMetrics?.costPerformanceIndex || baseline.cpi || 1.0;
+    const spi = toFiniteNumber(
+      earnedValueMetrics?.schedulePerformanceIndex ?? baseline.spi,
+      baseline.spi ?? 1
+    );
+    const cpi = toFiniteNumber(
+      earnedValueMetrics?.costPerformanceIndex ?? baseline.cpi,
+      baseline.cpi ?? 1
+    );
     const r = getUnifiedRiskLevel(spi, cpi);
     return {
       level: r.level,
@@ -454,8 +472,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           spi: baseline.spi || 1.0,
           cpi: baseline.cpi || 1.0,
           progress: baseline.progressPercent || 0,
-          scheduleVariance: baseline.scheduleVariance || 0,
-          costVariance: (baseline.costVariance || 0) / 1000,
+          scheduleVariance: toFiniteNumber(baseline.scheduleVariance || 0),
+          costVariance: toFiniteNumber(baseline.costVariance || 0),
           isHistorical: true,
         };
       })
@@ -469,19 +487,22 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
       const lastBaseline = trendData.length > 0 ? trendData[trendData.length - 1] : null;
       if (!lastBaseline) return { forecastData: [], impacts: null };
-      const currentSPI = lastBaseline.spi || 1;
-      const currentCPI = lastBaseline.cpi || 1;
+      const currentSPI = toFiniteNumber(lastBaseline.spi, 1);
+      const currentCPI = toFiniteNumber(lastBaseline.cpi, 1);
 
       // Schedule projection via selected method
       const projectStart = new Date(currentProject.startDate);
       const originalEnd = new Date(currentProject.endDate);
-      const BAC = currentProject.totalBudget || 0;
-      const liveEV = (earnedValueMetrics?.earnedValue ?? null) as number | null;
+      const BAC = budgetAtCompletion;
+      const liveEV = optionalNumber(earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev);
       const inferredEV = ((lastBaseline.progress || 0) / 100) * BAC;
-      const EV = (typeof liveEV === 'number' ? liveEV : inferredEV);
+      const EV = typeof liveEV === 'number' ? liveEV : inferredEV;
       let projectedEnd: Date;
       let delayDays: number;
-      const originalDuration = (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24);
+      const originalDuration = Math.max(
+        1,
+        (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)
+      );
       if (timelineMethod === 'es') {
         const { TEAC_days, projectedEnd: pe, delayDays: dd } = computeTEAC({ projectStart, projectEnd: originalEnd, BAC, EV });
         projectedEnd = pe;
@@ -495,12 +516,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       }
 
       // Budget impact based on selected EAC method (unified with Budget card)
-      const AC_live = (earnedValueMetrics?.actualCost ?? null) as number | null;
+      const AC_live = optionalNumber(earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac);
       // Fallback AC from CV if needed: CV = EV - AC => AC = EV - CV
       const CVk = (lastBaseline.costVariance || 0); // in thousands per trendData mapping
       const AC_inferred = EV - (CVk * 1000);
       const AC = typeof AC_live === 'number' ? AC_live : AC_inferred;
-      const CPI = (earnedValueMetrics?.costPerformanceIndex ?? currentCPI) || 1.0;
+      const CPI = toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? currentCPI, currentCPI || 1);
       const { SPI_t } = computeSPI_t({ projectStart, projectEnd: originalEnd, BAC, EV });
 
       // Match card logic for EAC selection
@@ -570,8 +591,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
     // Predictive analytics
     if (!selected) return null;
-    const latestSPI = selected.spi || 1.0;
-    const latestCPI = selected.cpi || 1.0;
+    const latestSPI = Math.max(
+      0,
+      toFiniteNumber(earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi, 1)
+    );
+    const latestCPI = Math.max(
+      0,
+      toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? selected.cpi, 1)
+    );
     const projectedCompletion = calculateProjectedCompletion(selected, currentProject, timelineMethod);
     const alternateMethod = timelineMethod === 'es' ? 'spi' : 'es';
     const projectedCompletionAlternate = calculateProjectedCompletion(selected, currentProject, alternateMethod);
@@ -601,17 +628,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       projectedCompletionAlternate,
       alternateMethod,
       riskLevel,
-      performanceScore: (latestSPI + latestCPI) / 2 * 100,
+      performanceScore: Math.max(0, Math.min(100, ((latestSPI + latestCPI) / 2) * 100)),
       confidenceBands: { spi: spiBand, cpi: cpiBand }
     };
   }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics, timelineMethod, eacMethod, serverTrends]);
 
   // Unified budget forecast numbers used across cards/badges
   const budgetForecast = useMemo(() => {
-    const AC = earnedValueMetrics?.actualCost || 0;
-    const EV = earnedValueMetrics?.earnedValue || 0;
-    const BAC = currentProject?.totalBudget || 0;
-    const CPI = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
+    const AC = toFiniteNumber(earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac);
+    const EV = toFiniteNumber(earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev);
+    const BAC = budgetAtCompletion;
+    const cpiSource = earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? analytics?.selected?.cpi;
+    const CPI = toFiniteNumber(cpiSource, 1);
     const { SPI_t } = computeSPI_t({
       projectStart: new Date(currentProject.startDate),
       projectEnd: new Date(currentProject.endDate),
@@ -630,12 +658,23 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     // Keep legacy single eac for existing callers (default CPI)
     const eac = eacCPI;
     const vac = BAC - eac;
-    const costEfficiency = (earnedValueMetrics?.costPerformanceIndex ?? analytics?.selected?.cpi ?? 1);
-    // TCPI helpers (note: protect against divide-by-zero)
-    const tcpiToBAC = (BAC - EV) / Math.max(BAC - AC, 1);
-    const tcpiToEAC = (targetEAC: number) => (BAC - EV) / Math.max(targetEAC - AC, 1);
+    const costEfficiency = CPI;
+    const computeTcpi = (target: number): number | null => {
+      const denominator = target - AC;
+      if (denominator <= 0) {
+        return null;
+      }
+      const numerator = BAC - EV;
+      if (numerator <= 0) {
+        return 0;
+      }
+      const ratio = numerator / denominator;
+      return Number.isFinite(ratio) ? ratio : null;
+    };
+    const tcpiToBAC = computeTcpi(BAC);
+    const tcpiToEAC = (targetEAC: number) => computeTcpi(targetEAC);
     return { eac, vac, costEfficiency, eacOptions, AC, EV, BAC, tcpiToBAC, tcpiToEAC };
-  }, [earnedValueMetrics, currentProject, analytics?.selected]);
+  }, [earnedValueMetrics, budgetAtCompletion, currentProject, analytics?.selected]);
 
   if (!analytics) {
     return (
@@ -804,7 +843,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       'Time–Cost (CPI×SPIᵗ)'
     );
     const variancePct = BAC > 0 ? (vacSel / BAC) * 100 : 0;
-    const severity = mergeSeverity(severityFromVariance(variancePct));
+    const cpiForSeverity = toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? selected?.cpi, 1);
+    const severity = mergeSeverity(severityFromVariance(variancePct), severityFromIndex(cpiForSeverity));
     const headline =
       severity === 'positive'
         ? 'Forecast under budget'
@@ -813,6 +853,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         : severity === 'warning'
         ? 'Forecast over budget'
         : 'Forecast severely over budget';
+    const tcpiToSelectedRaw = budgetForecast.tcpiToEAC(selectedEac);
+    const tcpiToSelected = Number.isFinite(tcpiToSelectedRaw ?? NaN) ? tcpiToSelectedRaw : null;
     return {
       AC,
       EV,
@@ -822,33 +864,33 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       badgeLabel,
       varianceDisplay,
       methodLabel,
-      tcpiToBAC: budgetForecast.tcpiToBAC,
-      tcpiToSelected: budgetForecast.tcpiToEAC(selectedEac),
+      tcpiToBAC: Number.isFinite(budgetForecast.tcpiToBAC ?? NaN) ? budgetForecast.tcpiToBAC : null,
+      tcpiToSelected,
       severity,
       headline,
       variancePct,
     };
-  }, [budgetForecast, eacMethod]);
+  }, [budgetForecast, eacMethod, earnedValueMetrics?.costPerformanceIndex, earnedValueMetrics?.cpi, selected?.cpi]);
 
   const computeScheduleEfficiency = useCallback(
     (method: 'es' | 'spi') => {
       if (method === 'es') {
         const projectStart = new Date(currentProject.startDate);
         const projectEnd = new Date(currentProject.endDate);
-        const BAC = currentProject.totalBudget || 0;
-        const EV = earnedValueMetrics?.earnedValue || 0;
+        const BAC = budgetAtCompletion;
+        const EV = ev;
         const { SPI_t } = computeSPI_t({ projectStart, projectEnd, BAC, EV });
         const raw = SPI_t || 0;
         const percent = raw > 0 ? `${(raw * 100).toFixed(0)}%` : 'N/A';
         const color = raw >= 0.95 ? 'text-green-600' : raw >= 0.8 ? 'text-orange-600' : 'text-red-600';
         return { percent, color, raw } as const;
       }
-      const raw = earnedValueMetrics?.schedulePerformanceIndex ?? selected?.spi ?? 0;
+      const raw = toFiniteNumber(earnedValueMetrics?.schedulePerformanceIndex ?? earnedValueMetrics?.spi ?? selected?.spi, 0);
       const percent = `${(raw * 100).toFixed(0)}%`;
       const color = raw >= 0.95 ? 'text-green-600' : raw >= 0.8 ? 'text-orange-600' : 'text-red-600';
       return { percent, color, raw } as const;
     },
-    [currentProject.startDate, currentProject.endDate, currentProject.totalBudget, earnedValueMetrics?.earnedValue, earnedValueMetrics?.schedulePerformanceIndex, selected?.spi]
+    [budgetAtCompletion, currentProject.endDate, currentProject.startDate, ev, earnedValueMetrics?.schedulePerformanceIndex, earnedValueMetrics?.spi, selected?.spi]
   );
 
   const primaryScheduleEfficiency = useMemo(
@@ -920,8 +962,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   );
 
   const runwayLabel = useMemo(() => {
-    const BAC = currentProject.totalBudget || 0;
-    const AC = earnedValueMetrics?.actualCost || 0;
+    const BAC = budgetAtCompletion;
+    const AC = ac;
     const remaining = Math.max(0, BAC - AC);
     const start = new Date(currentProject.startDate);
     const monthsElapsed = Math.max(1, (Date.now() - start.getTime()) / (1000 * 60 * 60 * 24 * 30.44));
@@ -929,10 +971,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     if (remaining <= 0) return 'Exceeded — tighten controls';
     if (burn <= 0) return 'N/A';
     return `${(remaining / burn).toFixed(1)} months`;
-  }, [currentProject.startDate, currentProject.totalBudget, earnedValueMetrics?.actualCost]);
+  }, [ac, budgetAtCompletion, currentProject.startDate]);
 
-  const liveSPI = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) as number;
-  const liveCPI = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) as number;
+  const liveSPI = Math.max(
+    0,
+    toFiniteNumber(earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi, 1)
+  );
+  const liveCPI = Math.max(
+    0,
+    toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? selected.cpi, 1)
+  );
 
   const scheduleGuidance = useMemo(
     () => deriveScheduleGuidance(timelineSummary, primaryScheduleEfficiency.raw),
@@ -970,9 +1018,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const plannedDuration = projection.originalDuration ?? Math.round((projectEndDate.getTime() - projectStartDate.getTime()) / dayMs);
     const projectedDuration = projection.projectedDuration ?? plannedDuration;
     const currentDateLabel = new Date().toLocaleDateString();
-    const BAC = currentProject.totalBudget || 0;
-    const EV = earnedValueMetrics?.earnedValue || 0;
-    const scheduleIndex = earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi ?? 0;
+    const BAC = budgetAtCompletion;
+    const EV = ev;
+    const scheduleIndex = toFiniteNumber(earnedValueMetrics?.schedulePerformanceIndex ?? earnedValueMetrics?.spi ?? selected?.spi, 0);
 
     const now = new Date();
     const actualTime = Math.max(0, Math.min(plannedDuration, (now.getTime() - projectStartDate.getTime()) / dayMs));
@@ -1116,7 +1164,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const projectStartDate = new Date(currentProject.startDate);
     const projectEndDate = new Date(currentProject.endDate);
     const { SPI_t } = computeSPI_t({ projectStart: projectStartDate, projectEnd: projectEndDate, BAC, EV });
-    const cpiLive = earnedValueMetrics?.costPerformanceIndex ?? selected.cpi ?? 1;
+    const cpiLive = toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? selected.cpi, 1);
     const methodEac =
       method === 'cpi'
         ? eacOptions.cpi
@@ -1128,6 +1176,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const varianceDisplay = (methodVac >= 0 ? '+' : '-') + '$' + Math.round(Math.abs(methodVac) / 1000) + 'k';
     const variancePct = BAC > 0 ? (methodVac / BAC) * 100 : 0;
     const scenarioSeverity = severityFromVariance(variancePct);
+    const tcpiToTargetRaw = tcpiToEAC(methodEac);
+    const tcpiToBudgetRaw = tcpiToBAC;
+    const tcpiTargetNumeric = Number.isFinite(tcpiToTargetRaw ?? NaN) ? tcpiToTargetRaw! : null;
+    const tcpiBudgetNumeric = Number.isFinite(tcpiToBudgetRaw ?? NaN) ? tcpiToBudgetRaw! : null;
+    const tcpiTargetDisplay = tcpiTargetNumeric !== null ? tcpiTargetNumeric.toFixed(2) : 'Not attainable';
+    const tcpiBudgetDisplay = tcpiBudgetNumeric !== null ? tcpiBudgetNumeric.toFixed(2) : 'Not attainable';
     const outlook = (() => {
       switch (scenarioSeverity) {
         case 'critical':
@@ -1143,9 +1197,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     })();
     const guidance =
       scenarioSeverity === 'critical'
-        ? `Raise CPI to ${tcpiToEAC(methodEac).toFixed(2)} and prepare financing options.`
+        ? tcpiTargetNumeric !== null
+          ? `Raise CPI to ${tcpiTargetDisplay} and prepare financing options.`
+          : 'Current burn exceeds remaining budget — prepare financing options immediately.'
         : scenarioSeverity === 'warning'
-        ? `Target CPI ${tcpiToEAC(methodEac).toFixed(2)} and freeze discretionary spend.`
+        ? tcpiTargetNumeric !== null
+          ? `Target CPI ${tcpiTargetDisplay} and freeze discretionary spend.`
+          : 'Stabilize burn rate and align recovery options with finance.'
         : 'Maintain CPI ≥ 1.00 to protect contingency.';
     const methodLabel = budgetMethodLabels[method];
 
@@ -1184,7 +1242,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       : scenarioSeverity === 'warning'
       ? [
           'Move to weekly variance reviews and challenge major cost drivers.',
-          `Target CPI ${tcpiToEAC(methodEac).toFixed(2)} by reallocating contingency.`,
+          tcpiTargetNumeric !== null
+            ? `Target CPI ${tcpiTargetDisplay} by reallocating contingency.`
+            : 'Reallocate contingency immediately to arrest overruns.',
           'Engage suppliers for revised pricing and delivery assurances.',
         ]
       : [
@@ -1208,7 +1268,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         ? [
             { label: 'Current CPI', value: cpiLive.toFixed(3) },
             { label: 'SPIᵗ', value: (SPI_t || 0).toFixed(3) },
-            { label: 'TCPI Target', value: tcpiToEAC(methodEac).toFixed(2) },
+            { label: 'TCPI Target', value: tcpiTargetDisplay },
           ]
         : [
             { label: 'Current CPI', value: cpiLive.toFixed(3) },
@@ -1216,8 +1276,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             { label: 'Variance (method)', value: `$${formatCurrencyWhole(methodVac)}` },
           ];
 
-    const tcpiTarget = tcpiToEAC(methodEac).toFixed(2);
-    const tcpiToBudget = tcpiToBAC.toFixed(2);
+    const tcpiTarget = tcpiTargetDisplay;
+    const tcpiToBudget = tcpiBudgetDisplay;
 
     return (
       <div className="space-y-8">
@@ -1319,8 +1379,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   ]);
 
   const budgetForecastMessage = useMemo(() => {
-    const { severity, vacSel } = budgetSummary;
+    const { severity, vacSel, tcpiToSelected } = budgetSummary;
     const absolute = Math.abs(vacSel);
+    const tcpiText = Number.isFinite(tcpiToSelected ?? NaN) ? tcpiToSelected!.toFixed(2) : null;
     let narrative: string;
     let action: string | null = null;
 
@@ -1335,7 +1396,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         break;
       case 'warning':
         narrative = 'Overrun forming — tighten cost controls and align with finance.';
-        action = `Target CPI ${budgetSummary.tcpiToSelected.toFixed(2)} to recover; potential shortfall ~$${formatCurrencyWhole(absolute)}.`;
+        action = tcpiText
+          ? `Target CPI ${tcpiText} to recover; potential shortfall ~$${formatCurrencyWhole(absolute)}.`
+          : `Current burn exceeds target recovery — potential shortfall ~$${formatCurrencyWhole(absolute)}.`;
         break;
       case 'critical':
       default:
@@ -1996,7 +2059,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           : budgetSummary.severity === 'stable'
                           ? 'Maintain CPI ≥ 1.00 and keep monthly variance reviews.'
                           : budgetSummary.severity === 'warning'
-                          ? `Target CPI ${budgetSummary.tcpiToSelected.toFixed(2)} and freeze discretionary spend until variance stabilises.`
+                          ? (Number.isFinite(budgetSummary.tcpiToSelected ?? NaN)
+                              ? `Target CPI ${(budgetSummary.tcpiToSelected as number).toFixed(2)} and freeze discretionary spend until variance stabilises.`
+                              : 'Rebaseline cost controls with finance to arrest the emerging overrun.')
                           : `Escalate with finance to secure $${formatCurrencyWhole(Math.abs(budgetSummary.vacSel))} coverage.`;
                       return (
                         <div className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -2323,11 +2388,11 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart data={analytics.trendData.filter(d => d !== null).map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = currentProject.totalBudget || 0;
-                          const EV = ((d?.progress || 0) / 100) * BAC; // EV = Progress% × BAC
-                          const CPI = d?.cpi || 1.0;
+                          const BAC = toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget, 0);
+                          const EV = ((toFiniteNumber(d?.progress) || 0) / 100) * BAC; // EV = Progress% × BAC
+                          const CPI = toFiniteNumber(d?.cpi, 1.0) || 1.0;
                           // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
-                          const CV = (d?.costVariance || 0) * 1000; // Convert back from thousands
+                          const CV = toFiniteNumber(d?.costVariance);
                           const AC = EV - CV; // AC = EV - CV
                           const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
                           return { name: d?.name || '', eac, bac: BAC };
@@ -2377,14 +2442,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={(analytics?.trendData || []).filter(d => d !== null).map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = currentProject.totalBudget || 0;
-                          const EV = ((d?.progress || 0) / 100) * BAC; // EV = Progress% × BAC
-                          const CPI = d?.cpi || 1.0;
+                          const BAC = toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget, 0);
+                          const EV = ((toFiniteNumber(d?.progress) || 0) / 100) * BAC; // EV = Progress% × BAC
+                          const CPI = toFiniteNumber(d?.cpi, 1.0) || 1.0;
                           // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
-                          const CV = (d?.costVariance || 0) * 1000; // Convert back from thousands
+                          const CV = toFiniteNumber(d?.costVariance);
                           const AC = EV - CV; // AC = EV - CV
                           const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
-                          const vac = currentProject.totalBudget - eac;
+                          const vac = BAC - eac;
                           return { name: d?.name || '', vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 };
                         })} margin={{ top: 16, right: 24, left: 12, bottom: 56 }} barCategoryGap="25%" barGap={2}>
                           <CartesianGrid strokeDasharray="3 3" />
