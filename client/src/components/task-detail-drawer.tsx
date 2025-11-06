@@ -68,7 +68,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn, toNumber } from "@/lib/utils";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { AuditTrail } from "@/components/audit-trail";
 import { RiskCalculator } from "@/lib/risk-config";
@@ -119,14 +119,19 @@ const formatCurrencyInput = (value: string): string => {
   return value.replace(/[^0-9.]/g, '').replace(/\.{2,}/g, '.');
 };
 
+const normalizeCostInput = (value: unknown): string => {
+  const numeric = toNumber(value as string | number | null | undefined, 0);
+  return Number.isFinite(numeric) ? numeric.toString() : "0";
+};
+
 export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDetailDrawerProps) {
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
   const [isEditingProgress, setIsEditingProgress] = useState(false);
   const [isEditingTask, setIsEditingTask] = useState(false);
   const [isEditingBudget, setIsEditingBudget] = useState(false);
-  const [localEstimatedCost, setLocalEstimatedCost] = useState(task?.estimatedCost || "0");
-  const [localActualCost, setLocalActualCost] = useState(task?.actualCost || "0");
+  const [localEstimatedCost, setLocalEstimatedCost] = useState(() => normalizeCostInput(task?.estimatedCost));
+  const [localActualCost, setLocalActualCost] = useState(() => normalizeCostInput(task?.actualCost));
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -141,8 +146,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     description: task?.description || "",
     startDate: safeParseDate(task?.startDate),
     endDate: safeParseDate(task?.endDate),
-    estimatedCost: String(parseFloat(task?.estimatedCost?.toString() || "0")),
-    actualCost: String(parseFloat(task?.actualCost?.toString() || "0")),
+    estimatedCost: normalizeCostInput(task?.estimatedCost),
+    actualCost: normalizeCostInput(task?.actualCost),
     progressPercent: task?.progressPercent || 0,
     status: (task?.status || "scheduled") as "scheduled" | "active" | "complete" | "at-risk",
     dependencies: task?.dependencies || "",
@@ -157,8 +162,8 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   useEffect(() => {
     if (task) {
       setLocalProgress(task.progressPercent || 0);
-      setLocalEstimatedCost(task.estimatedCost || "0");
-      setLocalActualCost(task.actualCost || "0");
+      setLocalEstimatedCost(normalizeCostInput(task.estimatedCost));
+      setLocalActualCost(normalizeCostInput(task.actualCost));
       form.reset(formDefaults);
     }
   }, [task, form, formDefaults]);

@@ -1,4 +1,5 @@
 import { Task, Project, ProgressUpdate } from '@shared/schema';
+import { DEFAULT_VALUES, STORAGE_KEYS } from './constants';
 
 /**
  * Validation utilities for project data integrity
@@ -72,7 +73,10 @@ export const validateTask = (task: any): boolean => {
     typeof task.id === 'number' &&
     typeof task.name === 'string' &&
     typeof task.projectId === 'number' &&
-    (task.progressPercent === undefined || typeof task.progressPercent === 'number') &&
+    (task.progressPercent === undefined ||
+      typeof task.progressPercent === 'number' ||
+      typeof task.progressPercent === 'string' ||
+      task.progressPercent === null) &&
     (task.estimatedCost === undefined || typeof task.estimatedCost === 'string' || typeof task.estimatedCost === 'number') &&
     (task.actualCost === undefined || typeof task.actualCost === 'string' || typeof task.actualCost === 'number')
   );
@@ -102,7 +106,14 @@ export const validateProject = (project: any): boolean => {
     typeof project === 'object' &&
     typeof project.id === 'number' &&
     typeof project.name === 'string' &&
-    (project.totalBudget === undefined || typeof project.totalBudget === 'string')
+    (project.totalBudget === undefined ||
+      typeof project.totalBudget === 'string' ||
+      typeof project.totalBudget === 'number' ||
+      project.totalBudget === null) &&
+    (project.budget === undefined ||
+      typeof project.budget === 'string' ||
+      typeof project.budget === 'number' ||
+      project.budget === null)
   );
   
   if (!isValid) {
@@ -127,7 +138,10 @@ export const validateProgressUpdate = (update: any): boolean => {
     typeof update === 'object' &&
     typeof update.id === 'number' &&
     typeof update.taskId === 'number' &&
-    (update.progressPercent === undefined || typeof update.progressPercent === 'number')
+    (update.progressPercent === undefined ||
+      typeof update.progressPercent === 'number' ||
+      typeof update.progressPercent === 'string' ||
+      update.progressPercent === null)
   );
 };
 
@@ -202,21 +216,27 @@ export const useProjectValidation = (projectData: any) => {
  * Gets stored project ID from localStorage with validation
  * @returns {number} Valid project ID
  */
-export const getStoredProjectId = (): number => {
+export const getStoredProjectId = (fallback: number = DEFAULT_VALUES.PROJECT_ID): number => {
+  if (typeof window === 'undefined' || !('localStorage' in window)) {
+    return fallback;
+  }
+
   try {
-    const stored = localStorage.getItem('selectedProjectId');
-    if (stored) {
-      const parsed = parseInt(stored, 10);
-      // Check if parsed ID is valid and exists, fallback to 1 if not
-      if (isNaN(parsed) || parsed > 2) { // Only projects 1 and 2 exist currently
-        localStorage.removeItem('selectedProjectId'); // Clear invalid cache
-        return 1;
-      }
-      return parsed;
+    const stored = window.localStorage.getItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+    if (!stored) {
+      return fallback;
     }
-    return 1;
+
+    const parsed = Number.parseInt(stored, 10);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+      return fallback;
+    }
+
+    return parsed;
   } catch (error) {
-    return 1;
+    console.warn('Failed to read stored project ID:', error);
+    return fallback;
   }
 };
 
@@ -225,8 +245,12 @@ export const getStoredProjectId = (): number => {
  * @param projectId - Project ID to save
  */
 export const saveProjectId = (projectId: number): void => {
+  if (typeof window === 'undefined' || !('localStorage' in window)) {
+    return;
+  }
+
   try {
-    localStorage.setItem('selectedProjectId', projectId.toString());
+    window.localStorage.setItem(STORAGE_KEYS.SELECTED_PROJECT_ID, projectId.toString());
   } catch (error) {
     console.warn('Failed to save project ID:', error);
   }
@@ -238,9 +262,7 @@ export const saveProjectId = (projectId: number): void => {
  * @returns {boolean} Whether project exists
  */
 export const projectExists = (projectId: number): boolean => {
-  // This would normally check against available projects
-  // For now, assume projects 1 and 2 exist
-  return projectId === 1 || projectId === 2;
+  return Number.isInteger(projectId) && projectId > 0;
 };
 
 /**
@@ -248,8 +270,10 @@ export const projectExists = (projectId: number): boolean => {
  */
 export const clearProjectCache = (): void => {
   try {
-    localStorage.removeItem('selectedProjectId');
-    console.log('Cleared invalid project cache');
+    if (typeof window !== 'undefined' && 'localStorage' in window) {
+      window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+      console.log('Cleared invalid project cache');
+    }
   } catch (error) {
     console.warn('Failed to clear project cache:', error);
   }

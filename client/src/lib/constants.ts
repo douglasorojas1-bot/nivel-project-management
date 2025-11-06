@@ -23,7 +23,7 @@ export const DEFAULT_VALUES = {
 export const API_ENDPOINTS = {
   PROJECTS: '/api/projects',
   TASKS: '/api/tasks', // Note: Use project-specific endpoints like /api/projects/:projectId/tasks
-  PROGRESS: '/api/progress',
+  TASK_PROGRESS: (taskId: number) => `/api/tasks/${taskId}/progress`,
   AI_ANALYZE: '/api/ai/analyze',
   AI_VALIDATE: '/api/ai/validate-dashboard',
   HEALTH_CHECK: '/api/health'

@@ -16,7 +16,7 @@ import {
 import Navigation from '@/components/navigation';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
-import { FEATURE_FLAGS } from '@/lib/constants';
+import { FEATURE_FLAGS, DEFAULT_VALUES } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 import { getUnifiedRiskLevel } from '@/lib/risk';
 
@@ -46,6 +46,11 @@ import {
   severityFromVariance
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
+import {
+  getStoredProjectId,
+  safeParseNumber,
+  saveProjectId,
+} from '@/lib/project-validation';
 
 type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
@@ -167,15 +172,27 @@ function assessProgressPerformance(
 }
 
 function resolveInitialProject(): number {
-  if (typeof window === 'undefined') return 1;
+  const fallback = DEFAULT_VALUES.PROJECT_ID;
+  const stored = getStoredProjectId(fallback);
+
+  if (typeof window === 'undefined') {
+    return stored;
+  }
+
   try {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('project');
-    const parsed = q ? parseInt(q, 10) : NaN;
-    return Number.isNaN(parsed) ? 1 : parsed;
-  } catch {
-    return 1;
+    if (q) {
+      const parsed = Number.parseInt(q, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+  } catch (error) {
+    console.warn('Failed to resolve project from query string:', error);
   }
+
+  return stored;
 }
 
 function useProjectSelection(initialProject: number) {
@@ -310,6 +327,12 @@ export default function Reports() {
 
   const { toast } = useToast();
 
+  useEffect(() => {
+    if (Number.isFinite(selectedProject)) {
+      saveProjectId(selectedProject);
+    }
+  }, [selectedProject, saveProjectId]);
+
   // Unified data (project, tasks, earned value)
   const {
     project,
@@ -424,14 +447,40 @@ export default function Reports() {
   }, [project?.id, toast]);
 
   // KPI calculations with defensive checks for loading/error states
-  const spi = earnedValueMetrics?.schedulePerformanceIndex ?? 1;
-  const cpi = earnedValueMetrics?.costPerformanceIndex ?? 1;
-  const scheduleVariance = earnedValueMetrics?.scheduleVariance ?? 0;
-  const costVariance = earnedValueMetrics?.costVariance ?? 0;
-  const totalBudget = parseFloat(project?.totalBudget || '0') || 0;
-  const earnedValue = earnedValueMetrics?.earnedValue ?? 0;
+  const spiParsed = safeParseNumber(
+    earnedValueMetrics?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi ?? null
+  );
+  const cpiParsed = safeParseNumber(
+    earnedValueMetrics?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi ?? null
+  );
+  const scheduleVarianceParsed = safeParseNumber(
+    earnedValueMetrics?.scheduleVariance ?? (earnedValueMetrics as any)?.sv ?? null
+  );
+  const costVarianceParsed = safeParseNumber(
+    earnedValueMetrics?.costVariance ?? (earnedValueMetrics as any)?.cv ?? null
+  );
+  const spi = typeof spiParsed === 'number' && Number.isFinite(spiParsed) ? spiParsed : 1;
+  const cpi = typeof cpiParsed === 'number' && Number.isFinite(cpiParsed) ? cpiParsed : 1;
+  const scheduleVariance = typeof scheduleVarianceParsed === 'number' && Number.isFinite(scheduleVarianceParsed)
+    ? scheduleVarianceParsed
+    : 0;
+  const costVariance = typeof costVarianceParsed === 'number' && Number.isFinite(costVarianceParsed)
+    ? costVarianceParsed
+    : 0;
+  const legacyBudget = project && Object.prototype.hasOwnProperty.call(project as Record<string, unknown>, 'budget')
+    ? (project as Record<string, unknown>).budget
+    : undefined;
+  const totalBudgetValue = safeParseNumber(project?.totalBudget ?? legacyBudget);
+  const totalBudget = typeof totalBudgetValue === 'number' && Number.isFinite(totalBudgetValue) ? totalBudgetValue : 0;
+  const earnedValueRaw = safeParseNumber(
+    earnedValueMetrics?.earnedValue ?? (earnedValueMetrics as any)?.ev ?? null
+  );
+  const earnedValue = typeof earnedValueRaw === 'number' && Number.isFinite(earnedValueRaw) ? earnedValueRaw : 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-  const plannedValue = earnedValueMetrics?.plannedValue ?? 0;
+  const plannedValueRaw = safeParseNumber(
+    earnedValueMetrics?.plannedValue ?? (earnedValueMetrics as any)?.pv ?? null
+  );
+  const plannedValue = typeof plannedValueRaw === 'number' && Number.isFinite(plannedValueRaw) ? plannedValueRaw : 0;
   const progressBaseline = Number.isFinite(timelineProgress)
     ? (timelineProgress as number)
     : typeof percentComplete === 'number'
