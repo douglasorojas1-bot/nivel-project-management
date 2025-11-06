@@ -37,6 +37,7 @@ import { useProjectStore } from "@/stores/projectStore";
 import { calculateTaskStatus } from "@/lib/task-status";
 
 import { formatDate } from "@/lib/date-utils";
+import { format } from "date-fns";
 
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
@@ -2215,6 +2216,11 @@ export default function Schedule() {
                   </span>
                 )}
               </div>
+              {selectedMilestone && selectedMilestone.lastModifiedBy && selectedMilestone.lastModifiedAt && (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  Last updated by {selectedMilestone.lastModifiedBy} on {format(new Date(selectedMilestone.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
+                </div>
+              )}
               {selectedMilestone && (
                 <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-gray-600">
                   {hasUnsavedChanges && (
