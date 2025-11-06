@@ -299,7 +299,12 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to delete task');
-      return response.json();
+      if (response.status !== 204) {
+        const contentType = response.headers.get('content-type') ?? '';
+        if (contentType.includes('application/json')) {
+          await response.json().catch(() => undefined);
+        }
+      }
     },
     onSuccess: async () => {
       await invalidateAllData();
@@ -313,7 +318,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const updateProjectMutation = useMutation({
     mutationFn: async ({ projectId, updates }: { projectId: number; updates: Partial<Project> }) => {
       const response = await fetch(`/api/projects/${projectId}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(updates),

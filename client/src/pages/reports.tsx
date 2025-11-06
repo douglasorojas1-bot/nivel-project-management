@@ -16,7 +16,7 @@ import {
 import Navigation from '@/components/navigation';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
-import { FEATURE_FLAGS } from '@/lib/constants';
+import { FEATURE_FLAGS, DEFAULT_VALUES } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 import { getUnifiedRiskLevel } from '@/lib/risk';
 
@@ -46,6 +46,7 @@ import {
   severityFromVariance
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
+import { getStoredProjectId, saveProjectId } from '@/lib/project-validation';
 
 type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
@@ -167,15 +168,27 @@ function assessProgressPerformance(
 }
 
 function resolveInitialProject(): number {
-  if (typeof window === 'undefined') return 1;
+  const fallback = DEFAULT_VALUES.PROJECT_ID;
+  const stored = getStoredProjectId(fallback);
+
+  if (typeof window === 'undefined') {
+    return stored;
+  }
+
   try {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('project');
-    const parsed = q ? parseInt(q, 10) : NaN;
-    return Number.isNaN(parsed) ? 1 : parsed;
-  } catch {
-    return 1;
+    if (q) {
+      const parsed = Number.parseInt(q, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+  } catch (error) {
+    console.warn('Failed to resolve project from query string:', error);
   }
+
+  return stored;
 }
 
 function useProjectSelection(initialProject: number) {
@@ -309,6 +322,12 @@ export default function Reports() {
   const { isExporting, setExporting, dialogOpen, setDialogOpen, selectedCharts, setSelectedCharts, selectedKPICard, openKpiDialog, kpiDialogOpen, setKpiDialogOpen } = exportState;
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (Number.isFinite(selectedProject)) {
+      saveProjectId(selectedProject);
+    }
+  }, [selectedProject, saveProjectId]);
 
   // Unified data (project, tasks, earned value)
   const {

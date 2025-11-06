@@ -30,8 +30,16 @@ export const useCreateTask = () => {
           throw new Error('Task end date must be after or equal to start date');
         }
       }
-      
-      const response = await apiRequest('POST', '/api/tasks', taskData);
+
+      if (!taskData.projectId || taskData.projectId <= 0) {
+        throw new Error('Project ID is required to create a task');
+      }
+
+      const response = await apiRequest(
+        'POST',
+        `/api/projects/${taskData.projectId}/tasks`,
+        taskData,
+      );
       const data = await response.json();
       
       // Validate response data
@@ -60,7 +68,26 @@ export const useDeleteTask = () => {
   return useMutation({
     mutationFn: async (taskId: number) => {
       const response = await apiRequest('DELETE', `/api/tasks/${taskId}`);
-      return response.json();
+
+      if (response.status === 204) {
+        return { taskId };
+      }
+
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!contentType.includes('application/json')) {
+        return { taskId };
+      }
+
+      const bodyText = await response.text();
+      if (!bodyText) {
+        return { taskId };
+      }
+
+      try {
+        return { ...(JSON.parse(bodyText) as Record<string, unknown>), taskId };
+      } catch {
+        return { taskId };
+      }
     },
     onMutate: async (taskId) => {
       // Find project ID from existing queries
