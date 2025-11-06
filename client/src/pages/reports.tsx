@@ -46,7 +46,11 @@ import {
   severityFromVariance
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
-import { getStoredProjectId, saveProjectId, safeParseNumber } from '@/lib/project-validation';
+import {
+  getStoredProjectId,
+  saveProjectId,
+  safeParseNumber,
+} from '@/lib/project-validation';
 
 type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
