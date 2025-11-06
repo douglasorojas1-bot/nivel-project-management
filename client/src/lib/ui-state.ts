@@ -14,6 +14,7 @@ interface UIState {
   
   // Dialog states
   showAddTaskDialog: boolean;
+  showAddProjectDialog: boolean;
   showProgressDialog: boolean;
   showExpenseDialog: boolean;
   showAIDialog: boolean;
@@ -49,7 +50,7 @@ interface UIStore {
   setSelectedTask: (taskId: number | null) => void;
   setSelectedProject: (projectId: number) => void;
   setCurrentPage: (page: UIState['currentPage']) => void;
-  setDialogOpen: (dialog: keyof Pick<UIState, 'showAddTaskDialog' | 'showProgressDialog' | 'showExpenseDialog' | 'showAIDialog' | 'showAIChat'>, open: boolean) => void;
+  setDialogOpen: (dialog: keyof Pick<UIState, 'showAddTaskDialog' | 'showAddProjectDialog' | 'showProgressDialog' | 'showExpenseDialog' | 'showAIDialog' | 'showAIChat'>, open: boolean) => void;
   setCompactView: (compact: boolean) => void;
   setDarkMode: (dark: boolean) => void;
   setLoading: (loading: boolean) => void;
@@ -72,6 +73,7 @@ export const useUIState = create<UIStore>()(
       selectedTaskId: null,
       selectedProjectId: 1,
       showAddTaskDialog: false,
+      showAddProjectDialog: false,
       showProgressDialog: false,
       showExpenseDialog: false,
       showAIDialog: false,

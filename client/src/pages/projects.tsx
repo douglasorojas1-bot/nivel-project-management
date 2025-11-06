@@ -1,22 +1,17 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Plus, Eye, Calendar, MapPin, DollarSign, Edit, Bot } from "lucide-react";
-import { formatCurrency } from "@/lib/earned-value";
+import { Plus, AlertCircle } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
 import Navigation from "@/components/navigation";
 
-import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { PortfolioView } from "@/components/portfolio-view";
-import { AIBAR } from "@/components/frigade-ai-widget";
-import { FEATURE_FLAGS } from "@/lib/constants";
 // Removed info dialog per request; using only standard actions
 
 // NEW: Modern Server Cache Architecture
@@ -26,9 +21,10 @@ import { usePortfolioData } from "@/hooks/use-portfolio-data";
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete'>('all');
   
   // NEW: Modern Server Cache Architecture with Real-time Sync
-  const { data: projects, isLoading } = useQuery<Project[]>({
+  const { data: projects, isLoading, error, refetch } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 1000 * 10, // 10 seconds
     refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
@@ -39,112 +35,78 @@ export default function Projects() {
   const { ui, setDialogOpen } = useUIState();
   
   // GET PORTFOLIO DATA AT TOP LEVEL - FIX REACT HOOKS VIOLATION
-  const { portfolioMetrics } = usePortfolioData();
+  const {
+    portfolioMetrics,
+    isLoading: portfolioLoading,
+    error: portfolioError,
+    refetch: refetchPortfolio,
+  } = usePortfolioData();
 
   // No need for manual initialization - React Query handles it
 
-  // Debug log for projects data
-  useEffect(() => {
-    // Debug: Projects data state logging removed for production
-  }, [projects, isLoading]);
-
   // Derived state from SOT
-  const showAddProjectDialog = ui.showAddTaskDialog; // Reuse dialog state for projects
-  const showAIDialog = ui.showAIDialog;
+  const showAddProjectDialog = ui.showAddProjectDialog;
 
   const getProjectStatus = (project: Project) => {
     const now = new Date();
     const start = new Date(project.startDate);
     const end = new Date(project.endDate);
     
-    if (now < start) return { status: 'upcoming', color: 'bg-primary/10 text-primary border-primary/20' };
-    if (now > end) return { status: 'completed', color: 'bg-success/10 text-success border-success/20' };
-    return { status: 'active', color: 'bg-warning/10 text-warning border-warning/20' };
-  };
-
-  // AI Analysis functions - proper API integration
-  const runProjectsAnalysis = async (): Promise<string> => {
-    try {
-      // Get first project for analysis or use default data
-      const analysisProject = projects?.[0] || { name: "Sample Project", totalBudget: "100000" };
-      
-      const response = await fetch('/api/ai/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          pageType: 'projects',
-          project: analysisProject,
-          tasks: [{ name: "Sample Task", progressPercent: 0 }]
-        })
-      });
-      
-      if (!response.ok) throw new Error('Projects analysis failed');
-      const data = await response.json();
-      return data.analysis;
-    } catch (error) {
-      console.error('Projects analysis error:', error);
-      return 'Projects analysis failed. Please try again.';
-    }
-  };
-
-  const runCompleteAppAnalysis = async (): Promise<string> => {
-    try {
-      const response = await fetch('/api/ai/validate-complete-application', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project: projects?.[0] || { name: "Sample Project", totalBudget: "100000" },
-          tasks: [{ name: "Sample Task", progressPercent: 0 }]
-        })
-      });
-      
-      if (!response.ok) throw new Error('Complete analysis failed');
-      const data = await response.json();
-      return data.analysis;
-    } catch (error) {
-      console.error('Complete analysis error:', error);
-      return 'Complete application analysis failed. Please try again.';
-    }
+    if (now < start) return 'Planning' as const;
+    if (now > end) return 'Complete' as const;
+    return 'Active' as const;
   };
 
   // Transform project data for portfolio view with real metrics
-  const transformToPortfolioProject = (project: Project) => {
-    const now = new Date();
-    const start = new Date(project.startDate);
-    const end = new Date(project.endDate);
-    const totalDuration = end.getTime() - start.getTime();
-    const elapsed = Math.max(0, Math.min(now.getTime() - start.getTime(), totalDuration));
-    const progressPercent = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0;
-    
-    // Calculate health indicators using authentic project data
-    const budget = parseFloat(project.totalBudget);
-    
-    // USE PORTFOLIO DATA FROM TOP LEVEL HOOK - NO HOOK VIOLATION
-    const portfolioProject = portfolioMetrics?.projects.find(p => p.id === project.id);
-    const spi = portfolioProject?.spi || (project.id === 1 ? 0.401 : 0.137); // Temporary fallback during migration
-    const cpi = portfolioProject?.cpi || (project.id === 1 ? 0.644 : 1.137); // Temporary fallback during migration
-    
-    const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
-    const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
-    const riskLevel = (scheduleHealth === 'red' || budgetHealth === 'red') ? 'high' : 
-                     (scheduleHealth === 'yellow' || budgetHealth === 'yellow') ? 'medium' : 'low' as 'high' | 'medium' | 'low';
+  const transformedProjects = useMemo(() => {
+    if (!projects) return [];
 
-    return {
-      id: project.id,
-      name: project.name,
-      description: project.description || `${project.name} development project`,
-      budget,
-      timeline: `${formatDate(project.startDate)} - ${formatDate(project.endDate)}`,
-      status: (now < start ? 'Planning' : now > end ? 'Complete' : 'Active') as 'Planning' | 'Complete' | 'Active',
-      scheduleHealth,
-      budgetHealth,
-      location: project.location,
-      progressPercent: Math.round(progressPercent),
-      spi: Math.round(spi * 100) / 100,
-      cpi: Math.round(cpi * 100) / 100,
-      riskLevel
-    };
-  };
+    return projects.map((project) => {
+      const now = new Date();
+      const start = new Date(project.startDate);
+      const end = new Date(project.endDate);
+      const totalDuration = Math.max(0, end.getTime() - start.getTime());
+      const elapsed = Math.max(0, Math.min(now.getTime() - start.getTime(), totalDuration));
+      const timelineProgress = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0;
+
+      const budget = parseFloat(project.totalBudget);
+      const portfolioProject = portfolioMetrics?.projects.find((p) => p.id === project.id);
+      const spi = portfolioProject?.spi ?? 1;
+      const cpi = portfolioProject?.cpi ?? 1;
+      const progressPercent = portfolioProject?.progressPercent ?? Math.round(timelineProgress);
+      const scheduleHealth = (spi >= 0.9 ? 'green' : spi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
+      const budgetHealth = (cpi >= 0.9 ? 'green' : cpi >= 0.7 ? 'yellow' : 'red') as 'green' | 'yellow' | 'red';
+      const riskLevel = portfolioProject?.riskLevel
+        ?? ((scheduleHealth === 'red' || budgetHealth === 'red')
+          ? 'high'
+          : (scheduleHealth === 'yellow' || budgetHealth === 'yellow')
+            ? 'medium'
+            : 'low');
+
+      return {
+        id: project.id,
+        name: project.name,
+        description: project.description || `${project.name} development project`,
+        budget,
+        timeline: `${formatDate(project.startDate)} - ${formatDate(project.endDate)}`,
+        status: getProjectStatus(project),
+        scheduleHealth,
+        budgetHealth,
+        location: project.location,
+        progressPercent,
+        spi: Math.round(spi * 100) / 100,
+        cpi: Math.round(cpi * 100) / 100,
+        riskLevel,
+      };
+    });
+  }, [projects, portfolioMetrics]);
+
+  const filteredProjects = useMemo(() => {
+    if (statusFilter === 'all') {
+      return transformedProjects;
+    }
+    return transformedProjects.filter((project) => project.status === statusFilter);
+  }, [statusFilter, transformedProjects]);
 
   // Add loading state check at the beginning of render
   if (isLoading) {
@@ -183,30 +145,90 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex gap-3 md:mt-0 md:ml-4">
-            <Button onClick={() => setDialogOpen('showAddTaskDialog', true)} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium">
+            <Button onClick={() => setDialogOpen('showAddProjectDialog', true)} className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border font-medium">
               <Plus className="mr-2 h-4 w-4" />
               New Project
             </Button>
           </div>
         </div>
 
-        {isLoading ? (
-          <SkeletonLoader />
-        ) : (
-          <PortfolioView 
-            projects={projects?.map(transformToPortfolioProject) || []}
-            loading={isLoading}
-            onEditProject={(id) => {
-              const p = projects?.find(pr => pr.id === id) || null;
-              if (p) setEditingProject(p);
-            }}
-          />
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          {[
+            { label: 'All', value: 'all' as const },
+            { label: 'Active', value: 'Active' as const },
+            { label: 'Planning', value: 'Planning' as const },
+            { label: 'Complete', value: 'Complete' as const },
+          ].map((filter) => (
+            <Button
+              key={filter.value}
+              type="button"
+              size="sm"
+              variant={statusFilter === filter.value ? 'default' : 'outline'}
+              className="rounded-full px-4"
+              onClick={() => setStatusFilter(filter.value)}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+
+        {error && (
+          <Card className="mb-6 border-destructive/40 bg-destructive/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <div className="flex items-center gap-3 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4" />
+                Unable to load projects. Please try again.
+              </div>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Retry
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {portfolioError && (
+          <Card className="mb-6 border-warning/40 bg-warning/10">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <div className="flex items-center gap-3 text-sm text-warning">
+                <AlertCircle className="h-4 w-4" />
+                Portfolio metrics are unavailable. Showing basic project data.
+              </div>
+              <Button variant="outline" size="sm" onClick={() => refetchPortfolio()}>
+                Retry
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {!error && (
+          !projects?.length ? (
+            <Card className="border-dashed">
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                No projects yet. Create your first project to get started.
+              </CardContent>
+            </Card>
+          ) : filteredProjects.length === 0 ? (
+            <Card className="border-dashed">
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                No projects match this status filter.
+              </CardContent>
+            </Card>
+          ) : (
+            <PortfolioView 
+              projects={filteredProjects}
+              loading={portfolioLoading}
+              onEditProject={(id) => {
+                const p = projects?.find(pr => pr.id === id) || null;
+                if (p) setEditingProject(p);
+              }}
+            />
+          )
         )}
       </main>
       
       <AddProjectDialog 
         open={showAddProjectDialog}
-        onOpenChange={(open) => setDialogOpen('showAddTaskDialog', open)}
+        onOpenChange={(open) => setDialogOpen('showAddProjectDialog', open)}
       />
       
       <EditProjectDialog 
@@ -219,23 +241,9 @@ export default function Projects() {
         }}
       />
 
-      {/* AI Analysis Dialog (hidden via feature flag) */}
-      {FEATURE_FLAGS.AI_UI && (
-        <AIAnalysisDialog
-          open={showAIDialog}
-          onOpenChange={(open) => setDialogOpen('showAIDialog', open)}
-          title="AI Projects Analysis"
-          analysisButtonText="Projects Analysis"
-          runAIValidation={runProjectsAnalysis}
-          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-          showChatButton={false}
-        />
-      )}
-
       {/* Removed info dialog per request */}
 
-      {/* AI Analysis Widget (hidden via feature flag) */}
-      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setDialogOpen('showAIDialog', true)} />}
+      {/* AI features removed */}
     </div>
   );
 }

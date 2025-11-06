@@ -21,7 +21,7 @@ import { HealthCardExplanationDialog } from '@/components/health-card-explanatio
 import { getUnifiedRiskLevel } from '@/lib/risk';
 
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
-import { exportService, type ExportOptions } from '@/lib/export-service';
+import { exportService, type ExportOptions, type ReportData } from '@/lib/export-service';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -490,14 +490,28 @@ export default function Reports() {
         toast({ title: 'Export Unavailable', description: 'Project data is not ready yet.', variant: 'destructive' });
         return;
       }
-      const exportOptions: ExportOptions = { format, reportType };
+      const exportOptions: ExportOptions = {
+        format,
+        reportType,
+        includeCharts: format === 'pdf',
+      };
       const chartsToInclude: string[] = [];
       if (selectedCharts.kpiMetrics) chartsToInclude.push('kpiMetrics');
       if (selectedCharts.cashFlowForecast) chartsToInclude.push('cashFlowForecast');
       if (selectedCharts.performanceIntelligence) chartsToInclude.push('performanceIntelligence');
       if (selectedCharts.ganttChart) chartsToInclude.push('ganttChart');
+      const baseReportData: ReportData = {
+        project,
+        tasks: tasks || [],
+        earnedValueMetrics,
+        reportDate: new Date().toISOString(),
+        reportType,
+        chartsToInclude,
+        chartImages: {},
+      };
+
       const chartImages: ChartImageMap = {};
-      if (format === 'pdf') {
+      if (format === 'pdf' && exportOptions.includeCharts) {
         // 1) Cash flow
         if (selectedCharts.cashFlowForecast) {
           const element = await prepareChartImage('cash-flow-forecast-chart');
@@ -560,19 +574,11 @@ export default function Reports() {
         }
       }
 
-      const reportData = {
-        project,
-        tasks: tasks || [],
-        earnedValueMetrics,
-        reportDate: new Date().toISOString(),
-        reportType,
-        chartsToInclude,
-        chartImages
-      } as const;
+      baseReportData.chartImages = chartImages;
 
       if (format === 'pdf') {
         try {
-          const html = await exportService.generatePDFContent(reportData as any);
+          const html = await exportService.generatePDFContent(baseReportData as any);
           const filename = `${project.name}_${reportType}_report.pdf`;
           const serverPdfSuccess = await exportService.requestServerPdf(html, filename);
           if (serverPdfSuccess) {
@@ -587,7 +593,7 @@ export default function Reports() {
       }
 
       // Client-side fallback (CSV/JSON or PDF fallback)
-      await exportService.exportReport(reportData as any, exportOptions);
+      await exportService.exportReport(baseReportData as any, exportOptions);
 
       toast({ title: 'Export Successful', description: `Report exported as ${format.toUpperCase()}` });
       setDialogOpen(false);
@@ -612,10 +618,18 @@ export default function Reports() {
         return;
       }
 
+      const vectorFilename = `${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`;
+      const vectorSuccess = await exportService.exportVectorGantt(project, tasks, vectorFilename);
+      if (vectorSuccess) {
+        toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
+        reportLogger.debug('Gantt export completed (vector)', { projectId: project.id });
+        return;
+      }
+
       const screenshot = await exportService.captureGanttFromSchedulePage(String(selectedProject));
       if (screenshot) {
         await exportService.saveImageAsPdf(screenshot, {
-          filename: `${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`,
+          filename: vectorFilename,
           orientation: 'landscape',
           title: `Schedule Gantt - ${project.name}`,
           subtitle: 'Captured from live project schedule'
@@ -713,10 +727,18 @@ export default function Reports() {
         return;
       }
 
+      const vectorFilename = `${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`;
+      const vectorSuccess = await exportService.exportVectorTaskGrid(project, tasks, vectorFilename);
+      if (vectorSuccess) {
+        toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
+        reportLogger.debug('Task grid export completed (vector)', { projectId: project.id });
+        return;
+      }
+
       const screenshot = await exportService.captureTaskGridFromSchedulePage(String(selectedProject));
       if (screenshot) {
         await exportService.saveImageAsPdf(screenshot, {
-          filename: `${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`,
+          filename: vectorFilename,
           orientation: 'landscape',
           title: `Task Grid - ${project.name}`,
           subtitle: 'Captured from live project schedule'

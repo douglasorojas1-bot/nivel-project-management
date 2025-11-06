@@ -3,13 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Sparkles, TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { AIAnalysisDialog } from './ai-analysis-dialog';
+import { TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { VarianceModal } from './variance-modal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useState as useReactState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 interface ProjectHealth {
   id: number;
@@ -61,82 +60,8 @@ const getRiskIcon = (riskLevel: 'low' | 'medium' | 'high') => {
 };
 
 export function PortfolioView({ projects, loading = false, onEditProject }: PortfolioViewProps) {
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [metricInfo, setMetricInfo] = useState<null | 'totalBudget' | 'avgProgress' | 'avgSPI' | 'highRisk'>(null);
   const [infoProject, setInfoProject] = useState<ProjectHealth | null>(null);
-  const { toast } = useToast();
-
-  const generatePortfolioReport = async (): Promise<string> => {
-    try {
-      const response = await fetch('/api/ai/generate-portfolio-report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projects }),
-      });
-      
-      if (!response.ok) throw new Error(`Portfolio report failed: ${response.status}`);
-      
-      const data = await response.json();
-      
-      toast({
-        title: "Portfolio Report Generated",
-        description: "AI analysis completed with what-if scenarios, risk insights, and strategic recommendations",
-      });
-      
-      return data.summary || 'Portfolio report generated successfully';
-      
-    } catch (error) {
-      console.error('Portfolio report error:', error);
-      toast({
-        title: "Report Generation Failed",
-        description: error instanceof Error ? error.message : 'Failed to generate portfolio report',
-        variant: "destructive",
-      });
-      throw error;
-    }
-  };
-
-  const runPortfolioAnalysis = async (): Promise<string> => {
-    const response = await fetch('/api/ai/analyze-portfolio', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        pageType: 'portfolio',
-        projects: projects.map(p => ({
-          id: p.id,
-          name: p.name,
-          status: p.status,
-          budget: p.budget,
-          progressPercent: p.progressPercent,
-          spi: p.spi,
-          cpi: p.cpi,
-          scheduleHealth: p.scheduleHealth,
-          budgetHealth: p.budgetHealth,
-          riskLevel: p.riskLevel
-        }))
-      }),
-    });
-    
-    if (!response.ok) throw new Error(`Portfolio analysis failed: ${response.status}`);
-    const data = await response.json();
-    return data.analysis || 'Portfolio analysis completed';
-  };
-
-  const runCompletePortfolioAnalysis = async (): Promise<string> => {
-    const response = await fetch('/api/ai/validate-complete-application', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        projects,
-        analysisType: 'complete-portfolio',
-        context: 'multi-project executive view'
-      }),
-    });
-    
-    if (!response.ok) throw new Error(`Complete portfolio analysis failed: ${response.status}`);
-    const data = await response.json();
-    return data.analysis || 'Complete portfolio analysis finished';
-  };
 
   // Calculate portfolio aggregates
   const portfolioMetrics = {
@@ -160,32 +85,24 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
     );
   }
 
+  if (projects.length === 0) {
+    return (
+      <Card className="border-dashed">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          No projects to display.
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <section className="space-y-6">
       {/* Portfolio Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-blue-950">Multi-Project Portfolio</h2>
-          <p className="text-muted-foreground mt-1">
-            Executive overview of {projects.length} projects with health indicators
-          </p>
-        </div>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                onClick={() => setShowAIDialog(true)}
-                className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
-              >
-                <Sparkles className="mr-2 h-4 w-4" />
-                AI Insights & Report
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Get AI analysis or generate comprehensive reports for your portfolio</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      <div>
+        <h2 className="text-2xl font-bold text-blue-950">Multi-Project Portfolio</h2>
+        <p className="text-muted-foreground mt-1">
+          Executive overview of {projects.length} projects with health indicators
+        </p>
       </div>
 
       {/* Portfolio Metrics Summary */}
@@ -355,25 +272,6 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
           </Card>
         ))}
       </div>
-
-      {/* AI Analysis Dialog - Enhanced for Portfolio Insights & Reports */}
-      <AIAnalysisDialog
-        open={showAIDialog}
-        onOpenChange={setShowAIDialog}
-        title="AI Portfolio Insights & Report"
-        analysisButtonText="Portfolio Analysis"
-        runAIValidation={runPortfolioAnalysis}
-        runCompleteApplicationAnalysis={generatePortfolioReport}
-        showChatButton={false}
-      >
-        <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-          <p className="text-sm text-blue-700">
-            <strong>Portfolio Intelligence:</strong> Get AI analysis of {projects.length} projects 
-            or generate comprehensive executive reports with what-if scenarios, budget variance analysis, 
-            and strategic recommendations for portfolio optimization.
-          </p>
-        </div>
-      </AIAnalysisDialog>
 
       {/* Metric Info Dialog */}
       <Dialog open={metricInfo !== null} onOpenChange={(o) => !o && setMetricInfo(null)}>

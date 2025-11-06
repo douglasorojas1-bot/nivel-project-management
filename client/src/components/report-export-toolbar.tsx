@@ -16,43 +16,12 @@ export function ReportExportToolbar({ reportData, isLoading = false }: ReportExp
   const handleQuickExport = async (format: 'csv' | 'pdf', reportType: 'executive' | 'detailed' | 'financial' | 'timeline') => {
     setExporting(true);
     try {
-      // Enhanced chart discovery and preloading for PDF exports
-      if (format === 'pdf') {
-        toast({
-          title: "Preparing Export",
-          description: `Discovering and optimizing charts for ${reportType} quality...`,
-        });
-        
-        // Discover all charts on the current page
-        const discoveredCharts = exportService.discoverChartsOnPage();
-        console.log(`📊 Found ${discoveredCharts.length} charts to include in export`);
-        
-        // Capture all discovered charts with appropriate quality settings
-        const chartImages = await exportService.captureAllChartsOnPage({
-          executiveQuality: reportType === 'executive',
-          useCache: true,
-          filterTypes: reportType === 'executive' ? ['line', 'bar', 'gantt', 'pie'] : undefined
-        });
-        
-        // Store chart images in report data for use in PDF generation
-        reportData.chartImages = {
-          ...reportData.chartImages,
-          ...Object.fromEntries(
-            Object.entries(chartImages).map(([id, data]) => [
-              id.replace(/-/g, ''), // Convert kebab-case to camelCase
-              data
-            ])
-          )
-        };
-        
-        console.log(`✅ Captured ${Object.keys(chartImages).length} charts for PDF export`);
-      }
-      
-      const exportOptions: ExportOptions = { 
-        format, 
+      const exportOptions: ExportOptions = {
+        format,
         reportType,
-        includeCharts: format === 'pdf' ? true : false 
+        includeCharts: format === 'pdf',
       };
+
       await exportService.exportReport(reportData, exportOptions);
       
       toast({

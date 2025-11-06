@@ -165,10 +165,20 @@ describe('exportService helpers', () => {
 
     class MockImage {
       onload: (() => void) | null = null;
+      onerror: ((error?: any) => void) | null = null;
+      decoding: string = 'auto';
       width = 200;
       height = 100;
+      get naturalWidth() {
+        return this.width;
+      }
+      get naturalHeight() {
+        return this.height;
+      }
       set src(_value: string) {
-        this.onload?.();
+        if (this.onload) {
+          this.onload();
+        }
       }
     }
 
@@ -186,7 +196,7 @@ describe('exportService helpers', () => {
     expect(setFont).toHaveBeenCalled();
     expect(setFontSize).toHaveBeenCalled();
     expect(text).toHaveBeenCalledWith('Sample Chart', expect.any(Number), expect.any(Number), { align: 'center' });
-    expect(addImage).toHaveBeenCalledWith(expect.any(String), 'PNG', expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number), undefined, 'FAST');
+    expect(addImage).toHaveBeenCalledWith(expect.any(String), 'PNG', expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number), undefined, 'SLOW');
     expect(save).toHaveBeenCalledWith('image.pdf');
   });
 });
