@@ -207,8 +207,8 @@ export class MemStorage implements IStorage {
         statusOverride: null,
         phase: "Planning",
         dependencies: "",
-        lastModifiedBy: null,
-        lastModifiedAt: null,
+        lastModifiedBy: "Development Admin",
+        lastModifiedAt: new Date('2025-02-14T10:30:00'),
         createdAt: new Date(),
       },
       {
@@ -227,8 +227,8 @@ export class MemStorage implements IStorage {
         statusOverride: null,
         phase: "Demolition",
         dependencies: "1",
-        lastModifiedBy: null,
-        lastModifiedAt: null,
+        lastModifiedBy: "Development Admin",
+        lastModifiedAt: new Date('2025-11-05T14:22:00'),
         createdAt: new Date(),
       },
       {
@@ -247,8 +247,8 @@ export class MemStorage implements IStorage {
         statusOverride: null,
         phase: "Structural",
         dependencies: "2",
-        lastModifiedBy: null,
-        lastModifiedAt: null,
+        lastModifiedBy: "Development Admin",
+        lastModifiedAt: new Date('2025-11-06T09:15:00'),
         createdAt: new Date(),
       },
       {
