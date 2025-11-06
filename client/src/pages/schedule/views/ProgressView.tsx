@@ -890,8 +890,8 @@ const ProgressView: React.FC<ViewProps> = ({
                           return (
                             <div className="flex items-center text-xs text-gray-600">
                               <GitBranch className="mr-2 h-3 w-3" />
-                              <span title={`Depends on: ${predecessors.map(p=>p.name).join(', ') || 'None'} | Blocks: ${successors.map(s=>s.name).join(', ') || 'None'}`}>
-                                Depends on {predecessors.length} · Blocks {successors.length}
+                              <span title={`Requires: ${predecessors.map(p=>p.name).join(', ') || 'None'} | ${successors.length} task${successors.length === 1 ? '' : 's'} waiting: ${successors.map(s=>s.name).join(', ') || 'None'}`}>
+                                Requires {predecessors.length} task{predecessors.length === 1 ? '' : 's'} · {successors.length} task{successors.length === 1 ? '' : 's'} waiting
                               </span>
                             </div>
                           );
