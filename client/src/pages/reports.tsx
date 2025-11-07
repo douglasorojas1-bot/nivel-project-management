@@ -46,12 +46,11 @@ import {
   severityFromVariance
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
-import {
+mport {
   getStoredProjectId,
   saveProjectId,
   safeParseNumber,
 } from '@/lib/project-validation';
-
 type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
 const defaultChartSelection: ExportChartSelection = {
