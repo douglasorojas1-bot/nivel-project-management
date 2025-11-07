@@ -6,6 +6,7 @@ import { Task, Project } from "@shared/schema";
 import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
+import { safeParseNumber } from "@/lib/project-validation";
 import { 
   analyzeProjectContext, 
   calculateAdaptiveThresholds, 
@@ -88,6 +89,20 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   // ==========================================
   // UNIFIED METRICS - Use server-calculated data for perfect synchronization
   // ==========================================
+  const coerceToNumber = (value: unknown): number => {
+    const parsed = safeParseNumber(value);
+    return parsed !== null && Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const resolveProjectBudget = (): unknown => {
+    if (!project) return 0;
+    const projectRecord = project as Record<string, unknown>;
+    if (projectRecord.totalBudget !== undefined && projectRecord.totalBudget !== null) {
+      return projectRecord.totalBudget;
+    }
+    return projectRecord.budget;
+  };
+
   const earnedValueMetrics = useMemo(() => {
     // CRITICAL: Use server-provided EVM metrics to ensure synchronization
     const serverMetrics = (data as any)?.earnedValueMetrics;
@@ -116,8 +131,12 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   }, [data]); // Only depend on data since tasks is derived from data
 
   const earnedValueMetricsWithTrends = useMemo(() => {
-    return tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId, (project?.totalBudget ? parseFloat(project.totalBudget) : 0)) : null;
-  }, [tasks, projectId, project?.totalBudget]);
+    if (tasks.length === 0) {
+      return null;
+    }
+    const projectBudget = project ? coerceToNumber(resolveProjectBudget()) : 0;
+    return calculateEarnedValueWithTrends(tasks, projectId, projectBudget);
+  }, [tasks, projectId, project]);
 
   const cpmTasks = useMemo(() => {
     return tasks.length > 0 ? calculateCPM(tasks) : [];
@@ -125,42 +144,58 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
 
   // Calculate industry-standard metrics with memoization
   const actualProjectBudget = useMemo(() => {
-    return project?.totalBudget ? parseFloat(project.totalBudget) : 0;
-  }, [project?.totalBudget]);
+    if (!project) return 0;
+    return coerceToNumber(resolveProjectBudget());
+  }, [project]);
 
   const totalActualCost = useMemo(() => {
-    return tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+    return tasks.reduce((sum, task) => sum + coerceToNumber(task.actualCost), 0);
   }, [tasks]);
 
   const totalBudget = useMemo(() => {
-    return tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+    return tasks.reduce((sum, task) => sum + coerceToNumber(task.estimatedCost), 0);
   }, [tasks]);
-  
+
   const percentComplete = useMemo(() => {
-    return earnedValueMetrics && actualProjectBudget > 0 
-      ? Math.round((earnedValueMetrics.earnedValue / actualProjectBudget) * 100) 
-      : 0;
+    if (!earnedValueMetrics || actualProjectBudget <= 0) {
+      return 0;
+    }
+    const earnedValue = coerceToNumber(
+      (earnedValueMetrics as any).earnedValue ?? (earnedValueMetrics as any).ev
+    );
+    const ratio = actualProjectBudget > 0 ? (earnedValue / actualProjectBudget) * 100 : 0;
+    return Number.isFinite(ratio) ? Math.max(0, Math.round(ratio)) : 0;
   }, [earnedValueMetrics, actualProjectBudget]);
-    
+
   const budgetUtilization = useMemo(() => {
-    return actualProjectBudget > 0 
-      ? (totalActualCost / actualProjectBudget) * 100 
-      : 0;
+    if (actualProjectBudget <= 0) {
+      return 0;
+    }
+    const utilization = (totalActualCost / actualProjectBudget) * 100;
+    return Number.isFinite(utilization) ? utilization : 0;
   }, [actualProjectBudget, totalActualCost]);
 
   const timelineProgress = useMemo(() => {
     if (!project) return 0;
-    
+
     const startDate = new Date(project.startDate);
     const endDate = new Date(project.endDate);
     const currentDate = new Date();
-    
-    if (currentDate < startDate) return 0;
-    if (currentDate > endDate) return 100;
-    
+
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      return 0;
+    }
+
+    if (currentDate <= startDate) return 0;
+    if (currentDate >= endDate) return 100;
+
     const totalDuration = endDate.getTime() - startDate.getTime();
+    if (totalDuration <= 0) {
+      return 100;
+    }
     const elapsedDuration = currentDate.getTime() - startDate.getTime();
-    return Math.round((elapsedDuration / totalDuration) * 100);
+    const progress = (elapsedDuration / totalDuration) * 100;
+    return Number.isFinite(progress) ? Math.min(100, Math.max(0, Math.round(progress))) : 0;
   }, [project]);
 
   // ==========================================

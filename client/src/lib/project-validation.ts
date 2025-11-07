@@ -73,7 +73,10 @@ export const validateTask = (task: any): boolean => {
     typeof task.id === 'number' &&
     typeof task.name === 'string' &&
     typeof task.projectId === 'number' &&
-    (task.progressPercent === undefined || typeof task.progressPercent === 'number') &&
+    (task.progressPercent === undefined ||
+      typeof task.progressPercent === 'number' ||
+      typeof task.progressPercent === 'string' ||
+      task.progressPercent === null) &&
     (task.estimatedCost === undefined || typeof task.estimatedCost === 'string' || typeof task.estimatedCost === 'number') &&
     (task.actualCost === undefined || typeof task.actualCost === 'string' || typeof task.actualCost === 'number')
   );
@@ -103,7 +106,14 @@ export const validateProject = (project: any): boolean => {
     typeof project === 'object' &&
     typeof project.id === 'number' &&
     typeof project.name === 'string' &&
-    (project.totalBudget === undefined || typeof project.totalBudget === 'string')
+    (project.totalBudget === undefined ||
+      typeof project.totalBudget === 'string' ||
+      typeof project.totalBudget === 'number' ||
+      project.totalBudget === null) &&
+    (project.budget === undefined ||
+      typeof project.budget === 'string' ||
+      typeof project.budget === 'number' ||
+      project.budget === null)
   );
   
   if (!isValid) {
@@ -128,7 +138,10 @@ export const validateProgressUpdate = (update: any): boolean => {
     typeof update === 'object' &&
     typeof update.id === 'number' &&
     typeof update.taskId === 'number' &&
-    (update.progressPercent === undefined || typeof update.progressPercent === 'number')
+    (update.progressPercent === undefined ||
+      typeof update.progressPercent === 'number' ||
+      typeof update.progressPercent === 'string' ||
+      update.progressPercent === null)
   );
 };
 

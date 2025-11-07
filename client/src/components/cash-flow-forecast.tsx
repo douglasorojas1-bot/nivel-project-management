@@ -66,41 +66,62 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
 
   const generateCashFlowData = useMemo((): CashFlowDataPoint[] => {
     // Prefer aggregated server series if provided
-    if ((aggregatedMonthly && aggregatedMonthly.length > 0)) {
+    if (aggregatedMonthly && aggregatedMonthly.length > 0) {
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const now = new Date();
       const interim = aggregatedMonthly.map((p, idx, arr) => {
         const [yy, mm] = p.key.split('-');
-        const y = parseInt(yy, 10); const m = parseInt(mm, 10) - 1;
+        const y = parseInt(yy, 10);
+        const m = parseInt(mm, 10) - 1;
         const month = `${months[m]} ${String(y).slice(-2)}`;
-        const prev = idx>0?arr[idx-1]:null;
-        const monthlyPlanned = Math.round(p.plannedCumulative) - Math.round(prev?.plannedCumulative||0);
-        const monthlyActual = Math.round(p.actualCumulative) - Math.round(prev?.actualCumulative||0);
-        const variance = Math.round(p.actualCumulative) - Math.round(p.plannedCumulative);
+        const prev = idx > 0 ? arr[idx - 1] : null;
+        const plannedCumulative = Math.round(Number(p.plannedCumulative));
+        const actualCumulative = Math.round(Number(p.actualCumulative));
+        const monthlyPlanned = plannedCumulative - Math.round(Number(prev?.plannedCumulative ?? 0));
+        const monthlyActual = actualCumulative - Math.round(Number(prev?.actualCumulative ?? 0));
+        const variance = actualCumulative - plannedCumulative;
         const monthlyVariance = monthlyActual - monthlyPlanned;
-        const monthlyVariancePercent = monthlyPlanned>0? (monthlyVariance/monthlyPlanned)*100 : 0;
+        const monthlyVariancePercent = monthlyPlanned > 0 ? (monthlyVariance / monthlyPlanned) * 100 : 0;
+        const monthEndDate = new Date(y, m + 1, 0);
         return {
-          date: `${y}-${String(m+1).padStart(2,'0')}-01`,
-          plannedCumulative: Math.round(p.plannedCumulative),
-          actualCumulative: Math.round(p.actualCumulative),
+          date: `${y}-${String(m + 1).padStart(2, '0')}-01`,
+          plannedCumulative,
+          actualCumulative,
           eacProjection: 0,
           month,
           monthlyPlanned,
           monthlyActual,
           variance,
           monthlyVariance,
-          monthlyVariancePercent
-        } as CashFlowDataPoint;
+          monthlyVariancePercent,
+          monthEndDate
+        } as CashFlowDataPoint & { monthEndDate: Date };
       });
-      const lastPastIndex = interim.length - 1;
-      const actualAtCurrent = lastPastIndex>=0? interim[lastPastIndex].actualCumulative : 0;
+
+      const lastPastIndexCandidate = interim.reduce((latest, point, idx) => {
+        return point.monthEndDate <= now ? idx : latest;
+      }, -1);
+      const lastPastIndex = lastPastIndexCandidate;
+      const latestActualEntry = lastPastIndex >= 0 ? interim[lastPastIndex] : null;
+      const actualAtCurrent = latestActualEntry?.actualCumulative ?? 0;
       const remaining = Math.max(0, Math.round(eacForecast) - Math.round(actualAtCurrent));
-      let sumW = 0; const weights:number[] = interim.map((p)=>p.monthlyPlanned>0?p.monthlyPlanned:1);
-      for (let i=0;i<weights.length;i++) sumW += i>lastPastIndex? weights[i]:0;
+      const weights: number[] = interim.map((p) => (p.monthlyPlanned > 0 ? p.monthlyPlanned : 1));
+      let sumW = 0;
+      for (let i = 0; i < weights.length; i++) {
+        if (i > lastPastIndex) {
+          sumW += weights[i];
+        }
+      }
       let cumW = 0;
       return interim.map((p, idx) => {
-        if (idx > lastPastIndex) cumW += (weights[idx]||1);
-        const eacProjection = idx<=lastPastIndex ? interim[idx].actualCumulative : Math.round(actualAtCurrent + (remaining * (cumW/Math.max(1,sumW))));
-        return { ...p, eacProjection };
+        const { monthEndDate: _monthEndDate, ...rest } = p;
+        if (idx > lastPastIndex) {
+          cumW += weights[idx] || 1;
+        }
+        const eacProjection = idx <= lastPastIndex
+          ? rest.actualCumulative
+          : Math.round(actualAtCurrent + (remaining * (cumW / Math.max(1, sumW))));
+        return { ...rest, eacProjection };
       });
     }
     const startDate = new Date(projectStartDate);
