@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navigation from "@/components/navigation";
-import { 
-  CreditCard, 
-  Download, 
+import {
+  CreditCard,
+  Download,
   Calendar,
   DollarSign,
   CheckCircle,
@@ -19,13 +19,41 @@ import {
   Trash2,
   Building2,
   Users,
-  Star
+  Star,
+  Shield
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Billing() {
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState("professional");
+  const [billingPreferences, setBillingPreferences] = useState(() => {
+    try {
+      const stored = localStorage.getItem("nivel_billing_preferences");
+      return stored
+        ? JSON.parse(stored)
+        : {
+            autopayEnabled: true,
+            invoiceEmail: "finance@example.com",
+            sendDunning: true,
+            exportFormat: "pdf",
+            taxId: "",
+          };
+    } catch (error) {
+      console.error("Failed to parse billing preferences", error);
+      return {
+        autopayEnabled: true,
+        invoiceEmail: "finance@example.com",
+        sendDunning: true,
+        exportFormat: "pdf",
+        taxId: "",
+      };
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("nivel_billing_preferences", JSON.stringify(billingPreferences));
+  }, [billingPreferences]);
   
   const currentPlan = {
     name: "Professional",
@@ -137,7 +165,7 @@ export default function Billing() {
 
   const handlePlanChange = (planId: string) => {
     if (planId === currentPlan.name.toLowerCase()) return;
-    
+
     toast({
       title: "Plan Update Requested",
       description: `Your request to change to the ${planId} plan has been submitted.`,
@@ -146,7 +174,7 @@ export default function Billing() {
 
   const downloadInvoice = (invoiceId: string) => {
     toast({
-      title: "Download Started", 
+      title: "Download Started",
       description: `Invoice ${invoiceId} is being downloaded.`,
     });
   };
@@ -155,6 +183,17 @@ export default function Billing() {
     toast({
       title: "Add Payment Method",
       description: "Redirecting to secure payment form...",
+    });
+  };
+
+  const handleBillingPreferenceChange = (field: string, value: string | boolean) => {
+    setBillingPreferences(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleBillingSave = () => {
+    toast({
+      title: "Billing preferences saved",
+      description: "Autopay, invoice recipients, and export formats have been updated.",
     });
   };
 
@@ -357,8 +396,8 @@ export default function Billing() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-sm">{invoice.id}</span>
-                            <Badge 
-                              variant={invoice.status === 'paid' ? 'secondary' : 'destructive'} 
+                            <Badge
+                              variant={invoice.status === 'paid' ? 'secondary' : 'destructive'}
                               className="text-xs"
                             >
                               {invoice.status === 'paid' && <CheckCircle className="h-3 w-3 mr-1" />}
@@ -372,8 +411,8 @@ export default function Billing() {
                         </div>
                         <div className="flex items-center gap-3">
                           <span className="font-medium text-sm">${invoice.amount.toFixed(2)}</span>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => downloadInvoice(invoice.id)}
                           >
@@ -382,6 +421,127 @@ export default function Billing() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Billing Contacts & Preferences */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Billing Contacts</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="invoiceEmail">Invoice recipient</Label>
+                    <Input
+                      id="invoiceEmail"
+                      type="email"
+                      value={billingPreferences.invoiceEmail}
+                      onChange={(event) => handleBillingPreferenceChange('invoiceEmail', event.target.value)}
+                      placeholder="finance@example.com"
+                      className="rounded-full"
+                    />
+                    <p className="text-xs text-muted-foreground">We'll send invoices and payment confirmations to this address.</p>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">Enable autopay</Label>
+                      <p className="text-xs text-muted-foreground">Automatically charge the primary payment method on renewal.</p>
+                    </div>
+                    <Switch
+                      checked={billingPreferences.autopayEnabled}
+                      onCheckedChange={(checked) => handleBillingPreferenceChange('autopayEnabled', checked)}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-medium">Send dunning notices</Label>
+                      <p className="text-xs text-muted-foreground">Alert accounting if a payment is past due.</p>
+                    </div>
+                    <Switch
+                      checked={billingPreferences.sendDunning}
+                      onCheckedChange={(checked) => handleBillingPreferenceChange('sendDunning', checked)}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="exportFormat">Invoice export format</Label>
+                      <Select
+                        value={billingPreferences.exportFormat}
+                        onValueChange={(value) => handleBillingPreferenceChange('exportFormat', value)}
+                      >
+                        <SelectTrigger id="exportFormat" className="rounded-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pdf">PDF</SelectItem>
+                          <SelectItem value="csv">CSV</SelectItem>
+                          <SelectItem value="xlsx">Excel</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="taxId">Tax ID / VAT</Label>
+                      <Input
+                        id="taxId"
+                        value={billingPreferences.taxId}
+                        onChange={(event) => handleBillingPreferenceChange('taxId', event.target.value)}
+                        placeholder="Optional"
+                        className="rounded-full"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <Button variant="outline" size="sm" onClick={handleBillingSave}>
+                      <Save className="h-4 w-4 mr-2" />
+                      Save preferences
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Payment Security */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">Payment Security</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="p-4 border rounded-lg bg-muted/40">
+                    <p className="text-sm text-muted-foreground">
+                      Nivel tokenizes your cards using PCI DSS compliant providers. Sensitive data never touches our servers.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-muted-foreground">
+                    <div className="p-3 border rounded-lg">
+                      <p className="font-medium text-foreground">Compliance</p>
+                      <p>PCI DSS Level 1</p>
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <p className="font-medium text-foreground">Encryption</p>
+                      <p>AES-256 at rest</p>
+                    </div>
+                    <div className="p-3 border rounded-lg">
+                      <p className="font-medium text-foreground">Fraud checks</p>
+                      <p>3DSecure & velocity limits</p>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-muted-foreground">
+                    Need additional controls? Reach out to <a href="mailto:security@nivel.com" className="text-primary hover:underline">security@nivel.com</a> to enable payment approvals and role-based spend limits.
                   </div>
                 </CardContent>
               </Card>
