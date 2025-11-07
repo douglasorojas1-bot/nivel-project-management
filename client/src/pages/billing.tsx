@@ -9,19 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import Navigation from "@/components/navigation";
 import {
-  CreditCard,
-  Download,
-  Calendar,
-  DollarSign,
-  CheckCircle,
-  AlertCircle,
-  Plus,
-  Edit3,
-  Trash2,
-  Building2,
-  Users,
-  Star,
-import {
   AlertCircle,
   Building2,
   Calendar,
@@ -36,7 +23,6 @@ import {
   Star,
   Trash2,
   Users,
-} from "lucide-react";
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
