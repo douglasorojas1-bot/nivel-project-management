@@ -4,6 +4,7 @@ import { validateApiResponse } from './project-validation';
 import { Task, Project } from '@shared/schema';
 import { TaskUpdateSchema } from '@/types/metrics';
 import { QUERY_KEYS } from './constants';
+import { deriveErrorMessage, parseResponseBody } from './http-response';
 import { z } from 'zod';
 
 /**
@@ -73,47 +74,16 @@ export const useDeleteTask = () => {
         return { taskId };
       }
 
-      const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
-      const bodyText = await response.text();
-      const trimmedBody = bodyText.trim();
-      const isJson = contentType.includes('application/json');
-      const parsedBody = (() => {
-        if (!isJson || !trimmedBody) {
-          return null;
-        }
-
-        try {
-          const parsed = JSON.parse(trimmedBody);
-          return typeof parsed === 'object' && parsed !== null
-            ? (parsed as Record<string, unknown>)
-            : null;
-        } catch {
-          return null;
-        }
-      })();
+      const { parsedBody, trimmedBody } = await parseResponseBody(response);
 
       if (!response.ok) {
-        let message = `Failed to delete task (status ${response.status})`;
-
-        if (parsedBody) {
-          const parsedMessage =
-            typeof parsedBody.message === 'string'
-              ? parsedBody.message
-              : typeof parsedBody.error === 'string'
-                ? parsedBody.error
-                : null;
-          if (parsedMessage) {
-            message = parsedMessage;
-          }
-        } else if (trimmedBody) {
-          message = trimmedBody;
-        }
+        const message = deriveErrorMessage(
+          `Failed to delete task (status ${response.status})`,
+          parsedBody,
+          trimmedBody,
+        );
 
         throw new Error(message);
-      }
-
-      if (!isJson || !trimmedBody) {
-        return { taskId };
       }
 
       if (!parsedBody) {
