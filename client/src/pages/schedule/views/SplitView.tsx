@@ -700,7 +700,7 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             // Skip bars completely outside the view window
             if (clampedEndMs <= visibleStartMs || clampedStartMs >= visibleEndMs) {
               return (
-                <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+                <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
                   <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                     <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                     <div className="text-xs text-gray-600 truncate">
@@ -719,7 +719,7 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             const normalizedProgress = Math.max(0, Math.min(100, toNumber(task.progressPercent, 0)));
             const progressWidth = normalizedProgress === 0 ? 0 : Math.min(100, Math.max(normalizedProgress, 5));
             return (
-              <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-40' : ''}`} style={{ height: '60px' }}>
+              <div key={`${gridId}-${task.id}-${currentStatus}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-40' : ''}`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                   <div className="text-xs text-gray-600 truncate">
@@ -1171,6 +1171,7 @@ const SplitView: React.FC<
     <div className="h-full flex flex-col">
       <div className="flex-1 overflow-hidden">
         <GanttView
+          gridId="split-gantt-right"
           tasks={filteredTasks}
           project={project}
           earnedValueMetrics={earnedValueMetrics}

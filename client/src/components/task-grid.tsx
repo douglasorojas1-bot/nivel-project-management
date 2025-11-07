@@ -449,7 +449,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
               : baseClass;
 
           return (
-            <div key={task.id} className={`flex border-b border-border ${rowClassName}`} style={{ height: "60px" }}>
+            <div key={`task-grid-${task.id}-${status}`} className={`flex border-b border-border ${rowClassName}`} style={{ height: "60px" }}>
               <div className="w-64 py-3 px-4 border-r border-border flex flex-col justify-center">
                 {editingCell?.taskId === task.id && editingCell?.field === "name" ? (
                   <input
