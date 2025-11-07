@@ -5,6 +5,7 @@ import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
 import { useCacheManager, CACHE_CONFIG } from './cache-management';
+import { deriveErrorMessage, parseResponseBody } from './http-response';
 
 /**
  * Server data hooks using React Query for caching and synchronization
@@ -688,48 +689,20 @@ export function useDeleteTask() {
         return { projectId, taskId };
       }
 
-      const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
-      const bodyText = await response.text();
-      const trimmedBody = bodyText.trim();
-      const isJson = contentType.includes('application/json');
-      const parsedBody = (() => {
-        if (!isJson || !trimmedBody) {
-          return null;
-        }
-
-        try {
-          const parsed = JSON.parse(trimmedBody);
-          return typeof parsed === 'object' && parsed !== null
-            ? (parsed as Record<string, unknown>)
-            : null;
-        } catch {
-          return null;
-        }
-      })();
+      const { parsedBody, trimmedBody } = await parseResponseBody(response);
 
       if (!response.ok) {
-        let message = `Failed to delete task (${response.status})`;
-        let details: Record<string, unknown> | undefined;
+        const message = deriveErrorMessage(
+          `Failed to delete task (${response.status})`,
+          parsedBody,
+          trimmedBody,
+        );
+        const error = new Error(message) as Error & { details?: Record<string, unknown> };
 
         if (parsedBody) {
-          const parsedMessage = typeof parsedBody.message === 'string' ? parsedBody.message : undefined;
-          message = parsedMessage ?? message;
-          details = parsedBody;
-        }
-
-        if (trimmedBody && !parsedBody) {
-          message = trimmedBody;
-        }
-
-        const error = new Error(message) as Error & { details?: Record<string, unknown> };
-        if (details) {
-          error.details = details;
+          error.details = parsedBody;
         }
         throw error;
-      }
-
-      if (!isJson || !trimmedBody) {
-        return { projectId, taskId };
       }
 
       if (!parsedBody) {

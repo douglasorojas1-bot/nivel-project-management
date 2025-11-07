@@ -420,12 +420,16 @@ export default function Reports() {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('project');
     if (!q) return;
-    const parsed = parseInt(q, 10);
-    if (!Number.isNaN(parsed)) {
-      const exists = projectList.some((p) => p.id === parsed);
-      if (exists && parsed !== selectedProject) {
-        setSelectedProject(parsed);
-      }
+
+    const parsed = safeParseNumber(q);
+    if (typeof parsed !== 'number' || !Number.isFinite(parsed)) {
+      return;
+    }
+
+    const normalizedId = Math.trunc(parsed);
+    const exists = projectList.some((p) => p.id === normalizedId);
+    if (exists && normalizedId !== selectedProject) {
+      setSelectedProject(normalizedId);
     }
   }, [projectList, selectedProject, setSelectedProject]);
 
