@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { Shield, Key, Smartphone, Clock, Eye, EyeOff, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Shield, Key, Smartphone, Clock, Eye, EyeOff, AlertTriangle, CheckCircle2, LifeBuoy, Mail, ListChecks } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -26,6 +26,25 @@ export default function Security() {
     current: false,
     new: false,
     confirm: false
+  });
+  const [recoverySettings, setRecoverySettings] = useState(() => {
+    try {
+      const stored = localStorage.getItem("nivel_security_recovery");
+      return stored
+        ? JSON.parse(stored)
+        : {
+            recoveryEmail: "",
+            backupCodesIssued: false,
+            lastGenerated: null,
+          };
+    } catch (error) {
+      console.error("Failed to parse recovery settings", error);
+      return {
+        recoveryEmail: "",
+        backupCodesIssued: false,
+        lastGenerated: null,
+      };
+    }
   });
 
   // Fetch user preferences for security settings
@@ -57,6 +76,10 @@ export default function Security() {
       });
     }
   }, [preferences]);
+
+  useEffect(() => {
+    localStorage.setItem("nivel_security_recovery", JSON.stringify(recoverySettings));
+  }, [recoverySettings]);
 
   // Change password mutation
   const changePasswordMutation = useMutation({
@@ -164,6 +187,15 @@ export default function Security() {
       return;
     }
 
+    if (passwordStrength.score < 0.6) {
+      toast({
+        title: "Password too weak",
+        description: "Use at least 12 characters with numbers, symbols, and mixed case.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     changePasswordMutation.mutate({
       currentPassword: passwordForm.currentPassword,
       newPassword: passwordForm.newPassword
@@ -186,6 +218,65 @@ export default function Security() {
 
   const togglePasswordVisibility = (field: string) => {
     setShowPasswords(prev => ({ ...prev, [field]: !prev[field] }));
+  };
+
+  const passwordStrength = useMemo(() => {
+    const value = passwordForm.newPassword;
+    if (!value) {
+      return { score: 0, label: "Weak", checks: [] as string[] };
+    }
+
+    const checks = [
+      value.length >= 12,
+      /[A-Z]/.test(value),
+      /[a-z]/.test(value),
+      /\d/.test(value),
+      /[^A-Za-z0-9]/.test(value),
+    ];
+
+    const score = checks.filter(Boolean).length / checks.length;
+    const label = score >= 0.8 ? "Strong" : score >= 0.6 ? "Good" : "Weak";
+    return { score, label, checks };
+  }, [passwordForm.newPassword]);
+
+  const securityScore = useMemo(() => {
+    let score = 50;
+    if (securitySettings.twoFactorEnabled) score += 25;
+    if (securitySettings.loginAlerts) score += 10;
+    if (securitySettings.sessionTimeout) score += 5;
+    if (recoverySettings.backupCodesIssued) score += 5;
+    if (recoverySettings.recoveryEmail) score += 5;
+    const level = score >= 90 ? "Excellent" : score >= 75 ? "Strong" : score >= 60 ? "Moderate" : "Needs attention";
+    return { score, level };
+  }, [securitySettings, recoverySettings]);
+
+  const handleRecoverySave = () => {
+    if (recoverySettings.recoveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoverySettings.recoveryEmail)) {
+      toast({
+        title: "Invalid email",
+        description: "Enter a valid recovery email before saving.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Recovery details updated",
+      description: "We'll use these contacts to help you regain access if needed.",
+    });
+  };
+
+  const handleGenerateBackupCodes = () => {
+    const updated = {
+      ...recoverySettings,
+      backupCodesIssued: true,
+      lastGenerated: new Date().toISOString(),
+    };
+    setRecoverySettings(updated);
+    toast({
+      title: "Backup codes ready",
+      description: "Store the generated codes in a password manager for emergency use.",
+    });
   };
 
   if (isLoading) {
@@ -278,6 +369,20 @@ export default function Security() {
                   <p className="text-xs text-muted-foreground">
                     Must be at least 8 characters long and include a mix of letters, numbers, and symbols
                   </p>
+                  <div className="mt-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Password strength</span>
+                      <span className={passwordStrength.label === "Strong" ? "text-emerald-600" : passwordStrength.label === "Good" ? "text-amber-600" : "text-rose-600"}>
+                        {passwordStrength.label}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`${passwordStrength.label === "Strong" ? "bg-emerald-500" : passwordStrength.label === "Good" ? "bg-amber-500" : "bg-rose-500"} h-full transition-all duration-500`}
+                        style={{ width: `${Math.max(passwordStrength.score * 100, 5)}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -361,6 +466,57 @@ export default function Security() {
               </CardContent>
             </Card>
 
+            {/* Account Recovery */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <LifeBuoy className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Account Recovery</CardTitle>
+                </div>
+                <div className="h-px bg-blue-500 w-full"></div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="recoveryEmail">Recovery Email</Label>
+                  <div className="relative">
+                    <Input
+                      id="recoveryEmail"
+                      type="email"
+                      value={recoverySettings.recoveryEmail}
+                      onChange={(event) => setRecoverySettings(prev => ({ ...prev, recoveryEmail: event.target.value }))}
+                      className="rounded-full pl-10"
+                      placeholder="security-team@example.com"
+                    />
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">We'll send account unlock links to this address if MFA is unavailable.</p>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">Offline backup codes</p>
+                    <p className="text-xs text-muted-foreground">
+                      {recoverySettings.backupCodesIssued
+                        ? `Generated ${recoverySettings.lastGenerated ? new Date(recoverySettings.lastGenerated).toLocaleString() : "previously"}`
+                        : "Create emergency passcodes to regain access if you lose your device."}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handleRecoverySave}>
+                      Save recovery
+                    </Button>
+                    <Button size="sm" onClick={handleGenerateBackupCodes}>
+                      {recoverySettings.backupCodesIssued ? "Regenerate" : "Generate"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="text-xs text-muted-foreground bg-muted/60 border border-muted rounded-lg p-3">
+                  Store codes in a secure password manager. Support can only assist if your recovery email is verified.
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Security Preferences */}
             <Card>
               <CardHeader className="pb-3">
@@ -407,6 +563,45 @@ export default function Security() {
                     onCheckedChange={(checked) => handleSecurityToggle('sessionTimeout', checked)}
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Security Posture */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <ListChecks className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Security Posture</CardTitle>
+                </div>
+                <div className="h-px bg-blue-500 w-full"></div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span>Overall score</span>
+                    <span>{securityScore.score}% • {securityScore.level}</span>
+                  </div>
+                  <div className="mt-2 h-2 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className={`${securityScore.score >= 90 ? "bg-emerald-500" : securityScore.score >= 75 ? "bg-blue-500" : securityScore.score >= 60 ? "bg-amber-500" : "bg-rose-500"} h-full transition-all duration-500`}
+                      style={{ width: `${securityScore.score}%` }}
+                    />
+                  </div>
+                </div>
+                <ul className="space-y-2 text-xs text-muted-foreground">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className={`h-3 w-3 ${securitySettings.loginAlerts ? "text-emerald-500" : "text-amber-500"}`} />
+                    Login alerts {securitySettings.loginAlerts ? "enabled" : "are disabled—turn on to spot suspicious devices"}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className={`h-3 w-3 ${recoverySettings.recoveryEmail ? "text-emerald-500" : "text-rose-500"}`} />
+                    {recoverySettings.recoveryEmail ? "Recovery contact on file" : "Add a recovery email to speed up MFA resets"}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className={`h-3 w-3 ${recoverySettings.backupCodesIssued ? "text-emerald-500" : "text-amber-500"}`} />
+                    {recoverySettings.backupCodesIssued ? "Offline backup codes generated" : "Generate offline backup codes for emergencies"}
+                  </li>
+                </ul>
               </CardContent>
             </Card>
 

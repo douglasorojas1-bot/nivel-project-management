@@ -15,6 +15,7 @@ import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import Login from "@/pages/login";
+import Register from "@/pages/register";
 import Profile from "@/pages/profile";
 import Account from "@/pages/account";
 import Security from "@/pages/security";
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/reports" component={Reports} />
       <Route path="/reports/:id" component={Reports} />
       <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
       <Route path="/profile" component={Profile} />
       <Route path="/account" component={Account} />
       <Route path="/security" component={Security} />
