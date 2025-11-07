@@ -88,6 +88,18 @@ const faqData = [
   }
 ];
 
+const systemStatus = [
+  { id: "api", name: "API & Webhooks", status: "operational", updated: "2 minutes ago" },
+  { id: "dashboards", name: "Dashboards", status: "operational", updated: "5 minutes ago" },
+  { id: "reports", name: "Reports Export", status: "degraded", updated: "10 minutes ago" },
+];
+
+const supportCommitments = [
+  { channel: "Critical incidents", response: "< 30 minutes", availability: "24/7 on-call" },
+  { channel: "Standard tickets", response: "< 4 business hours", availability: "Mon-Fri 8am-6pm" },
+  { channel: "Billing", response: "< 1 business day", availability: "Mon-Fri 8am-5pm" },
+];
+
 export default function Help() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
@@ -551,6 +563,64 @@ Brooklyn Heights Renovation,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
                       <span className="text-sm">Priority support for urgent issues</span>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* System Status & SLA */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">System Status</CardTitle>
+                  </div>
+                  <div className="h-px bg-blue-500 w-full"></div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3 text-sm">
+                    {systemStatus.map(service => (
+                      <div key={service.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div>
+                          <p className="font-medium text-foreground">{service.name}</p>
+                          <p className="text-xs text-muted-foreground">Updated {service.updated}</p>
+                        </div>
+                        <Badge
+                          className={
+                            service.status === 'operational'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-amber-100 text-amber-700'
+                          }
+                        >
+                          {service.status === 'operational' ? 'Operational' : 'Degraded'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    <p className="font-medium text-foreground">Support response times</p>
+                    <div className="space-y-2">
+                      {supportCommitments.map(commitment => (
+                        <div key={commitment.channel} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{commitment.channel}</p>
+                            <p>{commitment.availability}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold text-foreground">{commitment.response}</p>
+                            <p>Target response</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => window.open('https://status.nivel.com', '_blank')}
+                  >
+                    View full status page
+                  </Button>
                 </CardContent>
               </Card>
             </div>
