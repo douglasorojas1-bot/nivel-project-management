@@ -21,8 +21,22 @@ import {
   Building2,
   Users,
   Star,
+import {
+  AlertCircle,
+  Building2,
+  Calendar,
+  CheckCircle,
+  CreditCard,
+  DollarSign,
+  Download,
+  Edit3,
+  Plus,
+  Save,
   Shield,
-  Save
+  Star,
+  Trash2,
+  Users,
+} from "lucide-react";
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
