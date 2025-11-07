@@ -46,7 +46,7 @@ import {
   severityFromVariance
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
-mport {
+import {
   getStoredProjectId,
   saveProjectId,
   safeParseNumber,
