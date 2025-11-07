@@ -75,6 +75,11 @@ function formatFinancialNumber(value: number): string {
   });
 }
 
+function coerceMetricValue(value: unknown, fallback = 0): number {
+  const parsed = safeParseNumber(value);
+  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : fallback;
+}
+
 interface PerformanceInsight {
   severity: InsightSeverity;
   label: string;
@@ -447,40 +452,35 @@ export default function Reports() {
   }, [project?.id, toast]);
 
   // KPI calculations with defensive checks for loading/error states
-  const spiParsed = safeParseNumber(
-    earnedValueMetrics?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi ?? null
+  const spi = coerceMetricValue(
+    earnedValueMetrics?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi ?? null,
+    1
   );
-  const cpiParsed = safeParseNumber(
-    earnedValueMetrics?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi ?? null
+  const cpi = coerceMetricValue(
+    earnedValueMetrics?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi ?? null,
+    1
   );
-  const scheduleVarianceParsed = safeParseNumber(
-    earnedValueMetrics?.scheduleVariance ?? (earnedValueMetrics as any)?.sv ?? null
+  const scheduleVariance = coerceMetricValue(
+    earnedValueMetrics?.scheduleVariance ?? (earnedValueMetrics as any)?.sv ?? null,
+    0
   );
-  const costVarianceParsed = safeParseNumber(
-    earnedValueMetrics?.costVariance ?? (earnedValueMetrics as any)?.cv ?? null
+  const costVariance = coerceMetricValue(
+    earnedValueMetrics?.costVariance ?? (earnedValueMetrics as any)?.cv ?? null,
+    0
   );
-  const spi = typeof spiParsed === 'number' && Number.isFinite(spiParsed) ? spiParsed : 1;
-  const cpi = typeof cpiParsed === 'number' && Number.isFinite(cpiParsed) ? cpiParsed : 1;
-  const scheduleVariance = typeof scheduleVarianceParsed === 'number' && Number.isFinite(scheduleVarianceParsed)
-    ? scheduleVarianceParsed
-    : 0;
-  const costVariance = typeof costVarianceParsed === 'number' && Number.isFinite(costVarianceParsed)
-    ? costVarianceParsed
-    : 0;
   const legacyBudget = project && Object.prototype.hasOwnProperty.call(project as Record<string, unknown>, 'budget')
     ? (project as Record<string, unknown>).budget
     : undefined;
-  const totalBudgetValue = safeParseNumber(project?.totalBudget ?? legacyBudget);
-  const totalBudget = typeof totalBudgetValue === 'number' && Number.isFinite(totalBudgetValue) ? totalBudgetValue : 0;
-  const earnedValueRaw = safeParseNumber(
-    earnedValueMetrics?.earnedValue ?? (earnedValueMetrics as any)?.ev ?? null
+  const totalBudget = coerceMetricValue(project?.totalBudget ?? legacyBudget, 0);
+  const earnedValue = coerceMetricValue(
+    earnedValueMetrics?.earnedValue ?? (earnedValueMetrics as any)?.ev ?? null,
+    0
   );
-  const earnedValue = typeof earnedValueRaw === 'number' && Number.isFinite(earnedValueRaw) ? earnedValueRaw : 0;
   const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
-  const plannedValueRaw = safeParseNumber(
-    earnedValueMetrics?.plannedValue ?? (earnedValueMetrics as any)?.pv ?? null
+  const plannedValue = coerceMetricValue(
+    earnedValueMetrics?.plannedValue ?? (earnedValueMetrics as any)?.pv ?? null,
+    0
   );
-  const plannedValue = typeof plannedValueRaw === 'number' && Number.isFinite(plannedValueRaw) ? plannedValueRaw : 0;
   const progressBaseline = Number.isFinite(timelineProgress)
     ? (timelineProgress as number)
     : typeof percentComplete === 'number'

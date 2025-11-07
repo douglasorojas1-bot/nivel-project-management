@@ -1566,6 +1566,128 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     </Card>
   );
 
+  const renderRiskForecastCard = () => {
+    const hasEnoughBaselines = Array.isArray(baselines) && baselines.length >= 2;
+
+    if (!hasEnoughBaselines) {
+      return (
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardContent className="p-4">
+            <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              Risk Forecast
+              <Badge variant="outline" className="text-xs ml-auto">
+                Requires baselines
+              </Badge>
+            </h4>
+            <p className="text-sm text-gray-600">
+              Create at least 2 baselines to unlock risk forecasting.
+            </p>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (!analytics?.selected) {
+      return (
+        <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+          <CardContent className="p-4">
+            <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              Risk Forecast
+              <Badge variant="outline" className="text-xs ml-auto">
+                Loading
+              </Badge>
+            </h4>
+            <p className="text-sm text-gray-600">
+              Baseline analytics are still loading. Try again in a moment.
+            </p>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    const { riskLevel, performanceScore, projectedCompletion } = analytics;
+    const badgeClass =
+      riskLevel.level === 'CRITICAL'
+        ? 'bg-red-50 text-red-700 border-red-200'
+        : riskLevel.level === 'HIGH'
+        ? 'bg-orange-50 text-orange-700 border-orange-200'
+        : riskLevel.level === 'MEDIUM'
+        ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
+        : 'bg-green-50 text-green-700 border-green-200';
+
+    const successColor =
+      performanceScore > 80 ? 'text-green-600' : performanceScore > 60 ? 'text-orange-600' : 'text-red-600';
+
+    const riskFactorsText =
+      Array.isArray(riskLevel.factors) && riskLevel.factors.length > 0
+        ? riskLevel.factors.join(', ')
+        : 'No factors identified';
+
+    const guardrailText = (() => {
+      const BAC = currentProject?.totalBudget ?? 0;
+      const AC = budgetForecast?.AC ?? 0;
+      const EV = budgetForecast?.EV ?? 0;
+      const eacOptions = budgetForecast?.eacOptions ?? {};
+      const selectedEac = (() => {
+        if (eacMethod === 'cpi') return eacOptions.cpi ?? 0;
+        if (eacMethod === 'optimistic') return eacOptions.optimistic ?? 0;
+        return eacOptions.timecost ?? 0;
+      })();
+      const vacSel = BAC - selectedEac;
+      const vacRatio = BAC > 0 ? vacSel / BAC : 0;
+      if (vacRatio <= -0.1) return 'Avoid >10% over budget';
+
+      const delayDays = projectedCompletion?.delayDays ?? 0;
+      if (delayDays > 30) return 'Prevent delays beyond 30 days';
+      if (liveCPI < 0.9) return 'Avoid cost efficiency < 0.90';
+      if (liveSPI < 0.9) return 'Avoid schedule efficiency < 0.90';
+      if (!Number.isFinite(AC) || !Number.isFinite(EV)) return 'Validate earned value inputs to confirm variance.';
+      return 'Maintain current performance bands';
+    })();
+
+    return (
+      <Card
+        className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
+        onClick={() => setForecastExplanationDialog('risk')}
+        title="Click to see detailed risk forecast explanation"
+      >
+        <CardContent className="p-4">
+          <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-red-600" />
+            Risk Forecast
+            <Badge variant="outline" className={`text-xs ml-auto ${badgeClass}`}>
+              {riskLevel.level}
+            </Badge>
+          </h4>
+          <div className="space-y-3">
+            <div className="flex justify-between items-start">
+              <span className="text-red-700 text-sm font-medium">Success Probability:</span>
+              <div className="text-right">
+                <div className={`font-bold ${successColor}`}>{Math.round(performanceScore)}%</div>
+                <div className="text-xs text-gray-500 font-normal">Combined index calculation</div>
+              </div>
+            </div>
+            <div className="flex justify-between items-start">
+              <span className="text-red-700 text-sm">Risk Factors:</span>
+              <div className="text-right">
+                <div className="text-xs text-gray-600">{riskFactorsText}</div>
+              </div>
+            </div>
+            <div className="flex justify-between items-start">
+              <span className="text-red-700 text-sm">Priority Guardrail:</span>
+              <div className="text-right">
+                <div className="text-xs text-gray-600">{guardrailText}</div>
+              </div>
+            </div>
+            <div className="text-xs text-blue-600 mt-2">Click for mitigation strategies →</div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Context banners for Reports */}
@@ -2075,107 +2197,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </Card>
 
                 {/* Risk Forecasting - Dynamic based on selected baseline */}
-                {baselines.length >= 2 ? (
-                <Card 
-                  className="bg-white border border-gray-200 border-l-4 border-l-red-500 rounded-lg shadow-sm cursor-pointer hover:shadow-md hover:scale-105 transition-all duration-200"
-                  onClick={() => setForecastExplanationDialog('risk')}
-                  title="Click to see detailed risk forecast explanation"
-                >
-                  <CardContent className="p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-red-600" />
-                      Risk Forecast
-                      <Badge variant="outline" className={`text-xs ml-auto ${
-                        riskLevel.level === 'CRITICAL' ? 'bg-red-50 text-red-700 border-red-200' :
-                        riskLevel.level === 'HIGH' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                        riskLevel.level === 'MEDIUM' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
-                        'bg-green-50 text-green-700 border-green-200'
-                      }`}>
-                        {riskLevel.level}
-                      </Badge>
-                      {/* Method selector is placed above the cards; keep header clean */}
-                    </h4>
-                    {false && (
-                      <div className="text-sm text-gray-700">
-                        {(() => {
-                          const spi = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) || 0;
-                          const cpi = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) || 0;
-                          const d = projectedCompletion.delayDays;
-                          const escalate = spi < 0.85 || d > 60;
-                          return `At Risk: SPI ${spi.toFixed(2)}, CPI ${cpi.toFixed(2)} — ${escalate ? 'escalate' : 'monitor'} if SPI < 0.85 or delay > 60 days.`;
-                        })()}
-                      </div>
-                    )}
-                    {true && (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-start">
-                        <span className="text-red-700 text-sm font-medium">Success Probability:</span>
-                        <div className="text-right">
-                          <div className={`font-bold ${
-                            performanceScore > 80 ? 'text-green-600' : 
-                            performanceScore > 60 ? 'text-orange-600' : 'text-red-600'
-                          }`}>
-                            {Math.round(performanceScore)}%
-                          </div>
-                          <div className="text-xs text-gray-500 font-normal">
-                            Combined index calculation
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-start">
-                        <span className="text-red-700 text-sm">Risk Factors:</span>
-                        <div className="text-right">
-                          <div className="text-xs text-gray-600">
-                            {riskLevel.factors ? riskLevel.factors.join(', ') : 'No factors identified'}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-start">
-                        <span className="text-red-700 text-sm">Priority Guardrail:</span>
-                        <div className="text-right">
-                          <div className="text-xs text-gray-600">
-                            {(() => {
-                              const BAC = currentProject.totalBudget || 0;
-                              const AC = budgetForecast.AC;
-                              const EV = budgetForecast.EV;
-                              const eacSel = (
-                                eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
-                                eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-                                budgetForecast.eacOptions.timecost
-                              );
-                              const vacSel = BAC - eacSel;
-                              const vacRatio = BAC > 0 ? (vacSel / BAC) : 0;
-                              if (vacRatio <= -0.10) return 'Avoid >10% over budget';
-                              const delay = projectedCompletion.delayDays || 0;
-                              if (delay > 30) return 'Prevent delays beyond 30 days';
-                              if (liveCPI < 0.9) return 'Avoid cost efficiency < 0.90';
-                              if (liveSPI < 0.9) return 'Avoid schedule efficiency < 0.90';
-                              return 'Maintain current performance bands';
-                            })()}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-xs text-blue-600 mt-2">
-                        Click for mitigation strategies →
-                      </div>
-                    </div>
-                    )}
-                  </CardContent>
-                </Card>
-                ) : (
-                  <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-                    <CardContent className="p-4">
-                      <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
-                        Risk Forecast
-                        <Badge variant="outline" className="text-xs ml-auto">Requires baselines</Badge>
-                      </h4>
-                      <p className="text-sm text-gray-600">
-                        Create at least 2 baselines to unlock risk forecasting.
-                      </p>
-                    </CardContent>
-                  </Card>
-                )}
+                {renderRiskForecastCard()}
               </div>
 
               {/* Forecast Chart */}

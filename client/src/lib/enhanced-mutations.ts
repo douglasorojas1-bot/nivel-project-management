@@ -74,20 +74,40 @@ export const useDeleteTask = () => {
       }
 
       const contentType = response.headers.get('content-type') ?? '';
-      if (!contentType.includes('application/json')) {
+
+      if (contentType.includes('application/json')) {
+        let parsedBody: unknown = null;
+        try {
+          parsedBody = await response.json();
+        } catch (error) {
+          if (!response.ok) {
+            throw new Error(`Failed to delete task (status ${response.status})`);
+          }
+        }
+
+        if (!response.ok) {
+          const errorMessage =
+            parsedBody && typeof parsedBody === 'object' && 'message' in parsedBody
+              ? String((parsedBody as { message?: unknown }).message)
+              : `Failed to delete task (status ${response.status})`;
+          throw new Error(errorMessage);
+        }
+
+        if (parsedBody && typeof parsedBody === 'object') {
+          return { ...(parsedBody as Record<string, unknown>), taskId };
+        }
+
         return { taskId };
       }
 
       const bodyText = await response.text();
-      if (!bodyText) {
-        return { taskId };
+
+      if (!response.ok) {
+        const message = bodyText.trim() || `Failed to delete task (status ${response.status})`;
+        throw new Error(message);
       }
 
-      try {
-        return { ...(JSON.parse(bodyText) as Record<string, unknown>), taskId };
-      } catch {
-        return { taskId };
-      }
+      return { taskId };
     },
     onMutate: async (taskId) => {
       // Find project ID from existing queries

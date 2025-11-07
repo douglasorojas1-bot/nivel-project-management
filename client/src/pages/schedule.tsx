@@ -1044,7 +1044,8 @@ export default function Schedule() {
 
     let atRisk = 0;
 
-    let totalProgress = 0;
+    let weightedProgressTotal = 0;
+    let weightTotal = 0;
 
     for (const task of tasks || []) {
 
@@ -1081,14 +1082,15 @@ export default function Schedule() {
             : 0;
 
       const normalizedProgress = Math.min(100, Math.max(0, baseProgress));
+      const estimatedCost = Math.max(0, toNumber(task.estimatedCost));
+      const weight = estimatedCost > 0 ? estimatedCost : 1;
 
-      totalProgress += normalizedProgress;
+      weightedProgressTotal += normalizedProgress * weight;
+      weightTotal += weight;
 
     }
-
-
-
-    const percentComplete = Math.min(100, Math.max(0, total > 0 ? totalProgress / total : 0));
+    const weightedAverage = weightTotal > 0 ? weightedProgressTotal / weightTotal : 0;
+    const percentComplete = Math.min(100, Math.max(0, weightedAverage));
 
     const today = new Date();
 

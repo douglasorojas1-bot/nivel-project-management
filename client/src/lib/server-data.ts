@@ -689,21 +689,49 @@ export function useDeleteTask() {
       }
 
       const contentType = response.headers.get('content-type') ?? '';
-      if (!contentType.includes('application/json')) {
-        return { projectId, taskId };
+      let parsedBody: unknown = null;
+      let bodyText: string | null = null;
+
+      if (contentType.includes('application/json')) {
+        try {
+          parsedBody = await response.json();
+        } catch (error) {
+          if (!response.ok) {
+            throw new Error(`Failed to delete task (status ${response.status})`);
+          }
+        }
+      } else {
+        bodyText = await response.text();
       }
 
-      const bodyText = await response.text();
-      if (!bodyText) {
-        return { projectId, taskId };
+      if (!response.ok) {
+        if (!bodyText && contentType.includes('application/json') && parsedBody == null) {
+          bodyText = '';
+        }
+
+        const messageFromJson = (() => {
+          if (parsedBody && typeof parsedBody === 'object' && 'message' in parsedBody) {
+            return String((parsedBody as { message?: unknown }).message);
+          }
+
+          if (typeof parsedBody === 'string') {
+            return parsedBody;
+          }
+
+          return undefined;
+        })();
+
+        const messageFromText = bodyText?.trim();
+        const fallbackMessage = `Failed to delete task (status ${response.status})`;
+
+        throw new Error(messageFromJson || messageFromText || fallbackMessage);
       }
 
-      try {
-        const parsed = JSON.parse(bodyText) as Record<string, unknown>;
-        return { ...parsed, projectId, taskId };
-      } catch {
-        return { projectId, taskId };
+      if (parsedBody && typeof parsedBody === 'object') {
+        return { ...(parsedBody as Record<string, unknown>), projectId, taskId };
       }
+
+      return { projectId, taskId };
     },
     // Optimistic updates for instant task deletion
     onMutate: async ({ taskId, projectId }) => {
