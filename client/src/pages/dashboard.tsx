@@ -272,7 +272,7 @@ export default function Dashboard() {
 
     return tasks
       .map((task: Task) => {
-        const currentStatus = calculateTaskStatus({ ...task, statusOverride: task.statusOverride || undefined }, now);
+        const currentStatus = calculateTaskStatus(task, now);
         if (currentStatus === 'complete') return null;
 
         const taskEnd = new Date(task.endDate);
@@ -385,7 +385,7 @@ export default function Dashboard() {
         return {
           id: `phase-${phase.toLowerCase()}`,
           title: `${phase} Phase`,
-          description: representativeTask?.description,
+          description: representativeTask?.description ?? undefined,
           plannedDate,
           actualDate: actualCompletionDate?.toISOString(),
           status,
@@ -395,7 +395,7 @@ export default function Dashboard() {
               : undefined,
           media: getMediaForMilestone(`phase-${phase.toLowerCase()}`),
           progressPercent: Math.round(avgProgress),
-        };
+        } as StakeholderMilestone;
       })
       .filter((milestone): milestone is StakeholderMilestone => milestone !== null);
   }, [project, tasks, getMediaForMilestone]);
@@ -409,7 +409,7 @@ export default function Dashboard() {
   const earnedValueValue =
     earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev ?? 0;
 
-  const latestTaskUpdate = useMemo(() => {
+  const latestTaskUpdate = useMemo((): { date: Date; user?: string } | null => {
     if (!tasks.length) return null;
     let latest: { date: Date; user?: string } | null = null;
     tasks.forEach((task) => {
@@ -433,7 +433,7 @@ export default function Dashboard() {
 
   const stakeholderLastUpdatedAtEffective =
     stakeholderLastUpdatedAt ??
-    latestTaskUpdate?.date?.toISOString() ??
+    (latestTaskUpdate?.date ? latestTaskUpdate.date.toISOString() : undefined) ??
     (project?.createdAt ? new Date(project.createdAt).toISOString() : undefined);
 
   const stakeholderLastUpdatedByEffective =
