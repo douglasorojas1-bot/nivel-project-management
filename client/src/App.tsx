@@ -25,7 +25,6 @@ import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 import DemoHomepage from "@/pages/demo-homepage";
 import DemoAppInterface from "@/pages/demo-app-interface";
-import DesignMockup from "@/pages/design-mockup";
 
 function Router() {
   return (
@@ -46,7 +45,6 @@ function Router() {
       <Route path="/billing" component={Billing} />
       <Route path="/help" component={Help} />
       <Route path="/project/:id" component={Dashboard} />
-      <Route path="/mockup" component={DesignMockup} />
       <Route path="/demo-homepage" component={DemoHomepage} />
       <Route path="/demo-app-interface" component={DemoAppInterface} />
       <Route component={NotFound} />
