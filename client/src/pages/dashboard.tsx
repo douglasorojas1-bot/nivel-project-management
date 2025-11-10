@@ -12,6 +12,7 @@ import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
+import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { AIBAR } from "@/components/frigade-ai-widget";
 import { FEATURE_FLAGS } from "@/lib/constants";
 import { PerformanceAlertSystem } from "@/components/performance-alert-system";
@@ -27,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Loader2, Zap, Plus, FileText, AlertCircle, TrendingUp, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -36,9 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
 import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
-import { Progress } from "@/components/ui/progress";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
-import { formatCurrency } from "@/lib/earned-value";
 import type { Project, Task } from "@shared/schema";
 
 // NEW: Unified Data Management Architecture
@@ -104,12 +103,6 @@ export default function Dashboard() {
     project: currentProject,
     tasks,
     earnedValueMetrics,
-    percentComplete,
-    budgetUtilization,
-    timelineProgress,
-    totalBudget: taskBudgetTotal,
-    actualProjectBudget,
-    totalActualCost,
     adaptiveThresholds,
     projectContext,
     refreshStrategy,
@@ -124,22 +117,8 @@ export default function Dashboard() {
   } = useUnifiedProjectData(projectId);
 
   // Check online status and placeholder data usage
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const isOnline = true; // Simplified - offline mode disabled for now
   const isUsingPlaceholder = false; // Simplified - cache mode disabled for now
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   const {
     ui: uiState,
@@ -185,109 +164,6 @@ export default function Dashboard() {
 
   // Derived state from React Query with performance optimization
   const project = currentProject;
-
-  const parseMetric = (value: unknown, fallback = 0): number => {
-    const parsed = safeParseNumber(value);
-    return parsed !== null && Number.isFinite(parsed) ? parsed : fallback;
-  };
-
-  const projectName = project?.name ?? "Current Project";
-
-  const spiValue = parseMetric(
-    (earnedValueMetrics as any)?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi,
-    1
-  );
-  const cpiValue = parseMetric(
-    (earnedValueMetrics as any)?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi,
-    1
-  );
-
-  const earnedValue = parseMetric((earnedValueMetrics as any)?.earnedValue ?? (earnedValueMetrics as any)?.ev, 0);
-  const actualCost = parseMetric(
-    (earnedValueMetrics as any)?.actualCost ?? (earnedValueMetrics as any)?.ac ?? totalActualCost,
-    totalActualCost ?? 0
-  );
-  const plannedValue = parseMetric((earnedValueMetrics as any)?.plannedValue ?? (earnedValueMetrics as any)?.pv, earnedValue);
-  const scheduleVarianceValue = parseMetric(
-    (earnedValueMetrics as any)?.scheduleVariance ?? (earnedValueMetrics as any)?.sv,
-    earnedValue - plannedValue
-  );
-  const costVarianceValue = parseMetric(
-    (earnedValueMetrics as any)?.costVariance ?? (earnedValueMetrics as any)?.cv,
-    earnedValue - actualCost
-  );
-
-  const percentCompleteValue = Number.isFinite(percentComplete)
-    ? Math.max(0, Math.round(percentComplete))
-    : parseMetric((project as any)?.progressPercent, 0);
-  const timelineProgressValue = Number.isFinite(timelineProgress)
-    ? Math.max(0, Math.round(timelineProgress))
-    : 0;
-
-  const resolvedProjectBudget = parseMetric(
-    actualProjectBudget ?? project?.totalBudget ?? (project as any)?.budget ?? taskBudgetTotal,
-    0
-  );
-  const budgetUtilizationValue = Number.isFinite(budgetUtilization)
-    ? Math.max(0, Math.round(budgetUtilization))
-    : resolvedProjectBudget > 0
-      ? Math.max(0, Math.round((actualCost / resolvedProjectBudget) * 100))
-      : 0;
-
-  const totalActualCostValue = Number.isFinite(totalActualCost) ? totalActualCost : actualCost;
-  const remainingBudgetValue = resolvedProjectBudget - totalActualCostValue;
-
-  const progressDelta = percentCompleteValue - timelineProgressValue;
-  const budgetDelta = budgetUtilizationValue - percentCompleteValue;
-
-  const riskBadgeConfig = {
-    critical: {
-      label: 'Critical risk',
-      className: 'bg-red-100 text-red-700 border-red-200'
-    },
-    high: {
-      label: 'High risk',
-      className: 'bg-amber-100 text-amber-700 border-amber-200'
-    },
-    medium: {
-      label: 'Moderate risk',
-      className: 'bg-yellow-100 text-yellow-700 border-yellow-200'
-    },
-    low: {
-      label: 'Stable',
-      className: 'bg-emerald-100 text-emerald-700 border-emerald-200'
-    }
-  } as const;
-
-  const phaseBadgeConfig = {
-    planning: {
-      label: 'Planning phase',
-      className: 'bg-sky-100 text-sky-700 border-sky-200'
-    },
-    execution: {
-      label: 'Execution phase',
-      className: 'bg-indigo-100 text-indigo-700 border-indigo-200'
-    },
-    closeout: {
-      label: 'Closeout phase',
-      className: 'bg-slate-100 text-slate-700 border-slate-200'
-    }
-  } as const;
-
-  const currentRiskLevel = (projectContext?.riskLevel ?? 'low') as keyof typeof riskBadgeConfig;
-  const riskBadge = riskBadgeConfig[currentRiskLevel] ?? riskBadgeConfig.low;
-  const projectPhase = (projectContext?.projectPhase ?? 'execution') as keyof typeof phaseBadgeConfig;
-  const phaseBadge = phaseBadgeConfig[projectPhase] ?? phaseBadgeConfig.execution;
-
-  const scheduleStatusMessage = progressDelta > 5
-    ? `Ahead of plan by ${Math.abs(progressDelta)}%`
-    : progressDelta < -5
-      ? `Behind plan by ${Math.abs(progressDelta)}%`
-      : 'Tracking baseline plan';
-
-  const budgetStatusMessage = remainingBudgetValue >= 0
-    ? `${formatCurrency(remainingBudgetValue)} remaining`
-    : `${formatCurrency(Math.abs(remainingBudgetValue))} over plan`;
 
   // PERFORMANCE FIX: Memoize selectedTask to prevent unnecessary re-renders
   const selectedTask = useMemo(() => {
@@ -717,191 +593,10 @@ export default function Dashboard() {
         </div>
 
         {/* Project Header */}
-        <ProjectHeader
-          project={project}
+        <ProjectHeader 
+          project={project} 
           onAddTask={() => setShowAddTaskDialog(true)}
         />
-
-        {/* PM Command Center */}
-        <Card className="relative overflow-hidden border border-blue-200/70 bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-100 shadow-soft">
-          <CardHeader className="pb-4">
-            <CardTitle className="flex items-center justify-between text-blue-950">
-              <span>Project Manager Command Center</span>
-              <Badge variant="outline" className="border-blue-300 bg-white/70 text-blue-700">
-                Live data
-              </Badge>
-            </CardTitle>
-            <CardDescription className="text-sm text-slate-600">
-              Real-time health snapshot for {projectName}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="flex flex-col gap-4 lg:flex-row">
-              <div className="flex-1 space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className={`border ${riskBadge.className} bg-white/70`}>{riskBadge.label}</Badge>
-                  <Badge variant="outline" className={`border ${phaseBadge.className} bg-white/70`}>{phaseBadge.label}</Badge>
-                  <Badge variant="outline" className="border-blue-200 bg-white/70 text-blue-700">SPI {spiValue.toFixed(2)}</Badge>
-                  <Badge variant="outline" className="border-emerald-200 bg-white/70 text-emerald-700">CPI {cpiValue.toFixed(2)}</Badge>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-white/60 bg-white/85 p-4 shadow-sm">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Progress vs Timeline</p>
-                        <p className="text-sm font-semibold text-slate-700">{scheduleStatusMessage}</p>
-                      </div>
-                      <div className="rounded-full bg-blue-100 p-2 text-blue-600">
-                        <Calendar className="h-4 w-4" />
-                      </div>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600">
-                        <span>{percentCompleteValue}% complete</span>
-                        <span>Target {timelineProgressValue}%</span>
-                      </div>
-                      <Progress value={percentCompleteValue} className="h-2 bg-slate-200" />
-                      <Progress value={timelineProgressValue} className="h-2 bg-slate-200" />
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-white/60 bg-white/85 p-4 shadow-sm">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Budget Control</p>
-                        <p className="text-sm font-semibold text-slate-700">{budgetStatusMessage}</p>
-                      </div>
-                      <div className="rounded-full bg-emerald-100 p-2 text-emerald-600">
-                        <TrendingUp className="h-4 w-4" />
-                      </div>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600">
-                        <span>{formatCurrency(totalActualCostValue)}</span>
-                        <span>of {formatCurrency(resolvedProjectBudget)}</span>
-                      </div>
-                      <Progress value={budgetUtilizationValue} className="h-2 bg-slate-200" />
-                      <div className="flex items-center justify-between text-xs text-slate-600">
-                        <span>Cost variance</span>
-                        <span className={costVarianceValue >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>
-                          {costVarianceValue >= 0 ? "+" : "-"}${Math.abs(costVarianceValue).toLocaleString()}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {budgetDelta > 5
-                          ? "Spending faster than progress"
-                          : budgetDelta < -5
-                            ? "Efficient burn versus progress"
-                            : "Balanced burn rate"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-white/60 bg-white/85 p-3 shadow-sm">
-                    <p className="text-xs uppercase tracking-wider text-slate-500">Schedule variance</p>
-                    <p className={`mt-1 text-lg font-semibold ${scheduleVarianceValue >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                      {scheduleVarianceValue >= 0 ? '+' : '-'}${Math.abs(scheduleVarianceValue).toLocaleString()}
-                    </p>
-                    <p className="text-xs text-slate-500">Earned vs planned value</p>
-                  </div>
-                  <div className="rounded-xl border border-white/60 bg-white/85 p-3 shadow-sm">
-                    <p className="text-xs uppercase tracking-wider text-slate-500">Remaining budget</p>
-                    <p className={`mt-1 text-lg font-semibold ${remainingBudgetValue >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
-                      {formatCurrency(remainingBudgetValue)}
-                    </p>
-                    <p className="text-xs text-slate-500">After actual spend</p>
-                  </div>
-                  <div className="rounded-xl border border-white/60 bg-white/85 p-3 shadow-sm">
-                    <p className="text-xs uppercase tracking-wider text-slate-500">Open risk tasks</p>
-                    <p className={`mt-1 text-lg font-semibold ${atRiskTasks.length > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                      {atRiskTasks.length} {atRiskTasks.length === 1 ? 'task' : 'tasks'}
-                    </p>
-                    <p className="text-xs text-slate-500">Needing PM attention</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="w-full lg:w-[300px] rounded-xl border border-white/60 bg-white/85 p-4 shadow-sm backdrop-blur-sm">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System status</div>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                </div>
-                <div className="mt-3 flex flex-col gap-3">
-                  <RealTimeSyncIndicator
-                    lastUpdated={lastUpdated || new Date()}
-                    refreshStrategy={refreshStrategy}
-                    onRefresh={refreshAll}
-                    isLoading={isLoading}
-                    projectContext={projectContext}
-                  />
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <NetworkStatusIndicator />
-                    {isOnline && (
-                      <span className="flex items-center gap-1 text-emerald-600">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Online
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {atRiskTasks.length > 0 && (
-                  <div className="mt-4 border-t border-slate-200 pt-3">
-                    <p className="mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      <AlertCircle className="h-3 w-3 text-amber-600" />
-                      Priority watchlist
-                    </p>
-                    <div className="space-y-2">
-                      {atRiskTasks.slice(0, 2).map((task) => (
-                        <div
-                          key={`watch-${task.id}`}
-                          className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 shadow-sm"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium text-slate-700 line-clamp-1">{task.name}</span>
-                            <AdaptiveStatusIndicator
-                              task={task as Task}
-                              adaptiveThresholds={adaptiveThresholds}
-                              projectContext={projectContext}
-                              size="sm"
-                            />
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1">
-                            {task.progressGap > 0
-                              ? `${task.progressGap}% behind plan`
-                              : task.budgetOverrunPercent > 0
-                                ? `${task.budgetOverrunPercent}% cost overrun`
-                                : 'Monitoring'}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-blue-200/70 bg-white/85 p-4 shadow-sm">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <Zap className="h-4 w-4 text-blue-600" />
-                  Active alerts
-                </div>
-                <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">PMI controls</Badge>
-              </div>
-              <PerformanceAlertSystem
-                spi={spiValue}
-                cpi={cpiValue}
-                percentComplete={percentCompleteValue}
-                timelineProgress={timelineProgressValue}
-                projectName={projectName}
-              />
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Dashboard Grid Layout - Responsive mobile-friendly layout */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
