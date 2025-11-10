@@ -11,6 +11,7 @@ interface UIState {
   tradeFilter: string | null;
   selectedTaskId: number | null;
   selectedProjectId: number;
+  dashboardViewMode: 'pm' | 'stakeholder';
   
   // Dialog states
   showAddTaskDialog: boolean;
@@ -49,6 +50,7 @@ interface UIStore {
   setTradeFilter: (filter: string | null) => void;
   setSelectedTask: (taskId: number | null) => void;
   setSelectedProject: (projectId: number) => void;
+  setDashboardViewMode: (mode: UIState['dashboardViewMode']) => void;
   setCurrentPage: (page: UIState['currentPage']) => void;
   setDialogOpen: (dialog: keyof Pick<UIState, 'showAddTaskDialog' | 'showAddProjectDialog' | 'showProgressDialog' | 'showExpenseDialog' | 'showAIDialog' | 'showAIChat'>, open: boolean) => void;
   setCompactView: (compact: boolean) => void;
@@ -72,6 +74,7 @@ export const useUIState = create<UIStore>()(
       tradeFilter: null,
       selectedTaskId: null,
       selectedProjectId: 1,
+      dashboardViewMode: 'pm',
       showAddTaskDialog: false,
       showAddProjectDialog: false,
       showProgressDialog: false,
@@ -114,6 +117,12 @@ export const useUIState = create<UIStore>()(
     setSelectedProject: (projectId) => {
       set(state => ({
         ui: { ...state.ui, selectedProjectId: projectId }
+      }));
+    },
+
+    setDashboardViewMode: (mode) => {
+      set(state => ({
+        ui: { ...state.ui, dashboardViewMode: mode }
       }));
     },
     

@@ -5,10 +5,11 @@ import { CalendarDays, MapPin, Plus } from "lucide-react";
 
 interface ProjectHeaderProps {
   project: Project;
-  onAddTask: () => void;
+  onAddTask?: () => void;
+  canEdit?: boolean;
 }
 
-export function ProjectHeader({ project, onAddTask }: ProjectHeaderProps) {
+export function ProjectHeader({ project, onAddTask, canEdit = true }: ProjectHeaderProps) {
   return (
     <div className="mb-3">
       <div className="md:flex md:items-center md:justify-between">
@@ -29,12 +30,14 @@ export function ProjectHeader({ project, onAddTask }: ProjectHeaderProps) {
             )}
           </div>
         </div>
-        <div className="mt-4 flex md:mt-0 md:ml-4">
-          <Button onClick={onAddTask}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Task
-          </Button>
-        </div>
+        {canEdit && onAddTask && (
+          <div className="mt-4 flex md:mt-0 md:ml-4">
+            <Button onClick={onAddTask}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Task
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

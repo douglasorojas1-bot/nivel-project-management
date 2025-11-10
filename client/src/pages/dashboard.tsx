@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link, useParams, useLocation } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
 import { HealthCards } from "@/components/health-cards";
@@ -12,33 +12,33 @@ import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
-import { PortfolioTeaser } from "@/components/portfolio-teaser";
 import { AIBAR } from "@/components/frigade-ai-widget";
 import { FEATURE_FLAGS } from "@/lib/constants";
-import { PerformanceAlertSystem } from "@/components/performance-alert-system";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
-import { 
-  TaskListSkeleton, 
-  EarnedValueSkeleton, 
-  HealthCardsSkeleton, 
-  GanttChartSkeleton, 
-  ProjectSummarySkeleton 
-} from "@/components/ui/component-skeletons";
 import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard, Shield } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScenarioBuilder } from "@/components/scenario-builder";
-import { RealTimeSyncIndicator, NetworkStatusIndicator } from "@/components/real-time-sync-indicator";
-import { AdaptiveStatusIndicator } from "@/components/adaptive-status-indicator";
-import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
+import { calculateTaskStatus } from '@/lib/task-status';
 import type { Project, Task } from "@shared/schema";
+import { useUser } from "@/contexts/user-context";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { StakeholderDashboardView } from "@/components/stakeholder-dashboard-view";
+import { useStakeholderPreferences } from "@/hooks/use-stakeholder-preferences";
+import { useMilestoneMedia } from "@/hooks/use-milestone-media";
+import type { StakeholderMilestone } from "@/components/stakeholder-milestone-timeline";
+import { BenchmarkCard } from "@/components/pm-dashboard/benchmark-card";
+import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
+import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
+import { ReadinessBoard } from "@/components/pm-dashboard/readiness-board";
+import { SubcontractorScorecard } from "@/components/pm-dashboard/subcontractor-scorecard";
 
 // NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
@@ -103,22 +103,18 @@ export default function Dashboard() {
     project: currentProject,
     tasks,
     earnedValueMetrics,
+    earnedValueMetricsWithTrends,
+    percentComplete,
+    budgetUtilization,
+    timelineProgress,
+    actualProjectBudget,
     adaptiveThresholds,
     projectContext,
     refreshStrategy,
     lastUpdated,
     isLoading,
     error,
-    updateTask,
-    updateTaskProgress,
-    addTask,
-    deleteTask,
-    refreshAll
   } = useUnifiedProjectData(projectId);
-
-  // Check online status and placeholder data usage
-  const isOnline = true; // Simplified - offline mode disabled for now
-  const isUsingPlaceholder = false; // Simplified - cache mode disabled for now
 
   const {
     ui: uiState,
@@ -126,9 +122,44 @@ export default function Dashboard() {
     setTradeFilter,
     setSelectedTask,
     setDialogOpen,
-    setCompactView,
-    setDarkMode
+    setDashboardViewMode
   } = useUIState();
+
+  const { user } = useUser();
+  const stakeholderDisplayName = user?.name ?? "Project Manager";
+  const normalizedRole = (user?.role ?? "Manager").toLowerCase();
+  const isStakeholderRole = normalizedRole === "stakeholder" || normalizedRole === "viewer";
+  const canEdit = !isStakeholderRole;
+
+  const currentViewMode = isStakeholderRole ? "stakeholder" : uiState.dashboardViewMode ?? "pm";
+
+  useEffect(() => {
+    if (isStakeholderRole && uiState.dashboardViewMode !== "stakeholder") {
+      setDashboardViewMode("stakeholder");
+    }
+  }, [isStakeholderRole, uiState.dashboardViewMode, setDashboardViewMode]);
+
+  const handleViewModeChange = useCallback(
+    (mode: "pm" | "stakeholder") => {
+      if (!mode || !canEdit) return;
+      setDashboardViewMode(mode);
+    },
+    [canEdit, setDashboardViewMode]
+  );
+
+  const {
+    sections: stakeholderSections,
+    changeLog: stakeholderChangeLog,
+    recordShareEvent,
+    lastUpdatedAt: stakeholderLastUpdatedAt,
+    lastUpdatedBy: stakeholderLastUpdatedBy
+  } = useStakeholderPreferences(projectId);
+
+  const { getMediaForMilestone } = useMilestoneMedia(projectId);
+
+  // Check online status and placeholder data usage
+  const isOnline = true; // Simplified - offline mode disabled for now
+  const isUsingPlaceholder = false; // Simplified - cache mode disabled for now
 
   // Enhanced error handling with proper debugging
   useEffect(() => {
@@ -173,11 +204,65 @@ export default function Dashboard() {
   // Toast notifications
   const { toast } = useToast();
 
+  const handleShareProject = useCallback(async () => {
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+    const shareTarget = `${baseUrl}/project/${projectId}?view=stakeholder`;
+    let copied = false;
+
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareTarget);
+        copied = true;
+      } catch (error) {
+        console.warn("Clipboard write failed, falling back", error);
+      }
+    }
+
+    if (!copied && typeof document !== "undefined") {
+      // Fallback copy
+      const textArea = document.createElement("textarea");
+      textArea.value = shareTarget;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        copied = true;
+      } catch (error) {
+        console.warn("Fallback copy failed", error);
+      } finally {
+        document.body.removeChild(textArea);
+      }
+    }
+
+    toast({
+      title: copied ? "Stakeholder link copied" : "Stakeholder link ready",
+      description: copied
+        ? "Send it to stakeholders for the curated view."
+        : shareTarget,
+    });
+
+    recordShareEvent(stakeholderDisplayName, `Generated stakeholder link for ${project?.name ?? "project"}`);
+  }, [projectId, toast, recordShareEvent, stakeholderDisplayName, project?.name]);
+
   // State for Risk Management Center
   const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
   const [scenarioTask, setScenarioTask] = useState<Task | null>(null);
   const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
+
+  useEffect(() => {
+    if (currentViewMode === "stakeholder") {
+      setDialogOpen('showAddTaskDialog', false);
+      setDialogOpen('showProgressDialog', false);
+      setDialogOpen('showExpenseDialog', false);
+      setDialogOpen('showAIDialog', false);
+      setDialogOpen('showAIChat', false);
+      setShowTaskDetailDrawer(false);
+      setShowScenarioBuilder(false);
+      setDetailTask(null);
+      setScenarioTask(null);
+    }
+  }, [currentViewMode, setDialogOpen]);
 
   // Calculate at-risk tasks using centralized status system
   const atRiskTasks = useMemo(() => {
@@ -254,7 +339,107 @@ export default function Dashboard() {
     return counts;
   }, [atRiskTasks]);
 
+  const milestoneTimelineData = useMemo<StakeholderMilestone[]>(() => {
+    if (!project || !tasks.length) return [];
+    const phases = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
 
+    return phases
+      .map((phase) => {
+        const phaseTasks = tasks.filter((task) => (task.phase ?? "Other") === phase);
+        if (phaseTasks.length === 0) return null;
+
+        const plannedDateCandidate = phaseTasks
+          .map((task) => task.baselineEndDate ?? task.endDate)
+          .map((date) => new Date(date))
+          .filter((date) => !Number.isNaN(date.getTime()))
+          .sort((a, b) => a.getTime() - b.getTime())[0];
+
+        const plannedDate = plannedDateCandidate
+          ? plannedDateCandidate.toISOString()
+          : new Date(project.endDate).toISOString();
+
+        const completedTasks = phaseTasks.filter((task) => (task.progressPercent ?? 0) >= 100);
+        const actualCompletionDate = completedTasks
+          .map((task) => new Date(task.endDate))
+          .filter((date) => !Number.isNaN(date.getTime()))
+          .sort((a, b) => b.getTime() - a.getTime())[0];
+
+        const anyAtRisk = phaseTasks.some((task) => (task.statusOverride ?? task.status) === "at-risk");
+        const allComplete = completedTasks.length === phaseTasks.length && phaseTasks.length > 0;
+
+        let status: StakeholderMilestone["status"] = "upcoming";
+        if (allComplete && actualCompletionDate) {
+          const planned = new Date(plannedDate);
+          status = actualCompletionDate.getTime() > planned.getTime() ? "late" : "completed";
+        } else if (anyAtRisk) {
+          status = "at-risk";
+        }
+
+        const avgProgress =
+          phaseTasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / phaseTasks.length;
+
+        const representativeTask = phaseTasks.sort(
+          (a, b) => (b.progressPercent ?? 0) - (a.progressPercent ?? 0)
+        )[0];
+
+        return {
+          id: `phase-${phase.toLowerCase()}`,
+          title: `${phase} Phase`,
+          description: representativeTask?.description,
+          plannedDate,
+          actualDate: actualCompletionDate?.toISOString(),
+          status,
+          impactSummary:
+            status === "at-risk"
+              ? "This phase is being actively managed with recovery actions."
+              : undefined,
+          media: getMediaForMilestone(`phase-${phase.toLowerCase()}`),
+          progressPercent: Math.round(avgProgress),
+        };
+      })
+      .filter((milestone): milestone is StakeholderMilestone => milestone !== null);
+  }, [project, tasks, getMediaForMilestone]);
+
+  const currentSPI =
+    earnedValueMetrics?.schedulePerformanceIndex ??
+    earnedValueMetrics?.spi ??
+    1;
+  const actualCostValue =
+    earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac ?? 0;
+  const earnedValueValue =
+    earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev ?? 0;
+
+  const latestTaskUpdate = useMemo(() => {
+    if (!tasks.length) return null;
+    let latest: { date: Date; user?: string } | null = null;
+    tasks.forEach((task) => {
+      const dateSource =
+        task.lastModifiedAt ??
+        task.createdAt ??
+        task.endDate ??
+        task.startDate;
+      if (!dateSource) return;
+      const candidate = new Date(dateSource);
+      if (Number.isNaN(candidate.getTime())) return;
+      if (!latest || candidate.getTime() > latest.date.getTime()) {
+        latest = {
+          date: candidate,
+          user: task.lastModifiedBy ?? undefined,
+        };
+      }
+    });
+    return latest;
+  }, [tasks]);
+
+  const stakeholderLastUpdatedAtEffective =
+    stakeholderLastUpdatedAt ??
+    latestTaskUpdate?.date?.toISOString() ??
+    (project?.createdAt ? new Date(project.createdAt).toISOString() : undefined);
+
+  const stakeholderLastUpdatedByEffective =
+    stakeholderLastUpdatedBy ??
+    latestTaskUpdate?.user ??
+    stakeholderDisplayName;
 
   // IMPROVED Data Preparation Function - handles both string and number inputs
   const prepareDataForAnalysis = useMemo(() => {
@@ -560,192 +745,274 @@ export default function Dashboard() {
       </div>
 
       <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-        {/* Page Header with Project Cascade Button */}
         <div className="mb-8 border-b border-border pb-6">
-          <h1 className="text-3xl font-bold leading-7 text-foreground sm:text-4xl">Project Dashboard</h1>
-          <div className="flex items-center gap-4 mt-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-              <span>/</span>
-              <span className="text-foreground font-medium">Dashboard</span>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="space-y-3">
+              <h1 className="text-3xl font-bold leading-7 text-foreground sm:text-4xl">
+                {currentViewMode === "stakeholder" ? "Stakeholder Dashboard" : "Project Dashboard"}
+              </h1>
+              <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                <span>/</span>
+                <span className="text-foreground font-medium">
+                  {currentViewMode === "stakeholder" ? "Stakeholder View" : "Dashboard"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground">Project:</span>
+                <Select
+                  value={projectId.toString()}
+                  onValueChange={(value) => {
+                    const id = parseInt(value);
+                    if (!isNaN(id)) {
+                      setProjectId(id);
+                      saveProjectId(id);
+                      setLocation(`/project/${id}`);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-[260px] h-9 rounded-full">
+                    <SelectValue placeholder="Select a project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
+                      Active Projects
+                    </div>
+                    {((projects as any) || [])?.map((proj: any) => (
+                      <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-primary" />
+                          <span>{proj.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="h-4 w-px bg-border" />
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Project:</span>
-              <Select value={projectId.toString()} onValueChange={(value) => { const id = parseInt(value); if (!isNaN(id)) { setProjectId(id); saveProjectId(id); setLocation(`/project/${id}`); } }}>
-                <SelectTrigger className="w-[280px] h-9 rounded-full">
-                  <SelectValue placeholder="Select a project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <div className="px-2 py-1.5 text-xs text-muted-foreground uppercase tracking-wider border-b border-border">Active Projects</div>
-                  {((projects as any) || [])?.map((proj: any) => (
-                    <SelectItem key={proj.id} value={proj.id.toString()} className="py-2">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-primary" />
-                        <span>{proj.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="flex flex-wrap items-center gap-3">
+              {canEdit ? (
+                <>
+                  <ToggleGroup
+                    type="single"
+                    value={currentViewMode}
+                    onValueChange={(value) => value && handleViewModeChange(value as "pm" | "stakeholder")}
+                    className="rounded-full border border-border bg-muted/50 p-1"
+                  >
+                    <ToggleGroupItem
+                      value="pm"
+                      className="rounded-full px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      PM View
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="stakeholder"
+                      className="rounded-full px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                    >
+                      <Shield className="h-4 w-4" />
+                      Stakeholder Preview
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                  <Button
+                    variant="outline"
+                    className="rounded-full gap-2"
+                    onClick={handleShareProject}
+                  >
+                    <Share2 className="h-4 w-4" />
+                    Share Project
+                  </Button>
+                </>
+              ) : (
+                <Badge variant="outline" className="gap-2 text-sm px-3 py-1 rounded-full">
+                  <Shield className="h-4 w-4" />
+                  Stakeholder View
+                </Badge>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Project Header */}
-        <ProjectHeader 
-          project={project} 
-          onAddTask={() => setShowAddTaskDialog(true)}
+        <ProjectHeader
+          project={project}
+          onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
+          canEdit={canEdit && currentViewMode === "pm"}
         />
 
-        {/* Dashboard Grid Layout - Responsive mobile-friendly layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-          {/* Left Column - Main Content (3fr) */}
-          <div className="lg:col-span-3 space-y-4 lg:space-y-8">
-            {/* Health Cards */}
-            <HealthCards projectId={projectId} />
-
-            {/* Earned Value Analysis */}
-            <EarnedValueDashboard projectId={projectId} />
-
-            {/* Task Progress Overview */}
-            <div className="task-list-section">
-              <TaskListEfficient 
-                tasks={tasks} 
-                onEditTask={(task) => {
-                  setDetailTask(task);
-                  setShowTaskDetailDrawer(true);
-                }} 
-                initialFilter={taskFilter}
-                onFilterChange={setTaskFilter}
-                tradeFilter={tradeFilter || undefined}
-                onTradeFilterChange={setTradeFilter}
+        {currentViewMode === "stakeholder" ? (
+          <StakeholderDashboardView
+            project={project}
+            tasks={tasks}
+            percentComplete={percentComplete}
+            budgetUtilization={budgetUtilization}
+            timelineProgress={timelineProgress}
+            earnedValueMetrics={earnedValueMetrics}
+            earnedValueMetricsWithTrends={earnedValueMetricsWithTrends}
+            sections={stakeholderSections}
+            changeLog={stakeholderChangeLog}
+            riskCounts={riskCounts}
+            atRiskTasks={atRiskTasks}
+            viewMode={currentViewMode}
+            lastUpdatedBy={stakeholderLastUpdatedByEffective}
+            lastUpdatedAt={stakeholderLastUpdatedAtEffective}
+            projectManagerName={stakeholderDisplayName}
+            getMediaForMilestone={getMediaForMilestone}
+            milestones={milestoneTimelineData}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="lg:col-span-3 space-y-4 lg:space-y-8">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <BenchmarkCard spi={currentSPI} />
+                <DailyDollarMeter
+                  actualCost={actualCostValue}
+                  earnedValue={earnedValueValue}
+                  projectBudget={actualProjectBudget}
+                  projectStartDate={project.startDate}
+                />
+                <FinishForecastCard
+                  projectEndDate={project.endDate}
+                  schedulePerformanceIndex={currentSPI}
+                />
+              </div>
+              <HealthCards projectId={projectId} />
+              <EarnedValueDashboard projectId={projectId} />
+              <ReadinessBoard
+                tasks={tasks}
+                onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
+              />
+              <SubcontractorScorecard />
+              <div className="task-list-section">
+                <TaskListEfficient
+                  tasks={tasks}
+                  onEditTask={(task) => {
+                    setDetailTask(task);
+                    setShowTaskDetailDrawer(true);
+                  }}
+                  initialFilter={taskFilter}
+                  onFilterChange={setTaskFilter}
+                  tradeFilter={tradeFilter || undefined}
+                  onTradeFilterChange={setTradeFilter}
+                />
+              </div>
+            </div>
+            <div className="space-y-4">
+              <ProjectSidebar
+                project={project}
+                tasks={tasks}
+                riskCounts={riskCounts}
+                onAddTask={() => setShowAddTaskDialog(true)}
+                onLogExpense={handleLogExpense}
+                onUpdateProgress={handleUpdateProgress}
+                onGenerateReport={handleGenerateReport}
+                onFilterByTrade={handleTradeFilterClick}
+                adaptiveThresholds={adaptiveThresholds}
+                projectContext={projectContext}
+                refreshStrategy={refreshStrategy}
+                lastUpdated={lastUpdated}
               />
             </div>
-
-
           </div>
-
-          {/* Right Column - Sidebar (1fr) */}
-          <div>
-            <ProjectSidebar 
-              project={project}
-              tasks={tasks}
-              riskCounts={riskCounts}
-              onAddTask={() => setShowAddTaskDialog(true)}
-              onLogExpense={handleLogExpense}
-              onUpdateProgress={handleUpdateProgress}
-              onGenerateReport={handleGenerateReport}
-              onFilterByTrade={handleTradeFilterClick}
-              adaptiveThresholds={adaptiveThresholds}
-              projectContext={projectContext}
-              refreshStrategy={refreshStrategy}
-              lastUpdated={lastUpdated}
-            />
-          </div>
-        </div>
+        )}
       </main>
 
-      {/* Dialogs */}
-      <AddTaskDialog 
-        projectId={projectId}
-        projectName={project?.name}
-        open={showAddTaskDialog}
-        onOpenChange={setShowAddTaskDialog}
-      />
+      {currentViewMode === "pm" && (
+        <>
+          <AddTaskDialog
+            projectId={projectId}
+            projectName={project?.name}
+            open={showAddTaskDialog}
+            onOpenChange={setShowAddTaskDialog}
+          />
 
-      <ProgressUpdateDialog 
-        tasks={tasks}
-        open={showProgressDialog}
-        onOpenChange={(open) => {
-          setShowProgressDialog(open);
-          if (!open) setSelectedTask(null);
-        }}
-      />
+          <ProgressUpdateDialog
+            tasks={tasks}
+            open={showProgressDialog}
+            onOpenChange={(open) => {
+              setShowProgressDialog(open);
+              if (!open) setSelectedTask(null);
+            }}
+          />
 
-      <ExpenseLogDialog 
-        tasks={tasks}
-        open={showExpenseDialog}
-        onOpenChange={setShowExpenseDialog}
-      />
+          <ExpenseLogDialog
+            tasks={tasks}
+            open={showExpenseDialog}
+            onOpenChange={setShowExpenseDialog}
+          />
 
-      {/* AI Analysis Dialog (hidden via feature flag) */}
-      {FEATURE_FLAGS.AI_UI && (
-        <AIAnalysisDialog
-          open={showAIDialog}
-          onOpenChange={setShowAIDialog}
-          title="AI Dashboard Analysis"
-          analysisButtonText="Dashboard Analysis"
-          runAIValidation={runDashboardAnalysis}
-          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-          showChatButton={true}
-          onChatClick={() => setShowAIChat(true)}
-        >
-          <div className="mt-4 p-3 bg-primary/10 rounded-lg">
-            <p className="text-sm text-primary">
-              <strong>Executive Analysis:</strong> Get comprehensive insights on project health, 
-              earned value metrics, schedule performance, and risk assessment.
-            </p>
-          </div>
-        </AIAnalysisDialog>
-      )}
+          {FEATURE_FLAGS.AI_UI && (
+            <>
+              <AIAnalysisDialog
+                open={showAIDialog}
+                onOpenChange={setShowAIDialog}
+                title="AI Dashboard Analysis"
+                analysisButtonText="Dashboard Analysis"
+                runAIValidation={runDashboardAnalysis}
+                runCompleteApplicationAnalysis={runCompleteAppAnalysis}
+                showChatButton={true}
+                onChatClick={() => setShowAIChat(true)}
+              >
+                <div className="mt-4 p-3 bg-primary/10 rounded-lg">
+                  <p className="text-sm text-primary">
+                    <strong>Executive Analysis:</strong> Get comprehensive insights on project health,
+                    earned value metrics, schedule performance, and risk assessment.
+                  </p>
+                </div>
+              </AIAnalysisDialog>
 
-      {/* AI Chat Dialog (hidden via feature flag) */}
-      {FEATURE_FLAGS.AI_UI && (
-        <Dialog open={showAIChat} onOpenChange={setShowAIChat}>
-          <DialogContent className="max-w-2xl h-[80vh] flex flex-col">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Bot className="w-5 h-5 text-blue-500" />
-                AI Assistant Chat
-              </DialogTitle>
-            </DialogHeader>
-            <div className="flex-1 min-h-0">
-              <AIChatInterface
-                projectId={projectId}
-                userId={1}
-                height="h-full"
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+              <Dialog open={showAIChat} onOpenChange={setShowAIChat}>
+                <DialogContent className="max-w-2xl h-[80vh] flex flex-col">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      <Bot className="w-5 h-5 text-blue-500" />
+                      AI Assistant Chat
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="flex-1 min-h-0">
+                    <AIChatInterface
+                      projectId={projectId}
+                      userId={1}
+                      height="h-full"
+                    />
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
 
-      {/* Task Detail Drawer */}
-      <TaskDetailDrawer
-        task={detailTask}
-        open={showTaskDetailDrawer && detailTask !== null}
-        onOpenChange={(open) => {
-          setShowTaskDetailDrawer(open);
-          // Clear task reference when dialog closes to prevent memory leaks
-          if (!open) setDetailTask(null);
-        }}
-        projectId={projectId}
-      />
+          <TaskDetailDrawer
+            task={detailTask}
+            open={showTaskDetailDrawer && detailTask !== null}
+            onOpenChange={(open) => {
+              setShowTaskDetailDrawer(open);
+              if (!open) setDetailTask(null);
+            }}
+            projectId={projectId}
+          />
 
-      {/* Scenario Builder Modal */}
-      {showScenarioBuilder && scenarioTask && (
-        <Dialog 
-          open={showScenarioBuilder} 
-          onOpenChange={(open) => {
-            setShowScenarioBuilder(open);
-            // Clear task reference when dialog closes to prevent memory leaks
-            if (!open) setScenarioTask(null);
-          }}
-        >
-          <DialogContent className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-purple-600" />
-                What-If Analysis: {scenarioTask.name}
-              </DialogTitle>
-            </DialogHeader>
-            <ScenarioBuilder 
-              task={scenarioTask}
-              earnedValueMetrics={earnedValueMetrics}
-            />
-          </DialogContent>
-        </Dialog>
+          {showScenarioBuilder && scenarioTask && (
+            <Dialog
+              open={showScenarioBuilder}
+              onOpenChange={(open) => {
+                setShowScenarioBuilder(open);
+                if (!open) setScenarioTask(null);
+              }}
+            >
+              <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-purple-600" />
+                    What-If Analysis: {scenarioTask.name}
+                  </DialogTitle>
+                </DialogHeader>
+                <ScenarioBuilder
+                  task={scenarioTask}
+                  earnedValueMetrics={earnedValueMetrics}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
+        </>
       )}
 
       {/* AI Analysis Widget (hidden via feature flag) */}
