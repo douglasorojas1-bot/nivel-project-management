@@ -208,7 +208,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                     
                     {/* Task info grid - Enhanced with duration columns */}
                     <div className="grid grid-cols-6 gap-2 mb-3 text-xs">
-                      <div className="bg-muted rounded p-2">
+                      <div className="bg-neutral-subtle rounded p-2">
                         <div className="flex items-center gap-1 text-muted-foreground mb-1">
                           <Calendar className="h-3 w-3" />
                           <span className="font-medium">Start</span>
@@ -217,7 +217,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
-                      <div className="bg-muted rounded p-2">
+                      <div className="bg-neutral-subtle rounded p-2">
                         <div className="flex items-center gap-1 text-muted-foreground mb-1">
                           <Clock className="h-3 w-3" />
                           <span className="font-medium">Duration</span>
@@ -226,59 +226,59 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                           {taskDurationDays} days
                         </div>
                       </div>
-                      <div className="bg-purple-50 dark:bg-purple-900/20 rounded p-2">
-                        <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400 mb-1">
+                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--info-surface))" }}>
+                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--info-text))" }}>
                           <Clock className="h-3 w-3" />
                           <span className="font-medium">Days Left</span>
                         </div>
-                        <div className="font-semibold text-purple-900 dark:text-purple-200">
+                        <div className="font-semibold" style={{ color: "hsl(var(--info-text))" }}>
                           {daysRemaining > 0 ? `${daysRemaining}` : currentStatus === 'complete' ? 'Done' : 'Overdue'}
                         </div>
                       </div>
-                      <div className="bg-primary/10 rounded p-2">
-                        <div className="flex items-center gap-1 text-primary mb-1">
+                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--primary-surface))" }}>
+                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
                           <DollarSign className="h-3 w-3" />
                           <span className="font-medium">Est. Budget</span>
                         </div>
-                        <div className="font-semibold text-primary">
+                        <div className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
                           ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
                         </div>
                       </div>
-                      <div className="bg-orange-50 dark:bg-orange-900/20 rounded p-2">
-                        <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400 mb-1">
+                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--warning-surface))" }}>
+                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--warning-text))" }}>
                           <TrendingUp className="h-3 w-3" />
                           <span className="font-medium">Actual Cost</span>
                         </div>
-                        <div className="font-semibold text-orange-900 dark:text-orange-200">
+                        <div className="font-semibold" style={{ color: "hsl(var(--warning-text))" }}>
                           ${actualCost >= 1000 ? `${(actualCost / 1000).toFixed(0)}k` : actualCost.toFixed(0)}
                         </div>
                       </div>
-                      <div className="bg-green-50 dark:bg-green-900/20 rounded p-2">
-                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400 mb-1">
+                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--success-surface))" }}>
+                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--success-text))" }}>
                           <TrendingUp className="h-3 w-3" />
                           <span className="font-medium">Budget Var</span>
                         </div>
-                        <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-red-600' : 'text-green-600'}`}>
+                        <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-error' : 'text-success'}`}>
                           {budgetUsedPercent}%
                         </div>
                       </div>
                     </div>
                     
                     {/* Progress section */}
-                    <div className="bg-muted rounded p-2.5">
+                    <div className="bg-neutral-subtle rounded p-2.5">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-gray-444 dark:text-gray-400">Progress: {task.progressPercent}%</span>
-                        <span className="text-xs text-gray-444 dark:text-gray-400">
+                        <span className="text-xs font-medium text-muted-foreground">Progress: {task.progressPercent}%</span>
+                        <span className="text-xs text-muted-foreground">
                           Budget: {budgetUsedPercent}% used
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                      <div className="w-full rounded-full h-2" style={{ backgroundColor: "hsl(var(--neutral-200))" }}>
                         <div 
                           className={`h-2 rounded-full transition-all duration-300 ${
-                            currentStatus === 'complete' ? 'bg-green-500' :
+                            currentStatus === 'complete' ? 'bg-success' :
                             currentStatus === 'active' ? 'bg-primary' :
-                            currentStatus === 'at-risk' ? 'bg-red-500' :
-                            'bg-gray-400'
+                            currentStatus === 'at-risk' ? 'bg-error' :
+                            'bg-neutral-400'
                           }`}
                           style={{ width: `${task.progressPercent}%` }}
                         ></div>
@@ -288,10 +288,10 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                   
                   {/* Status indicator line */}
                   <div className={`absolute top-0 left-0 w-full h-0.5 ${
-                    currentStatus === 'complete' ? 'bg-green-500' :
+                    currentStatus === 'complete' ? 'bg-success' :
                     currentStatus === 'active' ? 'bg-primary' :
-                    currentStatus === 'at-risk' ? 'bg-red-500' :
-                    'bg-gray-400'
+                    currentStatus === 'at-risk' ? 'bg-error' :
+                    'bg-[hsl(var(--neutral-400))]'
                   }`}></div>
                 </div>
               );

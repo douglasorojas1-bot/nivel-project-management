@@ -346,11 +346,11 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const getSeverityColor = (riskLevel: string) => {
     switch (riskLevel) {
       case 'high':
-        return 'bg-gradient-to-r from-red-500 to-red-600';
+        return 'bg-error';
       case 'medium':
-        return 'bg-gradient-to-r from-yellow-500 to-orange-500';
+        return 'bg-warning';
       default:
-        return 'bg-gradient-to-r from-green-500 to-green-600';
+        return 'bg-success';
     }
   };
 
@@ -367,11 +367,16 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'complete': return 'bg-green-500';
-              case 'active': return 'bg-primary';
-      case 'at-risk': return 'bg-yellow-500';
-      case 'critical': return 'bg-red-500';
-      default: return 'bg-gray-500';
+      case 'complete':
+        return 'bg-success';
+      case 'active':
+        return 'bg-primary';
+      case 'at-risk':
+        return 'bg-warning';
+      case 'critical':
+        return 'bg-error';
+      default:
+        return 'bg-neutral-subtle';
     }
   };
 
@@ -993,49 +998,49 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-3">
-                    <Button 
-                      className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md" 
+                    <Button
+                      className="justify-start h-10 bg-primary text-primary-foreground border border-primary/40 hover:bg-primary/90 hover:border-primary transition-transform duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md"
                       onClick={handleEditTask}
                     >
-                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
-                        <Edit className="h-4 w-4 text-white" />
+                      <div className="p-1 rounded bg-white/20 mr-2">
+                        <Edit className="h-4 w-4 text-primary-foreground" />
                       </div>
                       Edit Task
                     </Button>
-                    <Button 
-                      className="justify-start h-10 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 border-2 border-red-500 hover:border-red-400 text-white hover:text-red-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md"
+                    <Button
+                      className="justify-start h-10 bg-error text-destructive-foreground border border-error/40 hover:bg-error/90 hover:border-error transition-transform duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md"
                       onClick={handleDeleteTask}
                       disabled={deleteTaskMutation.isPending}
                     >
                       {deleteTaskMutation.isPending ? (
                         <>
-                          <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
-                            <Loader2 className="h-4 w-4 text-white animate-spin" />
+                          <div className="p-1 rounded bg-white/20 mr-2">
+                            <Loader2 className="h-4 w-4 text-destructive-foreground animate-spin" />
                           </div>
                           Deleting...
                         </>
                       ) : (
                         <>
-                          <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
-                            <Trash2 className="h-4 w-4 text-white" />
+                          <div className="p-1 rounded bg-white/20 mr-2">
+                            <Trash2 className="h-4 w-4 text-destructive-foreground" />
                           </div>
                           Delete Task
                         </>
                       )}
                     </Button>
-                    <Button className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md">
-                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
-                        <DollarSign className="h-4 w-4 text-white" />
+                    <Button className="justify-start h-10 bg-primary-subtle text-primary border border-primary/30 hover:bg-primary/10 transition-transform duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md">
+                      <div className="p-1 rounded bg-primary/10 mr-2">
+                        <DollarSign className="h-4 w-4 text-primary" />
                       </div>
                       Log Expense
-              </Button>
-                    <Button className="justify-start h-10 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 border-2 border-blue-500 hover:border-blue-400 text-white hover:text-blue-50 transition-all duration-200 hover:scale-105 hover:shadow-lg shadow-md">
-                      <div className="p-1 rounded bg-white bg-opacity-20 mr-2">
-                        <MessageSquare className="h-4 w-4 text-white" />
+                    </Button>
+                    <Button className="justify-start h-10 bg-neutral-subtle text-foreground border border-neutral-200 hover:bg-surface-hover transition-transform duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md">
+                      <div className="p-1 rounded bg-muted/40 mr-2">
+                        <MessageSquare className="h-4 w-4 text-foreground" />
                       </div>
                       Add Comment
-              </Button>
-            </div>
+                    </Button>
+                  </div>
                   
                   {/* Delete confirmation is now handled by handleDeleteTask function */}
                 </CardContent>

@@ -44,21 +44,23 @@ export function FinishForecastCard({ projectEndDate, schedulePerformanceIndex }:
 
   return (
     <Card>
-      <CardHeader className="pb-4">
-        <CardTitle className="text-base">Finish Forecast</CardTitle>
-        <CardDescription>
+      <CardHeader className="gap-2.5">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">Schedule Outlook</div>
+        <CardTitle className="text-lg font-semibold text-foreground">Finish Forecast</CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">
           Predicting finish date based on current schedule performance.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="text-3xl font-semibold text-foreground">
+        <div className="text-xl font-semibold text-foreground">
           {projectedFinishDate ? formatDate(projectedFinishDate) : "Not available"}
         </div>
         <div className="text-sm text-muted-foreground">
-          {remainingDays !== null ? `Remaining ${remainingDays} days • current SPI ${spiDisplay}` : "Awaiting schedule data"}
+          {remainingDays !== null
+            ? "Remaining " + remainingDays + " days • current SPI " + spiDisplay
+            : "Awaiting schedule data"}
         </div>
       </CardContent>
     </Card>
   );
 }
-

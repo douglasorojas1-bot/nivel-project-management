@@ -12,6 +12,46 @@ interface EarnedValueDashboardProps {
   projectId: number;
 }
 
+type MetricTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+const toneStyles: Record<MetricTone, { card: string; icon: string; value: string; subtle: string; accent: string }> = {
+  success: {
+    card: 'metric-tone-success',
+    icon: 'text-success',
+    value: 'text-success',
+    subtle: 'bg-success-subtle',
+    accent: 'metric-accent metric-accent-success',
+  },
+  warning: {
+    card: 'metric-tone-warning',
+    icon: 'text-warning',
+    value: 'text-warning',
+    subtle: 'bg-warning-subtle',
+    accent: 'metric-accent metric-accent-warning',
+  },
+  danger: {
+    card: 'metric-tone-danger',
+    icon: 'text-error',
+    value: 'text-error',
+    subtle: 'bg-error-subtle',
+    accent: 'metric-accent metric-accent-danger',
+  },
+  info: {
+    card: 'metric-tone-info',
+    icon: 'text-info',
+    value: 'text-info',
+    subtle: 'bg-info-subtle',
+    accent: 'metric-accent metric-accent-info',
+  },
+  neutral: {
+    card: 'metric-tone-neutral',
+    icon: 'text-muted-foreground',
+    value: 'text-foreground',
+    subtle: 'bg-neutral-subtle',
+    accent: 'metric-accent metric-accent-neutral',
+  },
+};
+
 export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
   const {
@@ -68,144 +108,63 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     };
   }, [metrics, timelineProgress, tasks, project]);
 
-  // Performance-based dynamic styling for earned value cards
-  const getEVCardColors = (cardType: 'pv' | 'ev' | 'ac') => {
+  const getEVCardTone = (cardType: 'pv' | 'ev' | 'ac'): MetricTone => {
     const spi = metrics?.schedulePerformanceIndex || 0;
     const cpi = metrics?.costPerformanceIndex || 0;
     
     switch (cardType) {
       case 'pv':
-        // Planned Value - neutral blue theme
-        return {
-          border: 'border-blue-200',
-          bg: 'bg-gradient-to-br from-blue-50 to-blue-100',
-          circle: 'bg-blue-100 dark:bg-blue-900/30',
-          circleText: 'text-blue-600 dark:text-blue-400',
-          value: 'text-blue-700',
-          accent: 'bg-blue-500'
-        };
+        return 'info';
       
       case 'ev':
-        // Earned Value - performance-based green/yellow/red
-        if (spi >= 1.0) return {
-          border: 'border-green-200',
-          bg: 'bg-gradient-to-br from-green-50 to-green-100',
-          circle: 'bg-green-100 dark:bg-green-900/30',
-          circleText: 'text-green-600 dark:text-green-400',
-          value: 'text-green-700',
-          accent: 'bg-green-500'
-        };
-        if (spi >= 0.8) return {
-          border: 'border-yellow-200',
-          bg: 'bg-gradient-to-br from-yellow-50 to-yellow-100',
-          circle: 'bg-yellow-100 dark:bg-yellow-900/30',
-          circleText: 'text-yellow-600 dark:text-yellow-400',
-          value: 'text-yellow-700',
-          accent: 'bg-yellow-500'
-        };
-        return {
-          border: 'border-red-200',
-          bg: 'bg-gradient-to-br from-red-50 to-red-100',
-          circle: 'bg-red-100 dark:bg-red-900/30',
-          circleText: 'text-red-600 dark:text-red-400',
-          value: 'text-red-700',
-          accent: 'bg-red-500'
-        };
+        if (spi >= 1.0) return 'success';
+        if (spi >= 0.85) return 'warning';
+        return 'danger';
       
       case 'ac':
-        // Actual Cost - performance-based on CPI
-        if (cpi >= 1.0) return {
-          border: 'border-green-200',
-          bg: 'bg-gradient-to-br from-green-50 to-green-100',
-          circle: 'bg-green-100 dark:bg-green-900/30',
-          circleText: 'text-green-600 dark:text-green-400',
-          value: 'text-green-700',
-          accent: 'bg-green-500'
-        };
-        if (cpi >= 0.8) return {
-          border: 'border-orange-200',
-          bg: 'bg-gradient-to-br from-orange-50 to-orange-100',
-          circle: 'bg-orange-100 dark:bg-orange-900/30',
-          circleText: 'text-orange-600 dark:text-orange-400',
-          value: 'text-orange-700',
-          accent: 'bg-orange-500'
-        };
-        return {
-          border: 'border-red-200',
-          bg: 'bg-gradient-to-br from-red-50 to-red-100',
-          circle: 'bg-red-100 dark:bg-red-900/30',
-          circleText: 'text-red-600 dark:text-red-400',
-          value: 'text-red-700',
-          accent: 'bg-red-500'
-        };
+        if (cpi >= 1.0) return 'success';
+        if (cpi >= 0.85) return 'warning';
+        return 'danger';
     }
   };
 
-  const pvColors = getEVCardColors('pv');
-  const evColors = getEVCardColors('ev');
-  const acColors = getEVCardColors('ac');
-
-  // Performance indicators color functions
-  const getPerformanceIndicatorColors = (indicatorType: 'spi' | 'cpi') => {
+  const getPerformanceIndicatorTone = (indicatorType: 'spi' | 'cpi'): MetricTone => {
     const value = indicatorType === 'spi' 
       ? metrics?.schedulePerformanceIndex || 0 
       : metrics?.costPerformanceIndex || 0;
     
-    if (value >= 1.0) return {
-      border: 'border-green-200',
-      bg: 'bg-gradient-to-br from-green-50 to-green-100',
-      value: 'text-green-700',
-      icon: 'text-green-600',
-      accent: 'bg-green-500'
-    };
-    if (value >= 0.8) return {
-      border: 'border-yellow-200',
-      bg: 'bg-gradient-to-br from-yellow-50 to-yellow-100',
-      value: 'text-yellow-700',
-      icon: 'text-yellow-600',
-      accent: 'bg-yellow-500'
-    };
-    return {
-      border: 'border-red-200',
-      bg: 'bg-gradient-to-br from-red-50 to-red-100',
-      value: 'text-red-700',
-      icon: 'text-red-600',
-      accent: 'bg-red-500'
-    };
+    if (value >= 1.0) return 'success';
+    if (value >= 0.85) return 'warning';
+    return 'danger';
   };
 
-  const getVarianceColors = (varianceType: 'sv' | 'cv') => {
+  const getVarianceTone = (varianceType: 'sv' | 'cv'): MetricTone => {
     const value = varianceType === 'sv' 
       ? metrics?.scheduleVariance || 0 
       : metrics?.costVariance || 0;
     
-    if (value >= 0) return {
-      border: 'border-green-200',
-      bg: 'bg-gradient-to-br from-green-50 to-green-100',
-      value: 'text-green-700',
-      icon: 'text-green-600',
-      accent: 'bg-green-500'
-    };
-    if (value >= -50000) return { // Less than $50k negative variance
-      border: 'border-orange-200',
-      bg: 'bg-gradient-to-br from-orange-50 to-orange-100',
-      value: 'text-orange-700',
-      icon: 'text-orange-600',
-      accent: 'bg-orange-500'
-    };
-    return {
-      border: 'border-red-200',
-      bg: 'bg-gradient-to-br from-red-50 to-red-100',
-      value: 'text-red-700',
-      icon: 'text-red-600',
-      accent: 'bg-red-500'
-    };
+    if (value >= 0) return 'success';
+    if (value >= -50000) return 'warning';
+    return 'danger';
   };
 
-  const spiColors = getPerformanceIndicatorColors('spi');
-  const cpiColors = getPerformanceIndicatorColors('cpi');
-  const svColors = getVarianceColors('sv');
-  const cvColors = getVarianceColors('cv');
+  const pvTone = getEVCardTone('pv');
+  const evTone = getEVCardTone('ev');
+  const acTone = getEVCardTone('ac');
+
+  const spiTone = getPerformanceIndicatorTone('spi');
+  const cpiTone = getPerformanceIndicatorTone('cpi');
+  const svTone = getVarianceTone('sv');
+  const cvTone = getVarianceTone('cv');
+
+  const baseMetricCardClasses = "cursor-pointer metric-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md";
+  const pvClasses = toneStyles[pvTone];
+  const evClasses = toneStyles[evTone];
+  const acClasses = toneStyles[acTone];
+  const spiClasses = toneStyles[spiTone];
+  const cpiClasses = toneStyles[cpiTone];
+  const svClasses = toneStyles[svTone];
+  const cvClasses = toneStyles[cvTone];
 
   // Handle dialog close
   const handleDialogClose = () => {
@@ -257,20 +216,20 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-2 gap-3">
             {/* Planned Value (PV) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${pvColors.border} ${pvColors.bg}`}
+              className={`${baseMetricCardClasses} ${pvClasses.card}`}
               onClick={() => openMetricDialog('pv')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Planned Value (PV)</p>
-                    <div className={`w-8 h-8 rounded-full ${pvColors.circle} flex items-center justify-center`}>
-                      <span className={`${pvColors.circleText} text-xs font-semibold`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${pvClasses.subtle}`}>
+                      <span className={`${pvClasses.icon} text-xs font-semibold`}>
                         {Math.round(progressIndicators.pv || 0)}%
                       </span>
                     </div>
                   </div>
-                  <p className={`text-2xl font-bold ${pvColors.value}`}>
+                  <p className={`text-2xl font-bold ${pvClasses.value}`}>
                     {formatCurrency(animatedValues.plannedValue)}
                   </p>
                 </div>
@@ -279,21 +238,21 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Earned Value (EV) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${evColors.border} ${evColors.bg}`}
+              className={`${baseMetricCardClasses} ${evClasses.card}`}
               onClick={() => openMetricDialog('ev')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Earned Value (EV)</p>
-                    <div className={`w-8 h-8 rounded-full ${evColors.circle} flex items-center justify-center`}>
-                      <span className={`${evColors.circleText} text-xs font-semibold`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${evClasses.subtle}`}>
+                      <span className={`${evClasses.icon} text-xs font-semibold`}>
                         {Math.round(progressIndicators.ev || 0)}%
                       </span>
                     </div>
                   </div>
                   <div>
-                    <p className={`text-2xl font-bold ${evColors.value}`}>
+                    <p className={`text-2xl font-bold ${evClasses.value}`}>
                       {formatCurrency(animatedValues.earnedValue)}
                     </p>
                     {trendsData?.trends?.earnedValue && (
@@ -310,21 +269,21 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Actual Cost (AC) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${acColors.border} ${acColors.bg}`}
+              className={`${baseMetricCardClasses} ${acClasses.card}`}
               onClick={() => openMetricDialog('ac')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Actual Cost (AC)</p>
-                    <div className={`w-8 h-8 rounded-full ${acColors.circle} flex items-center justify-center`}>
-                      <span className={`${acColors.circleText} text-xs font-semibold`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${acClasses.subtle}`}>
+                      <span className={`${acClasses.icon} text-xs font-semibold`}>
                         {Math.round(progressIndicators.ac || 0)}%
                       </span>
                     </div>
                   </div>
                   <div>
-                    <p className={`text-2xl font-bold ${acColors.value}`}>
+                    <p className={`text-2xl font-bold ${acClasses.value}`}>
                       {formatCurrency(animatedValues.actualCost)}
                     </p>
                     {trendsData?.trends?.actualCost && (
@@ -341,23 +300,23 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Schedule Performance Index (SPI) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${spiColors.border} ${spiColors.bg}`}
+              className={`${baseMetricCardClasses} ${spiClasses.card}`}
               onClick={() => openMetricDialog('spi')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Schedule Performance (SPI)</p>
-                    <div className={`p-1 rounded-full ${spiColors.accent} bg-opacity-10`}>
+                    <div className={`p-1 rounded-full ${spiClasses.subtle}`}>
                       {animatedValues.spi >= 1.0 ? (
-                        <CheckCircle className={`h-3 w-3 ${spiColors.icon}`} />
+                        <CheckCircle className={`h-3 w-3 ${spiClasses.icon}`} />
                       ) : (
-                        <TriangleAlert className={`h-3 w-3 ${spiColors.icon}`} />
+                        <TriangleAlert className={`h-3 w-3 ${spiClasses.icon}`} />
                       )}
                     </div>
                   </div>
                   <div>
-                    <p className={`text-2xl font-bold ${spiColors.value}`}>
+                    <p className={`text-2xl font-bold ${spiClasses.value}`}>
                       {animatedValues.spi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.schedulePerformanceIndex && (
@@ -377,23 +336,23 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
           <div className="grid grid-cols-2 gap-3">
             {/* Cost Performance Index (CPI) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${cpiColors.border} ${cpiColors.bg}`}
+              className={`${baseMetricCardClasses} ${cpiClasses.card}`}
               onClick={() => openMetricDialog('cpi')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Cost Performance (CPI)</p>
-                    <div className={`p-1 rounded-full ${cpiColors.accent} bg-opacity-10`}>
+                    <div className={`p-1 rounded-full ${cpiClasses.subtle}`}>
                       {animatedValues.cpi >= 1.0 ? (
-                        <CheckCircle className={`h-3 w-3 ${cpiColors.icon}`} />
+                        <CheckCircle className={`h-3 w-3 ${cpiClasses.icon}`} />
                       ) : (
-                        <TriangleAlert className={`h-3 w-3 ${cpiColors.icon}`} />
+                        <TriangleAlert className={`h-3 w-3 ${cpiClasses.icon}`} />
                       )}
                     </div>
                   </div>
                   <div>
-                    <p className={`text-2xl font-bold ${cpiColors.value}`}>
+                    <p className={`text-2xl font-bold ${cpiClasses.value}`}>
                       {animatedValues.cpi.toFixed(3)}
                     </p>
                     {trendsData?.trends?.costPerformanceIndex && (
@@ -410,23 +369,47 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
 
             {/* Schedule Variance (SV) */}
             <Card 
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 border-2 ${svColors.border} ${svColors.bg}`}
+              className={`${baseMetricCardClasses} ${svClasses.card}`}
               onClick={() => openMetricDialog('sv')}
             >
               <CardContent className="p-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-muted-foreground">Schedule Variance (SV)</p>
-                    <div className={`p-1 rounded-full ${svColors.accent} bg-opacity-10`}>
+                    <div className={`p-1 rounded-full ${svClasses.subtle}`}>
                       {metrics.scheduleVariance >= 0 ? (
-                        <TrendingUp className={`h-3 w-3 ${svColors.icon}`} />
+                        <TrendingUp className={`h-3 w-3 ${svClasses.icon}`} />
                       ) : (
-                        <TriangleAlert className={`h-3 w-3 ${svColors.icon}`} />
+                        <TriangleAlert className={`h-3 w-3 ${svClasses.icon}`} />
                       )}
                     </div>
                   </div>
-                  <p className={`text-2xl font-bold ${svColors.value}`}>
+                  <p className={`text-2xl font-bold ${svClasses.value}`}>
                     {formatCurrency(metrics.scheduleVariance)}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Cost Variance (CV) */}
+            <Card 
+              className={`${baseMetricCardClasses} ${cvClasses.card}`}
+              onClick={() => openMetricDialog('cv')}
+            >
+              <CardContent className="p-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">Cost Variance (CV)</p>
+                    <div className={`p-1 rounded-full ${cvClasses.subtle}`}>
+                      {metrics.costVariance >= 0 ? (
+                        <TrendingUp className={`h-3 w-3 ${cvClasses.icon}`} />
+                      ) : (
+                        <TriangleAlert className={`h-3 w-3 ${cvClasses.icon}`} />
+                      )}
+                    </div>
+                  </div>
+                  <p className={`text-2xl font-bold ${cvClasses.value}`}>
+                    {formatCurrency(metrics.costVariance)}
                   </p>
                 </div>
               </CardContent>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@400;600;700;800&family=Source+Sans+Pro:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -43,64 +43,102 @@
 }
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
+  --background: 42 30% 97%;
+  --foreground: 222 47% 11%;
+
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --card-foreground: 222 47% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%;
+  --popover-foreground: 222 47% 11%;
+
+  --primary: 210 100% 18%;
   --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222.2 84% 4.9%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 222.2 84% 4.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
+  --primary-surface: 210 38% 94%;
+  --primary-border: 210 52% 68%;
+
+  --secondary: 36 20% 92%;
+  --secondary-foreground: 222 32% 22%;
+
+  --muted: 36 18% 90%;
+  --muted-foreground: 222 16% 44%;
+  --accent: 32 22% 88%;
+  --accent-foreground: 222 26% 24%;
+
+  --destructive: 0 76% 50%;
+  --destructive-foreground: 0 0% 98%;
+
+  --border: 36 16% 84%;
+  --input: 36 16% 84%;
+  --ring: 210 82% 32%;
   --radius: 0.5rem;
-  --chart-1: 12 76% 61%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
 
-  /* Enhanced semantic color system */
-  --surface: 0 0% 100%;           /* Elevated surfaces */
-  --surface-elevated: 0 0% 98%;   /* Cards, modals */
-  --surface-hover: 210 40% 94%;   /* Hover states */
-  --surface-active: 210 40% 92%;  /* Active states */
+  --surface: 0 0% 100%;
+  --surface-elevated: 40 26% 95%;
+  --surface-higher: 38 22% 92%;
+  --surface-hover: 36 20% 90%;
+  --surface-active: 34 18% 86%;
+  --surface-overlay: 38 20% 90%;
 
-  --text-primary: 222.2 84% 4.9%;    /* Primary text */
-  --text-secondary: 215.4 16.3% 46.9%; /* Secondary text */
-  --text-muted: 215.4 16.3% 56.9%;     /* Muted text */
-  --text-placeholder: 215.4 16.3% 66.9%; /* Placeholder text */
+  --text-primary: 222 47% 11%;
+  --text-secondary: 222 22% 32%;
+  --text-muted: 222 16% 48%;
+  --text-placeholder: 222 12% 62%;
 
-  /* Functional colors */
-  --success: 142 76% 36%;          /* #22C55E - Success green */
-  --warning: 38 92% 50%;           /* #F59E0B - Warning amber */
-  --error: 0 84% 60%;              /* #EF4444 - Error red */
-  --info: 217 91% 60%;             /* #3B82F6 - Info blue */
-  --navy: 210 100% 20%;            /* Navy blue for professional design */
+  --success: 142 72% 34%;
+  --success-text: 142 82% 24%;
+  --success-border: 142 45% 58%;
+  --success-surface: 142 46% 94%;
 
-  /* Shadow system */
-  --shadow-soft: 220 43% 11% / 0.1;      /* Subtle shadows */
-  --shadow-medium: 220 43% 11% / 0.15;   /* Standard shadows */
-  --shadow-strong: 220 43% 11% / 0.25;   /* Pronounced shadows */
+  --warning: 36 92% 52%;
+  --warning-text: 30 96% 28%;
+  --warning-border: 36 80% 70%;
+  --warning-surface: 42 100% 95%;
 
-  /* Sidebar colors */
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 5.3% 26.1%;
-  --sidebar-primary: 240 5.9% 10%;
+  --error: 0 76% 50%;
+  --error-text: 350 84% 32%;
+  --error-border: 358 75% 70%;
+  --error-surface: 0 100% 97%;
+
+  --info: 210 90% 45%;
+  --info-text: 216 90% 30%;
+  --info-border: 210 70% 65%;
+  --info-surface: 210 100% 96%;
+
+  --neutral-surface: 40 26% 95%;
+  --neutral-border: 34 16% 84%;
+
+  --neutral-50: 42 30% 97%;
+  --neutral-100: 40 24% 93%;
+  --neutral-200: 38 20% 88%;
+  --neutral-300: 36 18% 82%;
+  --neutral-400: 32 16% 64%;
+  --neutral-500: 28 14% 50%;
+  --neutral-600: 26 16% 36%;
+  --neutral-700: 24 18% 24%;
+  --neutral-800: 20 20% 15%;
+
+  --chart-1: 210 100% 24%;
+  --chart-2: 193 82% 38%;
+  --chart-3: 40 90% 58%;
+  --chart-4: 350 74% 46%;
+  --chart-5: 222 28% 40%;
+  --chart-benchmark: 220 12% 60%;
+  --chart-forecast: 210 20% 70%;
+
+  --navy: 210 100% 18%;
+
+  --shadow-soft: 220 43% 11% / 0.1;
+  --shadow-medium: 220 43% 11% / 0.15;
+  --shadow-strong: 220 43% 11% / 0.25;
+
+  --sidebar-background: 38 24% 94%;
+  --sidebar-foreground: 222 32% 24%;
+  --sidebar-primary: 210 100% 18%;
   --sidebar-primary-foreground: 0 0% 98%;
-  --sidebar-accent: 240 4.8% 95.9%;
-  --sidebar-accent-foreground: 240 5.9% 10%;
-  --sidebar-border: 220 13% 91%;
-  --sidebar-ring: 217.2 91.2% 59.8%;
+  --sidebar-accent: 34 20% 90%;
+  --sidebar-accent-foreground: 222 32% 24%;
+  --sidebar-border: 32 18% 84%;
+  --sidebar-ring: 210 82% 32%;
 }
 
 @layer base {
@@ -111,11 +149,10 @@
 
   body {
     @apply font-sans antialiased text-foreground;
-    font-family: 'Source Sans Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     margin: 0;
     padding: 0;
-    /* Professional executive background */
-    background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+    background-color: hsl(var(--background));
     /* Enhanced typography for professional software */
     font-feature-settings: 'tnum', 'kern', 'liga';
     -webkit-font-smoothing: antialiased;
@@ -126,13 +163,13 @@
 
 @layer utilities {
   .text-success {
-    color: hsl(var(--success));
+    color: hsl(var(--success-text));
   }
   .text-warning {
-    color: hsl(var(--warning));
+    color: hsl(var(--warning-text));
   }
   .text-error {
-    color: hsl(var(--error));
+    color: hsl(var(--error-text));
   }
 
   /* WCAG AA compliant contrast improvement */
@@ -165,6 +202,97 @@
     background-color: hsl(var(--surface));
   }
 
+  .text-info {
+    color: hsl(var(--info-text));
+  }
+
+  .bg-success-subtle {
+    background-color: hsl(var(--success-surface));
+  }
+
+  .bg-warning-subtle {
+    background-color: hsl(var(--warning-surface));
+  }
+
+  .bg-error-subtle {
+    background-color: hsl(var(--error-surface));
+  }
+
+  .bg-info-subtle {
+    background-color: hsl(var(--info-surface));
+  }
+
+  .bg-primary-subtle {
+    background-color: hsl(var(--primary-surface));
+  }
+
+  .bg-neutral-subtle {
+    background-color: hsl(var(--neutral-surface));
+  }
+
+  .metric-card {
+    border-width: 1px;
+    border-style: solid;
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--surface));
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .metric-card:hover {
+    box-shadow: 0 18px 30px hsla(210, 22%, 20%, 0.08);
+  }
+
+  .metric-tone-success {
+    border-color: hsl(var(--success-border));
+    background-color: hsl(var(--success-surface));
+  }
+
+  .metric-tone-warning {
+    border-color: hsl(var(--warning-border));
+    background-color: hsl(var(--warning-surface));
+  }
+
+  .metric-tone-danger {
+    border-color: hsl(var(--error-border));
+    background-color: hsl(var(--error-surface));
+  }
+
+  .metric-tone-info {
+    border-color: hsl(var(--info-border));
+    background-color: hsl(var(--info-surface));
+  }
+
+  .metric-tone-neutral {
+    border-color: hsl(var(--neutral-border));
+    background-color: hsl(var(--neutral-surface));
+  }
+
+  .metric-accent {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+  }
+
+  .metric-accent-success {
+    background-color: hsl(var(--success));
+  }
+
+  .metric-accent-warning {
+    background-color: hsl(var(--warning));
+  }
+
+  .metric-accent-danger {
+    background-color: hsl(var(--error));
+  }
+
+  .metric-accent-info {
+    background-color: hsl(var(--info));
+  }
+
+  .metric-accent-neutral {
+    background-color: hsl(var(--neutral-400));
+  }
+
   /* Enhanced UX utility classes */
   .bg-surface-elevated {
     background-color: hsl(var(--surface-elevated));
@@ -172,10 +300,11 @@
 
   /* Professional Typography Classes */
   .font-executive {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.1;
   }
 
   .font-data {
@@ -186,9 +315,9 @@
   }
 
   .font-heading {
-    font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     line-height: 1.2;
   }
 
@@ -196,13 +325,13 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 400;
     letter-spacing: 0.01em;
-    line-height: 1.5;
+    line-height: 1.6;
   }
 
   .font-ui {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.015em;
     line-height: 1.4;
   }
 
@@ -253,15 +382,19 @@
 
   /* Semantic color utility classes for Asana-inspired theme */
   .text-success {
-    color: hsl(var(--success));
+    color: hsl(var(--success-text));
   }
 
   .text-warning {
-    color: hsl(var(--warning));
+    color: hsl(var(--warning-text));
   }
 
   .text-error {
-    color: hsl(var(--error));
+    color: hsl(var(--error-text));
+  }
+
+  .text-info {
+    color: hsl(var(--info-text));
   }
 
   .bg-success {
@@ -293,19 +426,19 @@
   }
 
   .border-success\/20 {
-    border-color: hsl(var(--success) / 0.2);
+    border-color: hsl(var(--success-border));
   }
 
   .border-warning\/20 {
-    border-color: hsl(var(--warning) / 0.2);
+    border-color: hsl(var(--warning-border));
   }
 
   .border-error\/20 {
-    border-color: hsl(var(--error) / 0.2);
+    border-color: hsl(var(--error-border));
   }
 
   .border-primary\/20 {
-    border-color: hsl(var(--primary) / 0.2);
+    border-color: hsl(var(--primary-border));
   }
 
   .font-ui {
@@ -480,15 +613,17 @@
 
   /* Improved button styles */
   .btn-primary-enhanced {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-dark)) 100%);
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
     border: none;
-    transition: all 0.3s ease;
+    box-shadow: 0 6px 18px hsl(var(--primary) / 0.25);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
 
   .btn-primary-enhanced:hover {
-    background: linear-gradient(135deg, hsl(var(--primary-light)) 0%, hsl(var(--primary)) 100%);
+    background-color: hsl(var(--primary) / 0.92);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px hsla(var(--primary) / 0.3);
+    box-shadow: 0 10px 24px hsl(var(--primary) / 0.28);
   }
 
   /* Professional card styling */

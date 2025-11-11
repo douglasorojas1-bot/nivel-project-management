@@ -12,8 +12,8 @@ interface DailyDollarMeterProps {
 const clampNumber = (value: number) => (Number.isFinite(value) ? value : 0);
 
 const getDeltaClass = (value: number) => {
-  if (value > 0) return "text-emerald-600";
-  if (value < 0) return "text-rose-600";
+  if (value > 0) return "text-success";
+  if (value < 0) return "text-error";
   return "text-muted-foreground";
 };
 
@@ -71,31 +71,32 @@ export function DailyDollarMeter({
 
   return (
     <Card>
-      <CardHeader className="pb-4">
-        <CardTitle className="text-base">Daily Dollar Meter</CardTitle>
-        <CardDescription>
+      <CardHeader className="gap-2.5">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">Cash Efficiency Signal</div>
+        <CardTitle className="text-lg font-semibold text-foreground">Daily Dollar Meter</CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">
           Tracking spend velocity against earned value to highlight burn efficiency.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-4">
-        <div>
-          <div className="text-xs font-medium text-muted-foreground uppercase">Burned Today</div>
-          <div className="text-xl font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
+        <div className="space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Burned Today</div>
+          <div className="text-base font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
         </div>
-        <div>
-          <div className="text-xs font-medium text-muted-foreground uppercase">Earned Today</div>
-          <div className="text-xl font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
+        <div className="space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Earned Today</div>
+          <div className="text-base font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
         </div>
-        <div>
-          <div className="text-xs font-medium text-muted-foreground uppercase">Delta</div>
-          <div className={`text-xl font-semibold ${getDeltaClass(delta)}`}>
+        <div className="space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Delta</div>
+          <div className={`text-base font-semibold ${getDeltaClass(delta)}`}>
             {delta >= 0 ? "+" : "-"}
             {formatCurrency(Math.abs(delta))}
           </div>
         </div>
-        <div>
-          <div className="text-xs font-medium text-muted-foreground uppercase">Budget Runway</div>
-          <div className="text-xl font-semibold text-foreground">{runwayLabel}</div>
+        <div className="space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Budget Runway</div>
+          <div className="text-base font-semibold text-foreground">{runwayLabel}</div>
         </div>
       </CardContent>
     </Card>
