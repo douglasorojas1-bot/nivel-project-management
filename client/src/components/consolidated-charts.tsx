@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import InfoTooltip from '@/components/info-tooltip';
-import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList, BarChart as RechartsBarChart, Bar } from 'recharts';
+import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart, ReferenceLine, ReferenceArea, LabelList, BarChart as RechartsBarChart, Bar, Customized } from 'recharts';
 import { getUnifiedRiskLevel } from '@/lib/risk';
 import { computeSPI_t, computeTEAC } from '@/lib/forecasting';
 import {
@@ -42,6 +42,42 @@ const optionalNumber = (value: unknown): number | null => {
   const parsed = safeParseNumber(value);
   return parsed !== null && Number.isFinite(parsed) ? parsed : null;
 };
+
+type SvgLegendItem = { label: string; color: string; type?: 'line' | 'bar'; dashArray?: string };
+const SvgLegend = ({
+  items,
+  x = 20,
+  y = 12,
+  gap = 150,
+}: {
+  items: SvgLegendItem[];
+  x?: number;
+  y?: number;
+  gap?: number;
+}) => (
+  <g transform={`translate(${x}, ${y})`}>
+    {items.map((item, index) => (
+      <g key={`${item.label}-${index}`} transform={`translate(${index * gap}, 0)`}>
+        {item.type === 'bar' ? (
+          <rect x={0} y={-4} width={18} height={6} rx={2} fill={item.color} />
+        ) : (
+          <line
+            x1={0}
+            y1={0}
+            x2={26}
+            y2={0}
+            stroke={item.color}
+            strokeWidth={3}
+            strokeDasharray={item.dashArray}
+          />
+        )}
+        <text x={32} y={4} fill="#374151" fontSize={11} fontWeight="600">
+          {item.label}
+        </text>
+      </g>
+    ))}
+  </g>
+);
 
 interface Baseline {
   id: string;
@@ -634,6 +670,46 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     };
   }, [baselinesKey, selectedBaseline, currentProject, earnedValueMetrics, timelineMethod, eacMethod, serverTrends]);
 
+  const resolvedProjectBudget = useMemo(
+    () => toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget, 0),
+    [currentProject?.totalBudget, currentProject]
+  );
+
+  const deriveSnapshotFinancials = useCallback(
+    (snapshot: any) => {
+      const BAC = resolvedProjectBudget;
+      const EV = ((toFiniteNumber(snapshot?.progress) || 0) / 100) * BAC;
+      const CPI = Math.max(0.1, toFiniteNumber(snapshot?.cpi, 1.0) || 1.0);
+      const CV = toFiniteNumber(snapshot?.costVariance);
+      const AC = EV - CV;
+      const eac = Math.max(0, AC + ((BAC - EV) / CPI));
+      const vac = BAC - eac;
+      return { name: snapshot?.name || '', bac: BAC, eac, vac };
+    },
+    [resolvedProjectBudget]
+  );
+
+  const eacTrendData = useMemo(() => {
+    if (!analytics?.trendData) return [];
+    return analytics.trendData
+      .filter((entry: any): entry is NonNullable<typeof entry> => Boolean(entry))
+      .map((entry: any) => deriveSnapshotFinancials(entry));
+  }, [analytics?.trendData, deriveSnapshotFinancials]);
+
+  const vacTrendData = useMemo(() => {
+    if (!analytics?.trendData) return [];
+    return analytics.trendData
+      .filter((entry: any): entry is NonNullable<typeof entry> => Boolean(entry))
+      .map((entry: any) => {
+        const { name, vac } = deriveSnapshotFinancials(entry);
+        return {
+          name,
+          vacPos: vac > 0 ? vac : 0,
+          vacNeg: vac < 0 ? vac : 0,
+        };
+      });
+  }, [analytics?.trendData, deriveSnapshotFinancials]);
+
   // Unified budget forecast numbers used across cards/badges
   const budgetForecast = useMemo(() => {
     const AC = toFiniteNumber(earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac);
@@ -713,6 +789,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     riskLevel,
     performanceScore
   } = analytics;
+  const confidenceBands = analytics.confidenceBands;
+  const forecastData = analytics.forecast?.forecastData ?? [];
+  const lastForecastIndex = forecastData.length - 1;
   const buildTimelineSummary = useCallback((projection: ReturnType<typeof calculateProjectedCompletion> | null | undefined) => {
     if (!projection) return null;
     const delayDays = projection.delayDays;
@@ -1499,11 +1578,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
                 <Tooltip content={<HistoricalTooltip />} />
 
-                <Legend
-                  verticalAlign="top"
-                  align="right"
-                  iconType="line"
-                  wrapperStyle={{ fontSize: '12px', fontWeight: '500', paddingBottom: '5px' }}
+                <Customized
+                  component={
+                    <SvgLegend
+                      x={40}
+                      y={-6}
+                      gap={150}
+                      items={[
+                        { label: 'SPI', color: '#2563eb', type: 'line' },
+                        { label: 'CPI', color: '#16a34a', type: 'line' },
+                      ]}
+                    />
+                  }
                 />
 
                 <Line
@@ -2217,11 +2303,11 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       />
 
                       {/* Subtle confidence ribbons: SPI/CPI mean ± std from baseline history */}
-                      {analytics.confidenceBands?.spi && (
-                        <ReferenceArea y1={analytics.confidenceBands.spi.lower} y2={analytics.confidenceBands.spi.upper} fill="#2563eb" fillOpacity={0.06} />
+                      {confidenceBands?.spi && (
+                        <ReferenceArea y1={confidenceBands.spi.lower} y2={confidenceBands.spi.upper} fill="#2563eb" fillOpacity={0.06} />
                       )}
-                      {analytics.confidenceBands?.cpi && (
-                        <ReferenceArea y1={analytics.confidenceBands.cpi.lower} y2={analytics.confidenceBands.cpi.upper} fill="#16a34a" fillOpacity={0.06} />
+                      {confidenceBands?.cpi && (
+                        <ReferenceArea y1={confidenceBands.cpi.lower} y2={confidenceBands.cpi.upper} fill="#16a34a" fillOpacity={0.06} />
                       )}
 
                       {/* Reference Line at 1.0 - "On-Plan" */}
@@ -2252,8 +2338,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             const vals = analytics.forecast.forecastData.map((d: any) => Math.max(d.spi || 0, d.cpi || 0));
                             const dataMax = vals.length ? Math.max(...vals) : 1.0;
                             const bandMax = Math.max(
-                              analytics.confidenceBands?.spi?.upper || 0,
-                              analytics.confidenceBands?.cpi?.upper || 0
+                              confidenceBands?.spi?.upper || 0,
+                              confidenceBands?.cpi?.upper || 0
                             );
                             const maxVal = Math.max(1.0, dataMax, bandMax) + 0.05;
                             return Math.min(1.5, Number(maxVal.toFixed(2)));
@@ -2275,12 +2361,18 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       {/* Forecast Tooltip */}
                       <Tooltip content={(props) => <ForecastTooltip {...props} impacts={analytics.forecast?.impacts} />} />
 
-                      {/* Legend top-right inside plot area - larger for presentations */}
-                      <Legend 
-                        verticalAlign="top" 
-                        align="right"
-                        iconType="line"
-                        wrapperStyle={{ fontSize: '12px', fontWeight: '500', paddingBottom: '5px' }}
+                      <Customized
+                        component={
+                          <SvgLegend
+                            x={20}
+                            y={-6}
+                            gap={180}
+                            items={[
+                              { label: 'SPI Projection', color: '#2563eb', type: 'line', dashArray: '4 4' },
+                              { label: 'CPI Projection', color: '#16a34a', type: 'line', dashArray: '6 4' },
+                            ]}
+                          />
+                        }
                       />
 
                       {/* Visual divider line marking "history ends, projection begins" */}
@@ -2307,17 +2399,26 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         dot={{ fill: '#2563eb', r: 3 }}
                         activeDot={{ r: 5, stroke: '#2563eb', strokeWidth: 2 }}
                       >
-                        {/* Data Labels at projected end */}
-                        <LabelList 
-                          dataKey="spi" 
-                          position="top" 
-                          formatter={(value: number, entry: any) => 
-                            entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
-                          }
-                          fontSize={12}
-                          fill="#2563eb"
-                          fontWeight="bold"
-                          offset={5}
+                        <LabelList
+                          dataKey="spi"
+                          content={(props: any) => {
+                            const { index, value, x, y } = props || {};
+                            if (
+                              lastForecastIndex >= 0 &&
+                              typeof index === 'number' &&
+                              index === lastForecastIndex &&
+                              typeof x === 'number' &&
+                              typeof y === 'number' &&
+                              typeof value === 'number'
+                            ) {
+                              return (
+                                <text x={x + 8} y={y - 10} fill="#2563eb" fontSize={12} fontWeight="600">
+                                  {value.toFixed(2)}
+                                </text>
+                              );
+                            }
+                            return null;
+                          }}
                         />
                       </Line>
 
@@ -2332,17 +2433,26 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         dot={{ fill: '#16a34a', r: 3 }}
                         activeDot={{ r: 5, stroke: '#16a34a', strokeWidth: 2 }}
                       >
-                        {/* Data Labels at projected end */}
-                        <LabelList 
-                          dataKey="cpi" 
-                          position="bottom" 
-                          formatter={(value: number, entry: any) => 
-                            entry?.payload?.isForecast && entry?.payload?.progress === 100 ? value.toFixed(2) : ''
-                          }
-                          fontSize={12}
-                          fill="#16a34a"
-                          fontWeight="bold"
-                          offset={5}
+                        <LabelList
+                          dataKey="cpi"
+                          content={(props: any) => {
+                            const { index, value, x, y } = props || {};
+                            if (
+                              lastForecastIndex >= 0 &&
+                              typeof index === 'number' &&
+                              index === lastForecastIndex &&
+                              typeof x === 'number' &&
+                              typeof y === 'number' &&
+                              typeof value === 'number'
+                            ) {
+                              return (
+                                <text x={x + 8} y={y + 18} fill="#16a34a" fontSize={12} fontWeight="600">
+                                  {value.toFixed(2)}
+                                </text>
+                              );
+                            }
+                            return null;
+                          }}
                         />
                       </Line>
                     </RechartsLineChart>
@@ -2413,55 +2523,129 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       className="relative h-96 rounded-md"
                     >
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsLineChart data={analytics.trendData.filter(d => d !== null).map(d => {
-                          // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget, 0);
-                          const EV = ((toFiniteNumber(d?.progress) || 0) / 100) * BAC; // EV = Progress% × BAC
-                          const CPI = toFiniteNumber(d?.cpi, 1.0) || 1.0;
-                          // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
-                          const CV = toFiniteNumber(d?.costVariance);
-                          const AC = EV - CV; // AC = EV - CV
-                          const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
-                          return { name: d?.name || '', eac, bac: BAC };
-                        })} margin={{ top: 16, right: 24, left: 12, bottom: 56 }}>
+                        <RechartsLineChart
+                          data={eacTrendData}
+                          margin={{ top: 48, right: 120, left: 60, bottom: 72 }}
+                        >
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis 
-                            domain={[0, 'dataMax + 50000']} 
-                            tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} 
-                            fontSize={11} 
+                          <YAxis
+                            domain={[0, 'dataMax + 50000']}
+                            tickFormatter={(v) => `$${(v / 1_000_000).toFixed(1)}M`}
+                            fontSize={11}
                             allowDecimals={false}
                             label={{ value: 'Cost ($, millions)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' } }}
                           />
-                          <Tooltip formatter={(value: any, name: any) => {
-                            const label = typeof name === 'string'
-                              ? (name.toUpperCase().includes('EAC') ? 'Projected Cost (EAC)'
-                                : name.toUpperCase().includes('BAC') ? 'Budget (BAC)'
-                                : name)
-                              : String(name);
-                            return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
-                          }} labelFormatter={(l) => `Snapshot ${l}`} />
-                          {/* BAC reference line */}
-                          <ReferenceLine y={currentProject.totalBudget} stroke="#6b7280" strokeDasharray="4 2" label={{ value: 'Budget (BAC)', position: 'right', fill: '#6b7280', fontSize: 12 }} />
-                          {/* Current EAC reference line (live) */}
-                          <ReferenceLine y={budgetForecast.eac} stroke="#0ea5e9" strokeDasharray="2 2" label={{ value: 'Projected Cost (EAC)', position: 'right', fill: '#0ea5e9', fontSize: 12 }} />
-                          <Line type="monotone" dataKey="bac" stroke="#6b7280" strokeDasharray="4 2" dot={false} />
-                          <Line type="monotone" dataKey="eac" stroke="#10b981" strokeWidth={2} dot={false} />
+                          <Customized
+                            component={
+                              <SvgLegend
+                                x={60}
+                                y={-10}
+                                gap={190}
+                                items={[
+                                  { label: 'Budget (BAC)', color: '#6b7280', type: 'line', dashArray: '4 2' },
+                                  { label: 'Projected Cost (EAC)', color: '#10b981', type: 'line' },
+                                ]}
+                              />
+                            }
+                          />
+                          <Tooltip
+                            formatter={(value: any, name: any) => {
+                              const label = typeof name === 'string'
+                                ? (name.toUpperCase().includes('EAC') ? 'Projected Cost (EAC)'
+                                  : name.toUpperCase().includes('BAC') ? 'Budget (BAC)'
+                                  : name)
+                                : String(name);
+                              return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
+                            }}
+                            labelFormatter={(l) => `Snapshot ${l}`}
+                          />
+                          <ReferenceLine
+                            y={resolvedProjectBudget}
+                            stroke="#6b7280"
+                            strokeDasharray="4 2"
+                            label={{ value: 'Budget (BAC)', position: 'right', fill: '#6b7280', fontSize: 12 }}
+                          />
+                          <ReferenceLine
+                            y={budgetForecast.eac}
+                            stroke="#0ea5e9"
+                            strokeDasharray="2 2"
+                            label={{ value: 'Projected Cost (EAC)', position: 'right', fill: '#0ea5e9', fontSize: 12 }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="bac"
+                            stroke="#6b7280"
+                            strokeDasharray="4 2"
+                            dot={{ r: 3, strokeWidth: 1, fill: '#fff' }}
+                            name="Budget (BAC)"
+                            isAnimationActive={false}
+                          >
+                            <LabelList
+                              dataKey="bac"
+                              content={(props: any) => {
+                                const { index, value, x, y } = props || {};
+                                if (
+                                  typeof index === 'number' &&
+                                  index === eacTrendData.length - 1 &&
+                                  typeof value === 'number' &&
+                                  typeof x === 'number' &&
+                                  typeof y === 'number'
+                                ) {
+                                  return (
+                                    <text
+                                      x={x + 8}
+                                      y={y - 10}
+                                      fill="#4b5563"
+                                      fontSize={12}
+                                      fontWeight="600"
+                                    >
+                                      {formatCurrencyCompact(value)}
+                                    </text>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </Line>
+                          <Line
+                            type="monotone"
+                            dataKey="eac"
+                            stroke="#10b981"
+                            strokeWidth={2}
+                            dot={{ r: 3, strokeWidth: 1, fill: '#10b981' }}
+                            name="Projected Cost (EAC)"
+                            isAnimationActive={false}
+                          >
+                            <LabelList
+                              dataKey="eac"
+                              content={(props: any) => {
+                                const { index, value, x, y } = props || {};
+                                if (
+                                  typeof index === 'number' &&
+                                  index === eacTrendData.length - 1 &&
+                                  typeof value === 'number' &&
+                                  typeof x === 'number' &&
+                                  typeof y === 'number'
+                                ) {
+                                  return (
+                                    <text
+                                      x={x + 8}
+                                      y={y + 18}
+                                      fill="#047857"
+                                      fontSize={12}
+                                      fontWeight="600"
+                                    >
+                                      {formatCurrencyCompact(value)}
+                                    </text>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </Line>
                         </RechartsLineChart>
                       </ResponsiveContainer>
-                      {/* Custom legend overlay inside chart container (bottom-center, non-interactive) */}
-                      <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 z-10">
-                        <div className="bg-white/85 backdrop-blur-sm border border-gray-200 rounded px-2.5 py-1 shadow-sm text-[11px] text-gray-700 flex items-center gap-4">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-block w-6 h-0.5 bg-gray-500 rounded" />
-                            <span>Budget (BAC)</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="inline-block w-6 h-0.5 bg-emerald-500 rounded" />
-                            <span>Projected Cost (EAC)</span>
-                          </div>
-                        </div>
-                      </div>
                     </ChartExportWrapper>
 
                     {/* Over / Under Budget */}
@@ -2473,54 +2657,95 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       className="relative h-96 mt-2 rounded-md"
                     >
                       <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={(analytics?.trendData || []).filter(d => d !== null).map(d => {
-                          // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
-                          const BAC = toFiniteNumber(currentProject?.totalBudget ?? (currentProject as any)?.budget, 0);
-                          const EV = ((toFiniteNumber(d?.progress) || 0) / 100) * BAC; // EV = Progress% × BAC
-                          const CPI = toFiniteNumber(d?.cpi, 1.0) || 1.0;
-                          // Estimate AC from Cost Variance: CV = EV - AC, so AC = EV - CV
-                          const CV = toFiniteNumber(d?.costVariance);
-                          const AC = EV - CV; // AC = EV - CV
-                          const eac = Math.max(0, AC + ((BAC - EV) / Math.max(CPI, 0.1))); // PMI Standard EAC
-                          const vac = BAC - eac;
-                          return { name: d?.name || '', vacPos: vac > 0 ? vac : 0, vacNeg: vac < 0 ? vac : 0 };
-                        })} margin={{ top: 16, right: 24, left: 12, bottom: 56 }} barCategoryGap="25%" barGap={2}>
+                        <RechartsBarChart
+                          data={vacTrendData}
+                          margin={{ top: 40, right: 80, left: 60, bottom: 72 }}
+                          barCategoryGap="25%"
+                          barGap={2}
+                        >
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
-                          <YAxis 
-                            domain={['dataMin - 50000', 'dataMax + 50000']} 
-                            tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} 
-                            fontSize={11} 
+                          <YAxis
+                            domain={['dataMin - 50000', 'dataMax + 50000']}
+                            tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
+                            fontSize={11}
                             allowDecimals={false}
                             label={{ value: 'Variance ($, thousands)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: '11px', fill: '#374151' } }}
                           />
-                          <Tooltip formatter={(value: any, name: any) => {
-                            const label = typeof name === 'string'
-                              ? (name.toLowerCase().includes('under') ? 'Under Budget (VAC)'
-                                : name.toLowerCase().includes('over') ? 'Over Budget (VAC)'
-                                : name)
-                              : String(name);
-                            return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
-                          }} labelFormatter={(l) => `Snapshot ${l}`} />
-                          {/* Zero baseline for over/under */}
+                          <Customized
+                            component={
+                              <SvgLegend
+                                x={70}
+                                y={-10}
+                                gap={160}
+                                items={[
+                                  { label: 'Under Budget (VAC)', color: '#10b981', type: 'bar' },
+                                  { label: 'Over Budget (VAC)', color: '#ef4444', type: 'bar' },
+                                ]}
+                              />
+                            }
+                          />
+                          <Tooltip
+                            formatter={(value: any, name: any) => {
+                              const label = typeof name === 'string'
+                                ? (name.toLowerCase().includes('under') ? 'Under Budget (VAC)'
+                                  : name.toLowerCase().includes('over') ? 'Over Budget (VAC)'
+                                  : name)
+                                : String(name);
+                              return [typeof value === 'number' ? formatCurrencyCompact(value as number) : String(value), label];
+                            }}
+                            labelFormatter={(l) => `Snapshot ${l}`}
+                          />
                           <ReferenceLine y={0} stroke="#9ca3af" />
-                          <Bar dataKey="vacPos" name="Under Budget (VAC)" fill="#10b981" />
-                          <Bar dataKey="vacNeg" name="Over Budget (VAC)" fill="#ef4444" />
+                          <Bar dataKey="vacPos" name="Under Budget (VAC)" fill="#10b981">
+                            <LabelList
+                              dataKey="vacPos"
+                              content={(props: any) => {
+                                const { value, x, y } = props || {};
+                                if (typeof value === 'number' && value > 0 && typeof x === 'number' && typeof y === 'number') {
+                                  return (
+                                    <text
+                                      x={x}
+                                      y={y - 6}
+                                      fill="#047857"
+                                      fontSize={11}
+                                      fontWeight="600"
+                                      textAnchor="middle"
+                                    >
+                                      {formatCurrencyCompact(value)}
+                                    </text>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </Bar>
+                          <Bar dataKey="vacNeg" name="Over Budget (VAC)" fill="#ef4444">
+                            <LabelList
+                              dataKey="vacNeg"
+                              content={(props: any) => {
+                                const { value, x, y, height } = props || {};
+                                if (typeof value === 'number' && value < 0 && typeof x === 'number' && typeof y === 'number') {
+                                  const labelY = typeof height === 'number' ? y + height + 14 : y + 14;
+                                  return (
+                                    <text
+                                      x={x}
+                                      y={labelY}
+                                      fill="#b91c1c"
+                                      fontSize={11}
+                                      fontWeight="600"
+                                      textAnchor="middle"
+                                    >
+                                      {formatCurrencyCompact(value)}
+                                    </text>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </Bar>
                         </RechartsBarChart>
                       </ResponsiveContainer>
-                      {/* Custom legend overlay inside chart container (bottom-center, non-interactive) */}
-                      <div className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 z-10">
-                        <div className="bg-white/85 backdrop-blur-sm border border-gray-200 rounded px-2.5 py-1 shadow-sm text-[11px] text-gray-700 flex items-center gap-4">
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-[2px]" />
-                            <span>Under Budget</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-block w-2.5 h-2.5 bg-red-500 rounded-[2px]" />
-                            <span>Over Budget</span>
-                          </div>
-                        </div>
-                      </div>
                     </ChartExportWrapper>
                     {/* Consolidated notes for Cost Projections (single instance) */}
                     <div className="mt-1 mb-1 text-[11px] text-gray-600 text-center">

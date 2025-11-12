@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, useEffect } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, Area, AreaChart, BarChart, Bar } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Area, AreaChart, BarChart, Bar, LabelList, Customized } from "recharts";
 import { formatCurrency, calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
 import { TrendingUp, DollarSign, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,6 +43,41 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   // State for managing explanation dialogs and monthly chart visibility
   const [explanationDialog, setExplanationDialog] = useState<'burnRate' | 'utilization' | 'remaining' | null>(null);
   const [showMonthlyChart, setShowMonthlyChart] = useState(false);
+
+  const InlineSvgLegend = ({
+    items,
+    x = 20,
+    y = 12,
+    gap = 180,
+  }: {
+    items: Array<{ label: string; color: string; type?: 'line' | 'bar'; dashArray?: string }>;
+    x?: number;
+    y?: number;
+    gap?: number;
+  }) => (
+    <g transform={`translate(${x}, ${y})`}>
+      {items.map((item, index) => (
+        <g key={`${item.label}-${index}`} transform={`translate(${index * gap}, 0)`}>
+          {item.type === 'bar' ? (
+            <rect x={0} y={-4} width={18} height={6} rx={2} fill={item.color} />
+          ) : (
+            <line
+              x1={0}
+              y1={0}
+              x2={26}
+              y2={0}
+              stroke={item.color}
+              strokeWidth={item.type === 'line' ? 3 : 2}
+              strokeDasharray={item.dashArray}
+            />
+          )}
+          <text x={32} y={4} fill="#374151" fontSize={11} fontWeight="600">
+            {item.label}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
 
   // Prefer server-provided EVM metrics; fallback to local calculation
   const evm = useMemo(() => {
@@ -271,6 +306,49 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   const currentData = cashFlowData[cashFlowData.length - 1];
   
   // Cash flow data generated for current date calculations
+  const lastCashIndex = cashFlowData.length - 1;
+  const formatCompactCurrency = (value: number) => {
+    if (!Number.isFinite(value)) return '$0';
+    if (Math.abs(value) >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+    if (Math.abs(value) >= 1_000) return `$${Math.round(value / 1000)}k`;
+    return formatCurrency(value);
+  };
+  const renderLineEndLabel = (color: string, dy: number) => (props: any) => {
+    const { index, x, y, value } = props || {};
+    if (
+      lastCashIndex < 0 ||
+      typeof index !== 'number' ||
+      index !== lastCashIndex ||
+      typeof x !== 'number' ||
+      typeof y !== 'number' ||
+      typeof value !== 'number'
+    ) {
+      return null;
+    }
+    return (
+      <text x={x + 10} y={y + dy} fill={color} fontSize={11} fontWeight="600">
+        {formatCompactCurrency(value)}
+      </text>
+    );
+  };
+  const renderMonthlyEndLabel = (color: string, dy: number) => (props: any) => {
+    const { index, x, y, value } = props || {};
+    if (
+      lastCashIndex < 0 ||
+      typeof index !== 'number' ||
+      index !== lastCashIndex ||
+      typeof x !== 'number' ||
+      typeof y !== 'number' ||
+      typeof value !== 'number'
+    ) {
+      return null;
+    }
+    return (
+      <text x={x} y={y + dy} fill={color} fontSize={11} fontWeight="600" textAnchor="middle">
+        {formatCompactCurrency(value)}
+      </text>
+    );
+  };
   
   // Use project's official budget consistently
   const totalBudget = useMemo(() => 
@@ -484,6 +562,19 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 data={cashFlowData} 
                 margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
               >
+                <Customized
+                  component={
+                    <InlineSvgLegend
+                      x={20}
+                      y={-6}
+                      items={[
+                        { label: 'Planned (S-Curve)', color: '#3B82F6', type: 'line', dashArray: '6 3' },
+                        { label: 'Budget Forecast (EAC)', color: '#8B5CF6', type: 'line', dashArray: '4 6' },
+                        { label: 'Actual Spend', color: '#EF4444', type: 'line' },
+                      ]}
+                    />
+                  }
+                />
                 {/* Executive-grade grid */}
                 <CartesianGrid 
                   strokeDasharray="2 2" 
@@ -569,20 +660,6 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   }}
                 />
                 
-                {/* Top-Right Legend */}
-                <Legend 
-                  verticalAlign="top"
-                  height={25}
-                  iconType="line"
-                  wrapperStyle={{
-                    fontSize: "11px",
-                    fontWeight: "500",
-                    paddingTop: "0px",
-                    paddingRight: "20px",
-                    textAlign: "right"
-                  }}
-                />
-                
                 {/* Enhanced "Today" Marker with Orange Accent - Dynamic Date */}
                 <ReferenceLine 
                   x={todayMarker} 
@@ -627,7 +704,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     stroke: "white",
                     fillOpacity: 0.9
                   }}
-                />
+                >
+                  <LabelList content={renderLineEndLabel('#3B82F6', -8)} />
+                </Line>
                 
                 {/* EAC Forecast Line - Matches Budget Forecast Card */}
                 <Line 
@@ -651,7 +730,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     stroke: "white",
                     fillOpacity: 0.9
                   }}
-                />
+                >
+                  <LabelList content={renderLineEndLabel('#8B5CF6', 0)} />
+                </Line>
                 
                 {/* Actual Spend Line - Solid and Thicker */}
                 <Line 
@@ -672,7 +753,9 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     strokeWidth: 3,
                     stroke: "white"
                   }}
-                />
+                >
+                  <LabelList content={renderLineEndLabel('#EF4444', 14)} />
+                </Line>
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -711,6 +794,19 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                       data={cashFlowData} 
                       margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
                     >
+                      <Customized
+                        component={
+                          <InlineSvgLegend
+                            x={60}
+                            y={0}
+                            gap={160}
+                            items={[
+                              { label: 'Planned Monthly', color: '#3B82F6', type: 'bar' },
+                              { label: 'Actual Monthly', color: '#EF4444', type: 'bar' },
+                            ]}
+                          />
+                        }
+                      />
                       <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
                       <XAxis 
                         dataKey="month" 
@@ -767,17 +863,17 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                         fillOpacity={0.6}
                         name="monthlyPlanned"
                         radius={[3, 3, 0, 0]}
-                      />
+                      >
+                        <LabelList content={renderMonthlyEndLabel('#1d4ed8', -8)} />
+                      </Bar>
                       <Bar 
                         dataKey="monthlyActual" 
                         fill="#EF4444" 
                         name="monthlyActual"
                         radius={[3, 3, 0, 0]}
-                      />
-                      <Legend 
-                        formatter={(value) => value === 'monthlyPlanned' ? 'Planned Monthly' : 'Actual Monthly'}
-                        wrapperStyle={{ fontSize: "12px", fontWeight: "500", paddingTop: "10px" }}
-                      />
+                      >
+                        <LabelList content={renderMonthlyEndLabel('#dc2626', 18)} />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

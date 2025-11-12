@@ -435,6 +435,17 @@ class ExportService {
     }
   }
 
+  private cleanExportSvgMarkup(svgMarkup: string): string {
+    if (typeof svgMarkup !== 'string') return '';
+
+    return svgMarkup
+      .replace(/<\?xml[\s\S]*?\?>/gi, '')
+      .replace(/<!DOCTYPE[\s\S]*?\]>/gi, '')
+      .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .trim();
+  }
+
   private isSvgDataUrl(dataUrl?: string | null): boolean {
     return typeof dataUrl === 'string' && dataUrl.startsWith('data:image/svg+xml');
   }
@@ -725,10 +736,12 @@ class ExportService {
     subtitle?: string;
     orientation: 'portrait' | 'landscape';
   }): string {
+    const sanitizedSvgMarkup = this.cleanExportSvgMarkup(params.svgMarkup) || params.svgMarkup;
     const safeTitle = this.sanitizeText(params.title || 'Chart');
     const safeSubtitle = params.subtitle ? this.sanitizeText(params.subtitle) : '';
     const orientationCss = params.orientation === 'landscape' ? 'landscape' : 'portrait';
-    const maxWidth = Math.max(320, Math.round(params.width));
+    const naturalWidth = Math.max(320, Math.round(params.width));
+    const displayWidth = Math.min(1250, Math.max(640, naturalWidth));
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -747,7 +760,7 @@ class ExportService {
         font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
         display: flex;
         flex-direction: column;
-        align-items: center;
+        align-items: stretch;
         justify-content: flex-start;
         gap: 16px;
       }
@@ -765,14 +778,18 @@ class ExportService {
         text-align: center;
       }
       .chart-wrapper {
-        width: 100%;
-        max-width: ${maxWidth}px;
+        width: ${displayWidth}px;
+        max-width: calc(100% - 60px);
         display: flex;
+        margin: 0 auto 12px;
         justify-content: center;
+        padding: 8px 12px;
       }
       .chart-wrapper svg {
-        width: 100%;
-        height: auto;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible;
+        max-width: 100%;
       }
     </style>
   </head>
@@ -780,7 +797,7 @@ class ExportService {
     <h1 class="title">${safeTitle}</h1>
     ${safeSubtitle ? `<p class="subtitle">${safeSubtitle}</p>` : ''}
     <div class="chart-wrapper">
-      ${params.svgMarkup}
+      ${sanitizedSvgMarkup}
     </div>
   </body>
 </html>`;
