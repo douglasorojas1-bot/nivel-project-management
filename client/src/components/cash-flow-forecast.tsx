@@ -268,7 +268,25 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   }, [new Date().toDateString()]); // Re-calculate when date changes
 
   const cashFlowData = generateCashFlowData;
-  const currentData = cashFlowData[cashFlowData.length - 1];
+
+  const currentCashFlowPoint = useMemo(() => {
+    if (!cashFlowData.length) {
+      return null;
+    }
+    const today = new Date();
+    let latest = cashFlowData[0];
+
+    for (const point of cashFlowData) {
+      const pointDate = new Date(point.date);
+      if (pointDate <= today) {
+        latest = point;
+      } else {
+        break;
+      }
+    }
+
+    return latest ?? cashFlowData[cashFlowData.length - 1];
+  }, [cashFlowData]);
   
   // Cash flow data generated for current date calculations
   
@@ -299,25 +317,34 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
   const projectMetrics = useMemo(() => {
     const taskSum = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
     const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-    const plannedToDate = cashFlowData.find(d => d.month === todayMarker)?.plannedCumulative || 0;
-    const actualToDate = cashFlowData.find(d => d.month === todayMarker)?.actualCumulative || actualSum;
-    
+    const plannedToDate = currentCashFlowPoint?.plannedCumulative
+      ?? cashFlowData.find(d => d.month === todayMarker)?.plannedCumulative
+      ?? 0;
+    const actualToDate = currentCashFlowPoint?.actualCumulative
+      ?? cashFlowData.find(d => d.month === todayMarker)?.actualCumulative
+      ?? actualSum;
+
+    const totalActualCost = aggregatedMonthly && aggregatedMonthly.length > 0
+      ? actualToDate
+      : actualSum;
+
     return {
       totalTaskCost: taskSum,
-      totalActualCost: actualSum,
+      totalActualCost,
       plannedToDate,
       actualToDate,
       variance: actualToDate - plannedToDate,
       variancePercent: plannedToDate > 0 ? ((actualToDate - plannedToDate) / plannedToDate) * 100 : 0
     };
-  }, [tasks, cashFlowData, todayMarker]);
+  }, [tasks, cashFlowData, todayMarker, currentCashFlowPoint, aggregatedMonthly]);
   
   // Calculate current actual cost for display (updates with task actual cost changes)
   const currentActual = useMemo(() => {
-    const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-    // Real-time actual cost calculation
-    return currentData?.actualCumulative || actualSum;
-  }, [currentData, tasks, totalBudget]);
+    if (currentCashFlowPoint) {
+      return currentCashFlowPoint.actualCumulative;
+    }
+    return tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+  }, [currentCashFlowPoint, tasks]);
   
   // Calculate burn rate (monthly average) - updates with task changes from dashboard
   const monthlyBurnRate = useMemo(() => {
