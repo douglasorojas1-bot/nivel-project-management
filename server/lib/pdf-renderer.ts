@@ -8,7 +8,7 @@ import {
   resolveBuildId,
 } from '@puppeteer/browsers';
 
-type HeadlessEngineName = 'puppeteer' | 'playwright';
+type HeadlessEngineName = 'puppeteer' | 'playwright' | 'lambda-chromium';
 
 interface RenderResult {
   buffer: Buffer;
@@ -196,6 +196,82 @@ async function tryLoadPuppeteer(): Promise<HeadlessEngine | null> {
   };
 }
 
+async function tryLoadLambdaChromium(): Promise<HeadlessEngine | null> {
+  const [chromiumMod, puppeteerMod] = await Promise.all([
+    tryLoadModule('@sparticuz/chromium'),
+    tryLoadModule('puppeteer-core'),
+  ]);
+
+  if (!chromiumMod || !puppeteerMod) {
+    return null;
+  }
+
+  const chromium = (chromiumMod as any).default ?? chromiumMod;
+  const puppeteer = (puppeteerMod as any).default ?? puppeteerMod;
+  if (typeof puppeteer?.launch !== 'function') {
+    return null;
+  }
+
+  const launchWithChromium = async () => {
+    const executablePath = await chromium.executablePath();
+    return puppeteer.launch({
+      args: chromium.args,
+      defaultViewport: chromium.defaultViewport ?? { width: 1280, height: 720 },
+      executablePath,
+      headless: chromium.headless ?? true,
+      ignoreHTTPSErrors: true,
+    });
+  };
+
+  return {
+    name: 'lambda-chromium',
+    async renderHtml(html: string) {
+      const browser = await launchWithChromium();
+      try {
+        const page = await browser.newPage();
+        try {
+          await page.setContent(html, { waitUntil: 'networkidle0' });
+          const pdf: Buffer = await page.pdf({ format: 'A4', printBackground: true });
+          return Buffer.from(pdf);
+        } finally {
+          await page.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+    async renderUrl(url: string, options?: RenderUrlOptions) {
+      const browser = await launchWithChromium();
+      try {
+        const page = await browser.newPage();
+        try {
+          if (options?.viewport) {
+            await page.setViewport({
+              width: options.viewport.width,
+              height: options.viewport.height,
+              deviceScaleFactor: options.viewport.deviceScaleFactor ?? 1,
+            });
+          }
+          await page.goto(url, { waitUntil: 'networkidle0' });
+          if (options?.waitUntilReady) {
+            await page.waitForFunction(options.waitUntilReady, { timeout: options.timeoutMs ?? 30000 });
+          }
+          const pdfOptions: Record<string, unknown> = {
+            format: options?.format ?? 'A4',
+            printBackground: options?.printBackground ?? true,
+          };
+          const pdf: Buffer = await page.pdf(pdfOptions);
+          return Buffer.from(pdf);
+        } finally {
+          await page.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+  };
+}
+
 async function tryLoadPlaywright(): Promise<HeadlessEngine | null> {
   const mod = await tryLoadModule('playwright');
   if (!mod) return null;
@@ -274,51 +350,68 @@ async function tryLoadPlaywright(): Promise<HeadlessEngine | null> {
 }
 
 /**
- * Attempts to render HTML to PDF using Puppeteer first, then Playwright.
+ * Attempts to render HTML to PDF using any available engine (Puppeteer, Lambda Chromium, Playwright).
  * Throws if neither engine is available.
  */
 export async function renderPdfFromHtml(html: string): Promise<RenderResult> {
-  const puppeteerEngine = await tryLoadPuppeteer();
-  if (puppeteerEngine) {
-    const buffer = await puppeteerEngine.renderHtml(html);
-    return { buffer, engine: puppeteerEngine.name };
+  const engines = await collectEngines();
+  if (engines.length === 0) {
+    throw new Error(
+      'No headless browser available. Install either "puppeteer", "@sparticuz/chromium", or "playwright" to enable PDF exports.'
+    );
   }
 
-  const playwrightEngine = await tryLoadPlaywright();
-  if (playwrightEngine) {
-    const buffer = await playwrightEngine.renderHtml(html);
-    return { buffer, engine: playwrightEngine.name };
+  let lastError: unknown;
+  for (const engine of engines) {
+    try {
+      const buffer = await engine.renderHtml(html);
+      return { buffer, engine: engine.name };
+    } catch (error) {
+      lastError = error;
+      console.error(`❌ ${engine.name} failed to render HTML PDF:`, error);
+    }
   }
 
-  throw new Error(
-    'No headless browser available. Install either "puppeteer" or "playwright" to enable PDF exports.'
-  );
+  throw lastError instanceof Error ? lastError : new Error('All headless engines failed to render HTML PDF');
 }
 
 export async function renderPdfFromUrl(url: string, options?: RenderUrlOptions): Promise<RenderResult> {
-  const puppeteerEngine = await tryLoadPuppeteer();
-  if (puppeteerEngine) {
-    const buffer = await puppeteerEngine.renderUrl(url, options);
-    return { buffer, engine: puppeteerEngine.name };
+  const engines = await collectEngines();
+  if (engines.length === 0) {
+    throw new Error(
+      'No headless browser available. Install either "puppeteer", "@sparticuz/chromium", or "playwright" to enable PDF exports.'
+    );
   }
 
-  const playwrightEngine = await tryLoadPlaywright();
-  if (playwrightEngine) {
-    const buffer = await playwrightEngine.renderUrl(url, options);
-    return { buffer, engine: playwrightEngine.name };
+  let lastError: unknown;
+  for (const engine of engines) {
+    try {
+      const buffer = await engine.renderUrl(url, options);
+      return { buffer, engine: engine.name };
+    } catch (error) {
+      lastError = error;
+      console.error(`❌ ${engine.name} failed to render URL PDF:`, error);
+    }
   }
 
-  throw new Error(
-    'No headless browser available. Install either "puppeteer" or "playwright" to enable PDF exports.'
-  );
+  throw lastError instanceof Error ? lastError : new Error('All headless engines failed to render URL PDF');
 }
 
 export async function detectAvailablePdfEngine(): Promise<HeadlessEngineName | null> {
+  const engines = await collectEngines();
+  return engines.length > 0 ? engines[0].name : null;
+}
+
+async function collectEngines(): Promise<HeadlessEngine[]> {
+  const engines: HeadlessEngine[] = [];
   const puppeteerEngine = await tryLoadPuppeteer();
-  if (puppeteerEngine) return puppeteerEngine.name;
+  if (puppeteerEngine) engines.push(puppeteerEngine);
+
+  const lambdaEngine = await tryLoadLambdaChromium();
+  if (lambdaEngine) engines.push(lambdaEngine);
 
   const playwrightEngine = await tryLoadPlaywright();
-  if (playwrightEngine) return playwrightEngine.name;
+  if (playwrightEngine) engines.push(playwrightEngine);
 
-  return null;
+  return engines;
 }
