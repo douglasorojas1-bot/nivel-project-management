@@ -1,4 +1,3 @@
-import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -19,8 +18,8 @@ export default function ReportExportDialog({
   open,
   onOpenChange,
   isExporting,
-  selectedCharts,
-  setSelectedCharts,
+  selectedCharts: _selectedCharts,
+  setSelectedCharts: _setSelectedCharts,
   onConfirm,
 }: ReportExportDialogProps) {
   return (
@@ -32,41 +31,20 @@ export default function ReportExportDialog({
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-3">
-            <Label className="text-sm font-medium">Select Charts to Include:</Label>
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <Checkbox id="kpi-metrics" checked={selectedCharts.kpiMetrics} disabled aria-readonly />
-                <Label htmlFor="kpi-metrics" className="text-sm text-muted-foreground">
-                  KPI Metrics (always included)
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="cash-flow"
-                  checked={selectedCharts.cashFlowForecast}
-                  onCheckedChange={(checked) =>
-                    setSelectedCharts((current) => ({ ...current, cashFlowForecast: checked === true }))
-                  }
-                />
-                <Label htmlFor="cash-flow" className="text-sm">
-                  Cash Flow Forecast
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="performance-intelligence"
-                  checked={selectedCharts.performanceIntelligence}
-                  onCheckedChange={(checked) =>
-                    setSelectedCharts((current) => ({ ...current, performanceIntelligence: checked === true }))
-                  }
-                />
-                <Label htmlFor="performance-intelligence" className="text-sm">
-                  Performance Intelligence (Trends + Forecasting)
-                </Label>
-              </div>
-            </div>
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Included in this PDF export:</Label>
+            <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+              <li>Executive overview with SPI, CPI, and progress callouts</li>
+              <li>Financial snapshot covering budget, spend, and variances</li>
+              <li>Priority action list for schedule, cost, momentum, and risk</li>
+              <li>Upcoming milestones with status and dates</li>
+              <li>Risk outlook summary with current level and watchpoints</li>
+              <li>Critical task watchlist with owners, dates, and cost variance</li>
+            </ul>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Charts and visual exports are no longer included. Use the CSV/Excel option for detailed raw data.
+          </p>
         </div>
         <DialogFooter className="pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -2,6 +2,7 @@
 // Lightweight implementation for generating various report formats
 
 import { Task, Project } from '@shared/schema';
+import { svgAsDataUri, svgAsPngUri } from 'save-svg-as-png';
 
 
 export interface ReportData {
@@ -36,7 +37,7 @@ interface ImagePdfOptions {
 }
 
 const SERVER_PDF_POLL_INTERVAL_MS = 800;
-const SERVER_PDF_TIMEOUT_MS = 20_000;
+const SERVER_PDF_TIMEOUT_MS = 60_000;
 
 class ExportService {
 
@@ -92,7 +93,7 @@ class ExportService {
       throw new Error('React createElement is unavailable for PDF generation');
     }
     const element = createElement(ReportDocument, { data });
-    const instance = pdfFactory(element);
+    const instance = pdfFactory(element as any);
     return await instance.toBlob();
   }
 
@@ -134,7 +135,7 @@ class ExportService {
     }
 
     const element = createElement(Component, props);
-    const instance = pdfFactory(element);
+    const instance = pdfFactory(element as any);
     return await instance.toBlob();
   }
 
@@ -338,6 +339,102 @@ class ExportService {
     }
   }
 
+  private decodeSvgDataUrl(dataUrl: string): string {
+    try {
+      const commaIndex = dataUrl.indexOf(',');
+      if (commaIndex === -1) {
+        throw new Error('Invalid SVG data URL format');
+      }
+      const metadata = dataUrl.slice(0, commaIndex);
+      const encoded = dataUrl.slice(commaIndex + 1);
+      let decoded: string;
+      if (/;base64/i.test(metadata)) {
+        if (typeof atob === 'function') {
+          decoded = atob(encoded);
+        } else if (typeof Buffer !== 'undefined') {
+          decoded = Buffer.from(encoded, 'base64').toString('utf-8');
+        } else {
+          throw new Error('Base64 decoding not available in this environment');
+        }
+      } else {
+        decoded = decodeURIComponent(encoded);
+      }
+      return decoded.replace(/^\s*<\?xml[^>]*>\s*/i, '');
+    } catch (error) {
+      console.error('❌ Failed to decode SVG data URL:', error);
+      throw error;
+    }
+  }
+
+  private sanitizeSvgForCanvg(svgMarkup: string): string | null {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
+      const parseError = doc.querySelector('parsererror');
+      if (parseError) {
+        console.warn('⚠️ SVG sanitization aborted: parse error detected');
+        return svgMarkup;
+      }
+
+      const styleElements = doc.querySelectorAll('style');
+      styleElements.forEach((styleEl) => {
+        try {
+          const cssText = styleEl.textContent ?? '';
+          const sanitizer = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+          sanitizer.textContent = '';
+
+          const rules = cssText
+            .split('}')
+            .map((rule) => rule.trim())
+            .filter(Boolean)
+            .map((rule) => `${rule}}`);
+
+          const safeRules: string[] = [];
+          rules.forEach((rule) => {
+            const match = rule.match(/^([^{]+)\{([\s\S]*)\}$/);
+            if (!match) return;
+            let selectors = match[1];
+            const declarations = match[2];
+
+            selectors = selectors
+              .replace(/\:where\(([^()]*?)\)/g, '$1')
+              .replace(/\:is\(([^()]*?)\)/g, '$1');
+
+            const selectorList = selectors
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .filter((selector) => {
+                if (selector.includes('[class~=') && selector.includes('*)')) {
+                  return false;
+                }
+                try {
+                  doc.querySelector(selector);
+                  return true;
+                } catch {
+                  return false;
+                }
+              });
+
+            if (selectorList.length === 0) return;
+            safeRules.push(`${selectorList.join(', ')} {${declarations}`);
+          });
+
+          styleEl.textContent = safeRules.join('\n');
+        } catch (styleError) {
+          console.warn('⚠️ Failed to sanitize a style block, skipping it', styleError);
+          styleEl.textContent = '';
+        }
+      });
+
+      const serialize = new XMLSerializer();
+      return serialize.serializeToString(doc.documentElement);
+    } catch (error) {
+      console.warn('⚠️ SVG sanitization failed, returning original markup', error);
+      return svgMarkup;
+    }
+  }
+
   private isSvgDataUrl(dataUrl?: string | null): boolean {
     return typeof dataUrl === 'string' && dataUrl.startsWith('data:image/svg+xml');
   }
@@ -360,7 +457,7 @@ class ExportService {
     const svgMarkup = encoded ? decodeURIComponent(encoded) : '';
     const parser = new DOMParser();
     const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
-    const svgEl = doc.documentElement as SVGSVGElement;
+    const svgEl = doc.documentElement as unknown as SVGSVGElement;
 
     const viewBoxAttr = svgEl.getAttribute('viewBox');
     const widthAttr = svgEl.getAttribute('width');
@@ -400,6 +497,390 @@ class ExportService {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     return canvas.toDataURL('image/png', 0.98);
+  }
+
+  private findPrimarySvgIndex(svgElements: NodeListOf<SVGSVGElement>): number {
+    if (!svgElements || svgElements.length === 0) {
+      return -1;
+    }
+
+    const svgArray = Array.from(svgElements);
+    let bestIndex = 0;
+    let bestScore = -Infinity;
+
+    svgArray.forEach((svg, index) => {
+      const rect = svg.getBoundingClientRect?.();
+      const fallbackWidth = parseFloat(svg.getAttribute('width') || '0') || 0;
+      const fallbackHeight = parseFloat(svg.getAttribute('height') || '0') || 0;
+      const width = rect?.width || fallbackWidth;
+      const height = rect?.height || fallbackHeight;
+      let score = Math.max(width, 0) * Math.max(height, 0);
+
+      if (!Number.isFinite(score) || score === 0) {
+        const viewBoxAttr = svg.getAttribute('viewBox');
+        if (viewBoxAttr) {
+          const parts = viewBoxAttr.split(/[ ,]+/).map(Number);
+          if (parts.length === 4) {
+            const vbScore = Math.max(parts[2], 0) * Math.max(parts[3], 0);
+            score = Math.max(score, vbScore);
+          }
+        }
+      }
+
+      if (svg.classList?.contains('recharts-surface')) {
+        score *= 1000;
+      } else if (svg.closest?.('[data-chart-export="true"]')) {
+        score *= 100;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIndex = index;
+      }
+    });
+
+    return bestIndex;
+  }
+
+  async exportChartSvgAsPdf(
+    elementId: string,
+    options: {
+      filename: string;
+      title: string;
+      subtitle?: string;
+      orientation: 'portrait' | 'landscape';
+      backgroundColor?: string;
+    }
+  ): Promise<boolean> {
+    const element = document.getElementById(elementId);
+    if (!element) {
+      console.warn(`❌ Chart export failed: element "${elementId}" not found`);
+      return false;
+    }
+
+    // Ensure layout has stabilized before reading SVG contents
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+
+    let svgElements = element.querySelectorAll('svg') as NodeListOf<SVGSVGElement>;
+    if (svgElements.length === 0) {
+      // Wait briefly and retry to allow charts to finish rendering
+      for (let i = 0; i < 5; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        svgElements = element.querySelectorAll('svg') as NodeListOf<SVGSVGElement>;
+        if (svgElements.length > 0) break;
+      }
+    }
+
+    if (svgElements.length === 0) {
+      console.warn(`❌ Chart export failed: no SVG content found within "${elementId}"`);
+      return false;
+    }
+
+    const primarySvgIndex = this.findPrimarySvgIndex(svgElements);
+    if (primarySvgIndex === -1) {
+      console.warn(`❌ Chart export failed: unable to resolve a primary SVG within "${elementId}"`);
+      return false;
+    }
+
+    const snapshot = element.cloneNode(true) as HTMLElement;
+    const tempWrapper = document.createElement('div');
+    tempWrapper.style.position = 'fixed';
+    tempWrapper.style.pointerEvents = 'none';
+    tempWrapper.style.opacity = '0';
+    tempWrapper.style.left = '-10000px';
+    tempWrapper.style.top = '-10000px';
+    tempWrapper.appendChild(snapshot);
+    document.body.appendChild(tempWrapper);
+
+    const snapshotSvgElements = snapshot.querySelectorAll('svg') as NodeListOf<SVGSVGElement>;
+    const svgElement =
+      snapshotSvgElements[primarySvgIndex] || snapshotSvgElements[0] || null;
+    if (!svgElement) {
+      tempWrapper.remove();
+      console.warn(`❌ Snapshot missing SVG for "${elementId}"`);
+      return false;
+    }
+
+    const rect = element.getBoundingClientRect();
+    const background = options.backgroundColor || '#ffffff';
+
+    const viewBoxAttr = svgElement.getAttribute('viewBox');
+    const widthAttr = svgElement.getAttribute('width');
+    const heightAttr = svgElement.getAttribute('height');
+
+    const parseDimension = (value?: string | null) => {
+      if (!value) return NaN;
+      const parsed = parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : NaN;
+    };
+
+    let svgWidth = parseDimension(widthAttr);
+    let svgHeight = parseDimension(heightAttr);
+
+    if ((!Number.isFinite(svgWidth) || !Number.isFinite(svgHeight)) && viewBoxAttr) {
+      const parts = viewBoxAttr.split(/[ ,]+/).map(Number);
+      if (parts.length === 4) {
+        if (!Number.isFinite(svgWidth)) svgWidth = parts[2];
+        if (!Number.isFinite(svgHeight)) svgHeight = parts[3];
+      }
+    }
+
+    const rectWidth = rect.width || svgElement.clientWidth || svgElement.scrollWidth;
+    const rectHeight = rect.height || svgElement.clientHeight || svgElement.scrollHeight;
+
+    if (!Number.isFinite(svgWidth) || svgWidth <= 0) {
+      svgWidth = rectWidth > 0 ? rectWidth : 800;
+    }
+    if (!Number.isFinite(svgHeight) || svgHeight <= 0) {
+      svgHeight = rectHeight > 0 ? rectHeight : 600;
+    }
+
+    let svgMarkup: string | null = null;
+    try {
+      const dataUri = await svgAsDataUri(svgElement, {
+        backgroundColor: background,
+        keepOutsideViewport: true,
+        encoderType: 'image/svg+xml',
+      } as any);
+      if (typeof dataUri === 'string' && dataUri.startsWith('data:image/svg+xml')) {
+        svgMarkup = this.decodeSvgDataUrl(dataUri);
+      }
+    } catch (error) {
+      console.warn(`⚠️ save-svg-as-png failed for "${elementId}", falling back to manual serialization`, error);
+    }
+
+    if (!svgMarkup) {
+      const serializedSvgDataUrl = this.buildSvgDataUrlFromElement(
+        element as HTMLElement,
+        svgElements,
+        options.backgroundColor
+      );
+      if (!serializedSvgDataUrl) {
+        console.warn(`❌ Chart export failed: unable to serialize SVG for "${elementId}"`);
+        return false;
+      }
+      try {
+        svgMarkup = this.decodeSvgDataUrl(serializedSvgDataUrl);
+      } catch (error) {
+        console.error(`❌ Failed to decode serialized SVG for "${elementId}"`, error);
+        return false;
+      }
+    }
+
+    if (tempWrapper.parentNode) {
+      tempWrapper.parentNode.removeChild(tempWrapper);
+    }
+
+    if (!svgMarkup || svgMarkup.trim().length === 0) {
+      console.warn(`❌ Chart export failed: serialized SVG was empty for "${elementId}"`);
+      return false;
+    }
+
+    const rawSvgMarkup = svgMarkup.trim();
+
+    const html = this.buildChartPdfHtml({
+      svgMarkup: svgMarkup.trim(),
+      width: svgWidth,
+      height: svgHeight,
+      background,
+      title: options.title,
+      subtitle: options.subtitle,
+      orientation: options.orientation,
+    });
+
+    try {
+      const serverSuccess = await this.requestServerPdf(html, options.filename);
+      if (serverSuccess) {
+        return true;
+      }
+    } catch (error) {
+      console.error(`❌ Server-side chart export failed for "${elementId}":`, error);
+    }
+
+    console.warn(`⚠️ Falling back to client-side chart export for "${elementId}"`);
+
+    const fallbackSuccess = await this.renderChartPdfClientFallback({
+      rawSvgMarkup,
+      sanitizedSvgMarkup: this.sanitizeSvgForCanvg(rawSvgMarkup),
+      background,
+      width: svgWidth,
+      height: svgHeight,
+      orientation: options.orientation,
+      filename: options.filename,
+      title: options.title,
+      subtitle: options.subtitle,
+    });
+
+    return fallbackSuccess;
+  }
+
+  private buildChartPdfHtml(params: {
+    svgMarkup: string;
+    width: number;
+    height: number;
+    background: string;
+    title: string;
+    subtitle?: string;
+    orientation: 'portrait' | 'landscape';
+  }): string {
+    const safeTitle = this.sanitizeText(params.title || 'Chart');
+    const safeSubtitle = params.subtitle ? this.sanitizeText(params.subtitle) : '';
+    const orientationCss = params.orientation === 'landscape' ? 'landscape' : 'portrait';
+    const maxWidth = Math.max(320, Math.round(params.width));
+
+    return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @page {
+        size: A4 ${orientationCss};
+        margin: 18mm;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: ${params.background};
+        color: #111827;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 16px;
+      }
+      .title {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0;
+        text-align: center;
+      }
+      .subtitle {
+        font-size: 12px;
+        font-weight: 400;
+        margin: 0;
+        color: #6b7280;
+        text-align: center;
+      }
+      .chart-wrapper {
+        width: 100%;
+        max-width: ${maxWidth}px;
+        display: flex;
+        justify-content: center;
+      }
+      .chart-wrapper svg {
+        width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="title">${safeTitle}</h1>
+    ${safeSubtitle ? `<p class="subtitle">${safeSubtitle}</p>` : ''}
+    <div class="chart-wrapper">
+      ${params.svgMarkup}
+    </div>
+  </body>
+</html>`;
+  }
+
+  private async renderChartPdfClientFallback(params: {
+    rawSvgMarkup: string;
+    sanitizedSvgMarkup?: string | null;
+    background: string;
+    width: number;
+    height: number;
+    orientation: 'portrait' | 'landscape';
+    filename: string;
+    title: string;
+    subtitle?: string;
+  }): Promise<boolean> {
+    let pngDataUri: string | null = null;
+    const tempContainer = document.createElement('div');
+    tempContainer.style.position = 'fixed';
+    tempContainer.style.pointerEvents = 'none';
+    tempContainer.style.opacity = '0';
+    tempContainer.style.left = '-10000px';
+    tempContainer.style.top = '-10000px';
+    tempContainer.innerHTML = params.rawSvgMarkup;
+    document.body.appendChild(tempContainer);
+
+    try {
+      const tempSvg = tempContainer.querySelector('svg');
+      if (!tempSvg) {
+        throw new Error('Temp SVG element not found for fallback export');
+      }
+      pngDataUri = await svgAsPngUri(tempSvg, {
+        backgroundColor: params.background,
+        scale: 3,
+      } as any);
+    } catch (error) {
+      console.error('❌ svgAsPngUri fallback failed, attempting canvg backup:', error);
+    } finally {
+      if (tempContainer.parentNode) {
+        tempContainer.parentNode.removeChild(tempContainer);
+      }
+    }
+
+    if (!pngDataUri) {
+      const fallbackMarkup =
+        (params.sanitizedSvgMarkup && params.sanitizedSvgMarkup.trim().length > 0
+          ? params.sanitizedSvgMarkup
+          : params.rawSvgMarkup).trim();
+
+      const scale = Math.min(4, Math.max(2, window.devicePixelRatio || 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(params.width * scale);
+      canvas.height = Math.round(params.height * scale);
+
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) {
+        console.warn('❌ Chart export fallback failed: unable to acquire canvas context');
+        return false;
+      }
+
+      context.fillStyle = params.background;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.save();
+      context.scale(scale, scale);
+
+      try {
+        const { Canvg } = await import('canvg');
+        const renderer = await Canvg.fromString(context, fallbackMarkup, {
+          ignoreAnimation: true,
+          ignoreDimensions: false,
+          enableRedraw: false,
+        });
+        await renderer.render();
+      } catch (error) {
+        console.error('❌ Failed to render SVG with canvg fallback:', error);
+        return false;
+      } finally {
+        context.restore();
+      }
+
+      pngDataUri = canvas.toDataURL('image/png', 1.0);
+    }
+
+    if (!pngDataUri || pngDataUri.length === 0) {
+      console.warn('❌ Chart export fallback produced empty image');
+      return false;
+    }
+
+    try {
+      await this.saveImageAsPdf(pngDataUri, {
+        filename: params.filename,
+        orientation: params.orientation,
+        title: params.title,
+        subtitle: params.subtitle,
+      });
+      return true;
+    } catch (error) {
+      console.error('❌ Failed to generate PDF via client fallback:', error);
+      return false;
+    }
   }
   
   // Executive layout templates for professional reporting
@@ -561,11 +1042,15 @@ class ExportService {
   }
   
   // Advanced dom-to-image capture - optimized for executive quality exports
-  async captureChartAsImage(elementId: string, options?: {
+  async captureChartAsImage(
+    elementId: string,
+    options?: {
     backgroundColor?: string;
     scale?: number;
     executiveQuality?: boolean;
-  }): Promise<string | null> {
+      method?: 'dom-to-image' | 'html2canvas';
+    }
+  ): Promise<string | null> {
     try {
       console.log(`🔍 Looking for element with ID: ${elementId}`);
       const element = document.getElementById(elementId);
@@ -586,6 +1071,18 @@ class ExportService {
       
       // Configure executive quality setting early for use throughout the function
       const isExecutiveQuality = options?.executiveQuality || false;
+      
+      // If preferred, capture via html2canvas for better fidelity on complex layouts
+      if (options?.method === 'html2canvas') {
+        try {
+          return await this.captureWithHtml2Canvas(element, {
+            backgroundColor: options?.backgroundColor,
+            scale: options?.scale ?? (isExecutiveQuality ? 3 : 2),
+          });
+        } catch (html2CanvasError) {
+          console.warn(`⚠️ html2canvas capture failed for ${elementId}, falling back to dom-to-image`, html2CanvasError);
+        }
+      }
       
       // Check for SVG content (Recharts) and apply optimizations
       let svgElements = element.querySelectorAll('svg') as NodeListOf<SVGSVGElement>;
@@ -705,6 +1202,31 @@ class ExportService {
     }
   }
 
+  private async captureWithHtml2Canvas(
+    element: HTMLElement,
+    options?: { backgroundColor?: string; scale?: number }
+  ): Promise<string> {
+    const { default: html2canvas } = await import('html2canvas');
+    const scale = Math.max(options?.scale ?? 2, 1);
+    const width = element.scrollWidth || element.offsetWidth;
+    const height = element.scrollHeight || element.offsetHeight;
+
+    const canvas = await html2canvas(element, {
+      backgroundColor: options?.backgroundColor ?? '#ffffff',
+      scale,
+      useCORS: true,
+      allowTaint: true,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: width,
+      windowHeight: height,
+      width,
+      height,
+    });
+
+    return canvas.toDataURL('image/png', 0.98);
+  }
+
   // Advanced caching system for chart exports
   private chartCache = new Map<string, { data: string; timestamp: number; quality: string }>();
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -729,8 +1251,10 @@ class ExportService {
   private setCachedChart(cacheKey: string, data: string, quality: string): void {
     // Implement LRU cache by removing oldest entries
     if (this.chartCache.size >= this.MAX_CACHE_SIZE) {
-      const oldestKey = this.chartCache.keys().next().value;
-      this.chartCache.delete(oldestKey);
+      const oldestEntry = this.chartCache.keys().next();
+      if (!oldestEntry.done && oldestEntry.value) {
+        this.chartCache.delete(oldestEntry.value);
+      }
     }
     
     this.chartCache.set(cacheKey, {
@@ -779,6 +1303,8 @@ class ExportService {
     executiveQuality?: boolean;
     useCache?: boolean;
     chartData?: any;
+    preferRaster?: boolean;
+    method?: 'dom-to-image' | 'html2canvas';
   }): Promise<string | null> {
     const cacheKey = this.getCacheKey(elementId, options);
     
@@ -799,7 +1325,21 @@ class ExportService {
       }
       
       // Fall back to enhanced dom-to-image capture
-      const result = await this.captureChartAsImage(elementId, options);
+      let result = await this.captureChartAsImage(elementId, options);
+      
+      if (result && (options?.preferRaster || options?.executiveQuality) && this.isSvgDataUrl(result)) {
+        try {
+          const converted = await this.convertSvgDataUrlToPng(result, {
+            scale: Math.max(options?.scale ?? 3, 2),
+            backgroundColor: options?.backgroundColor ?? '#ffffff'
+          });
+          if (converted) {
+            result = converted;
+          }
+        } catch (conversionError) {
+          console.warn(`⚠️ SVG conversion failed for ${elementId}, using original SVG`, conversionError);
+        }
+      }
       
       if (result && options?.useCache !== false) {
         const qualityTag = this.isSvgDataUrl(result) ? 'svg' : 'raster';
@@ -930,17 +1470,80 @@ class ExportService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ html, filename })
       });
-      if (!enqueueRes.ok) return false;
+      if (!enqueueRes.ok) {
+        const errorPayload = await enqueueRes.text().catch(() => '');
+        console.error('❌ Server PDF enqueue failed', {
+          status: enqueueRes.status,
+          body: errorPayload?.slice(0, 500),
+        });
+        return false;
+      }
       const { jobId } = await enqueueRes.json();
       const ready = await this.pollServerPdfJob(jobId);
       if (!ready) return false;
       const downloadRes = await fetch(`/api/exports/pdf/jobs/${jobId}/download`);
-      if (!downloadRes.ok) return false;
+      if (!downloadRes.ok) {
+        const downloadBody = await downloadRes.text().catch(() => '');
+        console.error('❌ Server PDF download failed', {
+          status: downloadRes.status,
+          body: downloadBody?.slice(0, 500),
+        });
+        return false;
+      }
       const blob = await downloadRes.blob();
       this.downloadBlob(blob, filename);
       return true;
     } catch (error) {
       console.error('❌ Server PDF export failed:', error);
+      return false;
+    }
+  }
+
+  async requestServerPdfViaExportRoute(params: {
+    projectId: number;
+    reportType: string;
+    charts: string[];
+    filename: string;
+  }): Promise<boolean> {
+    try {
+      const response = await fetch('/api/exports/pdf/from-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: params.projectId,
+          reportType: params.reportType,
+          charts: params.charts,
+          filename: params.filename,
+        }),
+      });
+
+      if (!response.ok) {
+        console.warn('❌ Export route returned non-OK status', response.status);
+        return false;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('application/pdf')) {
+        console.warn('⚠️ Export route response was not a PDF', { contentType });
+        try {
+          const text = await response.text();
+          console.warn('⚠️ Export route non-PDF payload', text.substring(0, 2000));
+        } catch {
+          // ignore secondary parsing errors
+        }
+        return false;
+      }
+
+      const blob = await response.blob();
+      if (!blob || blob.size === 0) {
+        console.warn('⚠️ Export route returned empty PDF blob');
+        return false;
+      }
+
+      this.downloadBlob(blob, params.filename);
+      return true;
+    } catch (error) {
+      console.error('❌ Export route PDF generation failed:', error);
       return false;
     }
   }
@@ -1450,36 +2053,145 @@ class ExportService {
 
   // Generate CSV format report
   async generateCSV(data: ReportData): Promise<string> {
-    const { project, tasks, earnedValueMetrics } = data;
-    
-    let csv = '';
-    
-    // Project Summary Section
-    csv += `Project Report - ${project.name}\n`;
-    csv += `Generated: ${new Date().toLocaleDateString()}\n\n`;
-    
-    // Executive Summary
-    csv += `Executive Summary\n`;
-    csv += `Budget,${project.totalBudget}\n`;
-    csv += `Planned Value,${earnedValueMetrics?.plannedValue || 0}\n`;
-    csv += `Earned Value,${earnedValueMetrics?.earnedValue || 0}\n`;
-    csv += `Actual Cost,${earnedValueMetrics?.actualCost || 0}\n`;
-    csv += `Schedule Performance Index,${earnedValueMetrics?.spi || 0}\n`;
-    csv += `Cost Performance Index,${earnedValueMetrics?.cpi || 0}\n\n`;
-    
-    // Tasks Detail Section
-    csv += `Task Details\n`;
-    csv += `Task Name,Status,Start Date,End Date,Progress,Estimated Cost,Actual Cost,Budget Variance\n`;
-    
-    tasks.forEach(task => {
-      const estimatedCost = parseFloat(task.estimatedCost || '0');
-      const actualCost = parseFloat(task.actualCost || '0');
-      const variance = ((actualCost - estimatedCost) / estimatedCost * 100).toFixed(1);
-      
-      csv += `"${task.name}",${task.status},${task.startDate},${task.endDate},${task.progressPercent}%,"$${estimatedCost.toLocaleString()}","$${actualCost.toLocaleString()}",${variance}%\n`;
+    const { project, tasks = [], earnedValueMetrics } = data;
+
+    const rows: string[] = [];
+    const now = new Date();
+    const formatDate = (value?: string | Date | null) => {
+      if (!value) return 'Not set';
+      const date = value instanceof Date ? value : new Date(value);
+      return Number.isNaN(date.getTime()) ? 'Not set' : date.toLocaleDateString('en-US');
+    };
+    const parseNumber = (input: unknown): number => {
+      if (typeof input === 'number') return input;
+      if (typeof input === 'string') {
+        const parsed = parseFloat(input);
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+      return 0;
+    };
+
+    const totalBudget = parseNumber(project.totalBudget);
+    const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
+    const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
+    const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
+    const plannedValue = earnedValueMetrics?.plannedValue ?? totalEstimated;
+    const spi = earnedValueMetrics?.spi ?? (plannedValue > 0 ? earnedValue / plannedValue : 1);
+    const cpi = earnedValueMetrics?.cpi ?? (totalActual > 0 ? earnedValue / totalActual : 1);
+    const scheduleVariance = earnedValue - plannedValue;
+    const costVariance = earnedValue - totalActual;
+
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter((task) => task.status === 'complete').length;
+    const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
+    const progressPercent = totalTasks
+      ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks)
+      : 0;
+
+    rows.push(`Project Report - ${project.name}`);
+    rows.push(`Generated: ${now.toLocaleString()}`);
+    rows.push('');
+
+    rows.push('Executive Summary');
+    rows.push('Metric,Value');
+    rows.push(`Schedule Performance Index (SPI),${spi.toFixed(2)}`);
+    rows.push(`Cost Performance Index (CPI),${cpi.toFixed(2)}`);
+    rows.push(`Overall Progress,${progressPercent}%`);
+    rows.push(`Completed Tasks,${completedTasks}`);
+    rows.push(`At-Risk Tasks,${atRiskTasks}`);
+    rows.push('');
+
+    rows.push('Financial Snapshot');
+    rows.push('Metric,Value');
+    rows.push(`Budget at Completion,"${totalBudget.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Actual Spend to Date,"${totalActual.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Earned Value,"${earnedValue.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Planned Value,"${plannedValue.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Schedule Variance,"${scheduleVariance.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Cost Variance,"${costVariance.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}"`);
+    rows.push(`Budget Utilisation,${totalBudget > 0 ? `${Math.round((totalActual / totalBudget) * 100)}%` : '0%'}`);
+    rows.push('');
+
+    rows.push('Task Summary');
+    rows.push('Total Tasks,Completed,Active,At Risk,Scheduled');
+    rows.push(`${totalTasks},${completedTasks},${tasks.filter((t) => t.status === 'active').length},${atRiskTasks},${tasks.filter((t) => t.status === 'scheduled').length}`);
+    rows.push('');
+
+    const msPerDay = 1000 * 60 * 60 * 24;
+    const upcomingMilestones = tasks
+      .map((task) => {
+        const endDate = task.endDate ? new Date(task.endDate) : undefined;
+        const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
+        return { task, daysRemaining };
+      })
+      .filter(({ task }) => task.status !== 'complete')
+      .sort((a, b) => {
+        const aTime = a.task.endDate ? new Date(a.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const bTime = b.task.endDate ? new Date(b.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      })
+      .slice(0, 10);
+
+    rows.push('Upcoming Milestones');
+    rows.push('Task,Status,Start Date,Finish Date,Days Remaining,Progress %');
+    if (upcomingMilestones.length === 0) {
+      rows.push('No upcoming milestones,,,,');
+    } else {
+      upcomingMilestones.forEach(({ task, daysRemaining }) => {
+        rows.push(
+          `${task.name.replace(/\n/g, ' ')},${task.status},${formatDate(task.startDate)},${formatDate(task.endDate)},${
+            typeof daysRemaining === 'number' ? daysRemaining : ''
+          },${task.progressPercent ?? 0}`
+        );
+      });
+    }
+    rows.push('');
+
+    const criticalTasks = tasks
+      .map((task) => {
+        const endDate = task.endDate ? new Date(task.endDate) : undefined;
+        const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
+        const costVar = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
+        return { task, daysRemaining, costVar };
+      })
+      .filter(({ task }) => task.status === 'at-risk')
+      .sort((a, b) => {
+        const aTime = a.task.endDate ? new Date(a.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const bTime = b.task.endDate ? new Date(b.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      })
+      .slice(0, 10);
+
+    rows.push('Critical Task Watchlist');
+    rows.push('Task,Phase,Status,Target Finish,Days Remaining,Progress %,Estimated Cost,Actual Cost,Cost Variance');
+    if (criticalTasks.length === 0) {
+      rows.push('No critical tasks,,,,,,,,');
+    } else {
+      criticalTasks.forEach(({ task, daysRemaining, costVar }) => {
+        rows.push(
+          `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${task.status},${formatDate(task.endDate)},${
+            typeof daysRemaining === 'number' ? daysRemaining : ''
+          },${task.progressPercent ?? 0},${parseNumber(task.estimatedCost)},${parseNumber(task.actualCost)},${costVar}`
+        );
+      });
+    }
+    rows.push('');
+
+    rows.push('Detailed Task Ledger');
+    rows.push('Task,Phase,Status,Start Date,End Date,Duration (days),Progress %,Estimated Cost,Actual Cost,Cost Variance,Notes');
+    tasks.forEach((task) => {
+      const start = task.startDate ? new Date(task.startDate) : undefined;
+      const end = task.endDate ? new Date(task.endDate) : undefined;
+      const duration = start && end ? Math.round((end.getTime() - start.getTime()) / msPerDay) : '';
+      const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
+      rows.push(
+        `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${task.status},${formatDate(task.startDate)},${formatDate(task.endDate)},${duration},${task.progressPercent ?? 0},${parseNumber(task.estimatedCost)},${parseNumber(task.actualCost)},${variance},${
+          task.description ? '"' + task.description.replace(/"/g, '""') + '"' : ''
+        }`
+      );
     });
-    
-    return csv;
+
+    return rows.join('\n');
   }
   
   // Generate comprehensive JSON report
@@ -1534,7 +2246,6 @@ class ExportService {
   // Generate comprehensive PDF-ready HTML content with Nivel branding
   async generatePDFContent(data: ReportData): Promise<string> {
     const { project, tasks = [], earnedValueMetrics, reportType } = data;
-    const chartImages = data.chartImages ?? {};
 
     const currencyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
     const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
@@ -1565,6 +2276,8 @@ class ExportService {
     const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
     const budgetUtilization = totalBudget > 0 ? totalActual / totalBudget : 0;
     const budgetVariance = totalEstimated > 0 ? (totalActual - totalEstimated) / totalEstimated : 0;
+    const progressPercent = Math.round(overallProgress * 100);
+    const deliveredTasksPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
     const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
     const plannedValue = earnedValueMetrics?.plannedValue ?? totalEstimated;
@@ -1582,9 +2295,102 @@ class ExportService {
       ? 'Overall momentum is healthy. Protect critical resources and sustain cross-team visibility.'
       : 'Delivery momentum is light. Re-sequence tasks and allocate coverage to unblock downstream work.';
 
-    const highlightedTasks = [...tasks]
-      .sort((a, b) => new Date(a.endDate || a.startDate || '').getTime() - new Date(b.endDate || b.startDate || '').getTime())
-      .slice(0, 10);
+    const scheduleStatus =
+      spi >= 1.05 ? 'Ahead of Plan' :
+      spi >= 0.98 ? 'On Track' :
+      spi >= 0.90 ? 'Needs Attention' : 'Critical';
+
+    const costStatus =
+      cpi >= 1.05 ? 'Under Budget' :
+      cpi >= 0.98 ? 'On Budget' :
+      cpi >= 0.90 ? 'Overrun Risk' : 'Critical Overrun';
+
+    const progressStatus =
+      progressPercent >= 100 ? 'Complete' :
+      progressPercent >= 75 ? 'Healthy' :
+      progressPercent >= 50 ? 'Moderate' : 'Lagging';
+
+    let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Moderate';
+    if (spi < 0.9 || cpi < 0.9 || atRiskTasks / Math.max(totalTasks, 1) > 0.3) {
+      riskLevel = 'High';
+    }
+    if (spi < 0.85 || cpi < 0.85) {
+      riskLevel = 'Critical';
+    }
+    if (spi >= 1 && cpi >= 1 && atRiskTasks === 0) {
+      riskLevel = 'Low';
+    }
+
+    const riskNarrative =
+      riskLevel === 'Low'
+        ? 'Delivery risk is low. Continue regular governance cadence and maintain momentum.'
+        : riskLevel === 'Moderate'
+          ? 'Risk posture is manageable. Keep an eye on emerging schedule or cost pressures.'
+          : riskLevel === 'High'
+            ? 'Escalated attention required. Align stakeholders on recovery plan within the week.'
+            : 'Critical delivery risk. Immediate executive intervention recommended to stabilise the plan.';
+
+    const today = new Date();
+    const parseDateValue = (value?: string | Date | null) => {
+      if (!value) return null;
+      const date = value instanceof Date ? value : new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    };
+
+    const formatDate = (value?: string | Date | null) => {
+      const date = parseDateValue(value);
+      if (!date) return 'Not set';
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
+    const msPerDay = 1000 * 60 * 60 * 24;
+
+    const atRiskTaskEntries = tasks
+      .map((task) => {
+        const risk = this.calculateTaskRisk(task);
+        const endDate = parseDateValue(task.endDate || task.startDate || project.endDate);
+        const daysRemaining = endDate ? Math.round((endDate.getTime() - today.getTime()) / msPerDay) : null;
+        return { task, risk, endDate, daysRemaining };
+      })
+      .filter(({ task, risk }) => task.status === 'at-risk' || risk === 'critical' || risk === 'high')
+      .sort((a, b) => {
+        const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
+        const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      })
+      .slice(0, 8);
+
+    const upcomingMilestones = tasks
+      .map((task) => {
+        const endDate = parseDateValue(task.endDate || task.startDate || project.endDate);
+        const daysRemaining = endDate ? Math.round((endDate.getTime() - today.getTime()) / msPerDay) : null;
+        return { task, endDate, daysRemaining };
+      })
+      .filter(({ task }) => task.status !== 'complete')
+      .sort((a, b) => {
+        const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
+        const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
+      })
+      .slice(0, 8);
+
+    const actionItems = [
+      { label: 'Schedule', detail: scheduleInsight },
+      { label: 'Cost', detail: costInsight },
+      { label: 'Momentum', detail: momentumInsight },
+      { label: 'Risk', detail: riskNarrative },
+    ];
+
+    const financeRows = [
+      { label: 'Budget at Completion', value: formatCurrency(totalBudget) },
+      { label: 'Actual Spend to Date', value: formatCurrency(totalActual) },
+      { label: 'Earned Value', value: formatCurrency(earnedValue) },
+      { label: 'Planned Value', value: formatCurrency(plannedValue) },
+      { label: 'Schedule Variance', value: `${formatCurrency(scheduleVariance)} (${formatPercent(spi - 1)})` },
+      { label: 'Cost Variance', value: `${formatCurrency(earnedValue - totalActual)} (${formatPercent(cpi - 1)})` },
+      { label: 'Budget Utilisation', value: formatPercent(budgetUtilization) },
+      { label: 'Estimated vs Planned Spend', value: `${formatCurrency(totalActual - totalEstimated)} (${formatPercent(budgetVariance)})` },
+    ];
 
     const css = `
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -1605,42 +2411,34 @@ class ExportService {
       .title { font-size: 30px; font-weight: 700; margin: 18px 0 6px; }
       .subtitle { font-size: 14px; color: var(--muted); }
       .meta { text-align: right; font-size: 11px; color: var(--muted); }
-      .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin: 38px 0 30px; }
-      .summary-card { padding: 18px; border-radius: 16px; border: 1px solid var(--border); background: radial-gradient(circle at top, rgba(37,99,235,0.08), transparent 70%); box-shadow: 0 16px 38px -28px rgba(37,99,235,0.6); }
-      .summary-card:nth-child(2) { background: radial-gradient(circle at top, rgba(16,185,129,0.1), transparent 70%); }
-      .summary-card:nth-child(3) { background: radial-gradient(circle at top, rgba(139,92,246,0.1), transparent 70%); }
-      .summary-card:nth-child(4) { background: radial-gradient(circle at top, rgba(249,115,22,0.1), transparent 70%); }
-      .summary-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
-      .summary-value { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
-      .summary-meta { font-size: 12px; color: var(--muted); }
-      .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-bottom: 30px; }
-      .chart-card { padding: 18px; border-radius: 16px; border: 1px solid var(--border); background: linear-gradient(180deg, rgba(241,245,249,0.65) 0%, rgba(255,255,255,0.92) 100%); box-shadow: inset 0 0 0 1px rgba(148,163,184,0.08); }
-      .chart-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
-      .chart-card img { width: 100%; border-radius: 12px; border: 1px solid rgba(148,163,184,0.25); background: #fff; }
-      .chart-placeholder { height: 220px; display:flex; align-items:center; justify-content:center; border-radius:12px; border:1.5px dashed rgba(148,163,184,0.7); color:var(--muted); font-size:13px; background: repeating-linear-gradient(135deg, rgba(148,163,184,0.05), rgba(148,163,184,0.05) 12px, rgba(148,163,184,0.1) 12px, rgba(148,163,184,0.1) 24px); }
-      .insights { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:20px; margin: 18px 0 32px; }
-      .insight-card { border-radius:16px; border:1px solid var(--border); padding:20px 22px; background:#f8fafc; }
-      .insight-card h3 { margin:0 0 12px; font-size:15px; }
-      .insight-item { display:flex; gap:12px; margin-bottom:12px; font-size:12px; }
-      .insight-icon { width:20px; height:20px; border-radius:999px; background:rgba(37,99,235,0.14); color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
-      table { width:100%; border-collapse:collapse; font-size:12px; border-radius:14px; overflow:hidden; }
-      thead { background:rgba(15,23,42,0.05); }
-      th { text-align:left; padding:10px 12px; color:var(--muted); font-weight:600; }
-      td { padding:10px 12px; border-bottom:1px solid rgba(148,163,184,0.25); }
-      tbody tr:nth-child(even) { background:rgba(249,250,251,0.6); }
-      .status-pill { display:inline-flex; align-items:center; padding:3px 8px; border-radius:999px; font-size:10px; text-transform:uppercase; letter-spacing:.04em; font-weight:600; }
-      .pill-complete { background:rgba(16,185,129,0.18); color:#047857; }
-      .pill-active { background:rgba(37,99,235,0.18); color:#1d4ed8; }
-      .pill-risk { background:rgba(249,115,22,0.18); color:#c2410c; }
-      .pill-upcoming { background:rgba(148,163,184,0.16); color:#475569; }
-      .footer { text-align:center; font-size:10px; color:var(--muted); margin-top:28px; }
+      .section { margin-bottom: 32px; }
+      .section h2 { font-size: 18px; font-weight: 600; margin-bottom: 12px; color: #111827; }
+      .section p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 6px 0; }
+      .kpi-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 18px; }
+      .kpi-card { border-radius: 16px; border: 1px solid var(--border); padding: 18px; background: radial-gradient(circle at top, rgba(37,99,235,0.08), transparent 70%); box-shadow: 0 16px 38px -28px rgba(37,99,235,0.6); }
+      .kpi-card:nth-child(2) { background: radial-gradient(circle at top, rgba(16,185,129,0.1), transparent 70%); }
+      .kpi-card:nth-child(3) { background: radial-gradient(circle at top, rgba(139,92,246,0.1), transparent 70%); }
+      .kpi-card:nth-child(4) { background: radial-gradient(circle at top, rgba(249,115,22,0.1), transparent 70%); }
+      .kpi-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+      .kpi-value { font-size: 24px; font-weight: 700; margin-bottom: 4px; color: #0f172a; }
+      .kpi-meta { font-size: 12px; color: var(--muted); }
+      .two-column { display: flex; flex-direction: column; gap: 24px; }
+      .card { border-radius: 16px; border: 1px solid var(--border); background: #f8fafc; padding: 20px 22px; }
+      .card h3 { margin: 0 0 12px; font-size: 15px; color: #0f172a; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; border-radius: 14px; overflow: hidden; }
+      thead { background: rgba(15,23,42,0.05); }
+      th { text-align: left; padding: 10px 12px; color: var(--muted); font-weight: 600; }
+      td { padding: 10px 12px; border-bottom: 1px solid rgba(148,163,184,0.25); color: #1f2937; }
+      tbody tr:nth-child(even) { background: rgba(249,250,251,0.6); }
+      .status-pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+      .pill-complete { background: rgba(16,185,129,0.18); color: #047857; }
+      .pill-active { background: rgba(37,99,235,0.18); color: #1d4ed8; }
+      .pill-risk { background: rgba(249,115,22,0.18); color: #c2410c; }
+      .pill-upcoming { background: rgba(148,163,184,0.16); color: #475569; }
+      .steps { list-style: decimal; padding-left: 18px; margin: 0; }
+      .steps li { margin-bottom: 10px; font-size: 12.5px; color: #1f2937; }
+      .footer { text-align: center; font-size: 10px; color: var(--muted); margin-top: 28px; }
     `;
-
-    const chartBlock = (title: string, image?: string | null, fallback?: string) =>
-      `<div class="chart-card">
-        <div class="chart-title">${this.sanitizeText(title)}</div>
-        ${image ? `<img src="${image}" alt="${this.sanitizeText(title)}" />` : `<div class="chart-placeholder">${this.sanitizeText(fallback || 'Chart unavailable')}</div>`}
-      </div>`;
 
     const statusClass = (status?: string) => {
       switch (status) {
@@ -1655,24 +2453,65 @@ class ExportService {
       }
     };
 
-    const highlightedRows = highlightedTasks.map((task) => {
+    const atRiskRows = atRiskTaskEntries.length > 0
+      ? atRiskTaskEntries.map(({ task, risk, daysRemaining }) => {
       const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
+          const daysLabel = typeof daysRemaining === 'number'
+            ? `${daysRemaining >= 0 ? `${daysRemaining} days remaining` : `${Math.abs(daysRemaining)} days overdue`}`
+            : 'Date pending';
       return `
         <tr>
           <td>
             <div style="font-weight:600;margin-bottom:2px;">${this.sanitizeText(task.name)}</div>
-            ${task.phase ? `<div style="color:#64748b;font-size:11px;">${this.sanitizeText(task.phase)}</div>` : ''}
+                <div style="color:#64748b;font-size:11px;">${this.sanitizeText(daysLabel)}</div>
           </td>
           <td><span class="${statusClass(task.status)}">${this.sanitizeText((task.status ?? 'scheduled').replace('-', ' '))}</span></td>
           <td>${(task.progressPercent ?? 0).toFixed(0)}%</td>
-          <td>${this.sanitizeText(new Date(task.startDate || project.startDate || Date.now()).toLocaleDateString('en-US'))}<br/>${this.sanitizeText(new Date(task.endDate || task.startDate || project.endDate || Date.now()).toLocaleDateString('en-US'))}</td>
-          <td>
-            <div>${formatCurrency(parseNumber(task.actualCost))}</div>
-            <div style="color:${variance >= 0 ? '#dc2626' : '#0f766e'};font-weight:600;">Var ${formatCurrency(variance)}</div>
+              <td>${formatDate(task.endDate || task.startDate)}</td>
+              <td>${this.sanitizeText(risk.toUpperCase())}</td>
+              <td>${formatCurrency(parseNumber(task.actualCost))} (${formatCurrency(variance)})</td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">No critical tasks identified in this period.</td></tr>`;
+
+    const upcomingRows = upcomingMilestones.length > 0
+      ? upcomingMilestones.map(({ task, daysRemaining }) => {
+          const daysLabel = typeof daysRemaining === 'number'
+            ? `${daysRemaining >= 0 ? `${daysRemaining} days remaining` : `${Math.abs(daysRemaining)} days overdue`}`
+            : 'Date pending';
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:600;margin-bottom:2px;">${this.sanitizeText(task.name)}</div>
+                <div style="color:#64748b;font-size:11px;">${this.sanitizeText(daysLabel)}</div>
           </td>
+              <td><span class="${statusClass(task.status)}">${this.sanitizeText((task.status ?? 'scheduled').replace('-', ' '))}</span></td>
+              <td>${formatDate(task.startDate)}</td>
+              <td>${formatDate(task.endDate || task.startDate)}</td>
+              <td>${(task.progressPercent ?? 0).toFixed(0)}%</td>
         </tr>
       `;
-    }).join('');
+        }).join('')
+      : `<tr><td colspan="5" style="text-align:center; padding:16px; color:#64748b;">No upcoming milestones scheduled.</td></tr>`;
+
+    const financeRowsMarkup = financeRows.map(
+      (row) => `
+        <tr>
+          <td style="width:55%;">${this.sanitizeText(row.label)}</td>
+          <td>${this.sanitizeText(row.value)}</td>
+        </tr>
+      `
+    ).join('');
+
+    const actionItemsMarkup = actionItems.map(
+      (item) => `<li><strong>${this.sanitizeText(item.label)}:</strong> ${this.sanitizeText(item.detail)}</li>`
+    ).join('');
+
+    const sanitizedReportType = reportType.charAt(0).toUpperCase() + reportType.slice(1);
+    const projectStartText = formatDate(project.startDate);
+    const projectEndText = formatDate(project.endDate);
+    const cadenceSummary = `Project is ${progressPercent}% complete with ${completedTasks} of ${totalTasks || 0} tasks delivered (${deliveredTasksPercent}% of scope).`;
 
     return `
 <!DOCTYPE html>
@@ -1689,7 +2528,7 @@ class ExportService {
         <div>
           <div class="badge">Nivel Executive Report</div>
           <div class="title">${this.sanitizeText(project.name)}</div>
-          <div class="subtitle">${this.sanitizeText(reportType.charAt(0).toUpperCase() + reportType.slice(1))} summary for decision makers</div>
+          <div class="subtitle">${this.sanitizeText(sanitizedReportType)} briefing for stakeholders & clients</div>
         </div>
         <div class="meta">
           <div>Generated ${generatedDate}</div>
@@ -1697,64 +2536,104 @@ class ExportService {
         </div>
       </div>
 
-      <div class="summary-grid">
-        <div class="summary-card">
-          <div class="summary-label">Schedule Progress</div>
-          <div class="summary-value">${formatPercent(overallProgress)}</div>
-          <div class="summary-meta">${completedTasks} of ${totalTasks || 0} tasks delivered</div>
+      <div class="section">
+        <h2>Executive Overview</h2>
+        <p>${this.sanitizeText(cadenceSummary)}</p>
+        <p>
+          Schedule performance index (SPI) stands at ${spi.toFixed(2)}, while cost performance index (CPI) is ${cpi.toFixed(2)}.
+          ${this.sanitizeText(scheduleInsight)}
+        </p>
+        <p>
+          Project timeline: ${this.sanitizeText(projectStartText)} to ${this.sanitizeText(projectEndText)}.
+          Current risk posture: <strong>${this.sanitizeText(riskLevel)}</strong>.
+        </p>
         </div>
-        <div class="summary-card">
-          <div class="summary-label">Budget Utilization</div>
-          <div class="summary-value">${formatPercent(budgetUtilization)}</div>
-          <div class="summary-meta">${formatCurrency(totalActual)} spend vs ${formatCurrency(totalBudget)}</div>
+
+      <div class="section">
+        <h2>Key Performance Scorecard</h2>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Schedule</div>
+            <div class="kpi-value">${this.sanitizeText(scheduleStatus)}</div>
+            <div class="kpi-meta">SPI ${spi.toFixed(2)} • Variance ${formatCurrency(scheduleVariance)}</div>
         </div>
-        <div class="summary-card">
-          <div class="summary-label">Earned Value</div>
-          <div class="summary-value">${formatCurrency(earnedValue)}</div>
-          <div class="summary-meta">Schedule variance ${formatCurrency(scheduleVariance)}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">Cost</div>
+            <div class="kpi-value">${this.sanitizeText(costStatus)}</div>
+            <div class="kpi-meta">CPI ${cpi.toFixed(2)} • Spend ${formatPercent(budgetUtilization)}</div>
         </div>
-        <div class="summary-card">
-          <div class="summary-label">Risk Index</div>
-          <div class="summary-value">${earnedValueMetrics?.riskLevel ?? 'Moderate'}</div>
-          <div class="summary-meta">SPI ${spi.toFixed(2)} · CPI ${cpi.toFixed(2)}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">Progress</div>
+            <div class="kpi-value">${progressPercent}%</div>
+            <div class="kpi-meta">${completedTasks} of ${totalTasks || 0} tasks complete</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Risk</div>
+            <div class="kpi-value">${this.sanitizeText(riskLevel)}</div>
+            <div class="kpi-meta">${this.sanitizeText(momentumInsight)}</div>
+          </div>
         </div>
       </div>
 
-      <div class="charts-grid">
-        ${chartBlock('Cash Flow Forecast', chartImages.cashFlowForecast, 'Cash flow data unavailable')}
-        ${chartBlock('Performance Trends', chartImages.performanceTrends, 'Performance trends unavailable')}
-        ${chartBlock('Forecasting Outlook', chartImages.performanceForecasting, 'Forecasting insight unavailable')}
-        ${chartBlock('Schedule Snapshot', chartImages.ganttChart, 'Schedule snapshot unavailable')}
-      </div>
-
-      <div class="insights">
-        <div class="insight-card">
-          <h3>Schedule & Progress</h3>
-          <div class="insight-item"><div class="insight-icon">1</div><div>${this.sanitizeText(scheduleInsight)}</div></div>
-          <div class="insight-item"><div class="insight-icon">2</div><div>${this.sanitizeText(momentumInsight)}</div></div>
-          <div class="insight-item"><div class="insight-icon">3</div><div>${this.sanitizeText(costInsight)}</div></div>
+      <div class="section two-column">
+        <div class="card">
+          <h3>Financial Snapshot</h3>
+          <table>
+            <tbody>
+              ${financeRowsMarkup}
+            </tbody>
+          </table>
         </div>
-        <div class="insight-card">
-          <h3>Risk Mitigation</h3>
-          <div class="insight-item"><div class="insight-icon">A</div><div>Focus on ${atRiskTasks} at-risk task${atRiskTasks === 1 ? '' : 's'}. Confirm owners and clear blockers within 48 hours.</div></div>
-          <div class="insight-item"><div class="insight-icon">B</div><div>Variance currently ${formatPercent(budgetVariance)} (${formatCurrency(totalActual - totalEstimated)}). Align forecast-to-complete with finance.</div></div>
-          <div class="insight-item"><div class="insight-icon">C</div><div>Maintain stakeholder communication cadence when schedule drift exceeds 10%.</div></div>
+        <div class="card">
+          <h3>Priority Actions</h3>
+          <ol class="steps">
+            ${actionItemsMarkup}
+          </ol>
         </div>
       </div>
 
-      <div>
-        <h2 style="font-size:16px;font-weight:600;margin-bottom:14px;">Highlighted Tasks</h2>
+      <div class="section two-column">
+        <div class="card">
+          <h3>Upcoming Milestones</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:38%;">Milestone</th>
+                <th style="width:16%;">Status</th>
+                <th style="width:18%;">Start</th>
+                <th style="width:18%;">Finish</th>
+                <th style="width:10%;">Progress</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${upcomingRows}
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Risk Outlook</h3>
+          <p><strong>Current Level:</strong> ${this.sanitizeText(riskLevel)}</p>
+          <p>${this.sanitizeText(riskNarrative)}</p>
+          <p><strong>Watchpoints:</strong> ${this.sanitizeText(costInsight)}</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Critical Task Watchlist</h2>
         <table>
           <thead>
             <tr>
-              <th style="width:26%">Task</th>
-              <th style="width:18%">Status</th>
-              <th style="width:14%">Progress</th>
-              <th style="width:22%">Schedule</th>
-              <th style="width:20%">Budget</th>
+              <th style="width:32%;">Task</th>
+              <th style="width:14%;">Status</th>
+              <th style="width:12%;">Progress</th>
+              <th style="width:16%;">Target Finish</th>
+              <th style="width:12%;">Risk</th>
+              <th style="width:14%;">Cost (Var)</th>
             </tr>
           </thead>
-          <tbody>${highlightedRows}</tbody>
+          <tbody>
+            ${atRiskRows}
+          </tbody>
         </table>
       </div>
 

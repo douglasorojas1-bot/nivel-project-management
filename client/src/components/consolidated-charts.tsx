@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from "@/hooks/use-toast";
 import { CashFlowSkeleton } from '@/components/ui/component-skeletons';
 import { CashFlowForecast } from '@/components/cash-flow-forecast';
+import { ChartExportWrapper } from '@/components/chart-export-wrapper';
 import { 
   AlertTriangle, Target, Calendar, DollarSign, 
   Activity, LineChart, CheckCircle2,
@@ -1445,7 +1446,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             <div>Save at least one snapshot to see how performance changed over time.</div>
           )}
         </div>
-        <div className="h-80" id={containerId}>
+        <ChartExportWrapper
+          chartId={containerId}
+          title="Performance Trends (Historical)"
+          subtitle={currentProject?.name ? `${currentProject.name} · SPI & CPI history` : 'SPI & CPI history'}
+          orientation="landscape"
+          className="h-80 rounded-md"
+        >
           {trendData && trendData.length >= 2 ? (
             <ResponsiveContainer width="100%" height="100%">
               <RechartsLineChart data={trendData.length > 600 ? downsampleLTTB(trendData.filter(d => d !== null), 'rawDate' as any, 'spi' as any, 600) : trendData.filter(d => d !== null)} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
@@ -1561,7 +1568,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <p className="text-gray-400 text-sm mt-2">Create additional baselines to see performance trends over time</p>
             </div>
           )}
-        </div>
+        </ChartExportWrapper>
       </CardContent>
     </Card>
   );
@@ -1615,16 +1622,22 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             </CardHeader>
             <CardContent className="p-4">
               <Suspense fallback={<CashFlowSkeleton />}>
-                <div id="cash-flow-forecast-chart">
-                  <CashFlowForecast 
-                    tasks={tasks || []} 
-                    projectStartDate={currentProject?.startDate || new Date()} 
-                    projectEndDate={currentProject?.endDate || new Date()} 
-                    projectBudget={parseFloat(currentProject?.totalBudget || '0')} 
+                <ChartExportWrapper
+                  chartId="cash-flow-forecast-chart"
+                  title="Cash Flow Forecast"
+                  subtitle={currentProject?.name ? `${currentProject.name} · Executive cash flow analysis` : 'Executive cash flow analysis'}
+                  orientation="landscape"
+                  className="w-full rounded-md"
+                >
+                  <CashFlowForecast
+                    tasks={tasks || []}
+                    projectStartDate={currentProject?.startDate || new Date()}
+                    projectEndDate={currentProject?.endDate || new Date()}
+                    projectBudget={parseFloat(currentProject?.totalBudget || '0')}
                     aggregatedMonthly={serverCashFlow as any}
                     earnedValueMetrics={earnedValueMetrics as any}
                   />
-                </div>
+                </ChartExportWrapper>
               </Suspense>
             </CardContent>
           </Card>
@@ -1876,7 +1889,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               </div>
               <p className="text-xs text-gray-500 mt-1">Note: Projection starts from selected baseline ({analytics?.selected?.name}) and assumes trend slope continues</p>
             </CardHeader>
-            <CardContent className="p-4" id="performance-intelligence-forecasting-chart">
+            <CardContent className="p-4">
               {/* Controls moved to header row with KPI badges */}
 
               {/* Guardrail: Earned Schedule requires EV > 0 after project start */}
@@ -2180,8 +2193,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
               {/* Forecast Chart */}
               {analytics?.forecast?.forecastData && analytics.forecast.forecastData.length > 0 && (
-                <div className="h-80" id="performance-intelligence-forecasting-trajectory-chart">
-                  <ResponsiveContainer width="100%" height="100%">
+                <ChartExportWrapper
+                  chartId="performance-intelligence-forecasting-chart"
+                  title="Forecast Trajectory"
+                  subtitle={currentProject?.name ? `${currentProject.name} · SPI & CPI projections` : 'SPI & CPI projections'}
+                  orientation="landscape"
+                  className="h-80 rounded-md"
+                >
+                  <div className="h-full" id="performance-intelligence-forecasting-trajectory-chart">
+                    <ResponsiveContainer width="100%" height="100%">
                     <RechartsLineChart data={analytics.forecast?.forecastData || []} margin={{ top: 25, right: 35, left: 25, bottom: 25 }}>
                       {/* Performance Zones - Light Background */}
                       <ReferenceArea y1={0.9} y2={1.0} fill="#22c55e" fillOpacity={0.10} />
@@ -2326,8 +2346,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         />
                       </Line>
                     </RechartsLineChart>
-                  </ResponsiveContainer>
-                </div>
+                    </ResponsiveContainer>
+                  </div>
+                </ChartExportWrapper>
               )}
 
               {/* Plain-English explainer placed below the chart */}
@@ -2384,7 +2405,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 {baselines.length >= 2 && analytics?.trendData ? (
                   <div className="grid grid-cols-1 gap-3">
                     {/* EAC vs Budget */}
-                    <div className="relative h-96">
+                    <ChartExportWrapper
+                      chartId="cost-projections-eac-chart"
+                      title="EAC vs Budget"
+                      subtitle={currentProject?.name ? `${currentProject.name} · Estimate at Completion trend` : 'Estimate at Completion trend'}
+                      orientation="landscape"
+                      className="relative h-96 rounded-md"
+                    >
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart data={analytics.trendData.filter(d => d !== null).map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
@@ -2435,10 +2462,16 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </ChartExportWrapper>
 
                     {/* Over / Under Budget */}
-                    <div className="relative h-96 mt-2">
+                    <ChartExportWrapper
+                      chartId="cost-projections-vac-chart"
+                      title="Budget Variance (VAC)"
+                      subtitle={currentProject?.name ? `${currentProject.name} · Over/under budget by snapshot` : 'Over/under budget by snapshot'}
+                      orientation="landscape"
+                      className="relative h-96 mt-2 rounded-md"
+                    >
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart data={(analytics?.trendData || []).filter(d => d !== null).map(d => {
                           // Calculate AC and EV from baseline snapshot data (since baseline doesn't store historical AC/EV)
@@ -2488,7 +2521,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </ChartExportWrapper>
                     {/* Consolidated notes for Cost Projections (single instance) */}
                     <div className="mt-1 mb-1 text-[11px] text-gray-600 text-center">
                       BAC = Budget at Completion • EAC = Estimate at Completion • VAC = Variance at Completion (Budget − EAC) • Budget Method: {eacMethod === 'cpi' ? 'CPI' : eacMethod === 'optimistic' ? 'Optimistic' : 'Time–Cost'}

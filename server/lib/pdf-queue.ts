@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { renderPdfFromHtml } from './pdf-renderer'
 
 type JobStatus = 'queued' | 'processing' | 'done' | 'error'
 
@@ -9,6 +10,7 @@ type Job = {
   status: JobStatus
   error?: string
   result?: Buffer
+  engine?: string
 }
 
 const queue: Job[] = []
@@ -30,26 +32,15 @@ function next() {
 
 async function processJob(job: Job) {
   try {
-    let puppeteer: any = null
-    try { puppeteer = require('puppeteer') } catch {}
-    if (!puppeteer) {
-      job.status = 'error'
-      job.error = 'Puppeteer not installed on server'
-      return
-    }
-    const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] })
-    try {
-      const page = await browser.newPage()
-      await page.setContent(job.html, { waitUntil: 'networkidle0' })
-      const pdf = await page.pdf({ format: 'A4', printBackground: true })
-      job.result = Buffer.from(pdf)
-      job.status = 'done'
-    } finally {
-      await browser.close()
-    }
+    const { buffer, engine } = await renderPdfFromHtml(job.html)
+    job.result = buffer
+    job.engine = engine
+    job.status = 'done'
+    console.log(`📄 PDF job ${job.id} rendered with ${engine}`)
   } catch (e: any) {
     job.status = 'error'
     job.error = e?.message || 'Unknown PDF error'
+    console.error(`❌ PDF job ${job.id} failed:`, e)
   }
 }
 

@@ -10,7 +10,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel 
 } from '@/components/ui/dropdown-menu';
 import {
-  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2, BarChart3, Grid3x3
+  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2
 } from 'lucide-react';
 
 import Navigation from '@/components/navigation';
@@ -24,16 +24,8 @@ import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 import { exportService, type ExportOptions, type ReportData } from '@/lib/export-service';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-  EXPORT_PRELOAD_DELAY_MS,
-  CHART_CAPTURE_MAX_WAIT_MS,
-  CHART_CAPTURE_RETRY_INTERVAL_MS,
-  EXPORT_HTML_WIDTH_GANTT,
-  EXPORT_HTML_WIDTH_TASK_GRID
-} from './reports-constants';
 import type {
   ExportChartSelection,
-  ChartImageMap,
   ProjectSummary,
   BaselineSnapshot
 } from './reports-types';
@@ -55,8 +47,8 @@ type KPICardType = 'status' | 'progress' | 'budget' | 'schedule';
 
 const defaultChartSelection: ExportChartSelection = {
   kpiMetrics: true,
-  cashFlowForecast: true,
-  performanceIntelligence: true,
+  cashFlowForecast: false,
+  performanceIntelligence: false,
   ganttChart: false,
 };
 
@@ -269,56 +261,6 @@ const reportLogger = {
   }
 };
 
-async function waitForChartReady(elementId: string): Promise<HTMLElement> {
-  const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  return new Promise((resolve, reject) => {
-    const attempt = () => {
-      const el = typeof document !== 'undefined' ? document.getElementById(elementId) : null;
-      if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
-        resolve(el);
-        return;
-      }
-      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (now - start >= CHART_CAPTURE_MAX_WAIT_MS) {
-        reject(new Error(`Chart ${elementId} did not become ready in time`));
-        return;
-      }
-      setTimeout(attempt, CHART_CAPTURE_RETRY_INTERVAL_MS);
-    };
-    attempt();
-  });
-}
-
-function activatePerformanceTab(tabValue: 'overview' | 'forecasting'): boolean {
-  if (typeof document === 'undefined') return false;
-  const trigger = document.querySelector<HTMLElement>(`[role="tab"][value="${tabValue}"]`);
-  if (!trigger) {
-    reportLogger.warn('Export tab trigger not found', { tabValue });
-    return false;
-  }
-  trigger.click();
-  return true;
-}
-
-function scrollElementIntoView(element: HTMLElement) {
-  try {
-    element.scrollIntoView({ block: 'center' });
-  } catch (error) {
-    reportLogger.warn('Failed to scroll element during export', { elementId: element.id, error: (error as Error)?.message });
-  }
-}
-
-async function prepareChartImage(elementId: string): Promise<HTMLElement | null> {
-  try {
-    const element = await waitForChartReady(elementId);
-    scrollElementIntoView(element);
-    return element;
-  } catch (error) {
-    reportLogger.warn('Chart did not become ready in time', { elementId, error: (error as Error)?.message });
-    return null;
-  }
-}
-
 export default function Reports() {
   const { selectedProject, setSelectedProject } = useProjectSelection(resolveInitialProject());
   const exportState = useExportState(defaultChartSelection);
@@ -393,25 +335,6 @@ export default function Reports() {
   useEffect(() => {
     reportLogger.debug('Page init', { selectedProject, hasError, isLoading });
   }, [selectedProject, hasError, isLoading]);
-
-  // Preload chart captures early for faster export
-  useEffect(() => {
-    const ids = [
-      'cash-flow-forecast-chart',
-      'performance-intelligence-trends-chart',
-      'performance-intelligence-forecasting-chart',
-      'performance-intelligence-forecasting-trajectory-chart',
-    ];
-    const timer = setTimeout(() => {
-      if (typeof document === 'undefined') return;
-      try {
-        exportService.preloadChartsForExport(ids, { executiveQuality: true });
-      } catch (error) {
-        reportLogger.warn('Chart preload failed', { error: (error as Error)?.message });
-      }
-    }, EXPORT_PRELOAD_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
 
   // Initialize selected project from query string (?project=ID) once projects are loaded
   useEffect(() => {
@@ -548,6 +471,26 @@ export default function Reports() {
       if (selectedCharts.cashFlowForecast) chartsToInclude.push('cashFlowForecast');
       if (selectedCharts.performanceIntelligence) chartsToInclude.push('performanceIntelligence');
       if (selectedCharts.ganttChart) chartsToInclude.push('ganttChart');
+
+      if (format === 'pdf') {
+        const pdfFilename = `${project.name.replace(/\s+/g, '_')}_${reportType}_report.pdf`;
+        const routeSuccess = await exportService.requestServerPdfViaExportRoute({
+          projectId: selectedProject,
+          reportType,
+          charts: chartsToInclude,
+          filename: pdfFilename,
+        });
+
+        if (routeSuccess) {
+          toast({ title: 'Export Successful', description: 'Server PDF generated' });
+          setDialogOpen(false);
+          reportLogger.debug('Report PDF export completed (export route)', { reportType, chartsIncluded: chartsToInclude });
+          return;
+        }
+
+        reportLogger.warn('Export route PDF generation fell back to client capture', { reportType });
+      }
+
       const baseReportData: ReportData = {
         project,
         tasks: tasks || [],
@@ -558,77 +501,13 @@ export default function Reports() {
         chartImages: {},
       };
 
-      const chartImages: ChartImageMap = {};
-      if (format === 'pdf' && exportOptions.includeCharts) {
-        // 1) Cash flow
-        if (selectedCharts.cashFlowForecast) {
-          const element = await prepareChartImage('cash-flow-forecast-chart');
-          if (element) {
-            const img = await exportService.captureChartAsImageCached('cash-flow-forecast-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-            if (img) {
-              chartImages['cashFlowForecast'] = img;
-            } else {
-              reportLogger.warn('Cash flow chart capture returned empty result');
-            }
-          }
-        }
-        // 2) Performance Trends (switch tab to ensure render)
-        if (selectedCharts.performanceIntelligence) {
-          activatePerformanceTab('overview');
-
-          const trendsElement = await prepareChartImage('performance-intelligence-trends-chart');
-          if (trendsElement) {
-            const trendsImg = await exportService.captureChartAsImageCached('performance-intelligence-trends-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-            if (trendsImg) {
-              chartImages['performanceTrends'] = trendsImg;
-            } else {
-              reportLogger.warn('Performance trends chart capture returned empty result');
-            }
-          }
-
-          // 3) Forecasting
-          activatePerformanceTab('forecasting');
-
-          let forecastingCaptured = false;
-          const forecastingElement = await prepareChartImage('performance-intelligence-forecasting-chart');
-          if (forecastingElement) {
-            const forecastingImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-            if (forecastingImg) {
-              chartImages['performanceForecasting'] = forecastingImg;
-              forecastingCaptured = true;
-            } else {
-              reportLogger.warn('Forecasting chart capture returned empty result');
-            }
-          } else {
-            reportLogger.warn('Forecasting chart preparation failed, attempting trajectory fallback');
-          }
-
-          if (!forecastingCaptured) {
-            const fallbackElement = await prepareChartImage('performance-intelligence-forecasting-trajectory-chart');
-            if (fallbackElement) {
-              const trajectoryImg = await exportService.captureChartAsImageCached('performance-intelligence-forecasting-trajectory-chart', { backgroundColor: '#ffffff', scale: 3, executiveQuality: true, useCache: true });
-              if (trajectoryImg) {
-                chartImages['performanceForecasting'] = trajectoryImg;
-              } else {
-                reportLogger.warn('Forecasting trajectory capture returned empty result');
-              }
-            }
-          }
-        }
-        // 4) Optional: Gantt via schedule page capture
-        if (selectedCharts.ganttChart) {
-          const ganttImg = await exportService.captureGanttFromSchedulePage(String(selectedProject));
-          if (ganttImg) chartImages['ganttChart'] = ganttImg;
-        }
-      }
-
-      baseReportData.chartImages = chartImages;
+      baseReportData.chartImages = {};
 
       if (format === 'pdf') {
         try {
           const html = await exportService.generatePDFContent(baseReportData as any);
-          const filename = `${project.name}_${reportType}_report.pdf`;
-          const serverPdfSuccess = await exportService.requestServerPdf(html, filename);
+          const pdfFilename = `${project.name}_${reportType}_report.pdf`;
+          const serverPdfSuccess = await exportService.requestServerPdf(html, pdfFilename);
           if (serverPdfSuccess) {
             toast({ title: 'Export Successful', description: 'Server PDF generated' });
             setDialogOpen(false);
@@ -651,228 +530,6 @@ export default function Reports() {
       toast({ title: 'Export Failed', description: 'Unable to generate report. Please try again.', variant: 'destructive' });
     } finally {
       restoreView();
-      setExporting(false);
-    }
-  }
-
-  async function handleGanttExport() {
-    try {
-      setExporting(true);
-      reportLogger.debug('Starting Gantt export', { tasksCount: tasks?.length, projectName: project?.name });
-
-      if (!tasks || !project) {
-        reportLogger.warn('Gantt export failed: missing data', { hasTasks: !!tasks, hasProject: !!project });
-        toast({ title: 'Export Failed', description: 'No task data available. Please try again.', variant: 'destructive' });
-        return;
-      }
-
-      const vectorFilename = `${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`;
-      const vectorSuccess = await exportService.exportVectorGantt(project, tasks, vectorFilename);
-      if (vectorSuccess) {
-        toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
-        reportLogger.debug('Gantt export completed (vector)', { projectId: project.id });
-        return;
-      }
-
-      const screenshot = await exportService.captureGanttFromSchedulePage(String(selectedProject));
-      if (screenshot) {
-        await exportService.saveImageAsPdf(screenshot, {
-          filename: vectorFilename,
-          orientation: 'landscape',
-          title: `Schedule Gantt - ${project.name}`,
-          subtitle: 'Captured from live project schedule'
-        });
-        toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
-        reportLogger.debug('Gantt export completed (schedule screenshot)', { projectId: project.id });
-        return;
-      }
-
-      const ganttHtml = exportService.generateGanttChartHTML(tasks, project);
-      const html = `<!DOCTYPE html><html><head><meta charset='utf-8'><title>Schedule Gantt - ${project.name}</title><style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
-        h2 { margin: 0 0 20px 0; color: #1f2937; }
-        .gantt-container { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
-        .task-row { display: flex; border-bottom: 1px solid #f3f4f6; padding: 8px 12px; align-items: center; }
-        .task-name { flex: 1; font-weight: 500; color: #374151; }
-        .task-dates { width: 200px; font-size: 12px; color: #6b7280; }
-        .task-bar { height: 20px; background: #3b82f6; border-radius: 3px; margin-left: 10px; }
-        .timeline-header { background: #f9fafb; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-weight: 600; color: #374151; }
-        .critical { background: #ef4444 !important; }
-      </style></head><body>
-        <h2>Schedule Gantt - ${project.name}</h2>
-        ${ganttHtml}
-      </body></html>`;
-
-      const serverFilename = `${project.name.replace(/\s+/g,'_')}_Gantt_Chart.pdf`;
-      const serverPdfSuccess = await exportService.requestServerPdf(html, serverFilename);
-      if (serverPdfSuccess) {
-        toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
-        reportLogger.debug('Gantt export completed (server)', { projectId: project.id });
-        return;
-      }
-
-      // Fallback: Client-side PDF generation using html2canvas + jsPDF
-      try {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = html;
-        tempDiv.style.position = 'absolute';
-        tempDiv.style.left = '-9999px';
-        tempDiv.style.width = `${EXPORT_HTML_WIDTH_GANTT}px`;
-        document.body.appendChild(tempDiv);
-
-        try {
-          const html2canvas = (window as any).html2canvas || (await import('html2canvas')).default;
-          if (!html2canvas) {
-            throw new Error('html2canvas not available');
-          }
-
-          const canvas = await html2canvas(tempDiv, {
-            backgroundColor: '#ffffff',
-            scale: 2,
-            useCORS: true,
-            width: EXPORT_HTML_WIDTH_GANTT,
-            height: tempDiv.scrollHeight
-          });
-
-          const { jsPDF } = await import('jspdf');
-          const pdf = new jsPDF({
-            orientation: 'landscape',
-            unit: 'mm',
-            format: 'a4'
-          });
-
-          const imgData = canvas.toDataURL('image/png');
-          const imgWidth = 297; // A4 width in mm
-          const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-          pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-          pdf.save(serverFilename);
-          toast({ title: 'Export Successful', description: 'Gantt chart exported as PDF' });
-          reportLogger.debug('Gantt export completed (client fallback)', { projectId: project.id });
-        } finally {
-          if (tempDiv.parentNode) {
-            tempDiv.parentNode.removeChild(tempDiv);
-          }
-        }
-      } catch (clientError) {
-        reportLogger.warn('Client-side Gantt PDF generation failed', { error: (clientError as Error)?.message });
-        toast({ title: 'Export Failed', description: 'Unable to generate PDF. Please try again.', variant: 'destructive' });
-      }
-    } catch (e) {
-      reportLogger.warn('Unexpected Gantt export failure', { error: (e as Error)?.message });
-      toast({ title: 'Export Failed', description: 'Unable to export Gantt chart. Please try again.', variant: 'destructive' });
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleTaskGridExport() {
-    try {
-      setExporting(true);
-
-      if (!tasks || !project) {
-        toast({ title: 'Export Failed', description: 'No task data available. Please try again.', variant: 'destructive' });
-        return;
-      }
-
-      const vectorFilename = `${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`;
-      const vectorSuccess = await exportService.exportVectorTaskGrid(project, tasks, vectorFilename);
-      if (vectorSuccess) {
-        toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
-        reportLogger.debug('Task grid export completed (vector)', { projectId: project.id });
-        return;
-      }
-
-      const screenshot = await exportService.captureTaskGridFromSchedulePage(String(selectedProject));
-      if (screenshot) {
-        await exportService.saveImageAsPdf(screenshot, {
-          filename: vectorFilename,
-          orientation: 'landscape',
-          title: `Task Grid - ${project.name}`,
-          subtitle: 'Captured from live project schedule'
-        });
-        toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
-        reportLogger.debug('Task grid export completed (schedule screenshot)', { projectId: project.id });
-        return;
-      }
-
-      const taskGridHtml = exportService.generateTaskGridHTML(tasks, project);
-
-      const html = `<!DOCTYPE html><html><head><meta charset='utf-8'><title>Task Grid - ${project.name}</title><style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
-        h2 { margin: 0 0 20px 0; color: #1f2937; }
-        table { width: 100%; border-collapse: collapse; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
-        th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; }
-        th { background: #f9fafb; font-weight: 600; color: #374151; }
-        tr:nth-child(even) { background: #f9fafb; }
-        .status-complete { color: #059669; font-weight: 500; }
-        .status-active { color: #3b82f6; font-weight: 500; }
-        .status-at-risk { color: #f59e0b; font-weight: 500; }
-        .status-overdue { color: #ef4444; font-weight: 500; }
-      </style></head><body>
-        <h2>Task Grid - ${project.name}</h2>
-        ${taskGridHtml}
-      </body></html>`;
-
-      const filename = `${project.name.replace(/\s+/g,'_')}_Task_Grid.pdf`;
-      const serverPdfSuccess = await exportService.requestServerPdf(html, filename);
-      if (serverPdfSuccess) {
-        toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
-        reportLogger.debug('Task grid export completed (server)', { projectId: project.id });
-        return;
-      }
-
-      // Fallback: Client-side PDF generation using html2canvas + jsPDF
-      try {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = html;
-        tempDiv.style.position = 'absolute';
-        tempDiv.style.left = '-9999px';
-        tempDiv.style.width = `${EXPORT_HTML_WIDTH_TASK_GRID}px`;
-        document.body.appendChild(tempDiv);
-
-        try {
-          const html2canvas = (window as any).html2canvas || (await import('html2canvas')).default;
-          if (!html2canvas) {
-            throw new Error('html2canvas not available');
-          }
-
-          const canvas = await html2canvas(tempDiv, {
-            backgroundColor: '#ffffff',
-            scale: 2,
-            useCORS: true,
-            width: EXPORT_HTML_WIDTH_TASK_GRID,
-            height: tempDiv.scrollHeight
-          });
-
-          const { jsPDF } = await import('jspdf');
-          const pdf = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'a4'
-          });
-
-          const imgData = canvas.toDataURL('image/png');
-          const imgWidth = 210; // A4 width in mm
-          const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-          pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-          pdf.save(filename);
-          toast({ title: 'Export Successful', description: 'Task grid exported as PDF' });
-          reportLogger.debug('Task grid export completed (client fallback)', { projectId: project.id });
-        } finally {
-          if (tempDiv.parentNode) {
-            tempDiv.parentNode.removeChild(tempDiv);
-          }
-        }
-      } catch (clientError) {
-        reportLogger.warn('Client-side Task Grid PDF generation failed', { error: (clientError as Error)?.message });
-        toast({ title: 'Export Failed', description: 'Unable to generate PDF. Please try again.', variant: 'destructive' });
-      }
-    } catch (e) {
-      reportLogger.warn('Unexpected Task Grid export failure', { error: (e as Error)?.message });
-      toast({ title: 'Export Failed', description: 'Unable to export Task Grid. Please try again.', variant: 'destructive' });
-    } finally {
       setExporting(false);
     }
   }
@@ -976,21 +633,6 @@ export default function Reports() {
                 <div>
                   <div className="font-medium">Excel - Data Export</div>
                   <div className="text-xs text-muted-foreground">Raw data for analysis</div>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleGanttExport()}>
-                <BarChart3 className="mr-2 h-4 w-4 text-purple-600" />
-                <div>
-                  <div className="font-medium">Gantt Chart PDF</div>
-                  <div className="text-xs text-muted-foreground">Schedule timeline visualization</div>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleTaskGridExport()}>
-                <Grid3x3 className="mr-2 h-4 w-4 text-orange-600" />
-                <div>
-                  <div className="font-medium">Task Grid PDF</div>
-                  <div className="text-xs text-muted-foreground">Task list with details</div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>

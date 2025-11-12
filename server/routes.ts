@@ -2,6 +2,7 @@ import type { Express, Response } from "express";
 import { createServer, type Server } from "http";
 import { broadcastProjectEvent, addSSEClient, removeSSEClient, getSSEStats } from './lib/sse';
 import { enqueuePDF, getJobStatus, getJobResult } from './lib/pdf-queue';
+import { renderPdfFromHtml, renderPdfFromUrl } from './lib/pdf-renderer';
 import fs from 'fs';
 import path from 'path';
 import { storage } from "./storage";
@@ -13,6 +14,7 @@ import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
 import { requirePermission, requireRole, getCurrentUser } from "./lib/permission-middleware";
 import { AuditService } from "./lib/audit-service";
 import { safeParseInt, validateRequiredId, ClientError } from "./lib/safe-parsing";
+import { getRecentErrors } from "./lib/error-monitor";
 
 const handleRouteError = (res: Response, error: unknown, message: string) => {
   if (error instanceof ClientError) {
@@ -20,6 +22,11 @@ const handleRouteError = (res: Response, error: unknown, message: string) => {
   }
   return res.status(500).json({ message });
 };
+
+const EXPORT_BASE_URL =
+  process.env.EXPORT_BASE_URL ||
+  process.env.PUBLIC_BASE_URL ||
+  `http://127.0.0.1:${process.env.PORT ?? 3000}`;
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -199,6 +206,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/sse/stats', (req, res) => {
     res.json(getSSEStats());
   });
+
+  if (app.get('env') !== 'production') {
+    app.get('/api/debug/errors', (req, res) => {
+      res.json(getRecentErrors());
+    });
+  }
   // Projects
   app.get("/api/projects", async (req, res) => {
     try {
@@ -1275,33 +1288,73 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
   app.post('/api/exports/pdf', async (req, res) => {
     try {
       console.log('📄 PDF export request received');
-      let puppeteer: any = null;
-      try { puppeteer = require('puppeteer'); } catch {}
-      if (!puppeteer) {
-        console.error('❌ Puppeteer not installed');
-        return res.status(501).json({ error: 'Puppeteer not installed' });
-      }
       const { html } = req.body || {};
       if (!html) {
         console.error('❌ Missing HTML in request');
         return res.status(400).json({ error: 'Missing html' });
       }
       console.log('✅ Starting PDF generation with HTML length:', html.length);
-      console.log('🚀 Launching Puppeteer browser...');
-      const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
-      const page = await browser.newPage();
-      console.log('📝 Setting page content...');
-      await page.setContent(html, { waitUntil: 'networkidle0' });
-      console.log('📄 Generating PDF...');
-      const pdf = await page.pdf({ format: 'A4', printBackground: true });
-      await browser.close();
-      console.log('✅ PDF generated successfully, size:', pdf.length, 'bytes');
+      const { buffer, engine } = await renderPdfFromHtml(html);
+      console.log(`✅ PDF generated successfully using ${engine}, size:`, buffer.length, 'bytes');
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Length', String(pdf.length));
-      res.send(pdf);
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('X-Pdf-Engine', engine);
+      res.send(buffer);
     } catch (e: any) {
       console.error('❌ PDF generation error:', e);
       res.status(500).json({ error: 'PDF export failed', message: e?.message || 'unknown' });
+    }
+  });
+
+  app.post('/api/exports/pdf/from-url', async (req, res) => {
+    try {
+      const { projectId, reportType, charts, filename } = req.body || {};
+      if (!projectId) {
+        return res.status(400).json({ error: 'Missing projectId' });
+      }
+
+      const params = new URLSearchParams();
+      params.set('project', String(projectId));
+      if (Array.isArray(charts) && charts.length > 0) {
+        params.set('charts', charts.join(','));
+      }
+      if (typeof reportType === 'string' && reportType.length > 0) {
+        params.set('reportType', reportType);
+      }
+
+      const base = EXPORT_BASE_URL.replace(/\/$/, '');
+      const exportUrl = `${base}/reports/export?${params.toString()}`;
+      console.log('🌐 Rendering PDF from export route', { exportUrl });
+
+      const { buffer, engine } = await renderPdfFromUrl(exportUrl, {
+        waitUntilReady: 'window.__EXPORT_READY === true',
+        timeoutMs: 45000,
+        format: 'A4',
+        printBackground: true,
+        viewport: { width: 1440, height: 900, deviceScaleFactor: 2 },
+      });
+
+      if (!buffer || buffer.length < 1024) {
+        console.error('❌ Export route produced unexpectedly small PDF buffer', {
+          length: buffer?.length ?? 0,
+          engine,
+          exportUrl,
+        });
+        return res.status(502).json({ error: 'Export rendering failed', message: 'PDF buffer was empty' });
+      }
+
+      const outputName = filename || `report_${Date.now()}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('Content-Disposition', `attachment; filename="${outputName}"`);
+      res.setHeader('X-Pdf-Engine', engine);
+      res.send(buffer);
+    } catch (error) {
+      console.error('❌ URL-based PDF export failed:', error);
+      res.status(500).json({
+        error: 'URL PDF export failed',
+        message: (error as Error)?.message || 'unknown',
+      });
     }
   });
 
@@ -1309,10 +1362,27 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
   app.post('/api/exports/pdf/jobs', async (req, res) => {
     try {
       const { html, filename } = req.body || {};
-      if (!html) return res.status(400).json({ error: 'Missing html' });
+      if (!html) {
+        console.warn('❌ PDF job rejected: missing html payload');
+        return res.status(400).json({ error: 'Missing html' });
+      }
+
+      if (typeof html !== 'string') {
+        console.warn('❌ PDF job rejected: html payload must be string');
+        return res.status(400).json({ error: 'Invalid html payload' });
+      }
+
+      const htmlLength = html.length;
+      console.log('📨 Enqueuing PDF job', {
+        filename,
+        htmlLength,
+        limit: process.env.EXPORT_HTML_LIMIT || '25mb',
+      });
+
       const id = enqueuePDF(html, filename || `report_${Date.now()}.pdf`);
       res.json({ jobId: id });
     } catch (e: any) {
+      console.error('❌ Failed to enqueue PDF job:', e);
       res.status(500).json({ error: e?.message || 'Failed to enqueue PDF job' });
     }
   });

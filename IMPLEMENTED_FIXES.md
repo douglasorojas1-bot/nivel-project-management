@@ -6,3 +6,8 @@
 - Broke out on-track and active task counts for the scope detail card to avoid subtracting overdue items twice and to keep the card in sync with task statuses.
 
 These changes live in `client/src/pages/schedule.tsx` and align the dashboard narratives with the actual project data.
+
+## PDF Export Lessons
+
+- Chart screenshots captured from the live DOM can fail silently (empty images, clipping, missing renders) when timing or layout shifts. Prefer server-rendered PDF flows (headless Chromium hitting a dedicated export route) or narrative/table content when visual parity can't be guaranteed.
+- If charts must be captured client-side, always verify the response content type/size before distributing the file so we fail fast instead of shipping corrupt PDFs.

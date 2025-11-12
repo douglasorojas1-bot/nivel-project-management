@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validateTaskDependencies, validateProjectBudgetAllocation, validateTaskProgressConsistency } from "@shared/schema";
 import { storage } from "../storage";
 import { safeParseInt, safeParseFloat, validateRequiredId } from "./safe-parsing";
+import { recordServerError } from "./error-monitor";
 
 // Enhanced validation middleware with data integrity checks
 export const createValidationMiddleware = (schema: z.ZodSchema) => {
@@ -299,6 +300,15 @@ async function validateProgressUpdateCreation(req: Request, res: Response, next:
 // Error handling middleware
 export const errorHandler = (error: Error, req: Request, res: Response, next: NextFunction) => {
   console.error('🔥 API Error:', error);
+
+  const maybePayloadTooLarge = (error as any)?.type === 'entity.too.large';
+  if (maybePayloadTooLarge) {
+    const limit = process.env.EXPORT_HTML_LIMIT || '25mb';
+    return res.status(413).json({
+      error: "Request entity too large",
+      message: `Payload exceeded limit (${limit}). Reduce HTML size or raise EXPORT_HTML_LIMIT.`,
+    });
+  }
   
   if (error.name === 'ValidationError') {
     return res.status(400).json({
@@ -314,8 +324,25 @@ export const errorHandler = (error: Error, req: Request, res: Response, next: Ne
     });
   }
   
-  return res.status(500).json({
-    error: "Internal server error",
-    message: "An unexpected error occurred",
+  const isProduction = (process.env.NODE_ENV || 'development') === 'production';
+  const errorId = recordServerError({
+    error,
+    path: req.path,
+    meta: {
+      method: req.method,
+      query: req.query,
+    },
   });
+  const payload: Record<string, unknown> = {
+    error: "Internal server error",
+    message: error.message || "An unexpected error occurred",
+    errorId,
+  };
+
+  if (!isProduction) {
+    payload.stack = error.stack?.split('\n').slice(0, 5).join('\n');
+  }
+  payload.path = req.path;
+
+  return res.status(500).json(payload);
 };

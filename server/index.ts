@@ -18,8 +18,9 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || '25mb';
+app.use(express.json({ limit: REQUEST_LIMIT }));
+app.use(express.urlencoded({ extended: false, limit: REQUEST_LIMIT }));
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -81,26 +82,37 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // Try to serve on port 5000, but find available port if needed
-  // this serves both the API and the client.
-  const startServer = (port: number = 5000): Promise<void> => {
+  // Try to serve on configured port (default 5000) and fall back if it is occupied.
+  const preferredPort = Number(process.env.PORT || 5000);
+  const startServer = (port: number): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const serverInstance = server.listen({
-        port,
-        host: "0.0.0.0",
-      }, () => {
+      const handleListening = () => {
+        server.off('error', handleError);
         log(`serving on port ${port}`);
         resolve();
-      }).on('error', (err: any) => {
+      };
+
+      const handleError = (err: NodeJS.ErrnoException) => {
+        server.off('listening', handleListening);
+        server.off('error', handleError);
         if (err.code === 'EADDRINUSE') {
           log(`Port ${port} is in use, trying ${port + 1}...`);
-          startServer(port + 1).then(resolve).catch(reject);
+          setImmediate(() => {
+            startServer(port + 1).then(resolve).catch(reject);
+          });
         } else {
           reject(err);
         }
+      };
+
+      server.once('listening', handleListening);
+      server.once('error', handleError);
+      server.listen({
+        port,
+        host: "0.0.0.0",
       });
     });
   };
 
-  await startServer();
+  await startServer(preferredPort);
 })();

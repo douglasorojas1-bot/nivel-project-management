@@ -14,6 +14,7 @@ import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
+import ReportsExport from "@/pages/reports-export";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Profile from "@/pages/profile";
@@ -34,8 +35,10 @@ function Router() {
       <Route path="/projects" component={Projects} />
       <Route path="/schedule" component={Schedule} />
       <Route path="/schedule/:id" component={Schedule} />
+      <Route path="/reports/export" component={ReportsExport} />
       <Route path="/reports" component={Reports} />
       <Route path="/reports/:id" component={Reports} />
+      <Route path="/reports/export" component={ReportsExport} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/profile" component={Profile} />
