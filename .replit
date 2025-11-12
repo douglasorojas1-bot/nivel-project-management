@@ -4,7 +4,7 @@ hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["glib", "nss", "nspr", "atk", "cups", "dbus", "libdrm", "gtk3", "pango", "cairo", "xorg.libX11", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXfixes", "xorg.libXrandr", "xorg.libxcb", "mesa", "alsa-lib", "expat"]
+packages = ["glib", "nss", "nspr", "atk", "cups", "dbus", "libdrm", "gtk3", "pango", "cairo", "xorg.libX11", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXfixes", "xorg.libXrandr", "xorg.libxcb", "mesa", "alsa-lib", "expat", "libxkbcommon"]
 
 [deployment]
 deploymentTarget = "autoscale"
@@ -58,6 +58,10 @@ externalPort = 6800
 [[ports]]
 localPort = 43549
 externalPort = 8000
+
+[[ports]]
+localPort = 44001
+externalPort = 8099
 
 [[ports]]
 localPort = 45059
