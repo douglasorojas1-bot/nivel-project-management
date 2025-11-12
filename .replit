@@ -60,16 +60,8 @@ localPort = 43549
 externalPort = 8000
 
 [[ports]]
-localPort = 44001
-externalPort = 8099
-
-[[ports]]
 localPort = 45059
 externalPort = 6000
-
-[[ports]]
-localPort = 46305
-externalPort = 8081
 
 [web]
 defaultPage = "/"

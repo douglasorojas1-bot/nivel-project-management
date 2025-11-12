@@ -43,7 +43,7 @@ export default function ReportExportDialog({
             </ul>
           </div>
           <p className="text-xs text-muted-foreground">
-            Charts and visual exports are no longer included. Use the CSV/Excel option for detailed raw data.
+            Charts and visuals can still be exported—open any chart on the report page and use its download controls for PNG/PDF snapshots. Use CSV/Excel when you need the raw underlying data.
           </p>
         </div>
         <DialogFooter className="pt-4">

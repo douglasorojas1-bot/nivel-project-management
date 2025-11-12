@@ -6,6 +6,7 @@ import { formatCurrency, calculateCompleteEarnedValueMetrics } from "@/lib/earne
 import { TrendingUp, DollarSign, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ChartExportWrapper } from "@/components/chart-export-wrapper";
 
 interface CashFlowForecastProps {
   tasks: Task[];
@@ -331,7 +332,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
       </text>
     );
   };
-  const renderMonthlyEndLabel = (color: string, dy: number) => (props: any) => {
+  const renderMonthlyEndLabel = (color: string, dy: number, dx: number = 0) => (props: any) => {
     const { index, x, y, value } = props || {};
     if (
       lastCashIndex < 0 ||
@@ -344,7 +345,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
       return null;
     }
     return (
-      <text x={x} y={y + dy} fill={color} fontSize={11} fontWeight="600" textAnchor="middle">
+      <text x={x + dx} y={y + dy} fill={color} fontSize={11} fontWeight="600" textAnchor={dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle'}>
         {formatCompactCurrency(value)}
       </text>
     );
@@ -373,35 +374,77 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     ];
   }, [cashFlowData, totalBudget]);
   
-  // Calculate current project progress for better Y-axis scaling
+  // Calculate current project progress for executive analysis / legend labels
   const projectMetrics = useMemo(() => {
-    const taskSum = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
-    const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-    const plannedToDate = cashFlowData.find(d => d.month === todayMarker)?.plannedCumulative || 0;
-    const actualToDate = cashFlowData.find(d => d.month === todayMarker)?.actualCumulative || actualSum;
-    
+    const latestPoint = currentData ?? cashFlowData[cashFlowData.length - 1];
+    const plannedToDate = latestPoint?.plannedCumulative ?? 0;
+    const chartActual = latestPoint?.actualCumulative ?? 0;
+    const totalTaskCost = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost ?? '0'), 0);
+    const taskActualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+    const actualToDate = Math.max(chartActual, taskActualSum);
+
     return {
-      totalTaskCost: taskSum,
-      totalActualCost: actualSum,
+      totalTaskCost,
+      totalActualCost: actualToDate,
       plannedToDate,
       actualToDate,
       variance: actualToDate - plannedToDate,
       variancePercent: plannedToDate > 0 ? ((actualToDate - plannedToDate) / plannedToDate) * 100 : 0
     };
-  }, [tasks, cashFlowData, todayMarker]);
-  
-  // Calculate current actual cost for display (updates with task actual cost changes)
+  }, [cashFlowData, currentData, tasks]);
+
+  // Calculate current actual cost for display (updates with latest chart aggregate)
   const currentActual = useMemo(() => {
-    const actualSum = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
-    // Real-time actual cost calculation
-    return currentData?.actualCumulative || actualSum;
-  }, [currentData, tasks, totalBudget]);
+    if (projectMetrics.totalActualCost && projectMetrics.totalActualCost > 0) {
+      return projectMetrics.totalActualCost;
+    }
+    return tasks.reduce((sum, task) => sum + parseFloat(task.actualCost ?? '0'), 0);
+  }, [projectMetrics.totalActualCost, tasks]);
   
   // Calculate burn rate (monthly average) - updates with task changes from dashboard
   const monthlyBurnRate = useMemo(() => {
     const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
     return currentActual / monthsElapsed;
   }, [currentActual, projectStartDate]);
+
+  const executiveSummaryHtml = useMemo(() => {
+    const variance = projectMetrics.variance;
+    const varianceDirection = variance > 0 ? 'Over planned spend' : 'Under planned spend';
+    const varianceLabel = formatCurrency(Math.abs(variance));
+    const varianceDetail = `${variance > 0 ? '↑' : '↓'} $${Math.abs(variance / 1000).toFixed(0)}k ${variance > 0 ? 'over' : 'under'} planned`;
+    const utilizationPercent = totalBudget > 0 ? (projectMetrics.totalActualCost / totalBudget) * 100 : 0;
+    const utilizationDetail = `${utilizationPercent.toFixed(1)}% of ${formatCurrency(totalBudget)} total budget`;
+    const burnRateDetail = `${formatCurrency(monthlyBurnRate)}/month average spending rate`;
+
+    const escape = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    return `
+      <section class="exec-card">
+        <h4>Executive Cash Flow Analysis</h4>
+        <div class="exec-card__grid">
+          <div class="exec-card__item">
+            <div class="exec-card__label">Current Position</div>
+            <div class="exec-card__value ${variance > 0 ? 'exec-card__value--negative' : 'exec-card__value--positive'}">${escape(varianceDirection)} by ${escape(varianceLabel)}</div>
+            <div class="exec-card__detail">${escape(varianceDetail)}</div>
+          </div>
+          <div class="exec-card__item">
+            <div class="exec-card__label">Budget Utilization</div>
+            <div class="exec-card__value">${escape(utilizationPercent.toFixed(1))}%</div>
+            <div class="exec-card__detail">${escape(utilizationDetail)}</div>
+          </div>
+          <div class="exec-card__item">
+            <div class="exec-card__label">Burn Rate Trend</div>
+            <div class="exec-card__value">${escape(formatCurrency(monthlyBurnRate))}/month</div>
+            <div class="exec-card__detail">${escape(burnRateDetail)}</div>
+          </div>
+        </div>
+      </section>
+    `;
+  }, [projectMetrics, totalBudget, monthlyBurnRate]);
 
   // Elegant horizontal scroll width for monthly bar chart (no visible scrollbar)
   const monthlyChartWidth = useMemo(() => {
@@ -560,13 +603,13 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             <ResponsiveContainer width="100%" height="100%">
               <LineChart 
                 data={cashFlowData} 
-                margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
+                margin={{ top: 55, right: 120, left: 60, bottom: 60 }}
               >
                 <Customized
                   component={
                     <InlineSvgLegend
                       x={20}
-                      y={-6}
+                      y={-25}
                       items={[
                         { label: 'Planned (S-Curve)', color: '#3B82F6', type: 'line', dashArray: '6 3' },
                         { label: 'Budget Forecast (EAC)', color: '#8B5CF6', type: 'line', dashArray: '4 6' },
@@ -773,159 +816,168 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
               {showMonthlyChart ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </Button>
           </div>
-          
-          {/* Collapsible Monthly Analysis Chart - Much Larger When Visible */}
-          {showMonthlyChart && (
-            <div className="mt-4">
-              <h5 className="text-base font-semibold text-foreground mb-3 flex items-center">
-                <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
-                Monthly Spend Breakdown - Variance Analysis
-              </h5>
-            {/* Horizontal scroll wrapper with hidden scrollbar */}
-            <div className="relative">
-              <div
-                ref={scrollerRef}
-                className="overflow-x-auto select-none cursor-grab"
-                style={{ WebkitOverflowScrolling: 'touch' }}
-              >
-                <div id="cash-flow-monthly-chart" data-export-chart="Monthly Spend Breakdown" className="h-[28rem]" style={{ width: monthlyChartWidth }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart 
-                      data={cashFlowData} 
-                      margin={{ top: 30, right: 120, left: 60, bottom: 60 }}
-                    >
-                      <Customized
-                        component={
-                          <InlineSvgLegend
-                            x={60}
-                            y={0}
-                            gap={160}
-                            items={[
-                              { label: 'Planned Monthly', color: '#3B82F6', type: 'bar' },
-                              { label: 'Actual Monthly', color: '#EF4444', type: 'bar' },
-                            ]}
-                          />
-                        }
-                      />
-                      <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
-                      <XAxis 
-                        dataKey="month" 
-                        padding={{ left: 0, right: 0 }}
-                        tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
-                        interval={1}
-                        axisLine={{ stroke: "#D1D5DB" }}
-                        tickLine={{ stroke: "#D1D5DB" }}
-                        height={36}
-                      />
-                      <YAxis 
-                        tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
-                        tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
-                        axisLine={{ stroke: "#D1D5DB" }}
-                        tickLine={{ stroke: "#D1D5DB" }}
-                        label={{ 
-                          value: 'Monthly Spend ($k)', 
-                          angle: -90, 
-                          position: 'insideLeft',
-                          style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
-                        }}
-                      />
-                      <Tooltip 
-                        formatter={(value: number, name: string, props) => {
-                          const payload = (props as any)?.payload ?? {};
-                          if (name === 'monthlyActual') {
-                            const mv = typeof payload.monthlyVariance === 'number' ? payload.monthlyVariance : 0;
-                            const mvPct = typeof payload.monthlyVariancePercent === 'number' ? payload.monthlyVariancePercent : 0;
-                            const varText = mv === 0
-                              ? '(= plan)'
-                              : mv > 0
-                                ? `(+${formatCurrency(mv)} / +${mvPct.toFixed(1)}% over plan)`
-                                : `(${formatCurrency(Math.abs(mv))} / ${mvPct.toFixed(1)}% under plan)`;
-                            return [formatCurrency(value), `Actual Monthly ${varText}`];
-                          }
-                          if (name === 'monthlyPlanned') {
-                            return [formatCurrency(value), 'Planned Monthly'];
-                          }
-                          return [formatCurrency(value), name];
-                        }}
-                        labelFormatter={(label) => `${label} - Monthly Analysis`}
-                        contentStyle={{
-                          backgroundColor: "white",
-                          border: "1px solid #E5E7EB",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                          fontWeight: "500",
-                          padding: "8px 12px"
-                        }}
-                      />
-                      <Bar 
-                        dataKey="monthlyPlanned" 
-                        fill="#3B82F6" 
-                        fillOpacity={0.6}
-                        name="monthlyPlanned"
-                        radius={[3, 3, 0, 0]}
+
+          <ChartExportWrapper
+            chartId="monthly-spend-variance"
+            title="Monthly Spend Breakdown + Executive Analysis"
+            subtitle="Variance analysis and executive roll-up"
+            orientation="portrait"
+            className="block space-y-4"
+            appendHtml={executiveSummaryHtml}
+          >
+            {/* Collapsible Monthly Analysis Chart - Much Larger When Visible */}
+            {showMonthlyChart && (
+              <div className="mt-4">
+                <h5 className="text-base font-semibold text-foreground mb-3 flex items-center">
+                  <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
+                  Monthly Spend Breakdown - Variance Analysis
+                </h5>
+              {/* Horizontal scroll wrapper with hidden scrollbar */}
+              <div className="relative">
+                <div
+                  ref={scrollerRef}
+                  className="overflow-x-auto select-none cursor-grab"
+                  style={{ WebkitOverflowScrolling: 'touch' }}
+                >
+                  <div id="cash-flow-monthly-chart" data-export-chart="Monthly Spend Breakdown" className="h-[28rem]" style={{ width: monthlyChartWidth }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart 
+                        data={cashFlowData} 
+                        margin={{ top: 60, right: 120, left: 60, bottom: 60 }}
                       >
-                        <LabelList content={renderMonthlyEndLabel('#1d4ed8', -8)} />
-                      </Bar>
-                      <Bar 
-                        dataKey="monthlyActual" 
-                        fill="#EF4444" 
-                        name="monthlyActual"
-                        radius={[3, 3, 0, 0]}
-                      >
-                        <LabelList content={renderMonthlyEndLabel('#dc2626', 18)} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+                        <Customized
+                          component={
+                            <InlineSvgLegend
+                              x={70}
+                              y={-25}
+                              gap={190}
+                              items={[
+                                { label: 'Planned Monthly', color: '#3B82F6', type: 'bar' },
+                                { label: 'Actual Monthly', color: '#EF4444', type: 'bar' },
+                              ]}
+                            />
+                          }
+                        />
+                        <CartesianGrid strokeDasharray="2 2" stroke="#E5E7EB" strokeOpacity={0.5} />
+                        <XAxis 
+                          dataKey="month" 
+                          padding={{ left: 0, right: 0 }}
+                          tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+                          interval={1}
+                          axisLine={{ stroke: "#D1D5DB" }}
+                          tickLine={{ stroke: "#D1D5DB" }}
+                          height={36}
+                        />
+                        <YAxis 
+                          tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
+                          tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                          axisLine={{ stroke: "#D1D5DB" }}
+                          tickLine={{ stroke: "#D1D5DB" }}
+                          label={{ 
+                            value: 'Monthly Spend ($k)', 
+                            angle: -90, 
+                            position: 'insideLeft',
+                            style: { textAnchor: 'middle', fontSize: '12px', fontWeight: '600', fill: '#374151' }
+                          }}
+                        />
+                        <Tooltip 
+                          formatter={(value: number, name: string, props) => {
+                            const payload = (props as any)?.payload ?? {};
+                            if (name === 'monthlyActual') {
+                              const mv = typeof payload.monthlyVariance === 'number' ? payload.monthlyVariance : 0;
+                              const mvPct = typeof payload.monthlyVariancePercent === 'number' ? payload.monthlyVariancePercent : 0;
+                              const varText = mv === 0
+                                ? '(= plan)'
+                                : mv > 0
+                                  ? `(+${formatCurrency(mv)} / +${mvPct.toFixed(1)}% over plan)`
+                                  : `(${formatCurrency(Math.abs(mv))} / ${mvPct.toFixed(1)}% under plan)`;
+                              return [formatCurrency(value), `Actual Monthly ${varText}`];
+                            }
+                            if (name === 'monthlyPlanned') {
+                              return [formatCurrency(value), 'Planned Monthly'];
+                            }
+                            return [formatCurrency(value), name];
+                          }}
+                          labelFormatter={(label) => `${label} - Monthly Analysis`}
+                          contentStyle={{
+                            backgroundColor: "white",
+                            border: "1px solid #E5E7EB",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                            fontWeight: "500",
+                            padding: "8px 12px"
+                          }}
+                        />
+                        <Bar 
+                          dataKey="monthlyPlanned" 
+                          fill="#3B82F6" 
+                          fillOpacity={0.6}
+                          name="monthlyPlanned"
+                          radius={[3, 3, 0, 0]}
+                        >
+                          <LabelList content={renderMonthlyEndLabel('#1d4ed8', -8, 20)} />
+                        </Bar>
+                        <Bar 
+                          dataKey="monthlyActual" 
+                          fill="#EF4444" 
+                          name="monthlyActual"
+                          radius={[3, 3, 0, 0]}
+                        >
+                          <LabelList content={renderMonthlyEndLabel('#dc2626', 18, 20)} />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+                {/* Removed edge fade overlays to ensure exact visual alignment with the chart above */}
+              </div>
+              </div>
+            )}
+            
+            {/* Executive Analysis - White Card */}
+            <div className="mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
+              <h4 className="font-semibold text-foreground mb-3 flex items-center">
+                <TrendingUp className="w-4 h-4 mr-2 text-blue-600" />
+                Executive Cash Flow Analysis
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-base">
+                <div>
+                  <p className="text-gray-600">
+                    <strong className="text-foreground">Current Position:</strong>
+                    <br />
+                    {projectMetrics.variance > 0 ? 
+                      <span className="text-red-600 font-medium">Over planned spend</span> : 
+                      <span className="text-green-600 font-medium">Under planned spend</span>
+                    } by {formatCurrency(Math.abs(projectMetrics.variance))}
+                    {/* Directional Annotation */}
+                    {projectMetrics.variance < 0 && (
+                      <span className="text-xs text-gray-500 block mt-1">
+                        ↓ ${Math.abs(projectMetrics.variance / 1000).toFixed(0)}k under planned
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-600">
+                    <strong className="text-foreground">Budget Utilization:</strong>
+                    <br />
+                    <span className="font-medium">
+                      {((projectMetrics.totalActualCost / totalBudget) * 100).toFixed(1)}%
+                    </span> of {formatCurrency(totalBudget)} total budget
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-600">
+                    <strong className="text-foreground">Burn Rate Trend:</strong>
+                    <br />
+                    <span className="font-medium">
+                      {formatCurrency(monthlyBurnRate)}/month
+                    </span> average spending rate
+                  </p>
                 </div>
               </div>
-              {/* Removed edge fade overlays to ensure exact visual alignment with the chart above */}
             </div>
-            </div>
-          )}
-          
-          {/* Executive Analysis - White Card */}
-          <div className="mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
-            <h4 className="font-semibold text-foreground mb-3 flex items-center">
-              <TrendingUp className="w-4 h-4 mr-2 text-blue-600" />
-              Executive Cash Flow Analysis
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-base">
-              <div>
-                <p className="text-gray-600">
-                  <strong className="text-foreground">Current Position:</strong>
-                  <br />
-                  {projectMetrics.variance > 0 ? 
-                    <span className="text-red-600 font-medium">Over planned spend</span> : 
-                    <span className="text-green-600 font-medium">Under planned spend</span>
-                  } by {formatCurrency(Math.abs(projectMetrics.variance))}
-                  {/* Directional Annotation */}
-                  {projectMetrics.variance < 0 && (
-                    <span className="text-xs text-gray-500 block mt-1">
-                      ↓ ${Math.abs(projectMetrics.variance / 1000).toFixed(0)}k under planned
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div>
-                <p className="text-gray-600">
-                  <strong className="text-foreground">Budget Utilization:</strong>
-                  <br />
-                  <span className="font-medium">
-                    {((projectMetrics.totalActualCost / totalBudget) * 100).toFixed(1)}%
-                  </span> of {formatCurrency(totalBudget)} total budget
-                </p>
-              </div>
-              <div>
-                <p className="text-gray-600">
-                  <strong className="text-foreground">Burn Rate Trend:</strong>
-                  <br />
-                  <span className="font-medium">
-                    {formatCurrency(monthlyBurnRate)}/month
-                  </span> average spending rate
-                </p>
-              </div>
-            </div>
-          </div>
+          </ChartExportWrapper>
         </div>
       </div>
 

@@ -561,6 +561,7 @@ class ExportService {
       subtitle?: string;
       orientation: 'portrait' | 'landscape';
       backgroundColor?: string;
+      appendHtml?: string;
     }
   ): Promise<boolean> {
     const element = document.getElementById(elementId);
@@ -699,6 +700,7 @@ class ExportService {
       title: options.title,
       subtitle: options.subtitle,
       orientation: options.orientation,
+      appendHtml: options.appendHtml,
     });
 
     try {
@@ -735,6 +737,7 @@ class ExportService {
     title: string;
     subtitle?: string;
     orientation: 'portrait' | 'landscape';
+    appendHtml?: string;
   }): string {
     const sanitizedSvgMarkup = this.cleanExportSvgMarkup(params.svgMarkup) || params.svgMarkup;
     const safeTitle = this.sanitizeText(params.title || 'Chart');
@@ -791,6 +794,61 @@ class ExportService {
         overflow: visible;
         max-width: 100%;
       }
+      .append-section {
+        width: ${displayWidth}px;
+        max-width: calc(100% - 60px);
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+      }
+      .append-section > * {
+        width: 100%;
+      }
+      .exec-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 16px 20px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        font-family: inherit;
+        max-width: 900px;
+        margin: 0 auto;
+        max-height: 320px;
+        overflow: hidden;
+      }
+      .exec-card h4 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+      .exec-card__grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .exec-card__item {
+        flex: 1 1 180px;
+        font-size: 12px;
+        color: #475569;
+      }
+      .exec-card__label {
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 4px;
+        letter-spacing: 0.4px;
+      }
+      .exec-card__value {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+      .exec-card__detail {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      .exec-card__value--positive { color: #16a34a; }
+      .exec-card__value--negative { color: #dc2626; }
     </style>
   </head>
   <body>
@@ -799,6 +857,7 @@ class ExportService {
     <div class="chart-wrapper">
       ${sanitizedSvgMarkup}
     </div>
+    ${params.appendHtml ? `<div class="append-section">${params.appendHtml}</div>` : ''}
   </body>
 </html>`;
   }

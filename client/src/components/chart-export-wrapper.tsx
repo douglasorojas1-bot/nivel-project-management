@@ -20,6 +20,7 @@ interface ChartExportWrapperProps {
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+  appendHtml?: string;
 }
 
 const DEFAULT_BACKGROUND = '#ffffff';
@@ -40,6 +41,7 @@ export function ChartExportWrapper({
   className,
   style,
   children,
+  appendHtml,
 }: ChartExportWrapperProps) {
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
@@ -56,6 +58,7 @@ export function ChartExportWrapper({
         subtitle,
         orientation,
         backgroundColor: DEFAULT_BACKGROUND,
+        appendHtml,
       });
 
       if (!success) {
@@ -116,5 +119,4 @@ export function ChartExportWrapper({
     </ContextMenu>
   );
 }
-
 

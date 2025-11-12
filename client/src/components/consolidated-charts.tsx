@@ -2525,7 +2525,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsLineChart
                           data={eacTrendData}
-                          margin={{ top: 48, right: 120, left: 60, bottom: 72 }}
+                          margin={{ top: 70, right: 120, left: 60, bottom: 72 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="name" fontSize={11} angle={-25} textAnchor="end" height={40} />
@@ -2540,7 +2540,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             component={
                               <SvgLegend
                                 x={60}
-                                y={-10}
+                                y={-30}
                                 gap={190}
                                 items={[
                                   { label: 'Budget (BAC)', color: '#6b7280', type: 'line', dashArray: '4 2' },
@@ -2659,7 +2659,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                       <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart
                           data={vacTrendData}
-                          margin={{ top: 40, right: 80, left: 60, bottom: 72 }}
+                          margin={{ top: 70, right: 80, left: 60, bottom: 72 }}
                           barCategoryGap="25%"
                           barGap={2}
                         >
@@ -2676,8 +2676,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                             component={
                               <SvgLegend
                                 x={70}
-                                y={-10}
-                                gap={160}
+                                y={-30}
+                                gap={180}
                                 items={[
                                   { label: 'Under Budget (VAC)', color: '#10b981', type: 'bar' },
                                   { label: 'Over Budget (VAC)', color: '#ef4444', type: 'bar' },
@@ -2705,12 +2705,12 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                                 if (typeof value === 'number' && value > 0 && typeof x === 'number' && typeof y === 'number') {
                                   return (
                                     <text
-                                      x={x}
-                                      y={y - 6}
+                                      x={x + 16}
+                                      y={y - 10}
                                       fill="#047857"
                                       fontSize={11}
                                       fontWeight="600"
-                                      textAnchor="middle"
+                                      textAnchor="start"
                                     >
                                       {formatCurrencyCompact(value)}
                                     </text>
@@ -2726,15 +2726,15 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               content={(props: any) => {
                                 const { value, x, y, height } = props || {};
                                 if (typeof value === 'number' && value < 0 && typeof x === 'number' && typeof y === 'number') {
-                                  const labelY = typeof height === 'number' ? y + height + 14 : y + 14;
+                                  const labelY = typeof height === 'number' ? y + height + 18 : y + 18;
                                   return (
                                     <text
-                                      x={x}
+                                      x={x + 16}
                                       y={labelY}
                                       fill="#b91c1c"
                                       fontSize={11}
                                       fontWeight="600"
-                                      textAnchor="middle"
+                                      textAnchor="start"
                                     >
                                       {formatCurrencyCompact(value)}
                                     </text>
