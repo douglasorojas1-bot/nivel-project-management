@@ -39,6 +39,7 @@ import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
 import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
 import { ReadinessBoard } from "@/components/pm-dashboard/readiness-board";
 import { SubcontractorScorecard } from "@/components/pm-dashboard/subcontractor-scorecard";
+import { formatCurrency } from "@/lib/earned-value";
 
 // NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
@@ -408,6 +409,15 @@ export default function Dashboard() {
     earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac ?? 0;
   const earnedValueValue =
     earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev ?? 0;
+  const plannedValue =
+    earnedValueMetrics?.plannedValue ?? earnedValueMetrics?.pv ?? 0;
+
+  const pvVsAcPercent = plannedValue > 0 ? (actualCostValue / plannedValue) * 100 : 0;
+  const pvVsAcProgress = Math.min(100, Math.max(0, pvVsAcPercent));
+  const pvVsAcOverrun = plannedValue > 0 ? actualCostValue > plannedValue : false;
+  const pvVsAcMessage = pvVsAcOverrun
+    ? "Spending faster than planned; check scope / COs."
+    : "Spending in line with plan.";
 
   const latestTaskUpdate = useMemo((): { date: Date; user?: string } | null => {
     if (!tasks.length) return null;
@@ -865,6 +875,7 @@ export default function Dashboard() {
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <BenchmarkCard spi={currentSPI} />
                 <DailyDollarMeter
+                  projectId={projectId}
                   actualCost={actualCostValue}
                   earnedValue={earnedValueValue}
                   projectBudget={actualProjectBudget}
@@ -874,6 +885,42 @@ export default function Dashboard() {
                   projectEndDate={project.endDate}
                   schedulePerformanceIndex={currentSPI}
                 />
+              </div>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <Card className="md:col-start-2 xl:col-start-2 rounded-2xl border border-border/60 bg-card/80 shadow-sm">
+                  <CardHeader className="space-y-1">
+                    <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                      PV vs AC
+                    </CardDescription>
+                    <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Planned (PV)</span>
+                      <span className="font-semibold text-foreground">
+                        {formatCurrency(plannedValue)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Actual Cost (AC)</span>
+                      <span className="font-semibold text-foreground">
+                        {formatCurrency(actualCostValue)}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"
+                        }`}
+                        style={{ width: `${pvVsAcProgress}%` }}
+                      />
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"}`}>
+                      <TrendingUp className="h-3.5 w-3.5" />
+                      <span>{pvVsAcMessage}</span>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
               <HealthCards projectId={projectId} />
               <EarnedValueDashboard projectId={projectId} />

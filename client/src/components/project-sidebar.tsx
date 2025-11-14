@@ -8,11 +8,9 @@ import { getDaysRemaining } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
-import { PortfolioTeaser } from "./portfolio-teaser";
 import { AIAnalysisDialog } from "./ai-analysis-dialog";
 import { RiskManagementCenter } from "./risk-management-center";
 import { RealTimeSyncIndicator, NetworkStatusIndicator } from "./real-time-sync-indicator";
-import { usePortfolioData } from "@/hooks/use-portfolio-data";
 import { Project, Task } from "@shared/schema";
 
 interface ProjectSidebarProps {
@@ -47,9 +45,6 @@ export function ProjectSidebar({
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
   const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
   
-  // CENTRALIZED PORTFOLIO DATA - ELIMINATES ALL HARDCODED VALUES
-  const { portfolioMetrics, isLoading: portfolioLoading } = usePortfolioData();
-  
   const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
   const totalBudget = parseFloat(project.totalBudget);
   const remainingBudget = totalBudget - totalSpent;
@@ -65,17 +60,6 @@ export function ProjectSidebar({
     }
     setIsRiskDrawerOpen(false);
   };
-
-  // Show loading state if portfolio data isn't ready
-  if (portfolioLoading || !portfolioMetrics) {
-    return (
-      <div className="space-y-6">
-        <div className="animate-pulse">
-          <div className="h-48 bg-gray-200 rounded-lg"></div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -101,21 +85,7 @@ export function ProjectSidebar({
         projectContext={projectContext}
       />
 
-      {/* 2. Portfolio Health Summary - CONTEXT: Overall portfolio performance after seeing risks */}
-      <PortfolioTeaser
-        totalProjects={portfolioMetrics.totalProjects}
-        activeProjects={portfolioMetrics.activeProjects}
-        highRiskCount={portfolioMetrics.highRiskCount}
-        averageSPI={portfolioMetrics.averageSPI}
-        averageCPI={portfolioMetrics.averageCPI}
-        averageProgress={portfolioMetrics.averageProgress}
-        onAIInsights={() => setIsAIDialogOpen(true)}
-        onVarianceModal={(varianceType) => {
-          setIsRiskDrawerOpen(true);
-        }}
-      />
-
-      {/* 3. Project Summary - DETAILS: Current project specifics for informed decisions */}
+      {/* 2. Project Summary - DETAILS: Current project specifics for informed decisions */}
       <Card className="card-depth overflow-hidden border-border shadow-sm">
         <CardHeader className="bg-neutral-subtle border-b border-border">
           <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">

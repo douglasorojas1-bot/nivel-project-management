@@ -26,6 +26,9 @@ import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 import DemoHomepage from "@/pages/demo-homepage";
 import DemoAppInterface from "@/pages/demo-app-interface";
+import DashboardDraft from "@/pages/dashboard-draft";
+import DashboardExecMock from "@/pages/dashboard-exec-mock";
+import DashboardV2 from "@/pages/dashboard-v2";
 
 function Router() {
   return (
@@ -50,6 +53,9 @@ function Router() {
       <Route path="/project/:id" component={Dashboard} />
       <Route path="/demo-homepage" component={DemoHomepage} />
       <Route path="/demo-app-interface" component={DemoAppInterface} />
+      <Route path="/dashboard-draft" component={DashboardDraft} />
+      <Route path="/dashboard-exec-mock" component={DashboardExecMock} />
+      <Route path="/dashboard-v2" component={DashboardV2} />
       <Route component={NotFound} />
     </Switch>
   );
