@@ -16,7 +16,7 @@ export type TaskStatus = 'complete' | 'at-risk' | 'active' | 'scheduled';
  * 4. Schedule-based activity status
  */
 export function calculateTaskStatus(
-  task: Task & { statusOverride?: string }, 
+  task: Task & { statusOverride?: string | null }, 
   currentDate: Date = new Date()
 ): TaskStatus {
   // Optional manual override: when enabled, respect persisted task.statusOverride app-wide
