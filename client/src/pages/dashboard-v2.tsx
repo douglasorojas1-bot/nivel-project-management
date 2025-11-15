@@ -660,6 +660,18 @@ export default function DashboardV2() {
           ? "BAC is this value with no adjustments unless a change order updates the baseline."
           : "Once provided, BAC mirrors the entered contract total.",
       ],
+      callouts: [
+        {
+          label: "Contract value",
+          value: totalBudgetValue ? formatCurrency(totalBudgetValue) : "Not set",
+          description: "Total authorized project budget.",
+        },
+        {
+          label: "Active tasks",
+          value: `${tasks?.length ?? 0} tasks`,
+          description: "Total tasks in the project plan.",
+        },
+      ],
     },
     {
       key: "ac" as const,
