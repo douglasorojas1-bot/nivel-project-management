@@ -692,6 +692,7 @@ export default function DashboardV2() {
           label: "Budget used",
           value:
             budgetUsedPercent !== null ? `${budgetUsedPercent}% of BAC` : "Baseline not set",
+          description: "Percentage of total budget spent to date.",
         },
         {
           label: "Task actuals",
@@ -721,12 +722,14 @@ export default function DashboardV2() {
           label: "Plan coverage",
           value:
             planCoveragePercent !== null ? `${planCoveragePercent}% of BAC` : "Baseline not set",
+          description: "Planned value as percentage of total budget.",
         },
         {
           label: "Baseline span",
           value: project
             ? formatDateRange(project.startDate.toString(), project.endDate.toString())
             : "Dates unavailable",
+          description: "Project schedule from start to end date.",
         },
       ],
     },
@@ -749,6 +752,7 @@ export default function DashboardV2() {
           label: "Earned coverage",
           value:
             earnedCoveragePercent !== null ? `${earnedCoveragePercent}% of BAC` : "Baseline not set",
+          description: "Earned value as percentage of total budget.",
         },
         {
           label: "Reporting tasks",
