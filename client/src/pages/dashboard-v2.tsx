@@ -84,6 +84,8 @@ import type { StakeholderMilestone } from "@/components/stakeholder-milestone-ti
 import { BenchmarkCard } from "@/components/pm-dashboard/benchmark-card";
 import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
 import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
+import { ScheduleStatusCard } from "@/components/pm-dashboard/schedule-status-card";
+import { BudgetStatusCard } from "@/components/pm-dashboard/budget-status-card";
 import { ReadinessBoard } from "@/components/pm-dashboard/readiness-board";
 import { SubcontractorScorecard } from "@/components/pm-dashboard/subcontractor-scorecard";
 import { formatCurrency } from "@/lib/earned-value";
@@ -466,6 +468,24 @@ export default function DashboardV2() {
   const plannedValue =
     earnedValueMetrics?.plannedValue ?? earnedValueMetrics?.pv ?? 0;
 
+  const currentCPI =
+    earnedValueMetrics?.costPerformanceIndex ??
+    earnedValueMetrics?.cpi ??
+    (actualCostValue > 0 ? earnedValueValue / Math.max(actualCostValue, 1) : 1);
+
+  const scheduleVarianceValue =
+    earnedValueMetrics?.scheduleVariance ??
+    earnedValueMetrics?.sv ??
+    (earnedValueValue - plannedValue);
+
+  const costVarianceValue =
+    earnedValueMetrics?.costVariance ??
+    earnedValueMetrics?.cv ??
+    (earnedValueValue - actualCostValue);
+
+  const budgetAtCompletionValue = actualProjectBudget;
+  const estimateAtCompletionValue =
+    currentCPI > 0 ? budgetAtCompletionValue / currentCPI : budgetAtCompletionValue;
   const pvVsAcPercent = plannedValue > 0 ? (actualCostValue / plannedValue) * 100 : 0;
   const pvVsAcProgress = Math.min(100, Math.max(0, pvVsAcPercent));
   const pvVsAcOverrun = plannedValue > 0 ? actualCostValue > plannedValue : false;
@@ -1238,35 +1258,43 @@ export default function DashboardV2() {
             milestones={milestoneTimelineData}
           />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-            <div className="lg:col-span-3 space-y-4 lg:space-y-8">
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <BenchmarkCard spi={currentSPI} />
-                <DailyDollarMeter
-                  projectId={projectId}
-                  actualCost={actualCostValue}
-                  earnedValue={earnedValueValue}
-                  projectBudget={actualProjectBudget}
-                  projectStartDate={project.startDate}
-                />
-                <FinishForecastCard
-                  projectEndDate={project.endDate}
-                  schedulePerformanceIndex={currentSPI}
-                />
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <Card
-                  className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setIsEvSnapshotDialogOpen(true)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setIsEvSnapshotDialogOpen(true);
-                    }
-                  }}
-                >
+          <div className="space-y-4 lg:space-y-8">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <DailyDollarMeter
+                projectId={projectId}
+                actualCost={actualCostValue}
+                earnedValue={earnedValueValue}
+                projectBudget={actualProjectBudget}
+                projectStartDate={project.startDate}
+              />
+              <ScheduleStatusCard spi={currentSPI} scheduleVariance={scheduleVarianceValue} />
+              <BudgetStatusCard
+                cpi={currentCPI}
+                budgetAtCompletion={budgetAtCompletionValue}
+                estimateAtCompletion={estimateAtCompletionValue}
+                costVariance={costVarianceValue}
+              />
+              <BenchmarkCard spi={currentSPI} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="lg:col-span-3 space-y-4 lg:space-y-8">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  <FinishForecastCard
+                    projectEndDate={project.endDate}
+                    schedulePerformanceIndex={currentSPI}
+                  />
+                  <Card
+                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsEvSnapshotDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsEvSnapshotDialogOpen(true);
+                      }
+                    }}
+                  >
                   <CardHeader className="space-y-1 pb-1">
                     <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
                       Earned Value Overview
@@ -1414,6 +1442,7 @@ export default function DashboardV2() {
                 lastUpdated={lastUpdated}
               />
             </div>
+          </div>
           </div>
         )}
       </main>

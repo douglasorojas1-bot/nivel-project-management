@@ -105,6 +105,7 @@ export function DailyDollarMeter({
     });
   }, [projectId, actualCost, earnedValue]);
 
+  // Earned value math stays aligned with standard EV terms (AC, EV, BAC) shared across dashboard cards.
   const {
     burnedToday,
     earnedToday,
@@ -117,11 +118,16 @@ export function DailyDollarMeter({
     burnCalculationText,
     earnedCalculationText,
     runwayCalculationText,
+    runwaySourceText,
+    runwayStabilityText,
     historyWindowLabel,
+    projectBudgetValue,
+    latestActualCost,
   } = useMemo(() => {
     const ac = clampNumber(actualCost);
     const ev = clampNumber(earnedValue);
     const now = Date.now();
+    const normalizedBudget = Math.max(0, clampNumber(projectBudget));
 
     const lastHistoryEntry = history[history.length - 1];
     const seriesNeedsLatest =
@@ -154,12 +160,13 @@ export function DailyDollarMeter({
     const baseTimestamp = reference?.timestamp ?? baseEntry.timestamp;
     const spanMs = Math.max(1, latestTimestamp - (reference?.timestamp ?? latestTimestamp));
     const spanDays = Math.max(1, spanMs / DAY_IN_MS);
+    const roundedSpanDays = Math.max(1, Math.round(spanDays));
 
     const burned = Math.max(0, latest.actualCost - baseEntry.actualCost) / spanDays;
     const earned = Math.max(0, latest.earnedValue - baseEntry.earnedValue) / spanDays;
     const deltaValue = earned - burned;
 
-    const remainingBudget = Math.max(0, clampNumber(projectBudget) - latest.actualCost);
+    const remainingBudget = Math.max(0, normalizedBudget - latest.actualCost);
 
     let elapsedDays = 1;
     if (projectStartDate) {
@@ -178,8 +185,8 @@ export function DailyDollarMeter({
       const diff = entry.actualCost - prev.actualCost;
       const periodDays = (entry.timestamp - prev.timestamp) / DAY_IN_MS;
       if (periodDays > 0 && diff >= 0) {
-        burnSamples.push(diff / periodDays);
-      }
+      burnSamples.push(diff / periodDays);
+    }
     }
 
     const averageBurnSample =
@@ -196,6 +203,27 @@ export function DailyDollarMeter({
         ? `${formatTimestamp(baseTimestamp)} → ${formatTimestamp(latestTimestamp)}`
         : "Awaiting history (using latest readings)";
 
+    const runwayCalculationText =
+      burnRate > 0
+        ? `We take the live budget (${formatCurrency(normalizedBudget)}) minus actual cost (${formatCurrency(latest.actualCost)}) to get ${formatCurrency(
+            remainingBudget
+          )} left, then divide by the burn rate of ${formatCurrency(burnRate)} per day for a ${runway ?? 0} day runway.`
+        : `Budget (${formatCurrency(normalizedBudget)}) minus actual cost (${formatCurrency(
+            latest.actualCost
+          )}) shows ${formatCurrency(remainingBudget)} left, but with no positive burn yet we keep the runway at Stable until spend resumes.`;
+
+    const runwaySourceText =
+      burnRate > 0
+        ? `Budget and actuals come from the same live feed used by the other EV cards. Burn rate (${formatCurrency(
+            burnRate
+          )}/day) reflects the ${roundedSpanDays}-day window listed under Analysis (${windowLabel}).`
+        : `Budget minus actuals still use the shared feed, but the last ${roundedSpanDays} days (${windowLabel}) show no spend so there is nothing to divide into a depletion forecast.`;
+
+    const runwayStabilityText =
+      burnRate <= 0
+        ? "Stable simply means the trailing window had no measurable spend, so the cash position stays flat until work picks up again."
+        : null;
+
     return {
       burnedToday: burned,
       earnedToday: earned,
@@ -203,25 +231,26 @@ export function DailyDollarMeter({
       runwayDays: runway,
       burnRate,
       remainingBudget,
-      analysisWindowDays: Math.round(spanDays),
+      analysisWindowDays: roundedSpanDays,
       recentEntries: effectiveHistory.slice(-6).reverse(),
       burnCalculationText:
         reference || effectiveHistory.length > 1
-          ? `(${formatCurrency(latest.actualCost)} - ${formatCurrency(baseEntry.actualCost)}) ÷ ${spanDays.toFixed(1)} days = ${formatCurrency(
-              burned
-            )} per day`
-          : `Using latest actual cost relative to start date (${formatCurrency(latest.actualCost)} ÷ ${elapsedDays} days).`,
+          ? `We spent ${formatCurrency(latest.actualCost)} minus ${formatCurrency(baseEntry.actualCost)} over ${spanDays.toFixed(
+              1
+            )} days, which averages to ${formatCurrency(burned)} per day.`
+          : `No trailing history yet, so we divide the latest actual cost ${formatCurrency(latest.actualCost)} by ${elapsedDays} days since kickoff.`,
       earnedCalculationText:
         reference || effectiveHistory.length > 1
-          ? `(${formatCurrency(latest.earnedValue)} - ${formatCurrency(baseEntry.earnedValue)}) ÷ ${spanDays.toFixed(1)} days = ${formatCurrency(
-              earned
-            )} per day`
-          : `Using latest earned value relative to start date (${formatCurrency(latest.earnedValue)} ÷ ${elapsedDays} days).`,
-      runwayCalculationText:
-        burnRate > 0
-          ? `${formatCurrency(remainingBudget)} ÷ ${formatCurrency(burnRate)} per day = ${runway ?? 0} days`
-          : "Need burn history to project runway.",
+          ? `Progress climbed from ${formatCurrency(baseEntry.earnedValue)} to ${formatCurrency(latest.earnedValue)} in ${spanDays.toFixed(
+              1
+            )} days, or ${formatCurrency(earned)} per day.`
+          : `Using the same start-date fallback: ${formatCurrency(latest.earnedValue)} spread across ${elapsedDays} days.`,
+      runwayCalculationText,
+      runwaySourceText,
+      runwayStabilityText,
       historyWindowLabel: windowLabel,
+      projectBudgetValue: normalizedBudget,
+      latestActualCost: latest.actualCost,
     };
   }, [actualCost, earnedValue, projectBudget, projectStartDate, projectId, history]);
 
@@ -239,6 +268,7 @@ export function DailyDollarMeter({
 
   const meterStatus: MeterStatus = delta > 0 ? "positive" : delta < 0 ? "negative" : "neutral";
   const accentClass = meterStatusMeta[meterStatus].accent;
+  const deltaDisplay = `${delta >= 0 ? "+" : "-"}${formatCurrency(Math.abs(delta))}`;
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -258,28 +288,25 @@ export function DailyDollarMeter({
             <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">Cash Efficiency Signal</div>
             <CardTitle className="text-lg font-semibold text-foreground">Daily Dollar Meter</CardTitle>
             <CardDescription className="text-sm text-muted-foreground">
-              Tracking spend velocity against earned value to highlight burn efficiency.
+              Shows how today&apos;s spend stacks against earned value and how many days of budget are left.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-4">
             <div className="space-y-1">
               <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Burned Today</div>
-              <div className="text-base font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
+              <div className="text-sm font-semibold text-foreground sm:text-base">{formatCurrency(burnedToday)}</div>
             </div>
             <div className="space-y-1">
               <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Earned Today</div>
-              <div className="text-base font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
+              <div className="text-sm font-semibold text-foreground sm:text-base">{formatCurrency(earnedToday)}</div>
             </div>
             <div className="space-y-1">
               <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Delta</div>
-              <div className={`text-base font-semibold ${getDeltaClass(delta)}`}>
-                {delta >= 0 ? "+" : "-"}
-                {formatCurrency(Math.abs(delta))}
-              </div>
+              <div className={`text-sm font-semibold sm:text-base ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
             </div>
             <div className="space-y-1">
               <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Budget Runway</div>
-              <div className="text-base font-semibold text-foreground">{runwayLabel}</div>
+              <div className="text-sm font-semibold text-foreground sm:text-base">{runwayLabel}</div>
             </div>
           </CardContent>
         </Card>
@@ -295,7 +322,7 @@ export function DailyDollarMeter({
           <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Burned (avg daily)</p>
             <p className="text-xl font-semibold text-foreground">{formatCurrency(burnedToday)}</p>
-            <p className="text-xs text-muted-foreground">Based on {analysisWindowDays} day trend.</p>
+            <p className="text-xs text-muted-foreground">Based on the last {analysisWindowDays} day trend.</p>
           </div>
           <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Earned (avg daily)</p>
@@ -306,10 +333,7 @@ export function DailyDollarMeter({
         <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Delta</span>
-            <span className={`text-lg font-semibold ${getDeltaClass(delta)}`}>
-              {delta >= 0 ? "+" : "-"}
-              {formatCurrency(Math.abs(delta))}
-            </span>
+            <span className={`text-lg font-semibold ${getDeltaClass(delta)}`}>{deltaDisplay}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Average burn rate</span>
@@ -349,7 +373,28 @@ export function DailyDollarMeter({
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Budget runway</p>
                 <p className="text-foreground">{runwayCalculationText}</p>
+                <p className="text-xs text-muted-foreground">{runwaySourceText}</p>
               </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Source metrics</p>
+                <div className="text-foreground space-y-1">
+                  <p>Project budget (BAC): {formatCurrency(projectBudgetValue)}</p>
+                  <p>Latest actual cost: {formatCurrency(latestActualCost)}</p>
+                </div>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Data sync</p>
+                <p className="text-foreground">
+                  These numbers reuse the same task-driven earned value rollups as the EV Snapshot and Budget Pace cards, so edits to tasks update
+                  every card together.
+                </p>
+              </div>
+              {runwayStabilityText && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Why it reads "Stable"</p>
+                  <p className="text-foreground">{runwayStabilityText}</p>
+                </div>
+              )}
             </AccordionContent>
           </AccordionItem>
         </Accordion>

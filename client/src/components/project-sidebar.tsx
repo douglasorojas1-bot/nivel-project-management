@@ -75,8 +75,8 @@ export function ProjectSidebar({
           <NetworkStatusIndicator />
         </div>
       )}
-      
-      {/* 1. Risk Management Center - HIGHEST PRIORITY: Critical alerts need immediate attention */}
+
+      {/* Risk Management Center - now surfaced above summary/actions */}
       <RiskManagementCenter 
         tasks={tasks} 
         riskCounts={riskCounts}
@@ -84,8 +84,8 @@ export function ProjectSidebar({
         adaptiveThresholds={adaptiveThresholds}
         projectContext={projectContext}
       />
-
-      {/* 2. Project Summary - DETAILS: Current project specifics for informed decisions */}
+      
+      {/* Project Summary - current budget/timeline snapshot */}
       <Card className="card-depth overflow-hidden border-border shadow-sm">
         <CardHeader className="bg-neutral-subtle border-b border-border">
           <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
@@ -136,7 +136,7 @@ export function ProjectSidebar({
         </CardContent>
       </Card>
 
-      {/* 4. Quick Actions - TOOLS: Action buttons at bottom for easy access when needed */}
+      {/* Quick Actions - tools */}
       <Card className="card-depth overflow-hidden border-border shadow-sm">
         <CardHeader className="bg-primary-subtle border-b border-border">
           <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
