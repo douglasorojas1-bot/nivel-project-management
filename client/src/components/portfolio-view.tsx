@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -178,12 +179,12 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
                 )}
                 <div className="flex justify-between">
                   <span className="text-gray-600">Baseline:</span>
-                  <a
+                  <Link
                     href={`/reports?project=${project.id}`}
                     className="text-blue-600 hover:text-blue-800 text-sm underline"
                   >
                     View History
-                  </a>
+                  </Link>
                 </div>
                 {/* Removed extra lone View Dashboard button to avoid duplication */}
               </div>
