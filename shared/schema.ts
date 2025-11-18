@@ -89,6 +89,17 @@ export const progressUpdates = pgTable("progress_updates", {
   validCost: check("valid_cost", sql`${table.actualCost} >= 0`),
 }));
 
+export const budgetLogs = pgTable("budget_logs", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }).notNull(),
+  previousAmount: decimal("previous_amount", { precision: 12, scale: 2 }).notNull(),
+  newAmount: decimal("new_amount", { precision: 12, scale: 2 }).notNull(),
+  changeAmount: decimal("change_amount", { precision: 12, scale: 2 }).notNull(),
+  reason: text("reason"),
+  changedBy: text("changed_by"), // Ideally would be a user reference, but text for now
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Enhanced validation schemas with strict data integrity rules
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -212,6 +223,18 @@ export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
     z.number().int().min(-60).max(120).optional()
   ),
   description: z.string().max(2000, "Description too long").optional(),
+});
+
+export const insertBudgetLogSchema = createInsertSchema(budgetLogs).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  taskId: z.number().int().positive(),
+  previousAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
+  newAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
+  changeAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
+  reason: z.string().max(500, "Reason too long").optional(),
+  changedBy: z.string().max(100, "User name too long").optional(),
 });
 
 // Data integrity validation functions
@@ -495,6 +518,8 @@ export type InsertProgressUpdate = z.infer<typeof insertProgressUpdateSchema>;
 export type ProgressUpdate = typeof progressUpdates.$inferSelect;
 export type InsertChangeOrder = z.infer<typeof insertChangeOrderSchema>;
 export type ChangeOrder = typeof changeOrders.$inferSelect;
+export type InsertBudgetLog = z.infer<typeof insertBudgetLogSchema>;
+export type BudgetLog = typeof budgetLogs.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertRole = z.infer<typeof insertRoleSchema>;
@@ -564,4 +589,3 @@ export const ROLE_PERMISSIONS = {
   Contributor: ['read', 'write_own'], // Only tasks assigned to them
   Viewer: ['read']
 } as const;
-

@@ -2886,6 +2886,83 @@ Format your response as a clear, professional summary suitable for executive rev
     }
   });
 
+  // NEW: Budget Update Endpoint with Transaction (Task Update + Log)
+  app.post("/api/tasks/:taskId/budget-update",
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const user = getCurrentUser(req);
+        const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        const { newAmount, reason } = req.body;
+
+        if (!newAmount || isNaN(parseFloat(newAmount))) {
+          return res.status(400).json({ message: "Valid new amount is required" });
+        }
+
+        const task = await storage.getTask(taskId);
+        if (!task) {
+          return res.status(404).json({ message: "Task not found" });
+        }
+
+        const previousAmount = task.estimatedCost;
+        const changeAmount = (parseFloat(newAmount) - parseFloat(previousAmount)).toString();
+
+        const updatedTask = await storage.updateTask(taskId, { estimatedCost: newAmount.toString() }, user.name);
+        const budgetLog = await storage.createBudgetLog({
+          taskId,
+          previousAmount: previousAmount,
+          newAmount: newAmount.toString(),
+          changeAmount: changeAmount,
+          reason: reason || "Manual update",
+          changedBy: user.name,
+        });
+
+        await AuditService.logAction({
+          userId: user.id,
+          action: 'BUDGET_UPDATE',
+          entityType: 'Task',
+          entityId: taskId.toString(),
+          oldValue: { estimatedCost: previousAmount },
+          newValue: { estimatedCost: newAmount, reason }
+        });
+
+        try { if (task.projectId) broadcastProjectEvent(task.projectId, 'task:update', { id: taskId }); } catch {}
+
+        res.json({ task: updatedTask, log: budgetLog });
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to update budget");
+      }
+    }
+  );
+
+  // NEW: Get Budget Logs
+  app.get("/api/tasks/:taskId/budget-logs",
+    requirePermission('read'),
+    async (req, res) => {
+      try {
+        const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        const logs = await storage.getBudgetLogs(taskId);
+        res.json(logs);
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to fetch budget logs");
+      }
+    }
+  );
+
+  // NEW: Get Progress Updates History
+  app.get("/api/tasks/:taskId/progress-updates",
+    requirePermission('read'),
+    async (req, res) => {
+      try {
+        const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        const updates = await storage.getProgressUpdatesByTask(taskId);
+        res.json(updates);
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to fetch progress updates");
+      }
+    }
+  );
+
   // Add error handler middleware at the end
   app.use(errorHandler);
 

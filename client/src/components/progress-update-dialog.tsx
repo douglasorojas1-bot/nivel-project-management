@@ -90,6 +90,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           
           createProgressUpdateMutation.mutate({
             taskId,
+            projectId: selectedTask.projectId,
             progressPercent: progress,
             actualCost: formData.actualCost || '0',
             notes: formData.notes || undefined

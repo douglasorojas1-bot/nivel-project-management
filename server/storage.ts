@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory } from "@shared/schema";
+import { projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, budgetLogs, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type BudgetLog, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory, type InsertBudgetLog } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -79,6 +79,10 @@ export interface IStorage {
   // MVP: Audit Log
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(entityType?: string, entityId?: string): Promise<AuditLog[]>;
+
+  // Budget Logs
+  createBudgetLog(log: InsertBudgetLog): Promise<BudgetLog>;
+  getBudgetLogs(taskId: number): Promise<BudgetLog[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -95,6 +99,7 @@ export class MemStorage implements IStorage {
   private supportTickets: Map<number, SupportTicket>;
   private userSessions: Map<number, UserSession>;
   private notificationHistory: Map<number, NotificationHistory>;
+  private budgetLogs: Map<number, BudgetLog>;
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
@@ -108,6 +113,7 @@ export class MemStorage implements IStorage {
   private currentSupportTicketId: number;
   private currentUserSessionId: number;
   private currentNotificationHistoryId: number;
+  private currentBudgetLogId: number;
   
   // Add locks to prevent race conditions in concurrent operations
   private operationLocks: Map<string, Promise<any>> = new Map();
@@ -150,6 +156,7 @@ export class MemStorage implements IStorage {
     this.supportTickets = new Map();
     this.userSessions = new Map();
     this.notificationHistory = new Map();
+    this.budgetLogs = new Map();
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
@@ -163,6 +170,7 @@ export class MemStorage implements IStorage {
     this.currentSupportTicketId = 1;
     this.currentUserSessionId = 1;
     this.currentNotificationHistoryId = 1;
+    this.currentBudgetLogId = 1;
 
     // Initialize with sample project
     this.initializeSampleData();
@@ -506,7 +514,9 @@ export class MemStorage implements IStorage {
   }
 
   async getProgressUpdatesByTask(taskId: number): Promise<ProgressUpdate[]> {
-    return Array.from(this.progressUpdates.values()).filter(update => update.taskId === taskId);
+    return Array.from(this.progressUpdates.values())
+      .filter(update => update.taskId === taskId)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }
 
   async createProgressUpdate(insertUpdate: InsertProgressUpdate): Promise<ProgressUpdate> {
@@ -1303,6 +1313,28 @@ export class MemStorage implements IStorage {
         return true;
       })
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  }
+
+  // Budget Logs
+  async createBudgetLog(logData: InsertBudgetLog): Promise<BudgetLog> {
+    const log: BudgetLog = {
+      id: this.currentBudgetLogId++,
+      taskId: logData.taskId,
+      previousAmount: logData.previousAmount,
+      newAmount: logData.newAmount,
+      changeAmount: logData.changeAmount,
+      reason: logData.reason || null,
+      changedBy: logData.changedBy || null,
+      createdAt: new Date(),
+    };
+    this.budgetLogs.set(log.id, log);
+    return log;
+  }
+
+  async getBudgetLogs(taskId: number): Promise<BudgetLog[]> {
+    return Array.from(this.budgetLogs.values())
+      .filter(log => log.taskId === taskId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 }
 

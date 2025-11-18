@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Task, Project, ProgressUpdate, insertTaskSchema, insertProjectSchema } from '@shared/schema';
+import { Task, Project, ProgressUpdate, BudgetLog, insertTaskSchema, insertProjectSchema } from '@shared/schema';
 import { useOptionalApiContext } from './api-context';
 import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
@@ -757,20 +757,43 @@ export function useDeleteTask() {
   });
 }
 
+type CreateProgressUpdateInput = {
+  taskId: number;
+  progressPercent: number;
+  notes?: string;
+  actualCost?: number | string;
+  projectId?: number;
+};
+
 export function useCreateProgressUpdate() {
   const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async (data: Partial<ProgressUpdate>) => {
-      // Validate required fields
-      const taskId = data.taskId;
-      if (!taskId || taskId <= 0 || data.progressPercent === undefined) {
+    mutationFn: async ({ taskId, projectId, ...payload }: CreateProgressUpdateInput) => {
+      if (!taskId || taskId <= 0 || payload.progressPercent === undefined) {
         throw new Error('Task ID and progress percent are required');
       }
 
-      const { taskId: _omit, ...payload } = data;
-      const response = await apiRequest('POST', API_ENDPOINTS.TASK_PROGRESS(taskId), payload);
+      // Normalize payload before sending to API
+      const requestBody: Record<string, any> = {
+        progressPercent: payload.progressPercent,
+      };
+
+      if (payload.notes) {
+        requestBody.notes = payload.notes;
+      }
+
+      if (payload.actualCost !== undefined && payload.actualCost !== null && payload.actualCost !== '') {
+        const parsedCost = typeof payload.actualCost === 'string'
+          ? parseFloat(payload.actualCost)
+          : payload.actualCost;
+        if (Number.isFinite(parsedCost)) {
+          requestBody.actualCost = parsedCost;
+        }
+      }
+
+      const response = await apiRequest('POST', API_ENDPOINTS.TASK_PROGRESS(taskId), requestBody);
       const responseData = await response.json();
       
       // Enhanced type safety with Zod validation instead of simple validation
@@ -779,9 +802,9 @@ export function useCreateProgressUpdate() {
           id: z.number(),
           taskId: z.number(),
           progressPercent: z.number().min(0).max(100),
-          comment: z.string().optional(),
-          timestamp: z.string(),
-        });
+          notes: z.string().nullable().optional(),
+          updatedAt: z.string(),
+        }).passthrough();
         
         return progressUpdateSchema.parse(responseData);
       } catch (error: any) {
@@ -790,31 +813,34 @@ export function useCreateProgressUpdate() {
     },
     // Optimistic updates for instant progress feedback
     onMutate: async (data) => {
-      // Get projectId from task data - avoid hardcoded projectId=1 assumption
-      let projectId: number;
+      // Prefer explicit projectId when provided
+      let effectiveProjectId = data.projectId;
       
-      // Try to get projectId from current project context first
-      const currentProjectId = localStorage.getItem('currentProjectId');
-      if (currentProjectId && !isNaN(parseInt(currentProjectId, 10))) {
-        projectId = parseInt(currentProjectId, 10);
-      } else {
-        // Fallback: search for the task in available projects
-        const allProjectsData = queryClient.getQueryData(QUERY_KEYS.ALL_PROJECTS) as Project[] | undefined;
-        let foundProjectId: number | undefined;
-        
-        if (allProjectsData) {
-          for (const project of allProjectsData) {
-            const existingTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(project.id)) as Task[] | undefined;
-            const task = existingTasks?.find(t => t.id === data.taskId);
-            if (task) {
-              foundProjectId = project.id;
-              break;
+      if (!effectiveProjectId) {
+        const currentProjectId = localStorage.getItem('currentProjectId');
+        if (currentProjectId && !isNaN(parseInt(currentProjectId, 10))) {
+          effectiveProjectId = parseInt(currentProjectId, 10);
+        } else {
+          // Fallback: search cached tasks to infer projectId
+          const allProjectsData = queryClient.getQueryData(QUERY_KEYS.ALL_PROJECTS) as Project[] | undefined;
+          let foundProjectId: number | undefined;
+          
+          if (allProjectsData) {
+            for (const project of allProjectsData) {
+              const existingTasks = queryClient.getQueryData(QUERY_KEYS.TASKS_BY_PROJECT(project.id)) as Task[] | undefined;
+              const task = existingTasks?.find(t => t.id === data.taskId);
+              if (task) {
+                foundProjectId = project.id;
+                break;
+              }
             }
           }
+          
+          effectiveProjectId = foundProjectId || undefined;
         }
-        
-        projectId = foundProjectId || 1; // Last resort fallback
       }
+
+      const projectId = effectiveProjectId || 1;
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
@@ -827,8 +853,8 @@ export function useCreateProgressUpdate() {
       // Optimistically update the task progress in cache
       queryClient.setQueryData(QUERY_KEYS.TASKS_BY_PROJECT(projectId), (oldData: Task[] | undefined) => {
         if (!oldData) return oldData;
-        return oldData.map(task => 
-          task.id === data.taskId 
+        return oldData.map(task =>
+          task.id === data.taskId
             ? { ...task, progressPercent: data.progressPercent || task.progressPercent }
             : task
         );
@@ -844,12 +870,64 @@ export function useCreateProgressUpdate() {
       }
     },
     onSuccess: (data, variables, context) => {
-      // Invalidate related queries using proper query key functions
-      if (data.taskId && context?.projectId) {
+      if (data.taskId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
-        // Also invalidate project data to update dashboard metrics
+      }
+      if (context?.projectId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context.projectId) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(context.projectId) });
       }
     },
+  });
+}
+export function useBudgetLogs(taskId: number) {
+  const apiRequest = useResolvedApiRequest();
+
+  return useQuery({
+    queryKey: [`/api/tasks/${taskId}/budget-logs`],
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/tasks/${taskId}/budget-logs`);
+      const data = await response.json();
+      return data as BudgetLog[];
+    },
+    enabled: !!taskId,
+  });
+}
+
+export function useUpdateTaskBudget() {
+  const apiRequest = useResolvedApiRequest();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ taskId, newAmount, reason, projectId }: { taskId: number; newAmount: string; reason: string; projectId?: number }) => {
+      if (!projectId) {
+        throw new Error('Project ID is required for budget updates');
+      }
+
+      const response = await apiRequest('POST', `/api/tasks/${taskId}/budget-update`, { newAmount, reason });
+      const responseData = await response.json();
+      return responseData;
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${variables.taskId}/budget-logs`] });
+      if (variables.projectId) {
+         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(variables.projectId) });
+         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId) });
+      }
+    }
+  });
+}
+
+export function useProgressUpdates(taskId: number) {
+  const apiRequest = useResolvedApiRequest();
+
+  return useQuery({
+    queryKey: QUERY_KEYS.PROGRESS_UPDATES(taskId),
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/tasks/${taskId}/progress-updates`);
+      const data = await response.json();
+      return data as ProgressUpdate[];
+    },
+    enabled: !!taskId,
   });
 }

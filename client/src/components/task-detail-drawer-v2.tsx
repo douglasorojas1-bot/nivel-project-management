@@ -25,13 +25,16 @@ import {
   Users,
   Plus,
   FileText,
+  ArrowUpRight,
+  ArrowDownRight,
+  History
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus } from '@/lib/task-status';
 import { ScenarioBuilder } from "@/components/scenario-builder";
 import { formatDate } from "@/lib/date-utils";
 import { useToast } from "@/hooks/use-toast";
-import { useUpdateTask, useUpdateTaskProgress, useDeleteTask } from "@/lib/server-data";
+import { useUpdateTask, useDeleteTask, useUpdateTaskBudget, useProgressUpdates, useCreateProgressUpdate, useBudgetLogs } from "@/lib/server-data";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useCreateChangeOrder, useUpdateChangeOrder } from "@/hooks/use-change-orders";
 import { AuditTrail } from "@/components/audit-trail";
@@ -48,6 +51,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
 const CO_TYPE_OPTIONS = ["scope", "allowance", "credit", "contingency"];
@@ -110,6 +122,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     description: "",
   });
 
+  // Budget Update State
+  const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
+  const [budgetUpdateAmount, setBudgetUpdateAmount] = useState("");
+  const [budgetUpdateReason, setBudgetUpdateReason] = useState("");
+
   // Local values
   const [localDescription, setLocalDescription] = useState(task?.description || "");
   const [localStartDate, setLocalStartDate] = useState<Date | undefined>(task?.startDate ? new Date(task.startDate) : undefined);
@@ -127,13 +144,24 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   
   // Mutations
   const updateTaskMutation = useUpdateTask();
-  const progressMutation = useUpdateTaskProgress();
+  const createProgressUpdateMutation = useCreateProgressUpdate();
   const deleteTaskMutation = useDeleteTask();
   const createCOMutation = useCreateChangeOrder();
   const updateCOMutation = useUpdateChangeOrder();
+  const updateBudgetMutation = useUpdateTaskBudget();
+
+  // Queries
+  const { data: budgetLogs } = useBudgetLogs(task?.id ?? 0);
+  const { data: progressUpdates } = useProgressUpdates(task?.id ?? 0);
 
   // Filter change orders for this task
   const taskChangeOrders = allChangeOrders?.filter(co => co.taskId === task?.id) || [];
+  const totalCOValue = taskChangeOrders.reduce((sum, co) => {
+    const amount = parseFloat(co.amount);
+    return co.type === 'credit' ? sum - amount : sum + amount;
+  }, 0);
+
+  const isProgressUpdating = createProgressUpdateMutation.isPending;
 
   // Update local state when task changes
   useEffect(() => {
@@ -213,11 +241,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const handleProgressUpdate = () => {
     if (!task) return;
     
-    progressMutation.mutate({
+    createProgressUpdateMutation.mutate({
       taskId: task.id,
       progressPercent: localProgress,
       projectId: task.projectId,
-      comment: comment || undefined
+      notes: comment || undefined
     }, {
       onSuccess: () => {
         toast({
@@ -315,20 +343,20 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     });
   };
 
-  const handleBudgetSave = () => {
+  const handleBudgetUpdate = () => {
     if (!task) return;
     
-    updateTaskMutation.mutate({
+    updateBudgetMutation.mutate({
       taskId: task.id,
-      data: { 
-        estimatedCost: localEstimatedCost,
-        actualCost: localActualCost
-      },
+      newAmount: budgetUpdateAmount,
+      reason: budgetUpdateReason,
       projectId: task.projectId
     }, {
       onSuccess: () => {
-        toast({ title: "Budget Updated" });
-        setIsEditingBudget(false);
+        toast({ title: "Budget Updated", description: "Estimated cost and history updated." });
+        setIsBudgetDialogOpen(false);
+        setBudgetUpdateAmount("");
+        setBudgetUpdateReason("");
       },
       onError: () => {
         toast({
@@ -559,10 +587,10 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                   Budget
                 </div>
                 <div className="text-xl font-bold text-foreground">
-                  ${(budgetUsed / 1000).toFixed(0)}k
+                  ${(budgetAllocated / 1000).toFixed(0)}k
                 </div>
                 <div className={cn("mt-1 text-xs", budgetUsedPercent > 100 ? "text-rose-500" : "text-emerald-500")}>
-                  {Math.round(budgetUsedPercent)}% used
+                  {Math.round(budgetUsedPercent)}% spent
                 </div>
               </button>
 
@@ -1077,9 +1105,9 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                 <Button 
                   className="w-full rounded-full border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
                   onClick={handleProgressUpdate}
-                  disabled={progressMutation.isPending}
+                  disabled={isProgressUpdating}
                 >
-                  {progressMutation.isPending ? (
+                  {isProgressUpdating ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       Saving...
@@ -1091,126 +1119,176 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                     </>
                   )}
                 </Button>
+
+                {/* Progress History */}
+                <div className="mt-8">
+                  <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Progress History
+                  </h4>
+                  
+                  {progressUpdates && progressUpdates.length > 0 ? (
+                    <div className="space-y-4">
+                      {progressUpdates.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).map((update) => (
+                        <div key={update.id} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card/50">
+                          <div className="mt-1 p-1.5 rounded-full bg-blue-100 text-blue-600">
+                            <TrendingUp className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <div className="font-medium text-foreground">
+                                  Progress set to {update.progressPercent}%
+                                </div>
+                                {update.notes && (
+                                  <div className="text-sm text-muted-foreground mt-0.5">
+                                    {update.notes}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="text-right">
+                                <div className="text-xs text-muted-foreground">{formatDate(update.updatedAt)}</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 border border-dashed rounded-lg text-muted-foreground bg-muted/20">
+                      <p>No progress updates recorded yet.</p>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
             {/* BUDGET TAB */}
             {activeTab === "budget" && (
-              <div className="space-y-6">
+              <div className="space-y-8">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Financial Snapshot</h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => setIsEditingBudget((prev) => !prev)}
-                  >
-                    <Edit className="mr-1 h-3 w-3" />
-                    {isEditingBudget ? "Close" : "Edit"}
-                  </Button>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Financial Overview</h3>
+                  
+                  <Dialog open={isBudgetDialogOpen} onOpenChange={setIsBudgetDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="default" size="sm">
+                        <Edit className="mr-2 h-3 w-3" />
+                        Update Budget
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Update Estimated Cost</DialogTitle>
+                        <DialogDescription>
+                          Change the estimated cost for this task. This will be logged in the budget history.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">New Amount ($)</label>
+                          <Input 
+                            type="number" 
+                            value={budgetUpdateAmount} 
+                            onChange={(e) => setBudgetUpdateAmount(e.target.value)}
+                            placeholder="0.00"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Reason for Change</label>
+                          <Textarea 
+                            value={budgetUpdateReason}
+                            onChange={(e) => setBudgetUpdateReason(e.target.value)}
+                            placeholder="e.g. Scope change, vendor quote update..."
+                          />
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsBudgetDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={handleBudgetUpdate} disabled={updateBudgetMutation.isPending || !budgetUpdateAmount}>
+                          {updateBudgetMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Update Budget
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
-                {/* Budget Cards */}
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="rounded-2xl border border-border bg-card/80 p-4">
-                    <div className="text-xs font-medium uppercase text-muted-foreground">Estimated</div>
-                    {isEditingBudget ? (
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={localEstimatedCost}
-                        onChange={(e) => setLocalEstimatedCost(e.target.value)}
-                        className="mt-3"
-                      />
-                    ) : (
-                      <div className="text-2xl font-bold text-foreground mt-3">{formatCurrency(budgetAllocated)}</div>
-                    )}
-                    <div className="mt-1 text-xs text-muted-foreground">Budget</div>
+
+                {/* Main Budget Metric - Hero Style */}
+                <div className="flex flex-col items-center py-6 border-b border-border">
+                  <div className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">Total Estimated Cost</div>
+                  <div className="text-5xl font-bold text-foreground mb-4">
+                    {formatCurrency(budgetAllocated)}
                   </div>
-                  <div className="rounded-2xl border border-border bg-card/80 p-4">
-                    <div className="text-xs font-medium uppercase text-muted-foreground">Actual</div>
-                    {isEditingBudget ? (
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={localActualCost}
-                        onChange={(e) => setLocalActualCost(e.target.value)}
-                        className="mt-3"
-                      />
-                    ) : (
-                      <div className="text-2xl font-bold text-foreground mt-3">{formatCurrency(budgetUsed)}</div>
-                    )}
-                    <div className="mt-1 text-xs text-muted-foreground">Spent</div>
-                  </div>
-                  <div className={cn(
-                    "rounded-2xl border p-4",
-                    budgetVariance >= 0 ? "border-emerald-400/40 bg-emerald-500/10" : "border-rose-400/40 bg-rose-500/10"
-                  )}>
-                    <div className="text-xs font-medium uppercase text-muted-foreground">Variance</div>
-                    <div className="mt-3 text-2xl font-bold text-foreground">
-                      {budgetVariance >= 0 ? '' : '-'}{formatCurrency(Math.abs(budgetVariance))}
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {budgetVariance >= 0 ? 'Under plan' : 'Over plan'}
-                    </div>
+                  
+                  {/* Key Stats Grid */}
+                  <div className="grid grid-cols-2 gap-8 w-full max-w-md">
+                     <div className="text-center">
+                       <div className="text-xs text-muted-foreground uppercase mb-1">Spent</div>
+                       <div className="text-xl font-semibold text-foreground">{formatCurrency(budgetUsed)}</div>
+                     </div>
+                     <div className="text-center">
+                       <div className="text-xs text-muted-foreground uppercase mb-1">Remaining</div>
+                       <div className={cn(
+                         "text-xl font-semibold",
+                         budgetVariance < 0 ? "text-rose-500" : "text-emerald-500"
+                       )}>
+                         {formatCurrency(budgetVariance)}
+                       </div>
+                     </div>
                   </div>
                 </div>
 
-                {/* Budget Health */}
-                <div className={cn(
-                  "p-4 rounded-2xl border",
-                  budgetUsedPercent > 100 ? "border-rose-400/40 bg-rose-500/10" : 
-                  budgetUsedPercent > 90 ? "border-amber-400/40 bg-amber-500/10" : 
-                  "border-emerald-400/40 bg-emerald-500/10"
-                )}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      {budgetUsedPercent > 100 ? (
-                        <AlertTriangle className="h-5 w-5 text-red-600" />
-                      ) : (
-                        <CheckCircle2 className="h-5 w-5 text-green-600" />
-                      )}
-                      <span className={cn(
-                        "text-sm font-semibold",
-                        budgetUsedPercent > 100 ? "text-red-900" : "text-green-900"
-                      )}>
-                        Budget Health: {budgetUsedPercent > 100 ? 'Over Budget' : 'Under Budget'}
-                      </span>
+                {/* Budget History Log */}
+                <div>
+                  <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Budget History
+                  </h4>
+                  
+                  {budgetLogs && budgetLogs.length > 0 ? (
+                    <div className="space-y-4">
+                      {budgetLogs.map((log) => {
+                        const isIncrease = parseFloat(log.changeAmount) > 0;
+                        return (
+                          <div key={log.id} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card/50">
+                            <div className={cn(
+                              "mt-1 p-1.5 rounded-full",
+                              isIncrease ? "bg-rose-100 text-rose-600" : "bg-emerald-100 text-emerald-600"
+                            )}>
+                              {isIncrease ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <div className="font-medium text-foreground">
+                                    {isIncrease ? "Increased" : "Decreased"} by {formatCurrency(Math.abs(parseFloat(log.changeAmount)))}
+                                  </div>
+                                  <div className="text-sm text-muted-foreground mt-0.5">
+                                    {log.reason || "No reason provided"}
+                                  </div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-xs text-muted-foreground">{formatDate(log.createdAt)}</div>
+                                  <div className="text-xs font-medium text-muted-foreground mt-1">
+                                    {formatCurrency(parseFloat(log.previousAmount))} → {formatCurrency(parseFloat(log.newAmount))}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
+                                <Users className="h-3 w-3" />
+                                Changed by {log.changedBy || "System"}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <span className={cn(
-                      "text-sm font-semibold",
-                      budgetUsedPercent > 100 ? "text-red-700" : "text-green-700"
-                    )}>
-                      {Math.round(budgetUsedPercent)}% used
-                    </span>
-                  </div>
-                  <Progress value={Math.min(budgetUsedPercent, 100)} className="h-2" />
+                  ) : (
+                    <div className="text-center py-8 border border-dashed rounded-lg text-muted-foreground bg-muted/20">
+                      <p>No budget changes recorded yet.</p>
+                    </div>
+                  )}
                 </div>
-                {isEditingBudget && (
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setIsEditingBudget(false);
-                        setLocalEstimatedCost(task.estimatedCost || "0");
-                        setLocalActualCost(task.actualCost || "0");
-                      }}
-                    >
-                      <X className="mr-1 h-3 w-3" />
-                      Cancel
-                    </Button>
-                    <Button size="sm" onClick={handleBudgetSave} disabled={updateTaskMutation.isPending}>
-                      {updateTaskMutation.isPending ? (
-                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                      ) : (
-                        <Save className="mr-1 h-3 w-3" />
-                      )}
-                      Save
-                    </Button>
-                  </div>
-                )}
               </div>
             )}
 
@@ -1339,6 +1417,22 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
             {/* CHANGE ORDERS TAB */}
             {activeTab === "change-orders" && (
               <div className="space-y-6">
+                {/* CO Hero Metric */}
+                {!isCreatingCO && !editingCO && (
+                  <div className="flex flex-col items-center py-6 border-b border-border">
+                    <div className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">Total CO Value</div>
+                    <div className={cn(
+                      "text-5xl font-bold mb-2",
+                      totalCOValue > 0 ? "text-rose-600" : totalCOValue < 0 ? "text-emerald-600" : "text-foreground"
+                    )}>
+                      {totalCOValue > 0 ? "+" : ""}{formatCurrency(totalCOValue)}
+                    </div>
+                    <div className="text-xs text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
+                      {taskChangeOrders.length} active change orders
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Change Orders</h3>
                   {!isCreatingCO && !editingCO && (
