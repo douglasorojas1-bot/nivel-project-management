@@ -51,6 +51,7 @@ export const QUERY_KEYS = {
   ALL_PROJECTS: ['allProjects'],
   TASKS_BY_PROJECT: (projectId: number) => ['tasksByProject', projectId],
   PROGRESS_UPDATES: (taskId: number) => ['progressUpdates', taskId],
+  BUDGET_LOGS: (taskId: number) => ['budgetLogs', taskId],
   EARNED_VALUE_METRICS: (projectId: number) => ['earnedValueMetrics', projectId],
   SCHEDULE_METRICS: (projectId: number) => ['scheduleMetrics', projectId]
 } as const;

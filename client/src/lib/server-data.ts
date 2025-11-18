@@ -884,7 +884,7 @@ export function useBudgetLogs(taskId: number) {
   const apiRequest = useResolvedApiRequest();
 
   return useQuery({
-    queryKey: [`/api/tasks/${taskId}/budget-logs`],
+    queryKey: QUERY_KEYS.BUDGET_LOGS(taskId),
     queryFn: async () => {
       const response = await apiRequest('GET', `/api/tasks/${taskId}/budget-logs`);
       const data = await response.json();
@@ -909,7 +909,7 @@ export function useUpdateTaskBudget() {
       return responseData;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/tasks/${variables.taskId}/budget-logs`] });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.BUDGET_LOGS(variables.taskId) });
       if (variables.projectId) {
          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(variables.projectId) });
          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId) });
