@@ -1,18 +1,15 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { useUpdateTaskCost } from "@/lib/server-data";
 import { Task } from "@shared/schema";
-import { Receipt, DollarSign, FileText, TrendingUp } from "lucide-react";
+import { Receipt, DollarSign, FileText, AlertCircle, Info } from "lucide-react";
 import { useProjectStore } from "@/stores/projectStore";
 
 interface ExpenseLogDialogProps {
@@ -27,18 +24,41 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     amount: '',
     description: '',
   });
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
 
   const { toast } = useToast();
   const updateTaskCostMutation = useUpdateTaskCost();
   const { addAuditLog } = useProjectStore();
 
+  const selectedTask = tasks.find(t => t.id === parseInt(formData.taskId));
+
+  const validateForm = () => {
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.taskId) {
+      errors.taskId = 'Please select a task';
+    }
+    
+    if (!formData.amount) {
+      errors.amount = 'Expense amount is required';
+    } else {
+      const amount = parseFloat(formData.amount);
+      if (amount <= 0) {
+        errors.amount = 'Amount must be greater than 0';
+      }
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.taskId || !formData.amount) {
+    if (!validateForm()) {
       toast({
         title: "Validation Error",
-        description: "Please select a task and enter an amount",
+        description: "Please fix the errors before logging the expense",
         variant: "destructive",
       });
       return;
@@ -56,50 +76,53 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
 
     const newActualCost = parseFloat(selectedTask.actualCost || "0") + parseFloat(formData.amount);
     
-    updateTaskCostMutation.mutate({ 
-      taskId: parseInt(formData.taskId), 
+    updateTaskCostMutation.mutate({
+      taskId: selectedTask.id,
       actualCost: newActualCost,
-      projectId: selectedTask.projectId
     }, {
       onSuccess: () => {
-        // Add audit log for expense
+        // Add audit log
         addAuditLog({
           date: new Date().toLocaleDateString(),
-          userInitials: 'JD',
-          userName: 'John Doe',
+          userInitials: 'PM',
+          userName: 'Project Manager',
           userRole: 'Manager',
-          action: 'update',
-          change: `Logged expense: $${parseFloat(formData.amount).toLocaleString()} - ${formData.description || 'No description'}`,
+          action: 'expense_logged',
+          change: `Logged expense of $${parseFloat(formData.amount).toLocaleString()} - ${formData.description || 'No description'}`,
           targetType: 'task',
-          targetId: formData.taskId,
+          targetId: selectedTask.id.toString(),
           targetName: selectedTask.name,
-          isAnomaly: parseFloat(formData.amount) > 10000,
-          anomalyReason: parseFloat(formData.amount) > 10000 ? 'Large expense logged' : undefined
+          isAnomaly: false
+        });
+
+        toast({
+          title: "Expense Logged",
+          description: `Successfully logged $${parseFloat(formData.amount).toLocaleString()} to ${selectedTask.name}`,
         });
         
-        toast({
-          title: "Success",
-          description: "Expense logged successfully",
-        });
         setFormData({
           taskId: '',
           amount: '',
           description: '',
         });
+        setValidationErrors({});
         onOpenChange(false);
       },
       onError: (error) => {
         toast({
-          title: "Error",
-          description: "Failed to log expense",
+          title: "Failed to Log Expense",
+          description: "Please try again",
           variant: "destructive",
         });
-      }
+      },
     });
   };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    if (validationErrors[field]) {
+      setValidationErrors(prev => ({ ...prev, [field]: '' }));
+    }
   };
 
   const formatCurrency = (amount: string) => {
@@ -111,132 +134,204 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     }).format(parseFloat(amount) || 0);
   };
 
+  const getNewTotal = () => {
+    if (selectedTask && formData.amount) {
+      const currentCost = parseFloat(selectedTask.actualCost || "0");
+      const expenseAmount = parseFloat(formData.amount);
+      return currentCost + expenseAmount;
+    }
+    return 0;
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        {/* Header Section */}
-        <div className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg p-6 mb-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl">
-              <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
-                <Receipt className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span>Log Expense</span>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className="bg-green-100 text-green-800 text-xs">Cost Tracking</Badge>
-                  <span className="text-sm text-muted-foreground">Financial Management</span>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #10b981'}}>
+          <DrawerHeader className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                  <Receipt className="h-5 w-5 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <DrawerTitle className="text-xl font-semibold">Log Expense</DrawerTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Record actual costs and expenses for project tasks
+                  </p>
                 </div>
               </div>
-            </DialogTitle>
-          </DialogHeader>
+              {selectedTask && (
+                <Badge variant="outline" className="text-xs">
+                  {selectedTask.name}
+                </Badge>
+              )}
+            </div>
+          </DrawerHeader>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Task Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Task Selection
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="taskId" className="text-sm font-medium">Select Task *</Label>
-                <Select value={formData.taskId} onValueChange={(value) => handleInputChange('taskId', value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a task to log expense against" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tasks.map((task) => (
-                      <SelectItem key={task.id} value={task.id.toString()}>
-                        {task.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
+          <form onSubmit={handleSubmit} className="space-y-6 pt-6">
+            {/* Task Selection Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-green-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Task Selection</h3>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Expense Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DollarSign className="w-4 h-4" />
-                Expense Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="amount" className="text-sm font-medium flex items-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  Amount *
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.amount}
-                    onChange={(e) => handleInputChange('amount', e.target.value)}
-                    placeholder="0.00"
-                    required
-                    className="pl-8"
-                  />
-                  <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="taskSelection" className="text-sm font-medium flex items-center gap-2">
+                    Select Task
+                    <span className="text-red-500">*</span>
+                    <Info className="h-3 w-3 text-muted-foreground" />
+                  </Label>
+                  <Select value={formData.taskId} onValueChange={(value) => handleInputChange('taskId', value)}>
+                    <SelectTrigger className={`mt-1 h-10 rounded-full ${validationErrors.taskId ? 'border-red-500' : ''}`}>
+                      <SelectValue placeholder="Choose a task to log expense" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tasks.map((task) => (
+                        <SelectItem key={task.id} value={task.id.toString()}>
+                          <div className="flex items-center justify-between w-full gap-4">
+                            <span className="flex-1 truncate">{task.name}</span>
+                            <Badge variant="secondary" className="text-xs flex-shrink-0">
+                              {formatCurrency(task.actualCost || "0")}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {validationErrors.taskId && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.taskId}
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Select the task for which you want to log an expense
+                  </div>
                 </div>
-                {formData.amount && (
-                  <div className="text-sm text-muted-foreground">
-                    Amount: {formatCurrency(formData.amount)}
+              </div>
+            </div>
+
+            {/* Expense Information Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-green-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Expense Information</h3>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="amount" className="text-sm font-medium flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    Expense Amount
+                    <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="amount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.amount}
+                      onChange={(e) => handleInputChange('amount', e.target.value)}
+                      placeholder="0.00"
+                      className={`mt-1 pl-8 rounded-full ${validationErrors.amount ? 'border-red-500' : ''}`}
+                    />
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  </div>
+                  {validationErrors.amount && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.amount}
+                    </div>
+                  )}
+                  {formData.amount && !validationErrors.amount && (
+                    <div className="text-sm text-muted-foreground mt-1">
+                      Expense: {formatCurrency(formData.amount)}
+                    </div>
+                  )}
+                </div>
+
+                {selectedTask && formData.amount && (
+                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Current Cost:</span>
+                      <span className="font-medium">{formatCurrency(selectedTask.actualCost || "0")}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm mt-1">
+                      <span className="text-muted-foreground">New Expense:</span>
+                      <span className="font-medium text-green-600">+ {formatCurrency(formData.amount)}</span>
+                    </div>
+                    <div className="h-px bg-blue-200 dark:bg-blue-800 my-2"></div>
+                    <div className="flex items-center justify-between text-sm font-semibold">
+                      <span>New Total:</span>
+                      <span className="text-blue-600 dark:text-blue-400">{formatCurrency(getNewTotal().toString())}</span>
+                    </div>
                   </div>
                 )}
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  Description
-                </Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="What was this expense for?"
-                  rows={3}
-                  className="resize-none"
-                />
+            {/* Description Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-green-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Expense Details</h3>
               </div>
-            </CardContent>
-          </Card>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Description
+                    <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => handleInputChange('description', e.target.value)}
+                    placeholder="Add details about this expense (e.g., materials, labor, equipment rental)..."
+                    rows={3}
+                    className="resize-none mt-1"
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Provide context for this expense to help with budget tracking
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
 
-          {/* Action Buttons */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex justify-end space-x-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => onOpenChange(false)}
-                  disabled={updateTaskCostMutation.isPending}
-                  className="px-6"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={updateTaskCostMutation.isPending}
-                  className="px-6 bg-green-600 hover:bg-green-700"
-                >
-                  {updateTaskCostMutation.isPending ? "Logging..." : "Log Expense"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </form>
-      </DialogContent>
-    </Dialog>
+        {/* Sticky Footer with Actions */}
+        <div className="sticky bottom-0 bg-background border-t pt-4 pb-6 px-6 mt-auto">
+          <div className="flex justify-end space-x-3">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => {
+                setFormData({ taskId: '', amount: '', description: '' });
+                setValidationErrors({});
+                onOpenChange(false);
+              }}
+              disabled={updateTaskCostMutation.isPending}
+              className="px-6 rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              disabled={updateTaskCostMutation.isPending}
+              className="px-6 bg-green-600 hover:bg-green-700 rounded-full"
+            >
+              {updateTaskCostMutation.isPending ? "Logging..." : "Log Expense"}
+            </Button>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

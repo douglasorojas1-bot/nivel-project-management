@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { projects, tasks, progressUpdates, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, type Project, type Task, type ProgressUpdate, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory } from "@shared/schema";
+import { projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory } from "@shared/schema";
 
 export interface IStorage {
   // Projects
@@ -22,7 +22,14 @@ export interface IStorage {
   createProgressUpdate(update: InsertProgressUpdate): Promise<ProgressUpdate>;
 
   // Dashboard Data
-  getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[] } | undefined>;
+  getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[]; changeOrders: ChangeOrder[] } | undefined>;
+
+  // Change Orders
+  getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
+  getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]>;
+  createChangeOrder(changeOrder: InsertChangeOrder): Promise<ChangeOrder>;
+  updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>): Promise<ChangeOrder | undefined>;
+  deleteChangeOrder(id: number): Promise<boolean>;
 
   // NEW: Users Management
   getAllUsers(): Promise<User[]>;
@@ -78,6 +85,7 @@ export class MemStorage implements IStorage {
   private projects: Map<number, Project>;
   private tasks: Map<number, Task>;
   private progressUpdates: Map<number, ProgressUpdate>;
+  private changeOrders: Map<number, ChangeOrder>;
   private users: Map<number, User>;
   private roles: Map<number, Role>;
   private chatMessages: Map<number, ChatMessage>;
@@ -90,6 +98,7 @@ export class MemStorage implements IStorage {
   private currentProjectId: number;
   private currentTaskId: number;
   private currentProgressUpdateId: number;
+  private currentChangeOrderId: number;
   private currentUserId: number;
   private currentRoleId: number;
   private currentChatMessageId: number;
@@ -131,6 +140,7 @@ export class MemStorage implements IStorage {
     this.projects = new Map();
     this.tasks = new Map();
     this.progressUpdates = new Map();
+    this.changeOrders = new Map();
     this.users = new Map();
     this.roles = new Map();
     this.chatMessages = new Map();
@@ -143,6 +153,7 @@ export class MemStorage implements IStorage {
     this.currentProjectId = 1;
     this.currentTaskId = 1;
     this.currentProgressUpdateId = 1;
+    this.currentChangeOrderId = 1;
     this.currentUserId = 1;
     this.currentRoleId = 1;
     this.currentChatMessageId = 1;
@@ -209,6 +220,8 @@ export class MemStorage implements IStorage {
         status: "complete",
         statusOverride: null,
         phase: "Planning",
+        contractor: "North River Builders",
+        subcontractor: "City Permits LLC",
         dependencies: "",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-02-14T10:30:00'),
@@ -229,6 +242,8 @@ export class MemStorage implements IStorage {
         status: "active",
         statusOverride: null,
         phase: "Demolition",
+        contractor: "North River Builders",
+        subcontractor: "Metro Demo Inc",
         dependencies: "1",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-11-05T14:22:00'),
@@ -249,6 +264,8 @@ export class MemStorage implements IStorage {
         status: "at-risk",
         statusOverride: null,
         phase: "Structural",
+        contractor: "North River Builders",
+        subcontractor: "Gotham Steel LLC",
         dependencies: "2",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-11-06T09:15:00'),
@@ -269,6 +286,8 @@ export class MemStorage implements IStorage {
         status: "active",
         statusOverride: null,
         phase: "MEP",
+        contractor: "North River Builders",
+        subcontractor: "Brooklyn MEP Co",
         dependencies: "3",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-05-20T11:45:00'),
@@ -289,6 +308,8 @@ export class MemStorage implements IStorage {
         status: "scheduled",
         statusOverride: null,
         phase: "Finishes",
+        contractor: "North River Builders",
+        subcontractor: "Hudson Interiors",
         dependencies: "4",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-07-01T14:20:00'),
@@ -314,6 +335,8 @@ export class MemStorage implements IStorage {
         status: "active",
         statusOverride: null,
         phase: "Planning",
+        contractor: "Hudson Bay Construction",
+        subcontractor: "Empire Earthworks",
         dependencies: "",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-03-10T16:30:00'),
@@ -334,6 +357,8 @@ export class MemStorage implements IStorage {
         status: "scheduled",
         statusOverride: null,
         phase: "Structural",
+        contractor: "Hudson Bay Construction",
+        subcontractor: "Metro Steel Partners",
         dependencies: "6",
         lastModifiedBy: "Development Admin",
         lastModifiedAt: new Date('2025-04-12T09:00:00'),
@@ -347,6 +372,13 @@ export class MemStorage implements IStorage {
       this.tasks.set(task.id, task);
     });
     this.currentTaskId = 8;
+
+    const sampleChangeOrders: ChangeOrder[] = [];
+
+    sampleChangeOrders.forEach(order => {
+      this.changeOrders.set(order.id, order);
+    });
+    this.currentChangeOrderId = 1;
   }
 
   // ---------------- Baseline Persistence (file-based) ----------------
@@ -501,13 +533,76 @@ export class MemStorage implements IStorage {
     return update;
   }
 
+  // Change Orders
+  async getChangeOrder(id: number): Promise<ChangeOrder | undefined> {
+    return this.changeOrders.get(id);
+  }
+
+  async getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]> {
+    return Array.from(this.changeOrders.values()).filter(order => order.projectId === projectId);
+  }
+
+  async createChangeOrder(changeOrderData: InsertChangeOrder): Promise<ChangeOrder> {
+    const changeOrder: ChangeOrder = {
+      id: this.currentChangeOrderId++,
+      projectId: changeOrderData.projectId,
+      title: changeOrderData.title,
+      reference: changeOrderData.reference ?? null,
+      status: changeOrderData.status ?? "pending",
+      type: changeOrderData.type ?? "scope",
+      amount: changeOrderData.amount,
+      submittedDate: changeOrderData.submittedDate ?? new Date(),
+      decisionDate: changeOrderData.decisionDate ?? null,
+      requestedBy: changeOrderData.requestedBy ?? null,
+      owner: changeOrderData.owner ?? null,
+      riskLevel: changeOrderData.riskLevel ?? "medium",
+      scheduleImpactDays: changeOrderData.scheduleImpactDays ?? 0,
+      description: changeOrderData.description ?? null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    this.changeOrders.set(changeOrder.id, changeOrder);
+    return changeOrder;
+  }
+
+  async updateChangeOrder(id: number, changeOrderData: Partial<InsertChangeOrder>): Promise<ChangeOrder | undefined> {
+    const existingOrder = this.changeOrders.get(id);
+    if (!existingOrder) return undefined;
+
+    const updatedOrder: ChangeOrder = {
+      ...existingOrder,
+      ...changeOrderData,
+      reference: changeOrderData.reference !== undefined ? changeOrderData.reference : existingOrder.reference,
+      status: changeOrderData.status ?? existingOrder.status,
+      type: changeOrderData.type ?? existingOrder.type,
+      amount: changeOrderData.amount ?? existingOrder.amount,
+      submittedDate: changeOrderData.submittedDate ?? existingOrder.submittedDate,
+      decisionDate: changeOrderData.decisionDate ?? existingOrder.decisionDate,
+      requestedBy: changeOrderData.requestedBy !== undefined ? changeOrderData.requestedBy : existingOrder.requestedBy,
+      owner: changeOrderData.owner !== undefined ? changeOrderData.owner : existingOrder.owner,
+      riskLevel: changeOrderData.riskLevel ?? existingOrder.riskLevel,
+      scheduleImpactDays: changeOrderData.scheduleImpactDays ?? existingOrder.scheduleImpactDays,
+      description: changeOrderData.description !== undefined ? changeOrderData.description : existingOrder.description,
+      updatedAt: new Date(),
+    };
+
+    this.changeOrders.set(id, updatedOrder);
+    return updatedOrder;
+  }
+
+  async deleteChangeOrder(id: number): Promise<boolean> {
+    return this.changeOrders.delete(id);
+  }
+
   // Dashboard Data
-  async getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[] } | undefined> {
+  async getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[]; changeOrders: ChangeOrder[] } | undefined> {
     const project = await this.getProject(projectId);
     if (!project) return undefined;
     
     const tasks = await this.getTasksByProject(projectId);
-    return { project, tasks };
+    const changeOrders = await this.getChangeOrdersByProject(projectId);
+    return { project, tasks, changeOrders };
   }
 
   // =========================================================================

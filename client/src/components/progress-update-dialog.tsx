@@ -1,18 +1,15 @@
 import React, { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { useUpdateTaskProgress, useUpdateTaskCost, useCreateProgressUpdate } from "@/lib/server-data";
 import { Task } from "@shared/schema";
-import { Calendar, Percent, DollarSign, FileText, TrendingUp, CheckSquare } from "lucide-react";
+import { Percent, DollarSign, FileText, TrendingUp, AlertCircle, Info } from "lucide-react";
 
 interface ProgressUpdateDialogProps {
   tasks: Task[];
@@ -27,6 +24,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
     actualCost: '',
     notes: '',
   });
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
 
   const selectedTask = tasks.find(t => t.id === parseInt(selectedTaskId));
 
@@ -43,47 +41,53 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
 
   const { toast } = useToast();
   
-  // Modern Server Cache Architecture mutations
   const updateTaskProgressMutation = useUpdateTaskProgress();
   const updateTaskCostMutation = useUpdateTaskCost();
   const createProgressUpdateMutation = useCreateProgressUpdate();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateForm = () => {
+    const errors: {[key: string]: string} = {};
     
     if (!selectedTaskId) {
-      toast({
-        title: "Validation Error",
-        description: "Please select a task",
-        variant: "destructive",
-      });
-      return;
+      errors.task = 'Please select a task';
     }
     
     if (!formData.progressPercent) {
+      errors.progressPercent = 'Progress percentage is required';
+    } else {
+      const progress = parseFloat(formData.progressPercent);
+      if (progress < 0 || progress > 100) {
+        errors.progressPercent = 'Progress must be between 0 and 100';
+      }
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
       toast({
         title: "Validation Error",
-        description: "Please enter progress percentage",
+        description: "Please fix the errors before updating progress",
         variant: "destructive",
       });
       return;
     }
 
-    // Update task progress
     if (selectedTask) {
       const taskId = selectedTask.id;
       const progress = parseInt(formData.progressPercent);
       
-      // Update progress
       updateTaskProgressMutation.mutate({ taskId, progressPercent: progress, projectId: selectedTask.projectId }, {
         onSuccess: () => {
-          // Update cost if provided
           if (formData.actualCost) {
             const actualCost = parseFloat(formData.actualCost);
             updateTaskCostMutation.mutate({ taskId, actualCost });
           }
           
-          // Create progress update record if notes provided
           createProgressUpdateMutation.mutate({
             taskId,
             progressPercent: progress,
@@ -92,23 +96,23 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           });
           
           toast({
-            title: "Success",
-            description: "Progress updated successfully",
+            title: "Progress Updated",
+            description: "Task progress has been updated successfully",
           });
           
-          // Reset form
           setFormData({
             progressPercent: '',
             actualCost: '',
             notes: '',
           });
           setSelectedTaskId('');
+          setValidationErrors({});
           onOpenChange(false);
         },
         onError: (error) => {
           toast({
-            title: "Error",
-            description: "Failed to update progress",
+            title: "Failed to Update Progress",
+            description: "Please try again",
             variant: "destructive",
           });
         }
@@ -118,6 +122,9 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    if (validationErrors[field]) {
+      setValidationErrors(prev => ({ ...prev, [field]: '' }));
+    }
   };
 
   const formatCurrency = (amount: string) => {
@@ -130,174 +137,208 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        {/* Header Section */}
-        <div className="bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-900/20 dark:to-yellow-900/20 rounded-lg p-6 mb-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl">
-              <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span>Update Progress</span>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className="bg-orange-100 text-orange-800 text-xs">Progress Tracking</Badge>
-                  <span className="text-sm text-muted-foreground">
-                    {selectedTask ? selectedTask.name : 'Select a task'}
-                  </span>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #f97316'}}>
+          <DrawerHeader className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                  <TrendingUp className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div>
+                  <DrawerTitle className="text-xl font-semibold">Update Progress</DrawerTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Update task progress and actual cost information
+                  </p>
                 </div>
               </div>
-            </DialogTitle>
-          </DialogHeader>
+              {selectedTask && (
+                <Badge variant="outline" className="text-xs">
+                  {selectedTask.name}
+                </Badge>
+              )}
+            </div>
+          </DrawerHeader>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Task Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CheckSquare className="w-4 h-4" />
-                Task Selection
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="taskSelection" className="text-sm font-medium">Select Task *</Label>
-                <Select value={selectedTaskId} onValueChange={setSelectedTaskId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a task to update progress" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tasks.map((task) => (
-                      <SelectItem key={task.id} value={task.id.toString()}>
-                        <div className="flex items-center justify-between w-full">
-                          <span>{task.name}</span>
-                          <Badge variant="secondary" className="ml-2 text-xs">
-                            {task.progressPercent || 0}%
-                          </Badge>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
+          <form onSubmit={handleSubmit} className="space-y-6 pt-6">
+            {/* Task Selection Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-orange-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Task Selection</h3>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Progress Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Progress Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="progressPercent" className="text-sm font-medium flex items-center gap-2">
-                  <Percent className="w-4 h-4" />
-                  Progress Percentage *
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="progressPercent"
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={formData.progressPercent}
-                    onChange={(e) => handleInputChange('progressPercent', e.target.value)}
-                    placeholder="0-100"
-                    required
-                    className="pr-8"
-                  />
-                  <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-muted-foreground">%</span>
-                </div>
-                {formData.progressPercent && (
-                  <div className="text-sm text-muted-foreground">
-                    Progress: {formData.progressPercent}% complete
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="taskSelection" className="text-sm font-medium flex items-center gap-2">
+                    Select Task
+                    <span className="text-red-500">*</span>
+                    <Info className="h-3 w-3 text-muted-foreground" />
+                  </Label>
+                  <Select value={selectedTaskId} onValueChange={(value) => {
+                    setSelectedTaskId(value);
+                    if (validationErrors.task) {
+                      setValidationErrors(prev => ({ ...prev, task: '' }));
+                    }
+                  }}>
+                    <SelectTrigger className={`mt-1 h-10 rounded-full ${validationErrors.task ? 'border-red-500' : ''}`}>
+                      <SelectValue placeholder="Choose a task to update progress" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tasks.map((task) => (
+                        <SelectItem key={task.id} value={task.id.toString()}>
+                          <div className="flex items-center justify-between w-full gap-4">
+                            <span className="flex-1 truncate">{task.name}</span>
+                            <Badge variant="secondary" className="text-xs flex-shrink-0">
+                              {task.progressPercent || 0}%
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {validationErrors.task && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.task}
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Select the task you want to update
                   </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="actualCost" className="text-sm font-medium flex items-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  Actual Cost to Date
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="actualCost"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.actualCost}
-                    onChange={(e) => handleInputChange('actualCost', e.target.value)}
-                    placeholder="0.00"
-                    className="pl-8"
-                  />
-                  <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 </div>
-                {formData.actualCost && (
-                  <div className="text-sm text-muted-foreground">
-                    Cost: {formatCurrency(formData.actualCost)}
+              </div>
+            </div>
+
+            {/* Progress Information Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-orange-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Progress Information</h3>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="progressPercent" className="text-sm font-medium flex items-center gap-2">
+                    <Percent className="w-4 h-4" />
+                    Progress Percentage
+                    <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="progressPercent"
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={formData.progressPercent}
+                      onChange={(e) => handleInputChange('progressPercent', e.target.value)}
+                      placeholder="0-100"
+                      className={`mt-1 pr-8 rounded-full ${validationErrors.progressPercent ? 'border-red-500' : ''}`}
+                    />
+                    <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">%</span>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                  {validationErrors.progressPercent && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.progressPercent}
+                    </div>
+                  )}
+                  {formData.progressPercent && !validationErrors.progressPercent && (
+                    <div className="text-sm text-muted-foreground mt-1">
+                      Task will be {formData.progressPercent}% complete
+                    </div>
+                  )}
+                </div>
 
-          {/* Notes Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                Notes & Comments
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="notes" className="text-sm font-medium flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  Progress Notes
-                </Label>
-                <Textarea
-                  id="notes"
-                  value={formData.notes}
-                  onChange={(e) => handleInputChange('notes', e.target.value)}
-                  placeholder="Add any notes about the progress..."
-                  rows={3}
-                  className="resize-none"
-                />
+                <div>
+                  <Label htmlFor="actualCost" className="text-sm font-medium flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    Actual Cost to Date
+                    <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="actualCost"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.actualCost}
+                      onChange={(e) => handleInputChange('actualCost', e.target.value)}
+                      placeholder="0.00"
+                      className="mt-1 pl-8 rounded-full"
+                    />
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  </div>
+                  {formData.actualCost && (
+                    <div className="text-sm text-muted-foreground mt-1">
+                      Cost: {formatCurrency(formData.actualCost)}
+                    </div>
+                  )}
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Action Buttons */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex justify-end space-x-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => onOpenChange(false)}
-                  disabled={updateTaskProgressMutation.isPending}
-                  className="px-6"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={updateTaskProgressMutation.isPending}
-                  className="px-6 bg-orange-600 hover:bg-orange-700"
-                >
-                  {updateTaskProgressMutation.isPending ? "Updating..." : "Update Progress"}
-                </Button>
+            {/* Notes Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-orange-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Notes & Comments</h3>
               </div>
-            </CardContent>
-          </Card>
-        </form>
-      </DialogContent>
-    </Dialog>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="notes" className="text-sm font-medium flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Progress Notes
+                    <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Textarea
+                    id="notes"
+                    value={formData.notes}
+                    onChange={(e) => handleInputChange('notes', e.target.value)}
+                    placeholder="Add any notes about the progress update, milestones reached, or issues encountered..."
+                    rows={3}
+                    className="resize-none mt-1"
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    This will be recorded in the task's progress history
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        {/* Sticky Footer with Actions */}
+        <div className="sticky bottom-0 bg-background border-t pt-4 pb-6 px-6 mt-auto">
+          <div className="flex justify-end space-x-3">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => {
+                setFormData({ progressPercent: '', actualCost: '', notes: '' });
+                setSelectedTaskId('');
+                setValidationErrors({});
+                onOpenChange(false);
+              }}
+              disabled={updateTaskProgressMutation.isPending}
+              className="px-6 rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              disabled={updateTaskProgressMutation.isPending}
+              className="px-6 bg-orange-600 hover:bg-orange-700 rounded-full"
+            >
+              {updateTaskProgressMutation.isPending ? "Updating..." : "Update Progress"}
+            </Button>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

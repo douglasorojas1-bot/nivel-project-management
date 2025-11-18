@@ -3,7 +3,8 @@ import { Task } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, AlertTriangle, XCircle, Clock } from "lucide-react";
 import { getProjectStatus, formatCurrency } from "@/lib/earned-value";
-import { getDaysRemaining } from "@/lib/date-utils";
+import { formatDate, getDaysRemaining } from "@/lib/date-utils";
+import { calculateScheduleOutlook } from "@/lib/schedule-outlook";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -20,6 +21,18 @@ const metricToneClasses: Record<MetricTone, { card: string; icon: string; value:
   danger: { card: 'metric-tone-danger', icon: 'text-error', value: 'text-error' },
   info: { card: 'metric-tone-info', icon: 'text-info', value: 'text-info' },
   neutral: { card: 'metric-tone-neutral', icon: 'text-muted-foreground', value: 'text-foreground' },
+};
+
+const describeBaselineDelta = (delta: number | null): string => {
+  if (delta === null) return "Baseline forecast pending update.";
+  if (delta === 0) return "Tracking to the baseline finish.";
+
+  const absDelta = Math.abs(delta);
+  const unit = absDelta === 1 ? "day" : "days";
+
+  return delta > 0
+    ? `${absDelta} ${unit} beyond the baseline finish.`
+    : `${absDelta} ${unit} ahead of the baseline finish.`;
 };
 
 export function HealthCards({ projectId }: HealthCardsProps) {
@@ -42,6 +55,39 @@ export function HealthCards({ projectId }: HealthCardsProps) {
 
   // Calculate remaining time and status based on unified data
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
+  const schedulePerformanceIndex = earnedValueMetrics?.schedulePerformanceIndex;
+  const safeSPI = typeof schedulePerformanceIndex === "number" && Number.isFinite(schedulePerformanceIndex) ? schedulePerformanceIndex : null;
+  const spiDisplay = safeSPI !== null ? safeSPI.toFixed(2) : "1.00";
+  const scheduleOutlook = useMemo(
+    () => calculateScheduleOutlook(projectEndDate, safeSPI ?? undefined),
+    [projectEndDate, safeSPI]
+  );
+  const { baselineDays: outlookBaselineDays, projectedFinishDate } = scheduleOutlook;
+  const baselineFinishDate = useMemo(() => {
+    if (!projectEndDate) return null;
+    const normalized = projectEndDate instanceof Date ? new Date(projectEndDate.getTime()) : new Date(projectEndDate);
+    return Number.isNaN(normalized.getTime()) ? null : normalized;
+  }, [projectEndDate]);
+  const scheduleFinishDeltaDays = useMemo(() => {
+    if (!baselineFinishDate || !projectedFinishDate) return null;
+    const diffMs = projectedFinishDate.getTime() - baselineFinishDate.getTime();
+    return Math.round(diffMs / (1000 * 60 * 60 * 24));
+  }, [baselineFinishDate, projectedFinishDate]);
+  const baselineRunwayDescription = useMemo(() => {
+    if (outlookBaselineDays === null) {
+      return "Baseline finish date needed to show the runway.";
+    }
+    const absDays = Math.abs(outlookBaselineDays);
+    const unit = absDays === 1 ? "day" : "days";
+    return outlookBaselineDays >= 0
+      ? `${absDays} ${unit} remaining until the baseline finish`
+      : `${absDays} ${unit} past the baseline finish`;
+  }, [outlookBaselineDays]);
+  const finishDeltaCopy = describeBaselineDelta(scheduleFinishDeltaDays);
+  const projectedFinishText = projectedFinishDate ? formatDate(projectedFinishDate, "long") : "Forecast pending";
+  const baselineFinishCopy = baselineFinishDate
+    ? `Baseline finish date: ${formatDate(baselineFinishDate, "long")}`
+    : "Baseline finish date not set";
   const status = useMemo(() => {
     if (!earnedValueMetrics) return 'unknown';
     return getProjectStatus(earnedValueMetrics.schedulePerformanceIndex, earnedValueMetrics.costPerformanceIndex);
@@ -211,28 +257,53 @@ export function HealthCards({ projectId }: HealthCardsProps) {
         </CardContent>
       </Card>
 
-      {/* Schedule - Days remaining until completion */}
+      {/* Schedule Outlook - Combined legacy metric + finish forecast */}
       <Card className={`${baseCardClasses} ${scheduleClasses.card}`} onClick={() => setSelectedCard('schedule')}>
-        <CardContent className="p-4">
-          <div className="flex flex-col space-y-2">
-            {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
-              <div className="flex justify-end">
-                <TrendIndicator 
-                  trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
-                  size="sm"
-                  formatValue={(value) => value.toFixed(3)}
-                />
-              </div>
-            )}
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Schedule</p>
+        <CardContent className="p-4 space-y-3">
+          {earnedValueMetricsWithTrends?.trends?.schedulePerformanceIndex && (
+            <div className="flex justify-end">
+              <TrendIndicator 
+                trend={earnedValueMetricsWithTrends.trends.schedulePerformanceIndex} 
+                size="sm"
+                formatValue={(value) => value.toFixed(3)}
+              />
+            </div>
+          )}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">Baseline runway</p>
               <p className={`text-2xl font-bold ${scheduleClasses.value}`}>
                 {daysRemaining}
               </p>
               <p className="text-xs text-muted-foreground">
-                {daysRemaining === 1 ? 'day remaining' : 'days remaining'}
+                {daysRemaining === 1
+                  ? 'day left before the baseline finish'
+                  : daysRemaining === -1
+                    ? 'day past the baseline finish'
+                    : daysRemaining < 0
+                      ? 'days past the baseline finish'
+                      : 'days left before the baseline finish'}
               </p>
             </div>
+            <div className="text-right space-y-1 min-w-[9rem]">
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Finish forecast</p>
+              <p className="text-sm font-semibold text-foreground truncate" title={projectedFinishText}>
+                {projectedFinishText}
+              </p>
+              <p className="text-[11px] text-muted-foreground">SPI {spiDisplay}</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-card/70 p-3 space-y-1">
+            <p className="text-sm font-medium text-foreground">Baseline details</p>
+            <p className="text-[11px] leading-tight text-muted-foreground">
+              {baselineRunwayDescription}
+            </p>
+            <p className="text-[11px] leading-tight text-muted-foreground">
+              {finishDeltaCopy}
+            </p>
+            <p className="text-[11px] leading-tight text-muted-foreground">
+              {baselineFinishCopy}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -251,3 +322,4 @@ export function HealthCards({ projectId }: HealthCardsProps) {
     </div>
   );
 }
+

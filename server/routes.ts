@@ -6,8 +6,9 @@ import { renderPdfFromHtml, renderPdfFromUrl } from './lib/pdf-renderer';
 import fs from 'fs';
 import path from 'path';
 import { storage } from "./storage";
-import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema, insertChangeOrderSchema } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
+import { runScenarioSimulation } from "./lib/scenario-engine";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
 import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services";
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
@@ -27,6 +28,8 @@ const EXPORT_BASE_URL =
   process.env.EXPORT_BASE_URL ||
   process.env.PUBLIC_BASE_URL ||
   `http://127.0.0.1:${process.env.PORT ?? 3000}`;
+
+const changeOrderUpdateSchema = insertChangeOrderSchema.omit({ projectId: true }).partial();
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -403,6 +406,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // Change Orders
+  app.get("/api/projects/:projectId/change-orders", async (req, res) => {
+    try {
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      const changeOrders = await storage.getChangeOrdersByProject(projectId);
+      res.json(changeOrders);
+    } catch (error) {
+      return handleRouteError(res, error, "Failed to fetch change orders");
+    }
+  });
+
+  app.post("/api/projects/:projectId/change-orders",
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const projectId = validateRequiredId(req.params.projectId, "Project ID");
+        const project = await storage.getProject(projectId);
+        if (!project) {
+          return res.status(404).json({ message: "Project not found" });
+        }
+
+        const payload = {
+          ...req.body,
+          projectId,
+        };
+        const parsed = insertChangeOrderSchema.safeParse(payload);
+        if (!parsed.success) {
+          return res.status(400).json({
+            message: "Invalid change order data",
+            issues: parsed.error.issues,
+          });
+        }
+
+        const changeOrder = await storage.createChangeOrder(parsed.data);
+        try { broadcastProjectEvent(projectId, 'change-order:create', { id: changeOrder.id }); } catch {}
+        res.status(201).json(changeOrder);
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to create change order");
+      }
+    }
+  );
+
+  app.patch("/api/change-orders/:id",
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const id = validateRequiredId(req.params.id, "Change Order ID");
+        const existing = await storage.getChangeOrder(id);
+        if (!existing) {
+          return res.status(404).json({ message: "Change order not found" });
+        }
+
+        const parsed = changeOrderUpdateSchema.safeParse(req.body);
+        if (!parsed.success) {
+          return res.status(400).json({
+            message: "Invalid change order update",
+            issues: parsed.error.issues,
+          });
+        }
+
+        const updated = await storage.updateChangeOrder(id, parsed.data);
+        if (!updated) {
+          return res.status(404).json({ message: "Change order not found" });
+        }
+
+        try { if (updated.projectId) broadcastProjectEvent(updated.projectId, 'change-order:update', { id: updated.id }); } catch {}
+        res.json(updated);
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to update change order");
+      }
+    }
+  );
+
+  app.delete("/api/change-orders/:id",
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const id = validateRequiredId(req.params.id, "Change Order ID");
+        const existing = await storage.getChangeOrder(id);
+        if (!existing) {
+          return res.status(404).json({ message: "Change order not found" });
+        }
+
+        const deleted = await storage.deleteChangeOrder(id);
+        if (!deleted) {
+          return res.status(404).json({ message: "Change order not found" });
+        }
+
+        try { if (existing.projectId) broadcastProjectEvent(existing.projectId, 'change-order:delete', { id }); } catch {}
+        return res.status(204).send();
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to delete change order");
+      }
+    }
+  );
+
   // MVP Audit Trail API
   app.get("/api/audit-logs", 
     requirePermission('read'),
@@ -522,6 +625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const tasks = await storage.getTasksByProject(id);
+      const changeOrders = await storage.getChangeOrdersByProject(id);
       
       // Calculate earned value metrics for portfolio health
       const { calculateEarnedValueMetrics } = await import('./lib/earned-value-calculations');
@@ -530,6 +634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         project,
         tasks,
+        changeOrders,
         earnedValueMetrics: {
           spi: earnedValueMetrics.schedulePerformanceIndex,
           cpi: earnedValueMetrics.costPerformanceIndex,
@@ -2161,30 +2266,49 @@ Format your response as a clear, professional summary suitable for executive rev
       const baselineMetrics = calculateEarnedValueMetrics(tasks);
       
       // Apply simulation variables
-      const simulatedImpacts = {
-        baselineSPI: baselineMetrics.schedulePerformanceIndex,
-        baselineCPI: baselineMetrics.costPerformanceIndex,
-        scenarios: [] as any[]
-      };
-      
-      // Generate multiple scenarios based on variables
-      for (const variable of variables) {
-        const scenario = {
-          name: variable.name,
-          adjustments: variable.adjustments,
+      const baselineFinishDate = tasks.reduce((latest, currentTask) => {
+        const endDate = new Date(currentTask.endDate);
+        return endDate > latest ? endDate : latest;
+      }, new Date(task.endDate));
+
+      const scenarioResponses = (variables ?? []).map((variable: any) => {
+        const adjustments = variable?.adjustments ?? {};
+        const durationDelta = Number(adjustments.duration ?? 0);
+        const costDelta = Number(adjustments.cost ?? 0);
+
+        const simulation = runScenarioSimulation({
+          tasks,
+          targetTaskId: taskId,
+          durationDelta,
+          costDelta,
+          baselineMetrics,
+          baselineFinishDate,
+        });
+
+        return {
+          name: variable?.name ?? 'Scenario',
+          adjustments,
           impacts: {
-            spiChange: variable.adjustments.duration * -0.002,
-            cpiChange: variable.adjustments.cost * 0.00001,
-            riskLevel: variable.adjustments.duration > 10 ? 'HIGH' : variable.adjustments.duration > 5 ? 'MEDIUM' : 'LOW'
-          }
+            spi: simulation.metrics.schedulePerformanceIndex,
+            cpi: simulation.metrics.costPerformanceIndex,
+            sv: simulation.metrics.scheduleVariance,
+            cv: simulation.metrics.costVariance,
+            finishDeltaDays: simulation.finishDeltaDays,
+            baselineEndDate: simulation.baselineFinishDate,
+            newEndDate: simulation.scenarioFinishDate,
+            totalCostImpact: simulation.totalCostImpact,
+            warnings: simulation.warnings,
+          },
         };
-        simulatedImpacts.scenarios.push(scenario);
-      }
+      });
       
       res.json({
-        ...simulatedImpacts,
         projectId,
         taskId,
+        baselineSPI: baselineMetrics.schedulePerformanceIndex,
+        baselineCPI: baselineMetrics.costPerformanceIndex,
+        baselineEndDate: baselineFinishDate.toISOString(),
+        scenarios: scenarioResponses,
         timestamp: new Date().toISOString(),
         billable: true, // Mark as billable for $0.10 advanced simulation fee
         simulationType

@@ -1,17 +1,20 @@
-// Enhanced with multi-sliders, generative AI, predictive (weather API stub), mini-visual.
-import { useState, useEffect, useRef, useMemo } from 'react';
+// Task-level scenario builder with EV recalculation, dependency propagation, and scenario saving.
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Sparkles, CloudRain, TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
+import { TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Task } from '@shared/schema';
 import { useProjectStore } from '@/stores/projectStore';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { differenceInCalendarDays } from 'date-fns';
+import { differenceInCalendarDays, format } from 'date-fns';
 import { toNumber } from '@/lib/utils';
+import { calculateCompleteEarnedValueMetrics } from '@/lib/earned-value';
+import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -25,20 +28,17 @@ interface ScenarioBuilderProps {
   };
 }
 
-interface ScenarioOption {
-  desc: string;
-  spiChange: number;
-  cpiChange: number;
-  costImpact: number;
-  timeImpact: number;
-}
-
 interface ScenarioImpacts {
   spi: number;
   cpi: number;
   sv: number;
   cv: number;
+  pv: number;
+  ev: number;
+  ac: number;
   newEndDate: string;
+  baselineEndDate: string;
+  finishDeltaDays: number;
   totalCostImpact: number;
 }
 
@@ -59,47 +59,423 @@ const resolveDate = (value: string | Date): Date => {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 };
 
+const parseDependencies = (dependencies?: string | null): number[] => {
+  if (!dependencies) return [];
+  return dependencies
+    .split(',')
+    .map((entry) => parseInt(entry.trim(), 10))
+    .filter((value) => !Number.isNaN(value));
+};
+
+const WEEKEND_DAYS = new Set([0, 6]);
+
+const formatDateKey = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const isNonWorkingDay = (date: Date, nonWorkingDates?: Set<string>): boolean => {
+  if (WEEKEND_DAYS.has(date.getDay())) {
+    return true;
+  }
+  if (nonWorkingDates?.size) {
+    return nonWorkingDates.has(formatDateKey(date));
+  }
+  return false;
+};
+
+const addWorkingDays = (
+  date: Date,
+  days: number,
+  nonWorkingDates?: Set<string>
+): Date => {
+  const cursor = new Date(date);
+  if (days === 0) {
+    return cursor;
+  }
+  const direction = days > 0 ? 1 : -1;
+  let remaining = Math.abs(days);
+  while (remaining > 0) {
+    cursor.setDate(cursor.getDate() + direction);
+    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
+      remaining -= 1;
+    }
+  }
+  return cursor;
+};
+
+const countWorkingDaysBetween = (
+  start: Date,
+  end: Date,
+  nonWorkingDates?: Set<string>
+): number => {
+  if (end <= start) {
+    return 0;
+  }
+  const cursor = new Date(start);
+  let count = 0;
+  while (cursor < end) {
+    cursor.setDate(cursor.getDate() + 1);
+    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+const getTaskDurationDays = (task: Task, nonWorkingDates?: Set<string>): number => {
+  const start = resolveDate(task.startDate as any);
+  const end = resolveDate(task.endDate as any);
+  if (end < start) {
+    console.warn(
+      `[ScenarioBuilder] Task ${task.id} has an end date before its start date. Duration set to 1 working day.`
+    );
+    return 1;
+  }
+  const diff = countWorkingDaysBetween(start, end, nonWorkingDates);
+  return Math.max(1, diff);
+};
+
+const formatDateOnly = (value: string | Date): string => {
+  return format(resolveDate(value), 'yyyy-MM-dd');
+};
+
+interface TimelineEntry {
+  startOffset: number;
+  finishOffset: number;
+  startDate: string;
+  endDate: string;
+}
+
+interface TimelineResult {
+  schedule: Map<number, TimelineEntry>;
+  unresolvedTaskIds: number[];
+}
+
+interface TimelineOptions {
+  nonWorkingDays?: Set<string>;
+}
+
+const buildScenarioTimeline = (
+  tasks: Task[],
+  durationOverrides: Map<number, number>,
+  projectStart: Date,
+  baselineStartOffsets: Map<number, number>,
+  options: TimelineOptions = {}
+): TimelineResult => {
+  const nonWorkingDays = options.nonWorkingDays;
+  const schedule = new Map<number, TimelineEntry>();
+  const dependencyMap = new Map<number, number[]>();
+  const successorMap = new Map<number, number[]>();
+  const indegree = new Map<number, number>();
+  const durations = new Map<number, number>();
+  const taskIds = tasks.map((t) => t.id);
+  const unresolvedTaskIds: number[] = [];
+
+  tasks.forEach((task) => {
+    const deps = parseDependencies(task.dependencies);
+    dependencyMap.set(task.id, deps);
+    indegree.set(task.id, deps.length);
+
+    deps.forEach((depId) => {
+      if (!successorMap.has(depId)) {
+        successorMap.set(depId, []);
+      }
+      successorMap.get(depId)!.push(task.id);
+    });
+
+    const baseDuration = getTaskDurationDays(task, nonWorkingDays);
+    durations.set(task.id, durationOverrides.get(task.id) ?? baseDuration);
+  });
+
+  const queue = taskIds
+    .filter((id) => (indegree.get(id) ?? 0) === 0)
+    .sort(
+      (a, b) =>
+        (baselineStartOffsets.get(a) ?? 0) -
+        (baselineStartOffsets.get(b) ?? 0)
+    );
+  const queueMembership = new Set(queue);
+
+  const orderedInsert = (value: number) => {
+    if (queueMembership.has(value)) {
+      return;
+    }
+    const valueOffset = baselineStartOffsets.get(value) ?? 0;
+    let low = 0;
+    let high = queue.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      const midValue = queue[mid];
+      const midOffset = baselineStartOffsets.get(midValue) ?? 0;
+      if (midOffset === valueOffset) {
+        if (midValue <= value) {
+          low = mid + 1;
+        } else {
+          high = mid;
+        }
+      } else if (midOffset < valueOffset) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    queue.splice(low, 0, value);
+    queueMembership.add(value);
+  };
+
+  while (queue.length > 0) {
+    const currentId = queue.shift()!;
+    queueMembership.delete(currentId);
+    const deps = dependencyMap.get(currentId) ?? [];
+    const baseStart = baselineStartOffsets.get(currentId) ?? 0;
+    const earliestFromDeps = deps.length
+      ? Math.max(
+          ...deps.map((depId) => {
+            const entry = schedule.get(depId);
+            if (!entry) {
+              console.warn(
+                `[ScenarioBuilder] Dependency ${depId} was not scheduled before task ${currentId}.`
+              );
+              return 0;
+            }
+            return entry.finishOffset;
+          })
+        )
+      : 0;
+
+    const startOffset = Math.max(earliestFromDeps, baseStart);
+    const duration = Math.max(1, durations.get(currentId) ?? 1);
+    const finishOffset = startOffset + duration;
+    const startDate = addWorkingDays(
+      projectStart,
+      startOffset,
+      nonWorkingDays
+    ).toISOString();
+    const endDate = addWorkingDays(
+      projectStart,
+      finishOffset,
+      nonWorkingDays
+    ).toISOString();
+
+    schedule.set(currentId, {
+      startOffset,
+      finishOffset,
+      startDate,
+      endDate,
+    });
+
+    const successors = successorMap.get(currentId) ?? [];
+    successors.forEach((successorId) => {
+      const nextIndegree = (indegree.get(successorId) ?? 0) - 1;
+      indegree.set(successorId, nextIndegree);
+      if (nextIndegree <= 0) {
+        orderedInsert(successorId);
+      }
+    });
+  }
+
+  if (schedule.size !== taskIds.length) {
+    tasks.forEach((task) => {
+      if (schedule.has(task.id)) return;
+      unresolvedTaskIds.push(task.id);
+      const baseStart = baselineStartOffsets.get(task.id) ?? 0;
+      const duration = Math.max(1, durations.get(task.id) ?? 1);
+      const startOffset = baseStart;
+      const finishOffset = baseStart + duration;
+      schedule.set(task.id, {
+        startOffset,
+        finishOffset,
+        startDate: addWorkingDays(
+          projectStart,
+          startOffset,
+          nonWorkingDays
+        ).toISOString(),
+        endDate: addWorkingDays(
+          projectStart,
+          finishOffset,
+          nonWorkingDays
+        ).toISOString(),
+      });
+    });
+  }
+
+  return { schedule, unresolvedTaskIds };
+};
+
+const formatScenarioPreview = (rawResults: unknown): string | null => {
+  try {
+    const parsed =
+      typeof rawResults === 'string' ? JSON.parse(rawResults) : rawResults;
+    if (!parsed || typeof parsed !== 'object') {
+      return null;
+    }
+    const deltaSPI =
+      typeof (parsed as any).deltaSPI === 'number'
+        ? (parsed as any).deltaSPI
+        : undefined;
+    const deltaCPI =
+      typeof (parsed as any).deltaCPI === 'number'
+        ? (parsed as any).deltaCPI
+        : undefined;
+    const deltaFinishDays =
+      typeof (parsed as any).deltaFinishDays === 'number'
+        ? (parsed as any).deltaFinishDays
+        : undefined;
+
+    const parts: string[] = [];
+    if (typeof deltaSPI === 'number') {
+      parts.push(`ΔSPI ${deltaSPI >= 0 ? '+' : ''}${deltaSPI.toFixed(2)}`);
+    }
+    if (typeof deltaCPI === 'number') {
+      parts.push(`ΔCPI ${deltaCPI >= 0 ? '+' : ''}${deltaCPI.toFixed(2)}`);
+    }
+    if (typeof deltaFinishDays === 'number') {
+      parts.push(
+        `ΔFinish ${deltaFinishDays >= 0 ? '+' : ''}${deltaFinishDays}d`
+      );
+    }
+
+    return parts.length > 0 ? parts.join(' · ') : null;
+  } catch {
+    return null;
+  }
+};
+
 export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuilderProps, 'open' | 'onClose'>) {
   const [durationAdj, setDurationAdj] = useState(0);
   const [costAdj, setCostAdj] = useState(0);
-  const [weatherImpact, setWeatherImpact] = useState(0); // Predictive tweak
-  const [summary, setSummary] = useState('');
-  const [genOptions, setGenOptions] = useState<ScenarioOption[]>([]); // Generative
-  const [isExplaining, setIsExplaining] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isWeatherLoading, setIsWeatherLoading] = useState(false);
-  const [promptValue, setPromptValue] = useState('');
+  const [scenarioSummary, setScenarioSummary] = useState('');
   
   const { toast } = useToast();
   const { addAuditLog } = useProjectStore();
+  const {
+    tasks: projectTasks,
+    project,
+    earnedValueMetrics: unifiedEarnedValue
+  } = useUnifiedProjectData(task.projectId);
 
   const baseMetrics = useMemo(() => {
-    const spi = clamp(
-      coerceMetric(
-        (earnedValueMetrics as any)?.schedulePerformanceIndex ?? (earnedValueMetrics as any)?.spi,
-        1
-      ),
-      0.1,
-      3
+    const metricsSource = unifiedEarnedValue ?? earnedValueMetrics;
+    if (metricsSource) {
+      const spi = clamp(
+        coerceMetric(
+          (metricsSource as any)?.schedulePerformanceIndex ?? (metricsSource as any)?.spi,
+          1
+        ),
+        0.1,
+        3
+      );
+      const cpi = clamp(
+        coerceMetric(
+          (metricsSource as any)?.costPerformanceIndex ?? (metricsSource as any)?.cpi,
+          1
+        ),
+        0.1,
+        3
+      );
+      const sv = coerceMetric(
+        (metricsSource as any)?.scheduleVariance ?? (metricsSource as any)?.sv,
+        0
+      );
+      const cv = coerceMetric(
+        (metricsSource as any)?.costVariance ?? (metricsSource as any)?.cv,
+        0
+      );
+      const pv = coerceMetric(
+        (metricsSource as any)?.plannedValue ?? (metricsSource as any)?.pv,
+        0
+      );
+      const ev = coerceMetric(
+        (metricsSource as any)?.earnedValue ?? (metricsSource as any)?.ev,
+        0
+      );
+      const ac = coerceMetric(
+        (metricsSource as any)?.actualCost ?? (metricsSource as any)?.ac,
+        0
+      );
+      return { spi, cpi, sv, cv, pv, ev, ac };
+    }
+
+    if (projectTasks.length) {
+      const fallback = calculateCompleteEarnedValueMetrics(projectTasks);
+      return {
+        spi: fallback.schedulePerformanceIndex,
+        cpi: fallback.costPerformanceIndex,
+        sv: fallback.scheduleVariance,
+        cv: fallback.costVariance,
+        pv: fallback.plannedValue,
+        ev: fallback.earnedValue,
+        ac: fallback.actualCost,
+      };
+    }
+
+    return { spi: 1, cpi: 1, sv: 0, cv: 0, pv: 0, ev: 0, ac: 0 };
+  }, [earnedValueMetrics, unifiedEarnedValue, projectTasks]);
+
+  const baselineProjectFinish = useMemo(() => {
+    const collection = projectTasks.length > 0 ? projectTasks : [task];
+    const fallback = resolveDate(task.endDate as any);
+    if (collection.length === 0) {
+      return fallback;
+    }
+    return collection.reduce((latest, currentTask) => {
+      const currentEnd = resolveDate(currentTask.endDate as any);
+      return currentEnd > latest ? currentEnd : latest;
+    }, fallback);
+  }, [projectTasks, task]);
+
+  const baselineProjectStart = useMemo(() => {
+    const collection = projectTasks.length > 0 ? projectTasks : [task];
+    if (collection.length === 0) {
+      return resolveDate(task.startDate as any);
+    }
+    let earliest = resolveDate(collection[0].startDate as any);
+    collection.forEach((currentTask) => {
+      const currentStart = resolveDate(currentTask.startDate as any);
+      if (currentStart < earliest) {
+        earliest = currentStart;
+      }
+    });
+    return earliest;
+  }, [projectTasks, task]);
+
+  const durationBounds = useMemo(() => {
+    const start = resolveDate(task.startDate as any);
+    const end = resolveDate(task.endDate as any);
+    const baselineDuration = getTaskDurationDays(task);
+    const dynamicRange = Math.max(1, Math.round(baselineDuration * 0.4));
+    const accelerationRoom = Math.min(
+      dynamicRange,
+      Math.max(0, baselineDuration - 1)
     );
-    const cpi = clamp(
-      coerceMetric(
-        (earnedValueMetrics as any)?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi,
-        1
-      ),
-      0.1,
-      3
+    const projectEnd = project ? resolveDate(project.endDate as any) : end;
+    const extendBuffer =
+      projectEnd > end ? countWorkingDaysBetween(end, projectEnd) : 0;
+    const extendRange = Math.min(
+      dynamicRange,
+      extendBuffer > 0 ? extendBuffer : dynamicRange
     );
-    const sv = coerceMetric(
-      (earnedValueMetrics as any)?.scheduleVariance ?? (earnedValueMetrics as any)?.sv,
-      0
-    );
-    const cv = coerceMetric(
-      (earnedValueMetrics as any)?.costVariance ?? (earnedValueMetrics as any)?.cv,
-      0
-    );
-    return { spi, cpi, sv, cv };
-  }, [earnedValueMetrics]);
+    return {
+      min: -accelerationRoom,
+      max: extendRange,
+      baselineDuration,
+    };
+  }, [project, task.startDate, task.endDate]);
+
+  const costBounds = useMemo(() => {
+    const estimatedCost = Math.max(0, toNumber(task.estimatedCost as any, 0));
+    const baseRange = Math.round(estimatedCost * 0.25);
+    const safeRange = Math.max(500, Math.min(baseRange || 0, 500000));
+    const step = Math.max(100, Math.round(safeRange / 50));
+    return {
+      min: -safeRange,
+      max: safeRange,
+      step,
+    };
+  }, [task.estimatedCost]);
 
   // NEW: Dynamic Scenario Management
   const queryClient = useQueryClient();
@@ -173,104 +549,187 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     }
   });
 
-  // CRITICAL FIX: AbortController for cleanup
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Reset values when task changes AND cleanup async operations
+  // Reset values when task changes
   useEffect(() => {
-    // Cancel any in-flight requests
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    
-    // Reset state
     setDurationAdj(0);
     setCostAdj(0);
-    setWeatherImpact(0);
-    setSummary('');
-    setGenOptions([]);
-    setPromptValue('');
-    setIsExplaining(false);
-    setIsGenerating(false);
-    setIsWeatherLoading(false);
+    setScenarioSummary('');
   }, [task.id]);
 
-  // CRITICAL FIX: Cleanup on unmount
   useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
+    setDurationAdj((prev) => clamp(prev, durationBounds.min, durationBounds.max));
+  }, [durationBounds.min, durationBounds.max]);
 
-  // Mock metrics; replace with EVM calcs
-  const calculateImpacts = (): ScenarioImpacts => {
-    const { spi: baseSPI, cpi: baseCPI, sv: baseSV, cv: baseCV } = baseMetrics;
+  useEffect(() => {
+    setCostAdj((prev) => clamp(prev, costBounds.min, costBounds.max));
+  }, [costBounds.min, costBounds.max]);
 
-    const startDate = resolveDate(task.startDate as any);
-    const endDate = resolveDate(task.endDate as any);
-    const plannedDuration = Math.max(
-      1,
-      Math.abs(differenceInCalendarDays(endDate, startDate)) || 1
+  const analysis = useMemo(() => {
+    const tasksSource = projectTasks.length > 0 ? projectTasks : [task];
+    if (tasksSource.length === 0) {
+      return {
+        impacts: {
+          spi: baseMetrics.spi,
+          cpi: baseMetrics.cpi,
+          sv: baseMetrics.sv,
+          cv: baseMetrics.cv,
+          pv: baseMetrics.pv,
+          ev: baseMetrics.ev,
+          ac: baseMetrics.ac,
+          newEndDate: formatDateOnly(baselineProjectFinish),
+          baselineEndDate: formatDateOnly(baselineProjectFinish),
+          finishDeltaDays: 0,
+          totalCostImpact: 0,
+        },
+        unresolvedTaskIds: [],
+      };
+    }
+
+    const clonedTasks = tasksSource.map((taskRecord) => ({ ...taskRecord }));
+    const projectStartCandidates = clonedTasks.map((t) =>
+      resolveDate(t.startDate as any).getTime()
+    );
+    const projectStartDate =
+      projectStartCandidates.length > 0
+        ? new Date(Math.min(...projectStartCandidates))
+        : resolveDate(task.startDate as any);
+
+    const baselineStartOffsets = new Map<number, number>();
+    clonedTasks.forEach((t) => {
+      const startValue = resolveDate(t.startDate as any);
+      const offset = Math.max(
+        0,
+        countWorkingDaysBetween(projectStartDate, startValue)
+      );
+      baselineStartOffsets.set(t.id, offset);
+    });
+
+    const durationOverrides = new Map<number, number>();
+    // NOTE: Duration overrides are intentionally scoped to the focused task.
+    // Future iterations can introduce a propagation toggle to cascade changes
+    // once product requirements for auto-crashing successors are finalized.
+    const selectedTask = clonedTasks.find((candidate) => candidate.id === task.id);
+    if (selectedTask) {
+      const baseDuration = getTaskDurationDays(selectedTask);
+      durationOverrides.set(
+        selectedTask.id,
+        Math.max(1, baseDuration + durationAdj)
+      );
+    }
+
+    const { schedule: timeline, unresolvedTaskIds } = buildScenarioTimeline(
+      clonedTasks as Task[],
+      durationOverrides,
+      projectStartDate,
+      baselineStartOffsets
     );
 
-    const totalDurationDelta = durationAdj + weatherImpact;
-    const rawScheduleRatio = plannedDuration > 0 ? totalDurationDelta / plannedDuration : 0;
-    const scheduleRatio = clamp(Number.isFinite(rawScheduleRatio) ? rawScheduleRatio : 0, -0.9, 1.5);
+    const scenarioTasks = clonedTasks.map((taskRecord) => {
+      const schedule = timeline.get(taskRecord.id);
+      const isPrimary = taskRecord.id === task.id;
+      const actualCost = toNumber(taskRecord.actualCost as any, 0);
+      return {
+        ...taskRecord,
+        startDate: schedule?.startDate ?? taskRecord.startDate,
+        endDate: schedule?.endDate ?? taskRecord.endDate,
+        estimatedCost: taskRecord.estimatedCost,
+        actualCost: isPrimary
+          ? Math.max(0, actualCost + costAdj).toString()
+          : taskRecord.actualCost,
+      };
+    }) as Task[];
 
-    const plannedCost = toNumber(task.estimatedCost as any, 0);
-    const actualCost = toNumber(task.actualCost as any, 0);
-    const baselineCost = actualCost > 0 ? actualCost : plannedCost;
-    const scheduleCostBase = plannedCost > 0 ? plannedCost : baselineCost;
+    const scenarioMetrics = calculateCompleteEarnedValueMetrics(scenarioTasks);
+    const scenarioFinishDate = scenarioTasks.reduce((latest, currentTask) => {
+      const endDate = resolveDate(currentTask.endDate as any);
+      return endDate > latest ? endDate : latest;
+    }, baselineProjectFinish);
 
-    const rawCostRatio = baselineCost > 0 ? costAdj / baselineCost : 0;
-    const costRatio = clamp(Number.isFinite(rawCostRatio) ? rawCostRatio : 0, -0.9, 1.5);
-
-    const denominatorSPI = 1 + scheduleRatio;
-    const denominatorCPI = 1 + costRatio;
-
-    const newSPI = clamp(baseSPI / (denominatorSPI <= 0 ? 0.1 : denominatorSPI), 0.1, 3);
-    const newCPI = clamp(baseCPI / (denominatorCPI <= 0 ? 0.1 : denominatorCPI), 0.1, 3);
-
-    const newSV = baseSV - scheduleRatio * scheduleCostBase;
-    const newCV = baseCV - costAdj;
-
-    const originalEndDate = endDate;
-    const newEndDate = new Date(originalEndDate);
-    newEndDate.setDate(newEndDate.getDate() + totalDurationDelta);
-
-    const delayCostImpact = scheduleRatio > 0 ? scheduleRatio * scheduleCostBase : 0;
+    const finishDeltaDays = differenceInCalendarDays(
+      scenarioFinishDate,
+      baselineProjectFinish
+    );
 
     return {
-      spi: newSPI,
-      cpi: newCPI,
-      sv: newSV,
-      cv: newCV,
-      newEndDate: newEndDate.toISOString().split('T')[0],
-      totalCostImpact: costAdj + delayCostImpact
+      impacts: {
+        spi: scenarioMetrics.schedulePerformanceIndex,
+        cpi: scenarioMetrics.costPerformanceIndex,
+        sv: scenarioMetrics.scheduleVariance,
+        cv: scenarioMetrics.costVariance,
+        pv: scenarioMetrics.plannedValue,
+        ev: scenarioMetrics.earnedValue,
+        ac: scenarioMetrics.actualCost,
+        newEndDate: formatDateOnly(scenarioFinishDate),
+        baselineEndDate: formatDateOnly(baselineProjectFinish),
+        finishDeltaDays,
+        totalCostImpact: scenarioMetrics.actualCost - baseMetrics.ac,
+      },
+      unresolvedTaskIds,
     };
-  };
+  }, [
+    projectTasks,
+    task,
+    durationAdj,
+    costAdj,
+    baseMetrics,
+    baselineProjectFinish,
+  ]);
+  const impacts = analysis.impacts;
+  const unresolvedTaskIds = analysis.unresolvedTaskIds;
 
-  const impacts = calculateImpacts();
+  const finishDeltaText =
+    impacts.finishDeltaDays === 0
+      ? 'No change'
+      : `${impacts.finishDeltaDays > 0 ? '+' : ''}${impacts.finishDeltaDays} days`;
+  const finishDeltaTone =
+    impacts.finishDeltaDays > 0
+      ? 'text-red-600'
+      : impacts.finishDeltaDays < 0
+      ? 'text-green-600'
+      : 'text-gray-600';
+
+  const unresolvedTaskNames = useMemo(() => {
+    if (unresolvedTaskIds.length === 0) {
+      return [];
+    }
+    const source = projectTasks.length > 0 ? projectTasks : [task];
+    const nameById = new Map<number, string>();
+    source.forEach((entry) => {
+      nameById.set(entry.id, entry.name ?? `Task #${entry.id}`);
+    });
+    return unresolvedTaskIds.map(
+      (taskId) => nameById.get(taskId) ?? `Task #${taskId}`
+    );
+  }, [unresolvedTaskIds, projectTasks, task]);
 
   // NEW: Enhanced save scenario function
   const handleSaveScenario = async () => {
     const scenarioName = `${task.name} - Scenario ${new Date().toLocaleDateString()}`;
+    const notes = scenarioSummary.trim();
+    const defaultDescription = `Duration ${durationAdj >= 0 ? '+' : ''}${durationAdj}d, Cost ${costAdj >= 0 ? '+' : ''}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? '+' : ''}${impacts.finishDeltaDays}d`;
     const scenarioParams = {
       durationAdj,
       costAdj,
-      weatherImpact,
+      durationBounds,
+      costBounds,
+      baselineFinish: impacts.baselineEndDate,
       baseSPI: baseMetrics.spi,
       baseCPI: baseMetrics.cpi,
       timestamp: new Date().toISOString()
     };
+    const scenarioResults = {
+      ...impacts,
+      deltaSPI: impacts.spi - baseMetrics.spi,
+      deltaCPI: impacts.cpi - baseMetrics.cpi,
+      deltaFinishDays: impacts.finishDeltaDays,
+      deltaCost: impacts.totalCostImpact
+    };
 
     await saveScenarioMutation.mutateAsync({
       name: scenarioName,
-      description: summary || `Analysis with ${durationAdj} day duration change, $${costAdj} cost impact, ${weatherImpact} weather days`,
+      description: notes || defaultDescription,
       parameters: scenarioParams,
-      results: impacts
+      results: scenarioResults
     });
 
     // Log to audit trail
@@ -291,10 +750,11 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   const loadScenario = (scenario: any) => {
     try {
       const params = JSON.parse(scenario.parameters);
-      setDurationAdj(params.durationAdj || 0);
-      setCostAdj(params.costAdj || 0);
-      setWeatherImpact(params.weatherImpact || 0);
-      setSummary(scenario.description || '');
+      const nextDuration = typeof params.durationAdj === 'number' ? params.durationAdj : 0;
+      const nextCost = typeof params.costAdj === 'number' ? params.costAdj : 0;
+      setDurationAdj(clamp(nextDuration, durationBounds.min, durationBounds.max));
+      setCostAdj(clamp(nextCost, costBounds.min, costBounds.max));
+      setScenarioSummary(scenario.description || '');
       
       toast({
         title: "Scenario Loaded",
@@ -309,279 +769,60 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     }
   };
 
-  const explain = async () => {
-    // CRITICAL FIX: Prevent concurrent requests
-    if (isExplaining) return;
-    
-    // CRITICAL FIX: Create new AbortController for this request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-    
-    setIsExplaining(true);
-    try {
-      const res = await fetch('/api/ai/explain-impact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: abortControllerRef.current.signal, // CRITICAL FIX: Add abort signal
-        body: JSON.stringify({ 
-          task: {
-            name: task.name,
-            description: task.description,
-            progressPercent: task.progressPercent,
-            estimatedCost: task.estimatedCost,
-            actualCost: task.actualCost,
-            endDate: task.endDate
-          },
-          durationAdj, 
-          costAdj, 
-          weatherImpact,
-          currentMetrics: earnedValueMetrics,
-          calculatedImpacts: impacts
-        }),
-      });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      }
-      
-      const data = await res.json();
-      
-      // CRITICAL FIX: Check if component is still mounted before setting state
-      if (!abortControllerRef.current?.signal.aborted) {
-        setSummary(data.explanation);
-      }
-      
-      // Add audit log for scenario analysis
-      addAuditLog({
-        date: new Date().toLocaleDateString(),
-        userInitials: 'JD',
-        userName: 'John Doe',
-        userRole: 'Manager',
-        action: 'simulate',
-        change: `Ran what-if analysis: ${durationAdj > 0 ? '+' : ''}${durationAdj} days, ${costAdj >= 0 ? '+' : ''}$${Math.abs(costAdj).toLocaleString()} cost adjustment${weatherImpact > 0 ? `, +${weatherImpact} days weather impact` : ''}`,
-        targetType: 'task',
-        targetId: task.id.toString(),
-        targetName: task.name,
-        isAnomaly: Math.abs(durationAdj) > 20 || Math.abs(costAdj) > 50000,
-        anomalyReason: Math.abs(durationAdj) > 20 || Math.abs(costAdj) > 50000 ? 'Extreme scenario parameters detected' : undefined
-      });
-      
-      if (!abortControllerRef.current?.signal.aborted) {
-        toast({
-          title: "Analysis Complete",
-          description: "AI impact explanation generated successfully",
-        });
-      }
-    } catch (error) {
-      // CRITICAL FIX: Don't show error for aborted requests
-      if (error instanceof Error && error.name === 'AbortError') {
-        return; // Request was cancelled, don't show error
-      }
-      
-      console.error('Explain impact error:', error);
-      if (!abortControllerRef.current?.signal.aborted) {
-        toast({
-          title: "Analysis Error",
-          description: "Failed to generate impact explanation. Please try again.",
-          variant: "destructive",
-        });
-      }
-    } finally {
-      // CRITICAL FIX: Only update state if component is still mounted
-      if (!abortControllerRef.current?.signal.aborted) {
-        setIsExplaining(false);
-      }
-    }
-  };
-
-  const generateOptions = async (prompt: string) => {
-    if (!prompt.trim() || isGenerating) return;
-    
-    // CRITICAL FIX: Create new AbortController for this request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-    
-    setIsGenerating(true);
-    try {
-      const res = await fetch('/api/ai/generate-scenarios', { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: abortControllerRef.current.signal, // CRITICAL FIX: Add abort signal
-        body: JSON.stringify({ 
-          prompt,
-          task: {
-            name: task.name,
-            description: task.description,
-            progressPercent: task.progressPercent,
-            estimatedCost: task.estimatedCost,
-            actualCost: task.actualCost
-          },
-          currentMetrics: earnedValueMetrics
-        })
-      });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      }
-      
-      const data = await res.json();
-      
-      // CRITICAL FIX: Check if component is still mounted
-      if (!abortControllerRef.current?.signal.aborted) {
-        setGenOptions(data.options || []);
-        toast({
-          title: "Scenarios Generated",
-          description: `Generated ${data.options?.length || 0} scenario options`,
-        });
-      }
-    } catch (error) {
-      // CRITICAL FIX: Don't show error for aborted requests
-      if (error instanceof Error && error.name === 'AbortError') {
-        return;
-      }
-      
-      console.error('Generate scenarios error:', error);
-      if (!abortControllerRef.current?.signal.aborted) {
-        toast({
-          title: "Generation Error",
-          description: "Failed to generate scenario options. Please try again.",
-          variant: "destructive",
-        });
-      }
-    } finally {
-      // CRITICAL FIX: Only update state if component is still mounted
-      if (!abortControllerRef.current?.signal.aborted) {
-        setIsGenerating(false);
-      }
-    }
-  };
-
-  // Enhanced Weather Prediction for Construction Projects
-  const fetchWeatherImpact = async () => {
-    // CRITICAL FIX: Prevent concurrent requests
-    if (isWeatherLoading) return;
-    
-    setIsWeatherLoading(true);
-    try {
-      // CRITICAL FIX: Create AbortController for timeout cancellation
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      abortControllerRef.current = new AbortController();
-      
-      // Simulate realistic weather prediction for construction
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(resolve, 1000);
-        abortControllerRef.current?.signal.addEventListener('abort', () => {
-          clearTimeout(timeout);
-          reject(new Error('AbortError'));
-        });
-      });
-      
-      // Get current month to apply seasonal factors
-      const taskDate = new Date(task.endDate);
-      const month = taskDate.getMonth(); // 0-11
-      
-      // Construction-specific weather impact factors
-      const weatherFactors = {
-        rain: { probability: 0.3, impactDays: 2 },
-        heavyRain: { probability: 0.1, impactDays: 5 },
-        snow: { probability: month >= 10 || month <= 2 ? 0.2 : 0, impactDays: 7 },
-        extremeTemp: { probability: (month >= 5 && month <= 7) ? 0.15 : 0.1, impactDays: 3 },
-        wind: { probability: 0.2, impactDays: 1 }
-      };
-      
-      // Calculate cumulative weather impact
-      let totalImpact = 0;
-      let weatherConditions: string[] = [];
-      
-      Object.entries(weatherFactors).forEach(([condition, factor]) => {
-        if (Math.random() < factor.probability) {
-          totalImpact += factor.impactDays;
-          weatherConditions.push(condition);
-        }
-      });
-      
-      // Apply seasonal adjustment
-      const seasonalMultiplier = month >= 10 || month <= 2 ? 1.3 : // Winter
-                               month >= 5 && month <= 7 ? 1.2 : // Summer
-                               1.0; // Spring/Fall
-      
-      totalImpact = Math.round(totalImpact * seasonalMultiplier);
-      totalImpact = Math.max(0, Math.min(30, totalImpact)); // Cap at 0-30 days
-      
-      // CRITICAL FIX: Check if component is still mounted
-      if (!abortControllerRef.current?.signal.aborted) {
-        setWeatherImpact(totalImpact);
-        
-        const conditionsText = weatherConditions.length > 0 
-          ? `Weather conditions: ${weatherConditions.join(', ')}`
-          : "Favorable weather conditions";
-        
-        toast({
-          title: "Weather Prediction Updated",
-          description: `${totalImpact} days potential delay. ${conditionsText}`,
-          variant: totalImpact > 10 ? "destructive" : "default",
-        });
-      }
-    } catch (error) {
-      // CRITICAL FIX: Don't show error for aborted requests
-      if (error instanceof Error && error.message === 'AbortError') {
-        return;
-      }
-      
-      console.error('Weather prediction error:', error);
-      if (!abortControllerRef.current?.signal.aborted) {
-        toast({
-          title: "Weather Prediction Error",
-          description: "Failed to calculate weather impact",
-          variant: "destructive",
-        });
-      }
-    } finally {
-      // CRITICAL FIX: Only update state if component is still mounted
-      if (!abortControllerRef.current?.signal.aborted) {
-        setIsWeatherLoading(false);
-      }
-    }
-  };
-
-  // Digital Twin: Simple visual (use Chart.js for mini-Gantt in prod)
+  // Digital Twin: Simple visual comparison
   const renderMiniGantt = () => {
-    const totalAdjustment = durationAdj + weatherImpact;
-    const barColor = totalAdjustment > 0 ? 'bg-red-400' : totalAdjustment < 0 ? 'bg-green-400' : 'bg-blue-400';
-    const barWidth = Math.max(20, Math.min(80, 50 + totalAdjustment)); // Visual representation
+    const baselineDuration = Math.max(
+      1,
+      Math.abs(
+        differenceInCalendarDays(baselineProjectFinish, baselineProjectStart)
+      ) || 1
+    );
+    const scenarioDuration = Math.max(
+      1,
+      baselineDuration + impacts.finishDeltaDays
+    );
+    const baselineWidth = 55;
+    const scenarioWidth = Math.max(
+      20,
+      Math.min(90, (scenarioDuration / baselineDuration) * baselineWidth)
+    );
+    const finishDeltaLabel =
+      impacts.finishDeltaDays === 0
+        ? 'No change'
+        : `${impacts.finishDeltaDays > 0 ? '+' : ''}${impacts.finishDeltaDays} days`;
     
     return (
       <div className="p-3 bg-gray-50 rounded-lg">
         <p className="text-sm text-gray-600 mb-2">Schedule Preview:</p>
-        <div className="relative h-6 bg-gray-200 rounded">
-          <div 
-            className={`h-full rounded ${barColor} transition-all duration-300`}
-            style={{ width: `${barWidth}%` }}
-          />
+        <div className="space-y-2">
+          <div>
+            <p className="text-xs text-gray-500 mb-1">Baseline</p>
+            <div className="h-3 bg-gray-200 rounded">
+              <div
+                className="h-full bg-blue-400 rounded transition-all duration-300"
+                style={{ width: `${baselineWidth}%` }}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 mb-1">Scenario</p>
+            <div className="h-3 bg-gray-200 rounded">
+              <div
+                className={`h-full rounded transition-all duration-300 ${
+                  scenarioDuration >= baselineDuration ? 'bg-red-400' : 'bg-green-400'
+                }`}
+                style={{ width: `${scenarioWidth}%` }}
+              />
+            </div>
+          </div>
         </div>
-        <p className="text-xs text-gray-500 mt-1">
-          Adjusted timeline: {totalAdjustment > 0 ? '+' : ''}{totalAdjustment} days
+        <p className="text-xs text-gray-500 mt-2">
+          Project finish shift: {finishDeltaLabel}
         </p>
       </div>
     );
   };
 
-  const applyScenarioOption = (option: ScenarioOption) => {
-    // Apply the suggested changes from AI
-    setDurationAdj(option.timeImpact);
-    setCostAdj(option.costImpact);
-    
-    toast({
-      title: "Scenario Applied",
-      description: option.desc,
-    });
-  };
 
 const getIndexColor = (value: number) => {
   if (!Number.isFinite(value)) {
@@ -624,39 +865,63 @@ const formatVariance = (value: number) => {
         Test adjustments for: <strong>{task.name}</strong>
       </div>
 
+      {unresolvedTaskIds.length > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>Dependency issue detected</AlertTitle>
+          <AlertDescription>
+            Unable to fully reschedule{" "}
+            {unresolvedTaskIds.length === 1 ? "this task" : "these tasks"} due to
+            circular or missing dependency references:&nbsp;
+            <span className="font-medium">
+              {unresolvedTaskNames.join(', ')}
+            </span>. Fix the dependencies to ensure accurate simulations.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* NEW: Saved Scenarios Section */}
       {savedScenarios.length > 0 && (
         <Card>
           <CardContent className="pt-4">
             <h4 className="text-lg font-semibold mb-3">📚 Saved Scenarios</h4>
             <div className="grid gap-2 max-h-32 overflow-y-auto">
-              {savedScenarios.map((scenario: any) => (
-                <div key={scenario.id} className="flex items-center justify-between p-2 border rounded hover:bg-gray-50">
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">{scenario.name}</p>
-                    <p className="text-xs text-gray-500">{scenario.description}</p>
+              {savedScenarios.map((scenario: any) => {
+                const resultSummary = formatScenarioPreview(scenario.results);
+                return (
+                  <div key={scenario.id} className="flex items-center justify-between p-2 border rounded hover:bg-gray-50">
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">{scenario.name}</p>
+                      <p className="text-xs text-gray-500">
+                        {scenario.description || 'No notes provided'}
+                      </p>
+                      {resultSummary && (
+                        <p className="text-xs text-gray-500 mt-1">
+                          {resultSummary}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => loadScenario(scenario)}
+                        className="text-xs"
+                      >
+                        Load
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => deleteScenarioMutation.mutate(scenario.id)}
+                        className="text-xs text-red-600 hover:text-red-700"
+                        disabled={deleteScenarioMutation.isPending}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => loadScenario(scenario)}
-                      className="text-xs"
-                    >
-                      Load
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => deleteScenarioMutation.mutate(scenario.id)}
-                      className="text-xs text-red-600 hover:text-red-700"
-                      disabled={deleteScenarioMutation.isPending}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -692,15 +957,16 @@ const formatVariance = (value: number) => {
                 </div>
                 <Slider 
                   value={[durationAdj]} 
-                  min={-30} 
-                  max={30} 
+                  min={durationBounds.min} 
+                  max={durationBounds.max} 
                   step={1}
                   onValueChange={([v]) => setDurationAdj(v)}
                   className="w-full"
+                  disabled={durationBounds.min === 0 && durationBounds.max === 0}
                 />
                 <div className="flex justify-between text-xs text-gray-500">
-                  <span>-30 days (faster)</span>
-                  <span>+30 days (slower)</span>
+                  <span>{durationBounds.min}d (accelerate)</span>
+                  <span>{durationBounds.max >= 0 ? `+${durationBounds.max}` : durationBounds.max}d (delay)</span>
                 </div>
               </div>
 
@@ -714,49 +980,17 @@ const formatVariance = (value: number) => {
                 </div>
                 <Slider 
                   value={[costAdj]} 
-                  min={-10000} 
-                  max={10000} 
-                  step={100}
+                  min={costBounds.min} 
+                  max={costBounds.max} 
+                  step={costBounds.step}
                   onValueChange={([v]) => setCostAdj(v)}
                   className="w-full"
                 />
                 <div className="flex justify-between text-xs text-gray-500">
-                  <span>-$10k (savings)</span>
-                  <span>+$10k (overrun)</span>
+                  <span>{costBounds.min.toLocaleString()} (savings)</span>
+                  <span>{`+${costBounds.max.toLocaleString()}`} (overrun)</span>
                 </div>
               </div>
-
-              {/* Weather Impact - Hidden for now */}
-              {false && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={fetchWeatherImpact}
-                    disabled={isWeatherLoading}
-                    className="flex items-center"
-                  >
-                    {isWeatherLoading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <CloudRain className="mr-2 h-4 w-4" />
-                    )}
-                    Add Weather Prediction
-                  </Button>
-                  {weatherImpact > 0 && (
-                    <span className="text-sm text-orange-600">
-                      +{weatherImpact} days delay
-                    </span>
-                  )}
-                </div>
-                {weatherImpact > 0 && (
-                  <p className="text-xs text-gray-600 bg-orange-50 p-2 rounded">
-                    Weather Impact: +{weatherImpact} days (e.g., heat/rain delays)
-                  </p>
-                )}
-              </div>
-              )}
 
               {/* Digital Twin Preview */}
               <div>
@@ -821,8 +1055,16 @@ const formatVariance = (value: number) => {
 
               <Card>
                 <CardContent className="pt-3">
-                  <p className="text-sm"><strong>New End Date:</strong> {impacts.newEndDate}</p>
                   <p className="text-sm">
+                    <strong>Scenario Finish:</strong> {impacts.newEndDate}{' '}
+                    <span className={`ml-1 text-xs ${finishDeltaTone}`}>
+                      ({finishDeltaText})
+                    </span>
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Baseline finish: {impacts.baselineEndDate}
+                  </p>
+                  <p className="text-sm mt-2">
                     <strong>Total Cost Impact:</strong> {formatVariance(impacts.totalCostImpact)}
                   </p>
                 </CardContent>
@@ -830,88 +1072,37 @@ const formatVariance = (value: number) => {
             </div>
           </div>
 
-          {/* AI Generation Section */}
+          {/* Save Scenario Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">AI-Powered Scenario Generation</h3>
-            
-            <div className="flex gap-2">
-              <Input 
-                placeholder="Prompt: e.g., 'Low-budget fix', 'Eco-friendly solution', 'Fast-track option'"
-                value={promptValue}
-                onChange={(e) => setPromptValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    generateOptions(promptValue);
-                  }
-                }}
-                className="flex-1"
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Scenario Notes</label>
+              <Textarea
+                value={scenarioSummary}
+                onChange={(event) => setScenarioSummary(event.target.value)}
+                rows={3}
+                placeholder="Describe the assumption, mitigation, or risk you're modeling."
               />
-              <Button 
-                onClick={() => generateOptions(promptValue)}
-                disabled={isGenerating || !promptValue.trim()}
-              >
-                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                Generate
-              </Button>
+              <p className="text-xs text-gray-500">
+                Notes appear in the Saved Scenarios list to help teammates understand intent.
+              </p>
             </div>
-
-            {genOptions.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="text-sm font-medium">Generated Scenarios:</h4>
-                {genOptions.map((opt, i) => (
-                  <Card key={i} className="cursor-pointer hover:bg-gray-50 transition-colors">
-                    <CardContent className="pt-3" onClick={() => applyScenarioOption(opt)}>
-                      <p className="text-sm font-medium">{opt.desc}</p>
-                      <div className="flex gap-4 text-xs text-gray-600 mt-1">
-                        <span>SPI Change: {opt.spiChange > 0 ? '+' : ''}{opt.spiChange}</span>
-                        <span>CPI Change: {opt.cpiChange > 0 ? '+' : ''}{opt.cpiChange}</span>
-                        <span>Time: {opt.timeImpact > 0 ? '+' : ''}{opt.timeImpact} days</span>
-                        <span>Cost: ${opt.costImpact.toLocaleString()}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* AI Explanation Section */}
-          <div className="space-y-4">
-            <div className="flex gap-2">
-              <Button 
-                onClick={explain}
-                disabled={isExplaining}
-                className="flex items-center"
-              >
-                {isExplaining ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Sparkles className="mr-2 h-4 w-4" />
-                )}
-                Explain Impact
-              </Button>
-              <Button 
-                onClick={handleSaveScenario} 
-                disabled={saveScenarioMutation.isPending} 
-                variant="default"
-                className="flex items-center"
-              >
-                {saveScenarioMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  "💾"
-                )}
-                Save Scenario
-              </Button>
-            </div>
-            
-            {summary && (
-              <Card>
-                <CardContent className="pt-4">
-                  <h4 className="text-sm font-medium mb-2">AI Analysis:</h4>
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{summary}</p>
-                </CardContent>
-              </Card>
+            <Button 
+              onClick={handleSaveScenario} 
+              disabled={unresolvedTaskIds.length > 0 || saveScenarioMutation.isPending} 
+              variant="default"
+              className="flex items-center w-full"
+            >
+              {saveScenarioMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                "💾"
+              )}
+              Save Scenario
+            </Button>
+            {unresolvedTaskIds.length > 0 && (
+              <p className="text-xs text-red-600">
+                Fix the highlighted dependency issues before saving this scenario.
+              </p>
             )}
           </div>
         </div>

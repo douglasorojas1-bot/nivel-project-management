@@ -9,56 +9,59 @@ import { Project, Task } from "@shared/schema";
 
 
 import Navigation from "@/components/navigation";
-
+import { ProjectSidebar } from "@/components/project-sidebar";
 import NivelIcon from "@/components/nivel-icon";
-
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-
+import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-
 import { useToast } from "@/hooks/use-toast";
-
-import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
-
-import { AIBAR } from "@/components/frigade-ai-widget";
-
-
+import { TaskListEfficient } from "@/components/task-list-efficient";
+import { RiskAlertsDrawer } from "@/components/risk-alerts-drawer";
+import { TaskDetailDrawerV2 } from "@/components/task-detail-drawer-v2";
+import { AddTaskDialog } from "@/components/add-task-dialog";
+import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
+import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
-
 import { useProjectStore } from "@/stores/projectStore";
-
 import { calculateTaskStatus } from "@/lib/task-status";
-
 import { formatDate } from "@/lib/date-utils";
 import { format } from "date-fns";
-
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { toNumber } from "@/lib/utils";
-
+import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, DEFAULT_VALUES } from "@/lib/constants";
-
 import { isUpcomingByStart } from "./schedule/utils";
 import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
 
-
-
 import ProgressView from "./schedule/views/ProgressView";
-
 import SplitView from "./schedule/views/SplitView";
-
 import CalendarView from "./schedule/views/CalendarView";
 
-
-
-import { Calendar, Clock, DollarSign, CheckCircle2, ArrowRight, Activity, HeartPulse, ClipboardList, Lightbulb, MessageCircle, GitBranch } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  DollarSign,
+  CheckCircle2,
+  ArrowRight,
+  Activity,
+  HeartPulse,
+  ClipboardList,
+  Lightbulb,
+  MessageCircle,
+  GitBranch,
+  Command,
+  RefreshCw,
+  Gauge,
+  Shield,
+  ChevronRight,
+  AlertTriangle,
+} from "lucide-react";
 import { getStoredProjectId, saveProjectId } from "@/lib/project-validation";
 
 
@@ -192,6 +195,18 @@ const coerceIsoDate = (value: string | Date): string => {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 };
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+const TASK_FILTER_OPTIONS = [
+  { value: "all", label: "All tasks" },
+  { value: "active", label: "In progress" },
+  { value: "at-risk", label: "At risk" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "completed", label: "Completed" },
+] as const;
+
+type TaskFilterValue = (typeof TASK_FILTER_OPTIONS)[number]["value"];
+
 const toStatusReadyTask = (task: Task): Task & { statusOverride?: string } => {
   if (task.statusOverride === null || typeof task.statusOverride === "undefined") {
     const { statusOverride: _ignored, ...rest } = task;
@@ -240,18 +255,27 @@ export default function Schedule() {
       saveProjectId(selectedProjectId);
     }
   }, [selectedProjectId, saveProjectId]);
-
-  const [showAIDialog, setShowAIDialog] = useState(false);
-
-
-
-  // Milestone drawer state
-
+  // Milestone drawer state (keeping for statusToken calculation and other views)
   const [selectedMilestone, setSelectedMilestone] = useState<TaskDrawerData | null>(null);
-
   const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
+  
+  // Task drawer state (for TaskDetailDrawer - used in task tab)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
+  
+  // Add task dialog state
+  const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
+  
+  // Progress update dialog state
+  const [progressUpdateDialogOpen, setProgressUpdateDialogOpen] = useState(false);
+  
+  // Expense log dialog state
+  const [expenseLogDialogOpen, setExpenseLogDialogOpen] = useState(false);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Risk drawer state
+  const [riskDrawerOpen, setRiskDrawerOpen] = useState(false);
 
 
 
@@ -328,6 +352,50 @@ export default function Schedule() {
     },
     [tasks]
   );
+
+  const focusTasksTab = useCallback(() => {
+    setActiveView(VIEW_MODES.TASKS);
+  }, []);
+
+  const handleTaskInspect = useCallback(
+    (task: Task) => {
+      // Set the actual Task for TaskDetailDrawer
+      setSelectedTask(task);
+      setTaskDrawerOpen(true);
+      
+      // Also set selectedMilestone for statusToken calculation (used elsewhere)
+      const built = buildTaskDrawerData(task as any, tasks, { context: "tasks" });
+      setSelectedMilestone(built);
+    },
+    [tasks]
+  );
+
+  const handleAddTask = useCallback(() => {
+    setAddTaskDialogOpen(true);
+  }, []);
+
+  const handleUpdateProgress = useCallback(() => {
+    setProgressUpdateDialogOpen(true);
+  }, []);
+
+  const handleLogExpense = useCallback(() => {
+    setExpenseLogDialogOpen(true);
+  }, []);
+
+  const handleRefreshData = useCallback(() => {
+    if (refreshAll) {
+      refreshAll();
+      toast({
+        title: "Refreshing",
+        description: "Project data is being refreshed.",
+      });
+    } else {
+      toast({
+        title: "Refresh",
+        description: "Data refresh is in progress.",
+      });
+    }
+  }, [refreshAll, toast]);
 
   useEffect(() => {
     if (!selectedMilestone) return;
@@ -738,7 +806,26 @@ export default function Schedule() {
     }
   }, [projects, selectedProjectId, storedProjectId, setSelectedProjectId]);
 
-  const [activeView, setActiveView] = useState<ScheduleView>(VIEW_MODES.PROGRESS);
+  const [activeView, setActiveView] = useState<ScheduleView>(VIEW_MODES.TASKS);
+  const [taskFilter, setTaskFilter] = useState<TaskFilterValue>("all");
+  const [tradeFilter, setTradeFilter] = useState<string | null>(null);
+
+  const activeFilterLabel = useMemo(() => {
+    return TASK_FILTER_OPTIONS.find((option) => option.value === taskFilter)?.label ?? "All tasks";
+  }, [taskFilter]);
+
+  const handleResetTaskFilters = useCallback(() => {
+    setTaskFilter("all");
+    setTradeFilter(null);
+  }, []);
+
+  const handleFilterByTrade = useCallback(
+    (trade: string) => {
+      setTradeFilter(trade);
+      focusTasksTab();
+    },
+    [focusTasksTab]
+  );
 
 
 
@@ -926,110 +1013,6 @@ export default function Schedule() {
 
 
 
-  // AI Analysis functions
-
-  const runScheduleAnalysis = async (): Promise<string> => {
-
-    try {
-
-      if (!project || !tasks) {
-
-        return 'No project data available for analysis';
-
-      }
-
-
-
-      const response = await fetch('/api/ai/analyze', {
-
-        method: 'POST',
-
-        headers: { 'Content-Type': 'application/json' },
-
-        credentials: 'include',
-
-        body: JSON.stringify({
-
-          pageType: 'schedule',
-
-          project: project,
-
-          tasks: tasks
-
-        })
-
-      });
-
-
-
-      if (!response.ok) throw new Error('Schedule analysis failed');
-
-      const data = await response.json();
-
-      return data.analysis;
-
-    } catch (error) {
-
-      console.error('Schedule analysis error:', error);
-
-      return 'Schedule analysis failed. Please try again.';
-
-    }
-
-  };
-
-
-
-  const runCompleteAppAnalysis = async (): Promise<string> => {
-
-    try {
-
-      if (!project || !tasks) {
-
-        return 'No project data available for complete analysis';
-
-      }
-
-
-
-      const response = await fetch('/api/ai/validate-complete-application', {
-
-        method: 'POST',
-
-        headers: { 'Content-Type': 'application/json' },
-
-        credentials: 'include',
-
-        body: JSON.stringify({
-
-          project: project,
-
-          tasks: tasks
-
-        })
-
-      });
-
-
-
-      if (!response.ok) throw new Error('Complete analysis failed');
-
-      const data = await response.json();
-
-      return data.analysis;
-
-    } catch (error) {
-
-      console.error('Complete analysis error:', error);
-
-      return 'Complete application analysis failed. Please try again.';
-
-    }
-
-  };
-
-
-
   // Narrative signals and helper for Executive Summary dialogs (Schedule scope)
 
   const scheduleSignals = useMemo(() => {
@@ -1125,6 +1108,123 @@ export default function Schedule() {
   }, [tasks, project]);
 
 
+
+  const heroStatusMeta = useMemo(() => {
+    const map = {
+      healthy: {
+        label: "On plan",
+        badge: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      },
+      watch: {
+        label: "Watch list",
+        badge: "border-amber-200 bg-amber-50 text-amber-700",
+      },
+      risk: {
+        label: "At risk",
+        badge: "border-orange-200 bg-orange-50 text-orange-700",
+      },
+      critical: {
+        label: "Critical",
+        badge: "border-rose-200 bg-rose-50 text-rose-700",
+      },
+  } as const;
+    return map[scheduleSignals.status] ?? map.watch;
+  }, [scheduleSignals.status]);
+
+  const heroMessage = useMemo(() => {
+    const messages = {
+      healthy: "Timeline is pacing well. Keep pushing to lock the next milestones.",
+      watch: "Keep an eye on blockers and make sure upcoming work is staged.",
+      risk: "Timeline is in the danger zone. Escalate blockers and consider rebaselining the plan.",
+      critical: "Critical slippage detected. Pull leadership in and initiate recovery actions now.",
+    };
+    return messages[scheduleSignals.status] ?? messages.watch;
+  }, [scheduleSignals.status]);
+
+  const dueSoonCount = useMemo(() => {
+    if (!tasks?.length) return 0;
+    const now = new Date();
+    const windowEnd = new Date(now.getTime() + 7 * ONE_DAY_MS);
+
+    return tasks.filter((task) => {
+      const status = calculateTaskStatus(task, now);
+      if (status === "complete") return false;
+      const due = new Date(task.endDate ?? task.baselineEndDate ?? now.toISOString());
+      if (Number.isNaN(due.getTime())) return false;
+      return due >= now && due <= windowEnd;
+    }).length;
+  }, [tasks]);
+
+  const commandDeckStats = useMemo(() => {
+    const remaining = Math.max((scheduleSignals.total ?? 0) - (scheduleSignals.completed ?? 0), 0);
+    return [
+      { label: "Active tasks", value: scheduleSignals.active, hint: "In motion now" },
+      { label: "Remaining tasks", value: remaining, hint: "Awaiting kickoff" },
+      {
+        label: "Due soon (7d)",
+        value: dueSoonCount,
+        hint: "Prep upcoming handoffs",
+        tone: dueSoonCount > 3 ? "warning" : undefined,
+      },
+      {
+        label: "Delivered",
+        value: scheduleSignals.completed,
+        hint: `${Math.round(scheduleSignals.percentComplete)}% of scope`,
+        tone: "success" as const,
+      },
+    ];
+  }, [scheduleSignals, dueSoonCount]);
+
+  const budgetStats = useMemo(() => {
+    const totalBudget = project ? parseFloat(String(project.totalBudget ?? 0)) : 0;
+    const actualSpend =
+      tasks?.reduce(
+        (sum, task) => sum + (task.actualCost ? parseFloat(String(task.actualCost)) : 0),
+        0
+      ) ?? 0;
+    const remaining = totalBudget ? Math.max(totalBudget - actualSpend, 0) : 0;
+    const remainingTone =
+      totalBudget && remaining / totalBudget < 0.1 ? "text-rose-600" : "text-emerald-600";
+
+    return {
+      usedLabel: totalBudget ? `${formatCurrency(actualSpend)} / ${formatCurrency(totalBudget)}` : formatCurrency(actualSpend),
+      remainingLabel: totalBudget ? formatCurrency(remaining) : "—",
+      remainingTone,
+    };
+  }, [project, tasks]);
+
+  const urgentTasks = useMemo(() => {
+    if (!tasks?.length) return [];
+    const now = new Date();
+    return tasks
+      .map((task) => {
+        const status = calculateTaskStatus(task, now);
+        const dueCandidate = task.endDate ?? task.baselineEndDate ?? now.toISOString();
+        const dueDate = new Date(dueCandidate);
+        const validDue = Number.isNaN(dueDate.getTime()) ? now : dueDate;
+        const daysRemaining = Math.ceil((validDue.getTime() - now.getTime()) / ONE_DAY_MS);
+        return {
+          task,
+          status,
+          dueDate: validDue,
+          daysRemaining,
+          trade: task.phase?.trim() || "General",
+        };
+      })
+      .filter(
+        (entry) =>
+          entry.status !== "complete" && (entry.status === "at-risk" || entry.daysRemaining <= 5)
+      )
+      .sort((a, b) => {
+        if (a.status === "at-risk" && b.status !== "at-risk") return -1;
+        if (b.status === "at-risk" && a.status !== "at-risk") return 1;
+        return a.daysRemaining - b.daysRemaining;
+      })
+      .slice(0, 4);
+  }, [tasks]);
+
+  const atRiskTasks = useMemo(() => computeAtRiskTasks(tasks), [tasks]);
+  const riskCounts = useMemo(() => summarizeRiskCounts(atRiskTasks), [atRiskTasks]);
 
   const getCardNarrative = useCallback(
 
@@ -1802,7 +1902,7 @@ export default function Schedule() {
         return {
           title: "Total Float",
           headline: `${scheduleMetrics.totalFloat.toFixed(1)} days`,
-          summary: "Aggregate float available across all scheduled activities.",
+          summary: "Aggregate float available across all planned activities.",
           insight:
             "Use float to absorb slippage, but keep contingency for late-stage surprises."
         };
@@ -1848,7 +1948,7 @@ export default function Schedule() {
 
             <div className="flex justify-between items-center h-16">
 
-              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
+              <h1 className="text-2xl font-bold text-card-foreground">Plan & Tasks</h1>
 
             </div>
 
@@ -1858,7 +1958,7 @@ export default function Schedule() {
 
         <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
 
-          <div className="text-center text-muted-foreground">Error loading project schedule data. Please try again.</div>
+          <div className="text-center text-muted-foreground">Error loading project Plan & Tasks data. Please try again.</div>
 
         </main>
 
@@ -1958,7 +2058,7 @@ export default function Schedule() {
 
           <div className="border-b border-border pb-6">
 
-            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Schedule Analysis</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Plan & Tasks</h1>
 
 
 
@@ -2008,7 +2108,7 @@ export default function Schedule() {
 
                 <span>/</span>
 
-                <span className="text-foreground font-medium">Schedule</span>
+                <span className="text-foreground font-medium">Plan & Tasks</span>
 
               </div>
 
@@ -2058,119 +2158,373 @@ export default function Schedule() {
 
 
 
-          <Card className="bg-card -mt-2">
-            <div className="px-6 border-b bg-card">
+            <Card className="bg-card -mt-2">
+              <div className="px-6 border-b bg-card">
               <nav className="-mb-px flex space-x-6">
-                {([VIEW_MODES.PROGRESS, VIEW_MODES.SPLIT, VIEW_MODES.CALENDAR] as ScheduleView[]).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setActiveView(view)}
-                    className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                      activeView === view
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
-                    }`}
-                  >
-                    {view === VIEW_MODES.SPLIT ? 'Gantt & Grid' :
+                  {([VIEW_MODES.TASKS, VIEW_MODES.PROGRESS, VIEW_MODES.SPLIT, VIEW_MODES.CALENDAR] as ScheduleView[]).map((view) => (
+                    <button
+                      key={view}
+                      onClick={() => setActiveView(view)}
+                      className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                        activeView === view
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
+                      }`}
+                    >
+                    {view === VIEW_MODES.TASKS ? 'Plan & Tasks' :
+                       view === VIEW_MODES.SPLIT ? 'Gantt & Grid' :
                      view === VIEW_MODES.PROGRESS ? 'Project Progress' :
-                     view === VIEW_MODES.CALENDAR ? 'Calendar' : view}
-                  </button>
-                ))}
-              </nav>
-            </div>
+                       view === VIEW_MODES.CALENDAR ? 'Calendar' : view}
+                    </button>
+                  ))}
+                </nav>
+              </div>
 
-            {activeView === VIEW_MODES.CALENDAR ? (
-              <CardContent className="p-0">
-                <div className="p-6">
-                  <div className="h-[calc(100vh-180px)]">
-                    <CalendarView
+              {activeView === VIEW_MODES.CALENDAR ? (
+                <CardContent className="p-0">
+                  <div className="p-6">
+                    <div className="h-[calc(100vh-180px)]">
+                      <CalendarView
+                        tasks={tasks}
+                        filteredTasks={filteredTasks}
+                        project={project}
+                        earnedValueMetrics={earnedValueMetrics}
+                        headerless={false}
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                        activeFilters={activeFilters}
+                        setActiveFilters={setActiveFilters}
+                        openMilestoneDrawer={openMilestoneDrawer}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              ) : activeView === VIEW_MODES.TASKS ? (
+                <CardContent className="p-6">
+                  <div className="space-y-6">
+                  <section className="rounded-3xl border border-border/60 bg-gradient-to-br from-card via-card to-muted/40 p-6 shadow-lg">
+                    {/* Title and Dynamic Recommendation at the top */}
+                    <div className="mb-6 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h2 className="text-3xl font-semibold text-card-foreground">Execution Command Deck</h2>
+                          <Command className="h-5 w-5 text-primary" />
+                          <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${heroStatusMeta.badge}`}>
+                            {heroStatusMeta.label}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button onClick={handleAddTask} size="sm" className="rounded-full">
+                            Add task
+                          </Button>
+                          <Button variant="secondary" onClick={handleUpdateProgress} size="sm" className="rounded-full">
+                            Update progress
+                          </Button>
+                          <Button variant="outline" onClick={handleLogExpense} size="sm" className="rounded-full">
+                            Log expense
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={handleRefreshData}
+                            className="inline-flex items-center gap-1.5 h-9 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+                          >
+                            <RefreshCw className="h-4 w-4" />
+                            Refresh
+                          </button>
+                        </div>
+                      </div>
+                      <p className="max-w-3xl text-sm text-muted-foreground">{heroMessage}</p>
+                    </div>
+
+                    {/* Everything else below */}
+                    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+                      <div className="flex-1 space-y-4">
+                      </div>
+                      <div className="grid gap-4 lg:grid-cols-3 items-stretch">
+                        <div className="lg:col-span-2 flex flex-col">
+                          <div className="space-y-4">
+                            <div className="grid gap-4 md:grid-cols-2 items-stretch">
+                            <Card className="rounded-xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col h-full">
+                              <CardContent className="p-4 flex flex-col flex-1">
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center gap-2">
+                                    <div className="p-1.5 rounded-lg bg-primary/10">
+                                      <Gauge className="h-4 w-4 text-primary" />
+                                    </div>
+                                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Work Progress</span>
+                                  </div>
+                                </div>
+                                <div className="mb-3 flex-1 min-h-[120px] flex flex-col">
+                                  <div className="flex items-baseline gap-2 mb-1.5">
+                                    <span className="text-2xl font-bold text-card-foreground">{Math.round(scheduleSignals.percentComplete)}%</span>
+                                    <span className="text-xs font-semibold text-muted-foreground">
+                                      vs target {Math.round((scheduleSignals.daysElapsed / scheduleSignals.duration) * 100)}%
+                                    </span>
+                                  </div>
+                                  <div className="h-2 rounded-full bg-muted/60 overflow-hidden">
+                                    <div
+                                      className="h-full rounded-full bg-gradient-to-r from-primary to-primary/80 transition-all duration-500"
+                                      style={{ width: `${Math.min(100, Math.max(0, scheduleSignals.percentComplete))}%` }}
+                                    />
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground mt-1">Target {Math.round((scheduleSignals.daysElapsed / scheduleSignals.duration) * 100)}%</p>
+                                </div>
+                                <div className="pt-3 border-t border-border/50">
+                                  <div className="flex items-center justify-between">
+                                    <div>
+                                      <p className="text-[10px] text-muted-foreground">Days left</p>
+                                      <p className="text-sm font-semibold text-card-foreground">{scheduleSignals.daysRemaining}</p>
+                                    </div>
+                                    <div className="text-right">
+                                      <p className="text-[10px] text-muted-foreground">Target</p>
+                                      <p className="text-xs font-medium text-card-foreground">
+                                        {project ? formatDate(project.endDate, "short") : "TBD"}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+
+                            <Card className="rounded-xl border border-border/60 bg-gradient-to-br from-card via-card to-rose-500/5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col h-full">
+                              <CardContent className="p-4 flex flex-col flex-1">
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center gap-2">
+                                    <div className="p-1.5 rounded-lg bg-rose-100 dark:bg-rose-500/10">
+                                      <Shield className="h-4 w-4 text-rose-600" />
+                                    </div>
+                                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Risk Management</span>
+                                  </div>
+                                </div>
+                                <div className="space-y-2 mb-3 flex-1 min-h-[120px] flex flex-col">
+                                  <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30 border border-border/50">
+                                    <div className="flex items-center gap-1.5">
+                                      <AlertTriangle className="h-4 w-4 text-rose-600" />
+                                      <span className="text-xs font-medium text-muted-foreground">At-risk</span>
+                                    </div>
+                                    <span className="text-xl font-bold text-rose-600">{scheduleSignals.atRisk}</span>
+                                  </div>
+                                  {riskCounts.Critical > 0 && (
+                                    <div className="flex items-center justify-between p-2 rounded-lg bg-red-50/50 border border-red-200/50">
+                                      <div className="flex items-center gap-1.5">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
+                                        <span className="text-xs font-medium text-red-700">Critical</span>
+                                      </div>
+                                      <span className="text-lg font-bold text-red-600">{riskCounts.Critical}</span>
+                                    </div>
+                                  )}
+                                  {riskCounts.High > 0 && (
+                                    <div className="flex items-center justify-between p-2 rounded-lg bg-amber-50/50 border border-amber-200/50">
+                                      <div className="flex items-center gap-1.5">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                                        <span className="text-xs font-medium text-amber-700">High</span>
+                                      </div>
+                                      <span className="text-lg font-bold text-amber-600">{riskCounts.High}</span>
+                                    </div>
+                                  )}
+                                  {riskCounts.Critical === 0 && riskCounts.High === 0 && scheduleSignals.atRisk === 0 && (
+                                    <div className="flex items-center justify-center p-2 rounded-lg bg-emerald-50/50 border border-emerald-200/50">
+                                      <CheckCircle2 className="h-4 w-4 text-emerald-600 mr-1.5" />
+                                      <span className="text-xs font-medium text-emerald-700">All clear</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="pt-3 border-t border-border/50">
+                                  <Button
+                                    variant={riskCounts.Critical > 0 ? "destructive" : "outline"}
+                                    size="sm"
+                                    className="w-full justify-between h-8 text-xs group"
+                                    onClick={() => setRiskDrawerOpen(true)}
+                                  >
+                                    <span className="text-xs font-medium">
+                                      Review {riskCounts.Critical + riskCounts.High + riskCounts.Medium} risk
+                                      {riskCounts.Critical + riskCounts.High + riskCounts.Medium !== 1 ? "s" : ""}
+                                    </span>
+                                    <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+                              {commandDeckStats.map((stat) => (
+                                <div key={stat.label} className="rounded-2xl border border-border/60 bg-card/80 p-4 shadow-sm flex flex-col h-full">
+                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+                                  <p
+                                    className={`text-2xl font-semibold ${
+                                      stat.tone === "danger"
+                                        ? "text-rose-600"
+                                        : stat.tone === "warning"
+                                        ? "text-amber-600"
+                                        : stat.tone === "success"
+                                        ? "text-emerald-600"
+                                        : "text-card-foreground"
+                                    }`}
+                                  >
+                                    {stat.value}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">{stat.hint}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-2 mt-auto pt-4">
+                            <div className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm">
+                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Budget used</p>
+                              <p className="text-lg font-semibold text-card-foreground">{budgetStats.usedLabel}</p>
+                            </div>
+                            <div className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm">
+                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Remaining</p>
+                              <p className={`text-lg font-semibold ${budgetStats.remainingTone}`}>{budgetStats.remainingLabel}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <Card className="rounded-xl border border-border/60 bg-card/80 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col">
+                          <CardHeader className="space-y-1.5 pb-2 flex-shrink-0">
+                            <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                              Escalation queue
+                            </CardDescription>
+                            <CardTitle className="text-base">Critical follow-ups</CardTitle>
+                            <p className="text-[11px] text-muted-foreground">
+                              Auto-curated list of at-risk or near-term work that needs a check-in.
+                            </p>
+                          </CardHeader>
+                          <CardContent className={`space-y-2 pb-4 ${urgentTasks.length > 4 ? "max-h-[320px] overflow-y-auto" : ""}`}>
+                            {urgentTasks.length === 0 ? (
+                              <div className="rounded-2xl border border-dashed border-border/70 p-3 text-sm text-muted-foreground">
+                                All active tasks are pacing within the next five days.
+                              </div>
+                            ) : (
+                              urgentTasks.map((entry) => {
+                                const dueLabel =
+                                  entry.daysRemaining < 0
+                                    ? `${Math.abs(entry.daysRemaining)}d overdue`
+                                    : entry.daysRemaining === 0
+                                    ? "Due today"
+                                    : `${entry.daysRemaining}d remaining`;
+                                return (
+                                  <button
+                                    key={entry.task.id ?? entry.task.name}
+                                    type="button"
+                                    onClick={() => handleTaskInspect(entry.task)}
+                                    className="w-full rounded-xl border border-border/60 bg-card/90 p-2.5 text-left transition hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-semibold text-card-foreground line-clamp-1">
+                                          {entry.task.name}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                          Due {formatDate(entry.dueDate)} • {dueLabel}
+                                        </p>
+                                      </div>
+                                      <Badge
+                                        className={`text-[10px] font-medium flex-shrink-0 ${
+                                          entry.status === "at-risk" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700"
+                                        }`}
+                                      >
+                                        {entry.status === "at-risk" ? "At risk" : "Due soon"}
+                                      </Badge>
+                                    </div>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 rounded-2xl border border-border/60 bg-card/85 p-2 shadow-inner">
+                      <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {tradeFilter && (
+                            <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => setTradeFilter(null)}>
+                              Clear trade
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="rounded-full text-xs"
+                            onClick={handleResetTaskFilters}
+                          >
+                            Reset filters
+                          </Button>
+                        </div>
+                      </div>
+                      <TaskListEfficient
+                        variant="embedded"
+                        tasks={tasks ?? []}
+                        onEditTask={handleTaskInspect}
+                            initialFilter={taskFilter}
+                            onFilterChange={(filter) => {
+                              setTaskFilter(filter);
+                              focusTasksTab();
+                            }}
+                            tradeFilter={tradeFilter || undefined}
+                            onTradeFilterChange={(trade) => setTradeFilter(trade)}
+                            projectEndDate={project?.endDate}
+                          />
+                    </div>
+                  </section>
+
+                    {project && tasks && (
+                      <div className="xl:flex xl:justify-end">
+                        <div className="space-y-4 xl:sticky xl:top-32 xl:w-[360px]">
+                      <ProjectSidebar
+                        project={project}
+                        tasks={tasks}
+                        riskCounts={riskCounts}
+                        onFilterByTrade={handleFilterByTrade}
+                      />
+                    </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              ) : (
+                <CardContent className="p-6">
+                  {activeView === VIEW_MODES.PROGRESS && (
+                    <ProgressView
                       tasks={tasks}
                       filteredTasks={filteredTasks}
                       project={project}
                       earnedValueMetrics={earnedValueMetrics}
-                      headerless={false}
+                      openScheduleCardDialog={openScheduleCardDialog}
+                      openDetailCardDialog={openDetailCardDialog}
+                      openMilestoneDrawer={openMilestoneDrawer}
                       searchTerm={searchTerm}
                       setSearchTerm={setSearchTerm}
                       activeFilters={activeFilters}
                       setActiveFilters={setActiveFilters}
-                      openMilestoneDrawer={openMilestoneDrawer}
                     />
-                  </div>
-                </div>
-              </CardContent>
-            ) : (
-              <CardContent className="p-6">
-                {activeView === VIEW_MODES.PROGRESS && (
-                  <ProgressView
-                    tasks={tasks}
-                    filteredTasks={filteredTasks}
-                    project={project}
-                    earnedValueMetrics={earnedValueMetrics}
-                    openScheduleCardDialog={openScheduleCardDialog}
-                    openDetailCardDialog={openDetailCardDialog}
-                    openMilestoneDrawer={openMilestoneDrawer}
-                    searchTerm={searchTerm}
-                    setSearchTerm={setSearchTerm}
-                    activeFilters={activeFilters}
-                    setActiveFilters={setActiveFilters}
-                  />
-                )}
-                {activeView === VIEW_MODES.SPLIT && (
-                  <SplitView
-                    tasks={tasks}
-                    filteredTasks={filteredTasks}
-                    project={project}
-                    earnedValueMetrics={earnedValueMetrics}
-                    updateTask={updateTask}
-                    openDetailCardDialog={openDetailCardDialog}
-                    openMetricDialog={openMetricDialog}
-                    searchTerm={searchTerm}
-                    setSearchTerm={setSearchTerm}
-                    activeFilters={activeFilters}
-                    setActiveFilters={setActiveFilters}
-                  />
-                )}
-              </CardContent>
-            )}
-          </Card>
+                  )}
+                  {activeView === VIEW_MODES.SPLIT && (
+                    <SplitView
+                      tasks={tasks}
+                      filteredTasks={filteredTasks}
+                      project={project}
+                      earnedValueMetrics={earnedValueMetrics}
+                      updateTask={updateTask}
+                      openDetailCardDialog={openDetailCardDialog}
+                      openMetricDialog={openMetricDialog}
+                      searchTerm={searchTerm}
+                      setSearchTerm={setSearchTerm}
+                      activeFilters={activeFilters}
+                      setActiveFilters={setActiveFilters}
+                    />
+                  )}
+                </CardContent>
+              )}
+            </Card>
 
         </div>
 
       </main>
-
-
-
-      {/* AI Analysis Dialog (hidden via feature flag) */}
-
-      {FEATURE_FLAGS.AI_UI && (
-
-        <AIAnalysisDialog
-
-          open={showAIDialog}
-
-          onOpenChange={setShowAIDialog}
-
-          title="Schedule Analysis"
-
-          analysisButtonText="Schedule Analysis"
-
-          runAIValidation={runScheduleAnalysis}
-
-          runCompleteApplicationAnalysis={runCompleteAppAnalysis}
-
-          showChatButton={false}
-
-        />
-
-      )}
-
-
-
-      {/* AI Analysis Widget (hidden via feature flag) */}
-
-      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
-
-
 
       {/* Schedule Card Explanation Dialog */}
       <Dialog open={selectedScheduleCard !== null} onOpenChange={(open) => {
@@ -2325,6 +2679,43 @@ export default function Schedule() {
         </DialogContent>
       </Dialog>
 
+      {/* Task Detail Drawer V2 (for task tab) */}
+      <TaskDetailDrawerV2
+        task={selectedTask}
+        open={taskDrawerOpen}
+        onOpenChange={(open) => {
+          setTaskDrawerOpen(open);
+          if (!open) {
+            setSelectedTask(null);
+            setSelectedMilestone(null);
+          }
+        }}
+        projectId={selectedProjectId}
+      />
+
+      {/* Add Task Dialog */}
+      <AddTaskDialog
+        projectId={selectedProjectId}
+        projectName={project?.name || "Project"}
+        open={addTaskDialogOpen}
+        onOpenChange={setAddTaskDialogOpen}
+      />
+
+      {/* Progress Update Dialog */}
+      <ProgressUpdateDialog
+        tasks={tasks || []}
+        open={progressUpdateDialogOpen}
+        onOpenChange={setProgressUpdateDialogOpen}
+      />
+
+      {/* Expense Log Dialog */}
+      <ExpenseLogDialog
+        tasks={tasks || []}
+        open={expenseLogDialogOpen}
+        onOpenChange={setExpenseLogDialogOpen}
+      />
+
+      {/* Milestone Drawer (for other views like Progress, Calendar) */}
       <Drawer
         open={milestoneDrawerOpen}
         onOpenChange={(open) => {
@@ -2333,7 +2724,7 @@ export default function Schedule() {
         }}
       >
         <DrawerContent
-          className="max-w-2xl ml-auto overflow-hidden rounded-t-2xl border-l border-gray-200 border-t-4 bg-white shadow-xl"
+          className="max-w-[46.5rem] ml-auto overflow-hidden rounded-t-2xl border-l border-gray-200 border-t-4 bg-white shadow-xl"
           style={{ borderTopColor: statusToken?.accentColor ?? '#e5e7eb' }}
         >
           <div className="flex max-h-[85vh] min-h-0 flex-col">
@@ -2644,6 +3035,19 @@ export default function Schedule() {
           </div>
         </DrawerContent>
       </Drawer>
+
+      <RiskAlertsDrawer
+        tasks={tasks}
+        projectEndDate={project?.endDate || new Date()}
+        open={riskDrawerOpen}
+        onOpenChange={setRiskDrawerOpen}
+        onFilterByTrade={handleFilterByTrade}
+        projectBudget={project ? parseFloat(String(project.totalBudget ?? 0)) : 0}
+        onEditTask={(task) => {
+          setSelectedTask(task);
+          setTaskDrawerOpen(true);
+        }}
+      />
     </div>
   );
 }

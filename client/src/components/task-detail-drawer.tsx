@@ -54,7 +54,8 @@ import {
   Loader2,
   Trash2,
   TrendingUp,
-  Sparkles
+  Sparkles,
+  Users
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
@@ -72,6 +73,8 @@ import { cn, toNumber } from "@/lib/utils";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { AuditTrail } from "@/components/audit-trail";
 import { RiskCalculator } from "@/lib/risk-config";
+
+const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -97,6 +100,9 @@ const editTaskSchema = z.object({
   progressPercent: z.number().min(0).max(100),
   status: z.enum(["scheduled", "active", "complete", "at-risk"]),
   dependencies: z.string().optional(),
+  contractor: z.string().max(255).optional(),
+  subcontractor: z.string().max(255).optional(),
+  phase: z.enum(["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"]).default("Other"),
 }).refine((data) => data.endDate >= data.startDate, {
   message: "End date must be after start date",
   path: ["endDate"],
@@ -124,6 +130,8 @@ const normalizeCostInput = (value: unknown): string => {
   return Number.isFinite(numeric) ? numeric.toString() : "0";
 };
 
+const normalizePartnerInput = (value: string): string => value.replace(/\s{2,}/g, " ").trim();
+
 export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDetailDrawerProps) {
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
@@ -132,6 +140,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [localEstimatedCost, setLocalEstimatedCost] = useState(() => normalizeCostInput(task?.estimatedCost));
   const [localActualCost, setLocalActualCost] = useState(() => normalizeCostInput(task?.actualCost));
+  const [isEditingPartners, setIsEditingPartners] = useState(false);
+  const [localContractorName, setLocalContractorName] = useState(task?.contractor || "");
+  const [localSubcontractorName, setLocalSubcontractorName] = useState(task?.subcontractor || "");
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -151,6 +162,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     progressPercent: task?.progressPercent || 0,
     status: (task?.status || "scheduled") as "scheduled" | "active" | "complete" | "at-risk",
     dependencies: task?.dependencies || "",
+    contractor: task?.contractor || "",
+    subcontractor: task?.subcontractor || "",
+    phase: task?.phase || "Other",
   }), [task, projectId]);
 
   const form = useForm<z.infer<typeof editTaskSchema>>({
@@ -164,9 +178,18 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
       setLocalProgress(task.progressPercent || 0);
       setLocalEstimatedCost(normalizeCostInput(task.estimatedCost));
       setLocalActualCost(normalizeCostInput(task.actualCost));
+      setLocalContractorName(task.contractor || "");
+      setLocalSubcontractorName(task.subcontractor || "");
+      setIsEditingPartners(false);
       form.reset(formDefaults);
     }
   }, [task, form, formDefaults]);
+
+  useEffect(() => {
+    if (isEditingTask) {
+      setIsEditingPartners(false);
+    }
+  }, [isEditingTask]);
 
   // Enhanced progress mutation with optimistic updates
   const progressMutation = useUpdateTaskProgress();
@@ -240,6 +263,58 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     }
   };
 
+  const handlePartnerSave = () => {
+    if (!task) return;
+    const contractorValue = normalizePartnerInput(localContractorName);
+    const subcontractorValue = normalizePartnerInput(localSubcontractorName);
+
+    if (contractorValue.length > 255 || subcontractorValue.length > 255) {
+      toast({
+        title: "Name is too long",
+        description: "Contractor and subcontractor names must be 255 characters or less.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const previousContractor = normalizePartnerInput(task.contractor || "");
+    const previousSubcontractor = normalizePartnerInput(task.subcontractor || "");
+    const hasChanges =
+      contractorValue !== previousContractor || subcontractorValue !== previousSubcontractor;
+
+    if (!hasChanges) {
+      setIsEditingPartners(false);
+      return;
+    }
+
+    editTaskMutation.mutate(
+      {
+        taskId: task.id,
+        projectId: task.projectId,
+        data: {
+          contractor: contractorValue.length ? contractorValue : null,
+          subcontractor: subcontractorValue.length ? subcontractorValue : null,
+        },
+      },
+      {
+        onSuccess: () => {
+          setIsEditingPartners(false);
+          toast({
+            title: "Trade partners updated",
+            description: "Contractor assignments saved."
+          });
+        },
+        onError: (error) => {
+          toast({
+            title: "Unable to save partners",
+            description: error instanceof Error ? error.message : "Please try again.",
+            variant: "destructive"
+          });
+        }
+      }
+    );
+  };
+
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
     if (task) {
       editTaskMutation.mutate({
@@ -257,6 +332,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   };
 
   if (!task) return null;
+  const contractorName = task.contractor?.trim();
+  const subcontractorName = task.subcontractor?.trim();
+  const tradeLabel = task.phase?.trim();
 
   const budgetUsed = parseFloat(task.actualCost || '0');
   const budgetAllocated = parseFloat(task.estimatedCost || '0');
@@ -397,7 +475,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           background: transparent !important;
         }
       `}</style>
-      <DrawerContent className="h-[90vh] max-w-2xl ml-auto task-detail-drawer">
+      <DrawerContent className="h-[90vh] max-w-[740px] ml-auto task-detail-drawer">
         <DrawerHeader className="border-b">
           <DrawerTitle className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -445,6 +523,25 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                   Last updated by {task.lastModifiedBy} on {format(new Date(task.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
                 </div>
               )}
+              {(tradeLabel || contractorName || subcontractorName) && (
+                <div className="flex flex-wrap gap-2 pt-2 text-[11px] text-muted-foreground">
+                  {tradeLabel && (
+                    <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] uppercase tracking-wide">
+                      {tradeLabel}
+                    </Badge>
+                  )}
+                  {contractorName && (
+                    <Badge variant="secondary" className="rounded-full px-2 py-0 text-[10px]">
+                      GC: {contractorName}
+                    </Badge>
+                  )}
+                  {subcontractorName && (
+                    <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px]">
+                      Sub: {subcontractorName}
+                    </Badge>
+                  )}
+                </div>
+              )}
             </>
           )}
         </DrawerHeader>
@@ -489,6 +586,60 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                               {...field}
                             />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="contractor"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Contractor</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Prime contractor" className="text-sm" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="subcontractor"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Subcontractor</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Trade partner" className="text-sm" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="phase"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">Trade / Phase</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="h-10 text-sm">
+                                <SelectValue placeholder="Select trade" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {PHASE_OPTIONS.map((option) => (
+                                <SelectItem key={option} value={option}>
+                                  {option}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -748,6 +899,114 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           </div>
                 </CardContent>
               </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  Trade & Partners
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isEditingPartners ? (
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                        Contractor
+                      </div>
+                      <Input
+                        value={localContractorName}
+                        onChange={(e) => setLocalContractorName(e.target.value)}
+                        placeholder="Prime contractor"
+                        maxLength={255}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                        Subcontractor
+                      </div>
+                      <Input
+                        value={localSubcontractorName}
+                        onChange={(e) => setLocalSubcontractorName(e.target.value)}
+                        placeholder="Trade partner"
+                        maxLength={255}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setIsEditingPartners(false);
+                          setLocalContractorName(task.contractor || "");
+                          setLocalSubcontractorName(task.subcontractor || "");
+                        }}
+                        disabled={editTaskMutation.isPending}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="gap-2"
+                        onClick={handlePartnerSave}
+                        disabled={editTaskMutation.isPending}
+                      >
+                        {editTaskMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Saving
+                          </>
+                        ) : (
+                          <>
+                            <Save className="h-4 w-4" />
+                            Save Partners
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                        Trade / Phase
+                      </div>
+                      <div className="text-base font-medium text-foreground">
+                        {tradeLabel || "Not assigned"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                        Contractor
+                      </div>
+                      <div className="text-base font-semibold text-foreground">
+                        {contractorName || <span className="text-muted-foreground">Add contractor</span>}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                        Subcontractor
+                      </div>
+                      <div className="text-base font-semibold text-foreground">
+                        {subcontractorName || <span className="text-muted-foreground">Add subcontractor</span>}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsEditingPartners(true)}
+                      className="gap-2"
+                    >
+                      <Edit className="h-4 w-4" />
+                      Update Trade Partners
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
             </>
           )}
           

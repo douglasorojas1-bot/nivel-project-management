@@ -74,6 +74,7 @@ export const VALIDATION_RULES = {
 
 // View modes for the schedule page
 export const VIEW_MODES = {
+  TASKS: 'tasks',
   PROGRESS: 'timeline2',
   SPLIT: 'split',
   CALENDAR: 'calendar',

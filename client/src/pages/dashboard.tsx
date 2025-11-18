@@ -411,6 +411,10 @@ export default function Dashboard() {
     earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev ?? 0;
   const plannedValue =
     earnedValueMetrics?.plannedValue ?? earnedValueMetrics?.pv ?? 0;
+  const currentCPI =
+    earnedValueMetrics?.costPerformanceIndex ??
+    earnedValueMetrics?.cpi ??
+    (actualCostValue > 0 ? earnedValueValue / Math.max(actualCostValue, 1) : 1);
 
   const pvVsAcPercent = plannedValue > 0 ? (actualCostValue / plannedValue) * 100 : 0;
   const pvVsAcProgress = Math.min(100, Math.max(0, pvVsAcPercent));
@@ -847,6 +851,11 @@ export default function Dashboard() {
           project={project}
           onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
           canEdit={canEdit && currentViewMode === "pm"}
+          spi={currentSPI}
+          cpi={currentCPI}
+          percentComplete={percentComplete}
+          budgetUtilization={budgetUtilization}
+          timelineProgress={timelineProgress}
         />
 
         {currentViewMode === "stakeholder" ? (
@@ -927,8 +936,12 @@ export default function Dashboard() {
               <ReadinessBoard
                 tasks={tasks}
                 onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
+                onInspectTask={(task) => {
+                  setDetailTask(task);
+                  setShowTaskDetailDrawer(true);
+                }}
               />
-              <SubcontractorScorecard />
+              <SubcontractorScorecard tasks={tasks} />
               <div className="task-list-section">
                 <TaskListEfficient
                   tasks={tasks}
@@ -948,10 +961,6 @@ export default function Dashboard() {
                 project={project}
                 tasks={tasks}
                 riskCounts={riskCounts}
-                onAddTask={() => setShowAddTaskDialog(true)}
-                onLogExpense={handleLogExpense}
-                onUpdateProgress={handleUpdateProgress}
-                onGenerateReport={handleGenerateReport}
                 onFilterByTrade={handleTradeFilterClick}
                 adaptiveThresholds={adaptiveThresholds}
                 projectContext={projectContext}

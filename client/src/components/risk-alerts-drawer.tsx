@@ -42,9 +42,10 @@ interface RiskAlertsDrawerProps {
   onOpenChange: (open: boolean) => void;
   onFilterByTrade?: (trade: string) => void;
   projectBudget?: number; // Medium Priority Fix: Dynamic budget support
+  onEditTask?: (task: Task) => void;
 }
 
-export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, onFilterByTrade, projectBudget = 0 }: RiskAlertsDrawerProps) {
+export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, onFilterByTrade, projectBudget = 0, onEditTask }: RiskAlertsDrawerProps) {
   const [whatIfDialogOpen, setWhatIfDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
@@ -89,8 +90,11 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
   };
 
   const handleEditTask = (task: Task) => {
-    // This would typically open a task editing dialog
-    console.log('Edit task triggered for:', task.name);
+    if (onEditTask) {
+      onEditTask(task);
+    } else {
+      console.log('Edit task triggered for:', task.name);
+    }
     onOpenChange(false);
   };
   
@@ -394,13 +398,9 @@ export function RiskAlertsDrawer({ tasks, projectEndDate, open, onOpenChange, on
                     </div>
                     
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline" className="flex-1">
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => handleEditTask(task)}>
                         <Edit className="h-3 w-3 mr-1" />
                         Edit Task
-                      </Button>
-                      <Button size="sm" variant="outline" className="flex-1">
-                        <Target className="h-3 w-3 mr-1" />
-                        Update Progress
                       </Button>
                       <Button 
                         size="sm" 

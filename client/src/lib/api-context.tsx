@@ -21,6 +21,10 @@ export const useApiContext = (): ApiContextType => {
   return context;
 };
 
+export const useOptionalApiContext = (): ApiContextType | undefined => {
+  return useContext(ApiContext);
+};
+
 interface ApiProviderProps {
   children: ReactNode;
 }

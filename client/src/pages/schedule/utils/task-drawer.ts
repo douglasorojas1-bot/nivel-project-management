@@ -34,6 +34,8 @@ export interface TaskDrawerData {
   name?: string;
   description?: string | null;
   phase?: string | null;
+  contractor?: string | null;
+  subcontractor?: string | null;
   status: string;
   startDate?: string | Date | null;
   endDate?: string | Date | null;
@@ -446,6 +448,8 @@ export function buildTaskDrawerData(
     title,
     description,
     phase: task.phase ?? baseTask?.phase ?? null,
+    contractor: task.contractor ?? baseTask?.contractor ?? null,
+    subcontractor: task.subcontractor ?? baseTask?.subcontractor ?? null,
     status: normalizedStatus,
     startDate,
     endDate,

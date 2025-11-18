@@ -1,35 +1,127 @@
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/earned-value";
 
 interface ScheduleStatusCardProps {
   spi: number;
   scheduleVariance: number;
+  plannedValue: number;
+  earnedValue: number;
 }
 
-const formatVariance = (value: number) => {
-  const prefix = value >= 0 ? "+" : "-";
-  return `${prefix}${formatCurrency(Math.abs(value))}`;
+const scheduleMeta = {
+  positive: {
+    accent: "border-l-emerald-500",
+    label: "Ahead of schedule",
+    copy: "Earned value is pacing ahead of the baseline curve.",
+    valueColor: "text-emerald-600",
+  },
+  neutral: {
+    accent: "border-l-slate-200",
+    label: "On schedule",
+    copy: "Within the ±5% variance guardrail.",
+    valueColor: "text-slate-700",
+  },
+  negative: {
+    accent: "border-l-rose-500",
+    label: "Behind schedule",
+    copy: "Critical path attention required.",
+    valueColor: "text-rose-600",
+  },
+} as const;
+
+const getScheduleMetaKey = (spi: number, variance: number) => {
+  if (spi >= 1.02 || variance > 0) return "positive";
+  if (spi <= 0.98 || variance < 0) return "negative";
+  return "neutral";
 };
 
-export function ScheduleStatusCard({ spi, scheduleVariance }: ScheduleStatusCardProps) {
+export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earnedValue }: ScheduleStatusCardProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const safeSPI = Number.isFinite(spi) ? spi : 1;
-  const varianceLabel = Number.isFinite(scheduleVariance) ? formatVariance(scheduleVariance) : "N/A";
-  const advisory =
-    scheduleVariance >= 0 ? "Schedule holding; monitor critical path." : "Behind plan; pull forward recovery tasks.";
+  const varianceValue = Number.isFinite(scheduleVariance) ? scheduleVariance : 0;
+  const metaKey = getScheduleMetaKey(safeSPI, varianceValue);
+  const meta = scheduleMeta[metaKey];
+
+  const { deltaCopy, varianceValueText } = useMemo(() => {
+    const formattedVariance = `${varianceValue >= 0 ? "+" : "-"}${formatCurrency(Math.abs(varianceValue))}`;
+    return {
+      deltaCopy:
+        varianceValue >= 0
+          ? "Progress dollars are slightly ahead of the plan."
+          : "Tracking behind plan; focus on this week’s critical path work.",
+      varianceValueText: formattedVariance,
+    };
+  }, [varianceValue]);
 
   return (
-    <Card className="border-border/60 bg-card/80 shadow-sm rounded-2xl">
-      <CardHeader className="pb-2">
-        <CardDescription className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
-          Schedule Status
-        </CardDescription>
-        <CardTitle className="text-base font-semibold text-muted-foreground">SPI signal</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1 text-sm text-muted-foreground">
-        <p className="text-3xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
-        <p className="text-sm text-muted-foreground">SV: {varianceLabel}</p>
-        <p className="text-xs text-muted-foreground">{advisory}</p>
-      </CardContent>
-    </Card>
+    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <DialogTrigger asChild>
+        <Card
+          role="button"
+          tabIndex={0}
+          className={`border border-border/60 bg-card/80 shadow-sm rounded-2xl border-l-4 ${meta.accent} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setIsDialogOpen(true);
+            }
+          }}
+        >
+          <CardHeader className="space-y-1 pb-1">
+            <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+              Schedule Performance Index (SPI)
+            </CardDescription>
+            <CardTitle className="tracking-tight text-lg font-bold text-foreground">SPI</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm pt-0">
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
+              <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
+            </div>
+            <div className="text-[11px] leading-tight text-muted-foreground">
+              {deltaCopy}
+            </div>
+            <div className={`flex items-baseline gap-2 text-[11px] ${varianceValue >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+              <span>Schedule variance</span>
+              <span className="font-semibold">{varianceValueText}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </DialogTrigger>
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Schedule performance</DialogTitle>
+          <DialogDescription>Live SPI and variance from the same earned value stream that powers every dashboard card.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">SPI</p>
+            <p className="text-2xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground">{meta.copy}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Variance (EV − PV)</p>
+            <p className="text-2xl font-semibold text-foreground">{varianceValueText}</p>
+            <p className="text-xs text-muted-foreground">
+              EV {formatCurrency(earnedValue)} vs PV {formatCurrency(plannedValue)}.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-2 text-sm text-muted-foreground">
+          <p>
+            Schedule Performance Index compares how much value we have actually earned to how much the baseline expected by now. Schedule
+            variance is the same story expressed in dollars (earned value minus planned value), so a negative number means we have fallen
+            behind the baseline cash curve.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
+          <p>SPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(plannedValue)} = {safeSPI.toFixed(2)}</p>
+          <p>Schedule variance = {formatCurrency(earnedValue)} − {formatCurrency(plannedValue)} = {varianceValueText}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

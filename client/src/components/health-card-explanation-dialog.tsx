@@ -4,12 +4,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { calculateCompleteEarnedValueMetrics, getProjectStatus, formatCurrency } from "@/lib/earned-value";
-import { getDaysRemaining } from "@/lib/date-utils";
+import { getProjectStatus, formatCurrency } from "@/lib/earned-value";
+import { getDaysRemaining, formatDate } from "@/lib/date-utils";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { PieChart, Clock, DollarSign, BarChart, BarChart3 } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { getUnifiedRiskLevel } from "@/lib/risk";
+import { calculateScheduleOutlook } from "@/lib/schedule-outlook";
 
 interface HealthCardExplanationDialogProps {
   projectId: number;
@@ -66,6 +67,29 @@ export function HealthCardExplanationDialog({
     const actualProjectBudget = project ? parseFloat(project.totalBudget) : 0; // Use dynamic project budget
     return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
   }, [metrics.actualCost, project]);
+  const scheduleOutlook = useMemo(
+    () => calculateScheduleOutlook(projectEndDate, metrics.schedulePerformanceIndex),
+    [projectEndDate, metrics.schedulePerformanceIndex]
+  );
+  const baselineFinishDate = useMemo(() => {
+    if (!projectEndDate) return null;
+    const normalized = projectEndDate instanceof Date ? new Date(projectEndDate.getTime()) : new Date(projectEndDate);
+    return Number.isNaN(normalized.getTime()) ? null : normalized;
+  }, [projectEndDate]);
+  const baselineFinishText = baselineFinishDate ? formatDate(baselineFinishDate, "long") : null;
+  const projectedFinishText = scheduleOutlook.projectedFinishDate ? formatDate(scheduleOutlook.projectedFinishDate, "long") : null;
+  const todayText = formatDate(new Date(), "long");
+  const baselineRunwaySummary = useMemo(() => {
+    const baselineDays = scheduleOutlook.baselineDays;
+    if (baselineDays === null) {
+      return "Baseline finish date needed";
+    }
+    const absDays = Math.abs(baselineDays);
+    const unit = absDays === 1 ? "day" : "days";
+    return baselineDays >= 0
+      ? `${absDays} ${unit} until the baseline finish`
+      : `${absDays} ${unit} past the baseline finish`;
+  }, [scheduleOutlook.baselineDays]);
 
   const getCardDetails = () => {
     switch (cardType) {
@@ -179,19 +203,29 @@ export function HealthCardExplanationDialog({
           formula: "CPI = Earned Value ÷ Actual Cost",
           color: metrics.costPerformanceIndex >= 0.95 ? 'green' : metrics.costPerformanceIndex >= 0.8 ? 'yellow' : 'red'
         };
-      case 'schedule':
+      case 'schedule': {
+        const baselineDays = scheduleOutlook.baselineDays;
+        const absDays = baselineDays !== null ? Math.abs(baselineDays) : null;
+        const unit = absDays === 1 ? 'day' : 'days';
+        const baselineValue =
+          baselineDays === null
+            ? 'Baseline finish date needed'
+            : baselineDays >= 0
+              ? `${absDays} ${unit} until the baseline finish`
+              : `${absDays} ${unit} past the baseline finish`;
+        const baselineLabel = baselineFinishText ? `Baseline finish ${baselineFinishText}` : null;
+        const forecastLabel = projectedFinishText ? `Finish forecast ${projectedFinishText}` : null;
         return {
-          title: "Schedule Performance",
+          title: "Timeline outlook",
           icon: <Clock className="h-5 w-5" />,
-          value: (metrics.schedulePerformanceIndex >= 0.95 ? 'On Track' : 
-                 metrics.schedulePerformanceIndex >= 0.8 ? 'At Risk' : 'Critical Delay'),
-          description: `SPI: ${metrics.schedulePerformanceIndex.toFixed(2)} - ${
-            (metrics.scheduleVariance || 0) > 0 ? `$${Math.round(Math.abs(metrics.scheduleVariance || 0)).toLocaleString()} ahead` : 
-            (metrics.scheduleVariance || 0) < 0 ? `$${Math.round(Math.abs(metrics.scheduleVariance || 0)).toLocaleString()} behind` : 'on schedule'
-          }`,
-          formula: "SPI = Earned Value ÷ Planned Value",
-          color: metrics.schedulePerformanceIndex >= 0.95 ? 'green' : metrics.schedulePerformanceIndex >= 0.8 ? 'yellow' : 'red'
+          value: baselineValue,
+          description: baselineLabel
+            ? [baselineLabel, forecastLabel].filter(Boolean).join(" • ")
+            : "Set a baseline finish date to see this runway.",
+          formula: "Baseline runway = Baseline finish date − Today",
+          color: baselineDays === null ? 'yellow' : baselineDays >= 0 ? 'green' : 'red'
         };
+      }
       default:
         return null;
     }
@@ -265,10 +299,20 @@ export function HealthCardExplanationDialog({
               } rounded-lg`}>
                 <h4 className="font-medium text-foreground mb-2">What This Means</h4>
                 <div className="text-sm space-y-2 text-gray-700">
-                  <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
-                  <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
-                  <div>• <strong>Overall Risk Level:</strong> {getCardDetails()?.value || 'Unknown'} - {getStatusExplanation()}</div>
-                  <div>• <strong>Recommendation:</strong> {getCardDetails()?.value === 'Critical Risk' ? 'Immediate intervention required' : getCardDetails()?.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'} <span className="text-[10px] opacity-80">(Source: Automated analytics)</span></div>
+                  {cardType === 'schedule' ? (
+                    <>
+                      <div>• <strong>Baseline runway:</strong> {baselineRunwaySummary}.</div>
+                      <div>• <strong>Baseline finish date:</strong> {baselineFinishText || 'Add a baseline finish date in the project plan.'}</div>
+                      <div>• <strong>Finish forecast:</strong> {projectedFinishText || 'Forecast pending update.'}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
+                      <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
+                      <div>• <strong>Overall Risk Level:</strong> {details.value || 'Unknown'} - {getStatusExplanation()}</div>
+                      <div>• <strong>Recommendation:</strong> {details.value === 'Critical Risk' ? 'Immediate intervention required' : details.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'} <span className="text-[10px] opacity-80">(Source: Automated analytics)</span></div>
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -339,7 +383,7 @@ export function HealthCardExplanationDialog({
                         </div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
-                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {getCardDetails()?.value?.toUpperCase() || 'UNKNOWN'} RISK
+                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {typeof details.value === 'string' ? details.value.toUpperCase() : 'UNKNOWN'} RISK
                       </div>
                     </div>
                   </div>
@@ -593,60 +637,43 @@ export function HealthCardExplanationDialog({
               )}
 
               {cardType === 'schedule' && (
-                <div className="space-y-3">
-                  <div className="text-sm text-blue-800">
-                    <strong>PMI Standard SPI Formula:</strong> Earned Value ÷ Planned Value
-                  </div>
-                  
-                  {/* Step 1: Input Values */}
-                  <div className="bg-white border border-blue-300 rounded p-3">
-                    <h4 className="font-medium text-blue-900 mb-2">Step 1: Current Schedule Values</h4>
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="space-y-1">
-                        <div><strong>PV (Planned Value):</strong> {formatCurrency(metrics.plannedValue)}</div>
-                        <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
-                        <div><strong>Schedule Variance:</strong> {formatCurrency(metrics.scheduleVariance)}</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div><strong>SPI:</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Schedule Efficiency:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                        <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
-                      </div>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 space-y-1">
+                      <h4 className="font-medium text-blue-900">Baseline runway</h4>
+                      <p className="text-2xl font-bold text-blue-900">
+                        {baselineRunwaySummary}
+                      </p>
+                      <p className="text-sm text-blue-800">
+                        Counted from today ({todayText}) to your baseline finish date ({baselineFinishText || 'not provided yet'}).
+                      </p>
+                    </div>
+                    <div className="border border-slate-200 bg-white rounded-lg p-4 space-y-1">
+                      <h4 className="font-medium text-slate-900">Finish forecast</h4>
+                      <p className="text-2xl font-bold text-slate-900">
+                        {projectedFinishText || 'Forecast pending'}
+                      </p>
+                      <p className="text-sm text-slate-700">
+                        This is the date shown next to “Finish forecast” on the card.
+                      </p>
                     </div>
                   </div>
 
-                  {/* Step 2: SPI Calculation */}
-                  <div className="bg-white border border-blue-300 rounded p-3">
-                    <h4 className="font-medium text-blue-900 mb-2">Step 2: SPI Calculation</h4>
-                    <div className="text-xs space-y-2">
-                      <div><strong>Formula:</strong> SPI = EV ÷ PV</div>
-                      <div className="font-mono text-xs text-blue-700">
-                        SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
-                      </div>
-                      <div className="bg-blue-200 p-2 rounded font-mono text-xs font-bold text-blue-800">
-                        SPI = {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
-                      </div>
-                    </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-slate-900">Where the numbers come from</h4>
+                    <ul className="list-disc list-inside space-y-1 text-sm text-slate-700">
+                      <li><strong>Baseline finish date:</strong> {baselineFinishText || 'Add a baseline finish date in the project plan.'}</li>
+                      <li><strong>Today:</strong> {todayText} (used to count how many days remain).</li>
+                      <li><strong>Finish forecast:</strong> {projectedFinishText || 'Forecast pending'} (drives the date in the card header).</li>
+                    </ul>
                   </div>
 
-                  {/* Step 3: Timeline Analysis */}
-                  <div className="bg-white border border-blue-300 rounded p-3">
-                    <h4 className="font-medium text-blue-900 mb-2">Step 3: Timeline Analysis</h4>
-                    <div className="text-xs space-y-2">
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <div><strong>Project Duration:</strong> {Math.ceil((new Date(projectEndDate).getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days</div>
-                          <div><strong>Days Elapsed:</strong> {Math.ceil((new Date().getTime() - new Date(project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24))} days</div>
-                        </div>
-                        <div>
-                          <div><strong>Schedule Status:</strong> {metrics.schedulePerformanceIndex >= 1 ? 'Ahead' : 'Behind'}</div>
-                          <div><strong>Performance Level:</strong> {metrics.schedulePerformanceIndex >= 0.95 ? 'Excellent' : metrics.schedulePerformanceIndex >= 0.8 ? 'Concerning' : 'Critical'}</div>
-                        </div>
-                      </div>
-                    </div>
+                  <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-2 text-sm text-gray-700">
+                    <h4 className="font-medium text-gray-900">Plain-English math</h4>
+                    <p>Baseline runway = Baseline finish date − Today.</p>
+                    <p>Finish forecast = Today + Remaining work at your current completion pace.</p>
+                    <p className="text-xs text-gray-500">These are the only inputs used for the schedule card—no SPI is shown here.</p>
                   </div>
-
-                  {/* Interpretation moved to top-level "What This Means" card */}
                 </div>
               )}
             </div>

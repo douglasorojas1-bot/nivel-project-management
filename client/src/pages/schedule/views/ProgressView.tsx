@@ -513,7 +513,9 @@ const ProgressView: React.FC<ViewProps> = ({
                       status: status,
                       budgetSpent: toNumber(task.actualCost),
                       totalBudget: toNumber(task.estimatedCost),
-                    phase: null, // No artificial phase labeling - let card show real task info
+                    phase: task.phase ?? 'Other',
+                    contractor: task.contractor ?? null,
+                    subcontractor: task.subcontractor ?? null,
                     taskCount: null, // No artificial task counting
                     completedTasks: null, // No artificial completion counting  
                     atRiskTasks: null, // No artificial risk counting
@@ -687,6 +689,26 @@ const ProgressView: React.FC<ViewProps> = ({
                                     <p className="text-gray-600 leading-relaxed">
                                       {milestone.description}
                                     </p>
+                                    {(milestone.phase || milestone.contractor || milestone.subcontractor) && (
+                                      <div className="flex flex-wrap gap-2 mt-3 text-xs text-gray-500">
+                                        {milestone.phase && (
+                                          <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] uppercase tracking-wide">
+                                            {milestone.phase}
+                                          </Badge>
+                                        )}
+                                        {milestone.contractor && (
+                                          <span className="font-medium text-gray-700">
+                                            GC: {milestone.contractor}
+                                          </span>
+                                        )}
+                                        {milestone.subcontractor && (
+                                          <span className="inline-flex items-center gap-1 text-gray-600">
+                                            <ArrowRight className="h-3 w-3" />
+                                            {milestone.subcontractor}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                   
                                   <Badge 

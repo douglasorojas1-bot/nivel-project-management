@@ -47,14 +47,10 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 // NOTE: Active design work now happens in DashboardV2. Keep Dashboard untouched.
 import { Link, useParams, useLocation } from "wouter";
 import { ProjectHeader } from "@/components/project-header";
-import { HealthCards } from "@/components/health-cards";
-import { EarnedValueDashboard } from "@/components/earned-value-dashboard";
 import Navigation from "@/components/navigation";
-import { ProjectSidebar } from "@/components/project-sidebar";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
-import { TaskDetailDrawer } from "@/components/task-detail-drawer";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
@@ -62,11 +58,10 @@ import { AIBAR } from "@/components/frigade-ai-widget";
 import { FEATURE_FLAGS } from "@/lib/constants";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { useToast } from "@/hooks/use-toast";
-import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard, Shield } from "lucide-react";
+import { Bot, Play, Loader2, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard, Shield, Gauge, CircleDollarSign, ArrowRight } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -81,17 +76,50 @@ import { StakeholderDashboardView } from "@/components/stakeholder-dashboard-vie
 import { useStakeholderPreferences } from "@/hooks/use-stakeholder-preferences";
 import { useMilestoneMedia } from "@/hooks/use-milestone-media";
 import type { StakeholderMilestone } from "@/components/stakeholder-milestone-timeline";
-import { BenchmarkCard } from "@/components/pm-dashboard/benchmark-card";
 import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
+import { HealthScoreCard } from "@/components/pm-dashboard/health-score-card";
 import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
 import { ScheduleStatusCard } from "@/components/pm-dashboard/schedule-status-card";
 import { BudgetStatusCard } from "@/components/pm-dashboard/budget-status-card";
 import { ReadinessBoard } from "@/components/pm-dashboard/readiness-board";
+import { RiskAlertsDrawer } from "@/components/risk-alerts-drawer";
 import { SubcontractorScorecard } from "@/components/pm-dashboard/subcontractor-scorecard";
 import { formatCurrency } from "@/lib/earned-value";
-import { formatDateRange } from "@/lib/date-utils";
+import { formatDateRange, formatDate } from "@/lib/date-utils";
+import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 
 type EvSnapshotKey = "bac" | "ac" | "pv" | "ev";
+type PercentCompleteStatus = "ahead" | "lagging" | "on-track" | "no-budget" | "no-schedule" | "no-progress";
+type BudgetUsageStatus = "healthy" | "watch" | "critical" | "no-budget";
+type DialogStat = { label: string; value: string; description?: string };
+type TaskFilter = "all" | "active" | "completed" | "at-risk" | "scheduled";
+type TaskPulseStatus = "active" | "at-risk" | "scheduled";
+type TaskPulseRow = {
+  task: Task;
+  status: TaskPulseStatus;
+  dueDate: Date;
+  daysRemaining: number;
+  severity: number;
+  progress: number;
+};
+type ChangeOrderInsights = {
+  pendingTotal: number;
+  pendingCount: number;
+  approvedTotal: number;
+  approvedCount: number;
+  rejectedCount: number;
+  creditTotal: number;
+  largestPending: {
+    id: number;
+    title: string;
+    reference: string | null;
+    owner: string | null;
+    amount: number;
+    submittedDate: Date | null;
+  } | null;
+};
+
+import { ChangeOrderDialog } from "@/components/change-order-dialog";
 
 // NEW: Unified Data Management Architecture
 import { useUIState } from "@/lib/ui-state";
@@ -155,12 +183,14 @@ export default function DashboardV2() {
   const {
     project: currentProject,
     tasks,
+    changeOrders,
     earnedValueMetrics,
     earnedValueMetricsWithTrends,
     percentComplete,
     budgetUtilization,
     timelineProgress,
     actualProjectBudget,
+    totalActualCost,
     adaptiveThresholds,
     projectContext,
     refreshStrategy,
@@ -172,7 +202,6 @@ export default function DashboardV2() {
   const {
     ui: uiState,
     setTaskFilter,
-    setTradeFilter,
     setSelectedTask,
     setDialogOpen,
     setDashboardViewMode
@@ -243,8 +272,6 @@ export default function DashboardV2() {
 
   // UI state from React Query
   const selectedTaskId = uiState.selectedTaskId;
-  const taskFilter = uiState.taskFilter;
-  const tradeFilter = uiState.tradeFilter;
 
   // Derived state from React Query with performance optimization
   const project = currentProject;
@@ -300,12 +327,14 @@ export default function DashboardV2() {
   // State for Risk Management Center
   const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
   const [scenarioTask, setScenarioTask] = useState<Task | null>(null);
-  const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
-  const [detailTask, setDetailTask] = useState<Task | null>(null);
+  const [showRiskAlertsDrawer, setShowRiskAlertsDrawer] = useState(false);
   const [isBudgetPaceDialogOpen, setIsBudgetPaceDialogOpen] = useState(false);
   const [isEvSnapshotDialogOpen, setIsEvSnapshotDialogOpen] = useState(false);
+  const [isChangeOrderDialogOpen, setIsChangeOrderDialogOpen] = useState(false);
   const [evSnapshotView, setEvSnapshotView] = useState<EvSnapshotKey>("bac");
   const [budgetPaceView, setBudgetPaceView] = useState<"pv" | "ac">("pv");
+  const [isPercentCompleteDialogOpen, setIsPercentCompleteDialogOpen] = useState(false);
+  const [isBudgetUsageDialogOpen, setIsBudgetUsageDialogOpen] = useState(false);
 
   useEffect(() => {
     if (currentViewMode === "stakeholder") {
@@ -314,87 +343,86 @@ export default function DashboardV2() {
       setDialogOpen('showExpenseDialog', false);
       setDialogOpen('showAIDialog', false);
       setDialogOpen('showAIChat', false);
-      setShowTaskDetailDrawer(false);
       setShowScenarioBuilder(false);
-      setDetailTask(null);
       setScenarioTask(null);
+      setIsPercentCompleteDialogOpen(false);
+      setIsBudgetUsageDialogOpen(false);
     }
   }, [currentViewMode, setDialogOpen]);
 
-  // Calculate at-risk tasks using centralized status system
-  const atRiskTasks = useMemo(() => {
-    if (!tasks || tasks.length === 0) return [];
+  const atRiskTasks = useMemo(() => computeAtRiskTasks(tasks), [tasks]);
+  const riskCounts = useMemo(() => summarizeRiskCounts(atRiskTasks), [atRiskTasks]);
+  const taskPulseRows = useMemo<TaskPulseRow[]>(() => {
+    if (!tasks || tasks.length === 0) {
+      return [];
+    }
 
     const now = new Date();
+    const severityOrder: Record<TaskPulseStatus, number> = {
+      "at-risk": 0,
+      active: 1,
+      scheduled: 2,
+    };
 
-    return tasks
-      .map((task: Task) => {
-        const currentStatus = calculateTaskStatus(task, now);
-        if (currentStatus === 'complete') return null;
+    const rows: TaskPulseRow[] = [];
 
-        const taskEnd = new Date(task.endDate);
-        const taskStart = new Date(task.startDate);
-
-        // Handle edge cases for time calculation
-        const taskDuration = taskEnd.getTime() - taskStart.getTime();
-        const elapsedTime = now.getTime() - taskStart.getTime();
-
-        // Prevent division by zero and handle same-day tasks
-        let timeElapsed = 0;
-        if (taskDuration > 0) {
-          timeElapsed = elapsedTime / taskDuration;
-        } else if (taskDuration === 0 && now >= taskStart) {
-          // Same day task - consider it 100% elapsed if we're past the start time
-          timeElapsed = 1;
-        }
-
-        // Handle future tasks (negative elapsed time)
-        const expectedProgress = Math.min(100, Math.max(0, timeElapsed * 100));
-        const actualProgress = task.progressPercent || 0;
-        const progressGap = expectedProgress - actualProgress;
-
-        // Calculate budget risk
-        const budgetAllocated = parseFloat(task.estimatedCost || '0');
-        const budgetUsed = parseFloat(task.actualCost || '0');
-        const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
-
-        // Use centralized status - only include tasks that are actually at-risk
-        if (currentStatus !== 'at-risk') return null;
-
-        // Determine risk level
-        let riskLevel = 'Medium';
-        if (progressGap > 30 || budgetOverrunPercent > 50) {
-          riskLevel = 'Critical';
-        } else if (progressGap > 20 || budgetOverrunPercent > 30) {
-          riskLevel = 'High';
-        }
-
-        return {
-          ...task,
-          progressGap: Math.round(progressGap),
-          expectedProgress: Math.round(expectedProgress),
-          budgetOverrunPercent: Math.round(budgetOverrunPercent),
-          riskLevel
-        };
-      })
-      .filter((task: any): task is NonNullable<typeof task> => task !== null) // Type-safe filter
-      .sort((a: any, b: any) => {
-        // Sort by risk level (Critical first)
-        const riskOrder = { Critical: 0, High: 1, Medium: 2 };
-        return riskOrder[a.riskLevel as keyof typeof riskOrder] - riskOrder[b.riskLevel as keyof typeof riskOrder];
-      });
-  }, [tasks]);
-
-  // Count risks by level
-  const riskCounts = useMemo(() => {
-    const counts = { Critical: 0, High: 0, Medium: 0 };
-    atRiskTasks.forEach((task: any) => {
-      if (task.riskLevel && task.riskLevel in counts) {
-        counts[task.riskLevel as keyof typeof counts]++;
+    tasks.forEach((task) => {
+      const rawStatus = calculateTaskStatus(task, now);
+      if (rawStatus === "complete") {
+        return;
       }
+
+      const normalizedStatus: TaskPulseStatus =
+        rawStatus === "at-risk" ? "at-risk" : rawStatus === "active" ? "active" : "scheduled";
+
+      const fallbackDate = task.endDate ?? task.baselineEndDate ?? task.startDate;
+      const parsedDate = fallbackDate ? new Date(fallbackDate) : now;
+      const dueDate = Number.isNaN(parsedDate.getTime()) ? now : parsedDate;
+      const daysRemaining = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+      rows.push({
+        task,
+        status: normalizedStatus,
+        dueDate,
+        daysRemaining,
+        severity: severityOrder[normalizedStatus],
+        progress: task.progressPercent ?? 0,
+      });
     });
-    return counts;
-  }, [atRiskTasks]);
+
+    return rows
+      .sort((a, b) => {
+        if (a.severity !== b.severity) {
+          return a.severity - b.severity;
+        }
+        return a.dueDate.getTime() - b.dueDate.getTime();
+      })
+      .slice(0, 5);
+  }, [tasks]);
+  const getTaskStatusBadgeClass = (status: TaskPulseStatus) => {
+    switch (status) {
+      case "at-risk":
+        return "bg-rose-50 text-rose-600";
+      case "active":
+        return "bg-primary/10 text-primary";
+      case "scheduled":
+        return "bg-amber-50 text-amber-700";
+      default:
+        return "bg-muted text-muted-foreground";
+    }
+  };
+  const getTaskStatusBarClass = (status: TaskPulseStatus) => {
+    switch (status) {
+      case "at-risk":
+        return "bg-rose-500";
+      case "active":
+        return "bg-primary";
+      case "scheduled":
+        return "bg-amber-500";
+      default:
+        return "bg-muted-foreground/60";
+    }
+  };
 
   const milestoneTimelineData = useMemo<StakeholderMilestone[]>(() => {
     if (!project || !tasks.length) return [];
@@ -457,6 +485,75 @@ export default function DashboardV2() {
       .filter((milestone): milestone is StakeholderMilestone => milestone !== null);
   }, [project, tasks, getMediaForMilestone]);
 
+  const parseCurrencyValue = (value: unknown): number => {
+    const parsed = safeParseNumber(value);
+    return parsed !== null && Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const changeOrderInsights = useMemo<ChangeOrderInsights>(() => {
+    if (!changeOrders || changeOrders.length === 0) {
+      return {
+        pendingTotal: 0,
+        pendingCount: 0,
+        approvedTotal: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+        creditTotal: 0,
+        largestPending: null,
+      };
+    }
+
+    return changeOrders.reduce<ChangeOrderInsights>((acc, rawOrder) => {
+      const amount = parseCurrencyValue(rawOrder.amount);
+      const normalizedStatus = (rawOrder.status ?? "pending").toString().toLowerCase();
+      const normalizedType = (rawOrder.type ?? "scope").toString().toLowerCase();
+      const isCredit = normalizedType === "credit";
+      const netAmount = isCredit ? -amount : amount;
+
+      if (normalizedStatus === "approved") {
+        acc.approvedTotal += netAmount;
+        acc.approvedCount += 1;
+        if (isCredit) {
+          acc.creditTotal += amount;
+        }
+      } else if (normalizedStatus === "rejected") {
+        acc.rejectedCount += 1;
+      } else {
+        acc.pendingTotal += netAmount;
+        acc.pendingCount += 1;
+        if (!acc.largestPending || amount > acc.largestPending.amount) {
+          const submittedDate =
+            rawOrder.submittedDate instanceof Date
+              ? rawOrder.submittedDate
+              : rawOrder.submittedDate
+              ? new Date(rawOrder.submittedDate)
+              : null;
+          acc.largestPending = {
+            id: rawOrder.id,
+            title: rawOrder.title ?? "Pending change order",
+            reference: rawOrder.reference ?? null,
+            owner: rawOrder.owner ?? null,
+            amount,
+            submittedDate: Number.isNaN(submittedDate?.getTime() ?? NaN) ? null : submittedDate,
+          };
+        }
+
+        if (isCredit) {
+          acc.creditTotal += amount;
+        }
+      }
+      return acc;
+    }, {
+      pendingTotal: 0,
+      pendingCount: 0,
+      approvedTotal: 0,
+      approvedCount: 0,
+      rejectedCount: 0,
+      creditTotal: 0,
+      largestPending: null,
+    });
+  }, [changeOrders]);
+
   const currentSPI =
     earnedValueMetrics?.schedulePerformanceIndex ??
     earnedValueMetrics?.spi ??
@@ -483,9 +580,27 @@ export default function DashboardV2() {
     earnedValueMetrics?.cv ??
     (earnedValueValue - actualCostValue);
 
-  const budgetAtCompletionValue = actualProjectBudget;
+  const budgetAtCompletionValue =
+    earnedValueMetrics?.budgetAtCompletion ??
+    (earnedValueMetrics as any)?.budgetAtCompletion ??
+    actualProjectBudget;
+  
+  // If budgetAtCompletionValue assumes base budget (which is typical for initial project setup),
+  // we should add approved change orders to get the Current Approved Budget.
+  // However, if the backend already includes them, we might be double counting.
+  // Given the current implementation of `actualProjectBudget` usually coming from `projects.totalBudget`
+  // and `changeOrders` being separate, it's safer to assume we need to add them here for the dashboard view.
+  const currentApprovedBudget = budgetAtCompletionValue + changeOrderInsights.approvedTotal;
+
+  const serverEstimateAtCompletion =
+    earnedValueMetrics?.estimateAtCompletion ?? (earnedValueMetrics as any)?.estimateAtCompletion;
   const estimateAtCompletionValue =
-    currentCPI > 0 ? budgetAtCompletionValue / currentCPI : budgetAtCompletionValue;
+    typeof serverEstimateAtCompletion === "number" && Number.isFinite(serverEstimateAtCompletion)
+      ? serverEstimateAtCompletion
+      : currentCPI > 0
+      ? actualCostValue + (currentApprovedBudget - earnedValueValue) / currentCPI
+      : currentApprovedBudget;
+
   const pvVsAcPercent = plannedValue > 0 ? (actualCostValue / plannedValue) * 100 : 0;
   const pvVsAcProgress = Math.min(100, Math.max(0, pvVsAcPercent));
   const pvVsAcOverrun = plannedValue > 0 ? actualCostValue > plannedValue : false;
@@ -502,6 +617,56 @@ export default function DashboardV2() {
   const totalBudgetValue = Number(actualProjectBudget) || 0;
   const pvVsAcVariance = actualCostValue - plannedValue;
   const pvVsAcVarianceFormatted = formatCurrency(Math.abs(pvVsAcVariance));
+
+  const pickPositiveNumber = (...values: unknown[]): number | null => {
+    for (const value of values) {
+      const parsed = safeParseNumber(value);
+      if (parsed > 0) {
+        return parsed;
+      }
+    }
+    return null;
+  };
+  const pendingChangeOrdersValue =
+    changeOrderInsights.pendingCount > 0
+      ? changeOrderInsights.pendingTotal
+      : 0;
+  const bacWithPending = currentApprovedBudget + pendingChangeOrdersValue;
+  const eacWithPending = estimateAtCompletionValue + pendingChangeOrdersValue;
+  const changeOrderDeltaPercent =
+    currentApprovedBudget > 0
+      ? Math.round((pendingChangeOrdersValue / currentApprovedBudget) * 100)
+      : 0;
+  const changeOrderImpactTone =
+    pendingChangeOrdersValue === 0
+      ? "text-muted-foreground"
+      : changeOrderDeltaPercent < 0
+      ? "text-emerald-600"
+      : changeOrderDeltaPercent > 10
+      ? "text-rose-600"
+      : "text-amber-600";
+  const changeOrderBadgeText =
+    changeOrderInsights.pendingCount > 0
+      ? `${changeOrderInsights.pendingCount} pending • ${changeOrderDeltaPercent > 0 ? "+" : ""}${changeOrderDeltaPercent}%`
+      : changeOrderInsights.approvedCount > 0
+      ? `${changeOrderInsights.approvedCount} approved`
+      : "No COs";
+  const changeOrderNarrative = (() => {
+    if (changeOrderInsights.pendingCount > 0 && changeOrderInsights.largestPending) {
+      const { title, reference, owner, amount } = changeOrderInsights.largestPending;
+      const refText = reference ? ` (${reference})` : "";
+      const ownerText = owner ? ` • ${owner}` : "";
+      return `${title}${refText} is the biggest pending item at ${formatCurrency(amount)}${ownerText}.`;
+    }
+    if (changeOrderInsights.approvedCount > 0) {
+      const isNetReduction = changeOrderInsights.approvedTotal < 0;
+      const actionVerb = isNetReduction ? "reduced scope by" : "added";
+      const absAmount = Math.abs(changeOrderInsights.approvedTotal);
+      const suffix = isNetReduction ? "." : " to scope.";
+      return `${changeOrderInsights.approvedCount} approved CO${changeOrderInsights.approvedCount > 1 ? "s" : ""} ${actionVerb} ${formatCurrency(absAmount)}${suffix}`;
+    }
+    return "No change orders logged yet; scope equals the approved baseline.";
+  })();
   const budgetPaceDialogData = budgetPaceView === "pv"
     ? {
         title: "Planned Value (PV)",
@@ -642,6 +807,216 @@ export default function DashboardV2() {
     [tasks]
   );
 
+  const completionStats = useMemo(() => {
+    return tasks.reduce(
+      (acc, task) => {
+        const progress = task.progressPercent ?? 0;
+        if (progress >= 100) {
+          acc.completed += 1;
+        } else if (progress > 0) {
+          acc.inProgress += 1;
+        } else {
+          acc.notStarted += 1;
+        }
+        return acc;
+      },
+      { completed: 0, inProgress: 0, notStarted: 0 }
+    );
+  }, [tasks]);
+
+  const percentCompleteValue = Number.isFinite(percentComplete) ? Math.min(100, Math.max(0, Math.round(percentComplete))) : 0;
+  const timelineProgressValue = Number.isFinite(timelineProgress)
+    ? Math.min(100, Math.max(0, Math.round(timelineProgress ?? 0)))
+    : 0;
+  const percentCompleteDelta = percentCompleteValue - timelineProgressValue;
+  const hasScheduleBaseline = Boolean(project?.startDate && project?.endDate);
+  const hasBudgetBaseline = actualProjectBudget > 0;
+  const percentCompleteStatus: PercentCompleteStatus = !hasBudgetBaseline
+    ? "no-budget"
+    : !hasScheduleBaseline
+    ? "no-schedule"
+    : percentCompleteValue === 0 && timelineProgressValue === 0
+    ? "no-progress"
+    : percentCompleteDelta > 5
+    ? "ahead"
+    : percentCompleteDelta < -5
+    ? "lagging"
+    : "on-track";
+  const percentCompleteStatusMeta: Record<PercentCompleteStatus, { accent: string; color: string; emphasis: string; barColor: string }> = {
+    ahead: {
+      accent: "border-l-emerald-500",
+      color: "text-emerald-500",
+      emphasis: "Ahead of schedule",
+      barColor: "bg-emerald-500",
+    },
+    lagging: {
+      accent: "border-l-rose-500",
+      color: "text-rose-500",
+      emphasis: "Behind schedule",
+      barColor: "bg-rose-500",
+    },
+    "on-track": {
+      accent: "border-l-amber-500",
+      color: "text-amber-500",
+      emphasis: "On plan",
+      barColor: "bg-amber-500",
+    },
+    "no-budget": {
+      accent: "border-l-slate-200",
+      color: "text-muted-foreground",
+      emphasis: "Budget baseline needed",
+      barColor: "bg-muted-foreground/40",
+    },
+    "no-schedule": {
+      accent: "border-l-slate-200",
+      color: "text-muted-foreground",
+      emphasis: "Schedule baseline needed",
+      barColor: "bg-muted-foreground/40",
+    },
+    "no-progress": {
+      accent: "border-l-slate-200",
+      color: "text-muted-foreground",
+      emphasis: "Awaiting updates",
+      barColor: "bg-muted-foreground/40",
+    },
+  };
+  const percentCompleteMeta = percentCompleteStatusMeta[percentCompleteStatus];
+  const percentCompleteMessage = (() => {
+    if (!hasBudgetBaseline) {
+      return "Add your total budget to translate earned value into percent complete.";
+    }
+    if (!hasScheduleBaseline) {
+      return "Add project dates to compare completion to the schedule baseline.";
+    }
+    if (percentCompleteStatus === "no-progress") {
+      return "Log task updates to start tracking completion.";
+    }
+    if (percentCompleteStatus === "ahead") {
+      return `Work completion is ${Math.abs(percentCompleteDelta)}% ahead of schedule—keep resources aligned to maintain the lead.`;
+    }
+    if (percentCompleteStatus === "lagging") {
+      return `Work completion is ${Math.abs(percentCompleteDelta)}% behind schedule—prioritize recovery tasks.`;
+    }
+    return "Completion is pacing with the schedule baseline.";
+  })();
+  const formatPercentDelta = (value: number) => `${value >= 0 ? "+" : "-"}${Math.abs(value)}%`;
+  const percentCompleteVarianceLabel = hasScheduleBaseline
+    ? `${formatPercentDelta(percentCompleteDelta)} vs ${timelineProgressValue}% schedule target`
+    : "No schedule baseline";
+  const percentCompletePlainEnglish = hasScheduleBaseline
+    ? `We've completed ${percentCompleteValue}% of the work while the schedule expected ${timelineProgressValue}% by now, so we're ${formatPercentDelta(percentCompleteDelta)} relative to plan.`
+    : "Add project start and end dates to compare completion to the schedule baseline.";
+
+  const actualCostToDate = actualCostValue > 0 ? actualCostValue : totalActualCost;
+  const budgetUtilizationValue = Number.isFinite(budgetUtilization)
+    ? Math.max(0, Math.round(budgetUtilization))
+    : 0;
+  const budgetUsageDelta = budgetUtilizationValue - percentCompleteValue;
+  const remainingBudgetValue = hasBudgetBaseline ? actualProjectBudget - actualCostToDate : 0;
+  const budgetUsageStatus: BudgetUsageStatus = !hasBudgetBaseline
+    ? "no-budget"
+    : budgetUsageDelta > 5
+    ? "critical"
+    : budgetUsageDelta > 0
+    ? "watch"
+    : "healthy";
+  const budgetUsageStatusMeta: Record<BudgetUsageStatus, { accent: string; color: string; emphasis: string; barColor: string }> = {
+    healthy: {
+      accent: "border-l-emerald-500",
+      color: "text-emerald-500",
+      emphasis: "Spend pacing with work",
+      barColor: "bg-emerald-500",
+    },
+    watch: {
+      accent: "border-l-amber-500",
+      color: "text-amber-500",
+      emphasis: "Monitor spend",
+      barColor: "bg-amber-500",
+    },
+    critical: {
+      accent: "border-l-rose-500",
+      color: "text-rose-500",
+      emphasis: "Spend ahead of work",
+      barColor: "bg-rose-500",
+    },
+    "no-budget": {
+      accent: "border-l-slate-200",
+      color: "text-muted-foreground",
+      emphasis: "Budget baseline needed",
+      barColor: "bg-muted-foreground/40",
+    },
+  };
+  const budgetUsageMeta = budgetUsageStatusMeta[budgetUsageStatus];
+  const budgetUsageMessage = (() => {
+    if (!hasBudgetBaseline) {
+      return "Add the BAC to benchmark spending.";
+    }
+    if (budgetUsageStatus === "critical") {
+      return `We’re burning cash ${Math.abs(budgetUsageDelta)}% faster than the work is getting done—slow the spend or speed up the work to avoid overruns.`;
+    }
+    if (budgetUsageStatus === "watch") {
+      return `Spending is ${Math.abs(budgetUsageDelta)}% ahead of completed work—keep an eye on burn so it doesn’t turn into an overrun.`;
+    }
+    if (budgetUsageDelta < 0) {
+      return `Spending is ${Math.abs(budgetUsageDelta)}% behind the work completed—double-check invoicing so billing keeps up.`;
+    }
+    return "Spend is pacing with earned progress.";
+  })();
+  const completionPercentLabel = hasBudgetBaseline ? `${percentCompleteValue}% complete` : "Completion unavailable";
+  const budgetUsageVarianceLabel = hasBudgetBaseline
+    ? `${formatPercentDelta(budgetUsageDelta)} vs ${completionPercentLabel}`
+    : "Baseline not set";
+  const remainingBudgetPercent = hasBudgetBaseline
+    ? Math.max(0, Math.min(100, 100 - budgetUtilizationValue))
+    : 0;
+
+  const formatSignedCurrency = (value: number) => {
+    if (!Number.isFinite(value)) return formatCurrency(0);
+    const formatted = formatCurrency(Math.abs(value));
+    return value < 0 ? `-${formatted}` : formatted;
+  };
+
+  const percentCompleteDialogStats = useMemo<DialogStat[]>(
+    () => [
+      { label: "Completed tasks", value: `${completionStats.completed} / ${tasks.length}` },
+      { label: "In progress", value: `${completionStats.inProgress}` },
+      { label: "Not started", value: `${completionStats.notStarted}` },
+      { label: "At risk", value: `${atRiskTasks.length}` },
+      {
+        label: "Schedule position",
+        value: hasScheduleBaseline ? `${timelineProgressValue}%` : "No baseline",
+        description: "Where the baseline schedule says we should be today.",
+      },
+      {
+        label: "Variance",
+        value: percentCompleteVarianceLabel,
+        description: "Actual completion minus scheduled completion.",
+      },
+    ],
+    [completionStats, tasks.length, atRiskTasks.length, hasScheduleBaseline, timelineProgressValue, percentCompleteVarianceLabel]
+  );
+
+  const budgetUsageDialogStats = useMemo<DialogStat[]>(
+    () => [
+      { label: "Budget at Completion", value: hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Not set" },
+      { label: "Actual spend", value: formatCurrency(actualCostToDate) },
+      {
+        label: "Budget remaining",
+        value: hasBudgetBaseline ? `${formatSignedCurrency(remainingBudgetValue)} (${remainingBudgetPercent}% of BAC)` : "Not set",
+      },
+      {
+        label: "Usage vs completion",
+        value: budgetUsageVarianceLabel,
+        description: "How far spend is pacing ahead of or behind completed work.",
+      },
+    ],
+    [hasBudgetBaseline, actualProjectBudget, actualCostToDate, remainingBudgetValue, remainingBudgetPercent, budgetUsageVarianceLabel]
+  );
+
+  const budgetUsagePlainEnglish = hasBudgetBaseline
+    ? `You've spent ${budgetUtilizationValue}% of the budget (${formatCurrency(actualCostToDate)}) but only ${percentCompleteValue}% of the work is complete, so spend is ${formatPercentDelta(budgetUsageDelta)} ahead of progress.`
+    : "Add the authorized budget (BAC) to show how spend compares to completed work.";
+
   const evSnapshotStats = [
     {
       key: "bac" as const,
@@ -725,7 +1100,7 @@ export default function DashboardV2() {
           description: "Planned value as percentage of total budget.",
         },
         {
-          label: "Baseline span",
+          label: "Baseline dates",
           value: project
             ? formatDateRange(project.startDate.toString(), project.endDate.toString())
             : "Dates unavailable",
@@ -789,7 +1164,7 @@ export default function DashboardV2() {
               : "Baseline not set",
         },
         {
-          label: "Baseline span",
+          label: "Baseline dates",
           value: project
             ? formatDateRange(project.startDate.toString(), project.endDate.toString())
             : "Dates unavailable",
@@ -963,56 +1338,24 @@ export default function DashboardV2() {
     });
   };
 
-  const handleLogExpense = () => {
-    setShowExpenseDialog(true);
-  };
+  const handleGoToPlanTasks = useCallback(
+    (filter?: TaskFilter) => {
+      if (filter) {
+        setTaskFilter(filter);
+      }
+      setLocation("/schedule");
+    },
+    [setTaskFilter, setLocation]
+  );
 
-  const handleUpdateProgress = () => {
-    if (tasks.length === 0) {
-      toast({
-        title: "No Tasks",
-        description: "Please add tasks first before updating progress",
-        variant: "destructive",
-      });
-      return;
-    }
-    setShowProgressDialog(true);
-  };
+  const openTaskDetail = useCallback(
+    (task: Task) => {
+      // Navigate to Plan & Tasks page instead of opening drawer
+      handleGoToPlanTasks();
+    },
+    [handleGoToPlanTasks]
+  );
 
-  const handleGenerateReport = () => {
-    toast({
-      title: "Report Generated",
-      description: "Detailed project report has been created",
-    });
-  };
-
-  // Handle risk alert clicks - filter tasks and scroll to task list
-  const handleRiskAlertClick = (filterType: "scheduled" | "active" | "at-risk" | "all" | "completed") => {
-    setTaskFilter(filterType);
-    // Scroll to task list section
-    const taskListElement = document.querySelector('.task-list-section');
-    if (taskListElement) {
-      taskListElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    toast({
-      title: "Tasks Filtered",
-      description: `Showing ${filterType === 'at-risk' ? 'at-risk' : 'scheduled'} tasks only.`,
-    });
-  };
-
-  // Handle trade filter clicks - filter tasks by trade and scroll to task list
-  const handleTradeFilterClick = (trade: string) => {
-    setTradeFilter(trade);
-    // Scroll to task list section
-    const taskListElement = document.querySelector('.task-list-section');
-    if (taskListElement) {
-      taskListElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    toast({
-      title: "Tasks Filtered",
-      description: `Showing ${trade} trade tasks only.`,
-    });
-  };
 
   if (isLoading) {
     return <SkeletonLoader />;
@@ -1247,11 +1590,17 @@ export default function DashboardV2() {
           </div>
         </div>
 
-        <ProjectHeader
-          project={project}
-          onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
-          canEdit={canEdit && currentViewMode === "pm"}
-        />
+        <div className="mb-6 lg:mb-8">
+          <ProjectHeader
+            project={project}
+            canEdit={canEdit && currentViewMode === "pm"}
+            spi={currentSPI}
+            cpi={currentCPI}
+            percentComplete={percentComplete}
+            budgetUtilization={budgetUtilization}
+            timelineProgress={timelineProgress}
+          />
+        </div>
 
         {currentViewMode === "stakeholder" ? (
           <StakeholderDashboardView
@@ -1274,8 +1623,9 @@ export default function DashboardV2() {
             milestones={milestoneTimelineData}
           />
         ) : (
-          <div className="space-y-4 lg:space-y-8">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="space-y-6 lg:space-y-8">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
+              <HealthScoreCard spi={currentSPI} cpi={currentCPI} />
               <DailyDollarMeter
                 projectId={projectId}
                 actualCost={actualCostValue}
@@ -1283,24 +1633,146 @@ export default function DashboardV2() {
                 projectBudget={actualProjectBudget}
                 projectStartDate={project.startDate}
               />
-              <ScheduleStatusCard spi={currentSPI} scheduleVariance={scheduleVarianceValue} />
+              <ScheduleStatusCard
+                spi={currentSPI}
+                scheduleVariance={scheduleVarianceValue}
+                plannedValue={plannedValue}
+                earnedValue={earnedValueValue}
+              />
               <BudgetStatusCard
                 cpi={currentCPI}
                 budgetAtCompletion={budgetAtCompletionValue}
                 estimateAtCompletion={estimateAtCompletionValue}
                 costVariance={costVarianceValue}
+                actualCost={actualCostValue}
+                earnedValue={earnedValueValue}
               />
-              <BenchmarkCard spi={currentSPI} />
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-              <div className="lg:col-span-3 space-y-4 lg:space-y-8">
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  <FinishForecastCard
-                    projectEndDate={project.endDate}
-                    schedulePerformanceIndex={currentSPI}
-                  />
+            <div className="space-y-6 xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-6">
+              <div className="space-y-4 lg:space-y-8">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch">
+                  <div className="h-full">
+                    <FinishForecastCard
+                      projectEndDate={project.endDate}
+                      schedulePerformanceIndex={currentSPI}
+                      compactHeading
+                      hideDialogIndicator
+                    />
+                  </div>
                   <Card
-                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent}`}
+                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} h-full flex flex-col`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsPercentCompleteDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsPercentCompleteDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Work Progress
+                      </CardDescription>
+                      <CardTitle className="text-lg text-foreground">Percent Complete</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-3xl font-semibold text-foreground">
+                            {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {hasBudgetBaseline ? `Based on ${formatCurrency(actualProjectBudget)}` : "Set BAC to enable"}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={`text-[11px] font-medium rounded-full px-2 py-0.5 border-none bg-muted/50 ${percentCompleteMeta.color}`}
+                        >
+                          {percentCompleteMeta.emphasis}
+                        </Badge>
+                      </div>
+                      <div className="relative pt-2">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {hasBudgetBaseline ? `${percentCompleteValue}% complete` : "No baseline"}
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${percentCompleteMeta.barColor}`}
+                            style={{ width: hasBudgetBaseline ? `${percentCompleteValue}%` : "0%" }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
+                          <span>Schedule target {hasScheduleBaseline ? `${timelineProgressValue}%` : "N/A"}</span>
+                        </div>
+                      </div>
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${percentCompleteMeta.color} mt-auto`}>
+                        <Gauge className="h-3.5 w-3.5" />
+                        <span>{percentCompleteMessage}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card
+                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} h-full flex flex-col`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsBudgetUsageDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsBudgetUsageDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Spend Tracking
+                      </CardDescription>
+                      <CardTitle className="text-lg text-foreground">Budget Usage</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-3xl font-semibold text-foreground">
+                            {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "—"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {hasBudgetBaseline ? `${formatCurrency(actualCostToDate)} spent` : "Set BAC to enable"}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={`text-[11px] font-medium rounded-full px-2 py-0.5 border-none bg-muted/50 ${budgetUsageMeta.color}`}
+                        >
+                          {budgetUsageMeta.emphasis}
+                        </Badge>
+                      </div>
+                      <div className="relative pt-2">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {hasBudgetBaseline ? `${budgetUtilizationValue}% used` : "No baseline"}
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${budgetUsageMeta.barColor}`}
+                            style={{ width: hasBudgetBaseline ? `${Math.min(100, budgetUtilizationValue)}%` : "0%" }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-start text-[10px] text-muted-foreground mt-1">
+                          <span>Spend {formatCurrency(actualCostToDate)}</span>
+                        </div>
+                      </div>
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${budgetUsageMeta.color} mt-auto`}>
+                        <CircleDollarSign className="h-3.5 w-3.5" />
+                        <span>{budgetUsageMessage}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-3 items-stretch">
+                  <Card
+                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} h-full flex flex-col`}
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsEvSnapshotDialogOpen(true)}
@@ -1311,157 +1783,296 @@ export default function DashboardV2() {
                       }
                     }}
                   >
-                  <CardHeader className="space-y-1 pb-1">
-                    <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Earned Value Overview
-                    </CardDescription>
-                    <CardTitle className="text-lg text-foreground">EV Snapshot</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2 text-sm pt-0">
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
-                      <div className="space-y-0.5">
-                        <p>Planned Value (PV)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(plannedValue)}
-                        </p>
+                    <CardHeader className="space-y-1 pb-1">
+                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Earned Value Overview
+                      </CardDescription>
+                      <CardTitle className="text-lg text-foreground">EV Snapshot</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+                        <div className="space-y-0.5">
+                          <p>Planned Value (PV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(plannedValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Earned Value (EV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(earnedValueValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Actual Cost (AC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(actualCostValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Budget at Completion (BAC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(totalBudgetValue)}
+                          </p>
+                        </div>
                       </div>
-                      <div className="space-y-0.5">
-                        <p>Earned Value (EV)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(earnedValueValue)}
-                        </p>
+                      <div className="relative">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {plannedValue > 0 ? `${Math.round(evVsPvPercent)}%` : "No baseline"}
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
+                            style={{ width: plannedValue > 0 ? `${evVsPvProgress}%` : "0%" }}
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-0.5">
-                        <p>Actual Cost (AC)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(actualCostValue)}
-                        </p>
+                      <div
+                        className={`flex items-center gap-2 text-[11px] leading-tight ${
+                          evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
+                        } mt-auto`}
+                      >
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{evSnapshotMessage}</span>
                       </div>
-                      <div className="space-y-0.5">
-                        <p>Budget at Completion (BAC)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(totalBudgetValue)}
-                        </p>
+                    </CardContent>
+                  </Card>
+                  <Card
+                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 ${
+                      pvVsAcOverrun ? "border-l-4 border-l-rose-500" : "border-l-4 border-l-emerald-500"
+                    } h-full flex flex-col`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsBudgetPaceDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsBudgetPaceDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                        PV vs AC
+                      </CardDescription>
+                      <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
+                        <div className="space-y-0.5">
+                          <p>Planned Value (PV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(plannedValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Actual Cost (AC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(actualCostValue)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="relative">
-                      <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                        {plannedValue > 0 ? `${Math.round(evVsPvPercent)}%` : "No baseline"}
-                      </span>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
-                          style={{ width: plannedValue > 0 ? `${evVsPvProgress}%` : "0%" }}
-                        />
+                      <div className="relative">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {Math.round(pvVsAcProgress)}%
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"}`}
+                            style={{ width: `${pvVsAcProgress}%` }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div
-                      className={`flex items-center gap-2 text-[11px] leading-tight ${
-                        evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
-                      }`}
-                    >
-                      <TrendingUp className="h-3.5 w-3.5" />
-                      <span>{evSnapshotMessage}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card
-                  className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 ${
-                    pvVsAcOverrun ? "border-l-4 border-l-rose-500" : "border-l-4 border-l-emerald-500"
-                  }`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setIsBudgetPaceDialogOpen(true)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setIsBudgetPaceDialogOpen(true);
-                    }
-                  }}
-                >
-                  <CardHeader className="space-y-1 pb-1">
-                    <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                      PV vs AC
-                    </CardDescription>
-                    <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 text-sm pt-0">
-                    <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
-                      <div className="space-y-0.5">
-                        <p>Planned Value (PV)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(plannedValue)}
-                        </p>
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"} mt-auto`}>
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{pvVsAcMessage}</span>
                       </div>
-                      <div className="space-y-0.5">
-                        <p>Actual Cost (AC)</p>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(actualCostValue)}
-                        </p>
+                    </CardContent>
+                  </Card>
+                  <Card 
+                    className="rounded-2xl border border-border/60 bg-card/80 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md"
+                    onClick={() => setIsChangeOrderDialogOpen(true)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIsChangeOrderDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Change Order Impact
+                          </CardDescription>
+                          <CardTitle className="text-lg text-foreground">CO Exposure</CardTitle>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] font-semibold rounded-full px-2 py-0.5">
+                          {changeOrderBadgeText}
+                        </Badge>
                       </div>
-                    </div>
-                    <div className="relative">
-                      <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                        {Math.round(pvVsAcProgress)}%
-                      </span>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"
-                          }`}
-                          style={{ width: `${pvVsAcProgress}%` }}
-                        />
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      {changeOrderInsights.pendingCount > 0 ? (
+                        <>
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <span>Pending COs</span>
+                            <span className="text-base font-semibold text-foreground">
+                              {formatCurrency(pendingChangeOrdersValue)}
+                            </span>
+                          </div>
+                          <div className="space-y-1 text-[11px] text-muted-foreground">
+                            <div className="flex items-center justify-between">
+                              <span>BAC → BAC′</span>
+                              <span className="font-semibold text-foreground">
+                                {formatCurrency(currentApprovedBudget)} → {formatCurrency(bacWithPending)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span>EAC → EAC′</span>
+                              <span className="font-semibold text-foreground">
+                                {formatCurrency(estimateAtCompletionValue)} → {formatCurrency(eacWithPending)}
+                              </span>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex flex-col gap-3 flex-1 justify-center text-center py-2">
+                          <div className="text-sm text-muted-foreground">
+                            {changeOrders.length === 0 ? "No change orders logged." : "No pending change orders."}
+                          </div>
+                          <div className="space-y-1 text-[11px] text-muted-foreground opacity-80">
+                             <div className="flex items-center justify-between">
+                              <span>Current BAC</span>
+                              <span className="font-semibold text-foreground">{formatCurrency(currentApprovedBudget)}</span>
+                            </div>
+                             <div className="flex items-center justify-between">
+                              <span>Current EAC</span>
+                              <span className="font-semibold text-foreground">{formatCurrency(estimateAtCompletionValue)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {(changeOrderInsights.pendingCount + changeOrderInsights.approvedCount + changeOrderInsights.rejectedCount) > 0 && (
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
+                          <span>
+                            {changeOrderInsights.pendingCount} pending • {changeOrderInsights.approvedCount} approved • {changeOrderInsights.rejectedCount} rejected
+                          </span>
+                          {changeOrderInsights.creditTotal > 0 && (
+                            <span className="font-semibold text-foreground">
+                              Credits {formatCurrency(changeOrderInsights.creditTotal)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${changeOrderImpactTone} mt-auto`}>
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>{changeOrderNarrative}</span>
                       </div>
-                    </div>
-                    <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"}`}>
-                      <TrendingUp className="h-3.5 w-3.5" />
-                      <span>{pvVsAcMessage}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-              <HealthCards projectId={projectId} />
-              <EarnedValueDashboard projectId={projectId} />
-              <ReadinessBoard
-                tasks={tasks}
-                onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
-              />
-              <SubcontractorScorecard />
-              <div className="task-list-section">
-                <TaskListEfficient
+                    </CardContent>
+                  </Card>
+                </div>
+                <ReadinessBoard
                   tasks={tasks}
-                  onEditTask={(task) => {
-                    setDetailTask(task);
-                    setShowTaskDetailDrawer(true);
-                  }}
-                  initialFilter={taskFilter}
-                  onFilterChange={setTaskFilter}
-                  tradeFilter={tradeFilter || undefined}
-                  onTradeFilterChange={setTradeFilter}
+                  onInspectTask={openTaskDetail}
                 />
+                <SubcontractorScorecard tasks={tasks} />
               </div>
+              <aside className="space-y-4 lg:space-y-6 xl:sticky xl:top-24">
+                <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm">
+                  <CardHeader className="pb-3 space-y-1">
+                    <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Task Pulse
+                    </CardDescription>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-lg text-foreground">
+                        {atRiskTasks.length > 0 ? "Top At-Risk Tasks" : "Upcoming This Week"}
+                      </CardTitle>
+                      <Badge
+                        variant={atRiskTasks.length > 0 ? "destructive" : "outline"}
+                        className="rounded-full px-3 py-1 text-[11px] font-semibold"
+                      >
+                        {atRiskTasks.length > 0 ? `${atRiskTasks.length} at risk` : `${tasks.length} total`}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {atRiskTasks.length > 0 ? "Prioritize these recoveries before the next huddle." : "Next wave of work due within 7 days."}
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {taskPulseRows.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border/80 p-6 text-center text-sm text-muted-foreground">
+                        All active tasks are pacing as expected.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {taskPulseRows.map((entry) => (
+                          <div
+                            key={entry.task.id ?? entry.task.name}
+                            className="rounded-xl border border-border/70 bg-card/90 p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground line-clamp-1">{entry.task.name}</p>
+                                <p className="text-[12px] text-muted-foreground">
+                                  {entry.daysRemaining < 0
+                                    ? `${Math.abs(entry.daysRemaining)}d overdue`
+                                    : entry.daysRemaining === 0
+                                    ? "Due today"
+                                    : `Due in ${entry.daysRemaining}d`}{" "}
+                                  • {formatDate(entry.dueDate)}
+                                </p>
+                              </div>
+                              <Badge className={`text-[11px] font-medium capitalize ${getTaskStatusBadgeClass(entry.status)}`}>
+                                {entry.status.replace("-", " ")}
+                              </Badge>
+                            </div>
+                            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Progress</span>
+                              <div className="flex-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className={`h-full rounded-full ${getTaskStatusBarClass(entry.status)}`}
+                                  style={{ width: `${Math.min(100, Math.max(0, entry.progress))}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] text-muted-foreground">{Math.round(entry.progress)}%</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3 text-sm">
+                    <span className="text-xs text-muted-foreground">
+                      Showing {taskPulseRows.length} of {tasks.length} tasks
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1 text-sm"
+                      onClick={() => handleGoToPlanTasks(atRiskTasks.length ? "at-risk" : undefined)}
+                    >
+                      View Plan
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </Card>
+              </aside>
             </div>
-            <div className="space-y-4">
-              <ProjectSidebar
-                project={project}
-                tasks={tasks}
-                riskCounts={riskCounts}
-                onAddTask={() => setShowAddTaskDialog(true)}
-                onLogExpense={handleLogExpense}
-                onUpdateProgress={handleUpdateProgress}
-                onGenerateReport={handleGenerateReport}
-                onFilterByTrade={handleTradeFilterClick}
-                adaptiveThresholds={adaptiveThresholds}
-                projectContext={projectContext}
-                refreshStrategy={refreshStrategy}
-                lastUpdated={lastUpdated}
-              />
-            </div>
-          </div>
           </div>
         )}
       </main>
+
+      <ChangeOrderDialog
+        open={isChangeOrderDialogOpen}
+        onOpenChange={setIsChangeOrderDialogOpen}
+        changeOrders={changeOrders}
+        budgetAtCompletion={currentApprovedBudget}
+        estimateAtCompletion={estimateAtCompletionValue}
+        tasks={tasks}
+      />
 
       <Dialog
         open={isEvSnapshotDialogOpen}
@@ -1801,6 +2412,236 @@ export default function DashboardV2() {
         </DialogContent>
       </Dialog>
 
+      <Dialog
+        open={isPercentCompleteDialogOpen}
+        onOpenChange={setIsPercentCompleteDialogOpen}
+      >
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Percent Complete</DialogTitle>
+            <DialogDescription>
+              Earned value progress compared to the total authorized budget.
+            </DialogDescription>
+          </DialogHeader>
+          <Alert className="bg-muted/40 border border-border/60">
+            <AlertDescription className={`text-sm ${percentCompleteMeta.color}`}>
+              {percentCompleteMessage}
+            </AlertDescription>
+          </Alert>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1">
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Plain language</p>
+            <p className="text-sm text-muted-foreground">
+              {percentCompletePlainEnglish}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {percentCompleteDialogStats.map((stat) => (
+              <div key={stat.label} className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+                <p className="text-base font-semibold text-foreground">{stat.value}</p>
+                {stat.description && (
+                  <p className="text-[11px] text-muted-foreground">{stat.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Work complete</p>
+            <p className="text-3xl font-semibold text-foreground">
+              {hasBudgetBaseline ? `${percentCompleteValue}%` : "Baseline not set"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {hasBudgetBaseline
+                ? `Calculated from BAC ${formatCurrency(actualProjectBudget)} and earned value ${formatCurrency(earnedValueValue)}.`
+                : "Add a BAC to unlock this metric."}
+            </p>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                <span>Schedule target {hasScheduleBaseline ? `${timelineProgressValue}%` : "No baseline"}</span>
+                <span>Gap vs schedule</span>
+              </div>
+              <div className="h-2 rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${percentCompleteMeta.barColor}`}
+                  style={{ width: hasBudgetBaseline ? `${percentCompleteValue}%` : "0%" }}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
+            <p className="text-sm text-muted-foreground">
+              Percent complete converts earned value into a schedule-ready percentage so you can see if work is pacing with the baseline.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Formula</p>
+            <p className="text-sm font-semibold text-foreground">Percent Complete = (Earned Value ÷ BAC) × 100</p>
+          </div>
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="percent-complete-steps">
+              <AccordionTrigger className="text-sm text-muted-foreground hover:no-underline">
+                Show calculation steps
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <p>1. Total earned value (Σ task budget × % complete) = {formatCurrency(totalEVFromTasks || earnedValueValue)}.</p>
+                  <p>
+                    2. Budget at Completion (BAC) ={" "}
+                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
+                  </p>
+                  <p>
+                    3. Percent Complete = (
+                    {formatCurrency(totalEVFromTasks || earnedValueValue)} ÷{" "}
+                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "BAC"}
+                    ) × 100 = {hasBudgetBaseline ? `${percentCompleteValue}%` : "N/A"}.
+                  </p>
+                </div>
+                <div className="space-y-2 pt-3">
+                  {budgetPaceTaskBreakdown.map((task) => (
+                    <div key={`percent-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                            {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                          </p>
+                        </div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {formatCurrency(task.evContribution)}
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
+                      </p>
+                    </div>
+                  ))}
+                  <p className="text-sm font-semibold text-foreground">
+                    Σ EV = {formatCurrency(totalEVFromTasks || earnedValueValue)}
+                  </p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isBudgetUsageDialogOpen}
+        onOpenChange={setIsBudgetUsageDialogOpen}
+      >
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Budget Usage</DialogTitle>
+            <DialogDescription>
+              Real-time view of spend versus the authorized budget.
+            </DialogDescription>
+          </DialogHeader>
+          <Alert className="bg-muted/40 border border-border/60">
+            <AlertDescription className={`text-sm ${budgetUsageMeta.color}`}>
+              {budgetUsageMessage}
+            </AlertDescription>
+          </Alert>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1">
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Plain language</p>
+            <p className="text-sm text-muted-foreground">
+              {budgetUsagePlainEnglish}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {budgetUsageDialogStats.map((stat) => (
+              <div key={stat.label} className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+                <p className="text-base font-semibold text-foreground">{stat.value}</p>
+                {stat.description && (
+                  <p className="text-[11px] text-muted-foreground">{stat.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Budget burn</p>
+            <p className="text-3xl font-semibold text-foreground">
+              {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "Baseline not set"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {hasBudgetBaseline
+                ? `${formatCurrency(actualCostToDate)} of ${formatCurrency(actualProjectBudget)} spent to date.`
+                : "Add a BAC to unlock budget usage."}
+            </p>
+            <div className="relative pt-2">
+              <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                {budgetUsageVarianceLabel}
+              </span>
+              <div className="h-2 rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${budgetUsageMeta.barColor}`}
+                  style={{ width: hasBudgetBaseline ? `${Math.min(100, budgetUtilizationValue)}%` : "0%" }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
+                <span>Spend {formatCurrency(actualCostToDate)}</span>
+                <span>{hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "No baseline"} BAC</span>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
+            <p className="text-sm text-muted-foreground">
+              The gauge compares money spent to work earned so you can see if cash burn is pacing with progress.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Formula</p>
+            <p className="text-sm font-semibold text-foreground">Budget Usage = (Actual Spend ÷ BAC) × 100</p>
+          </div>
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="budget-usage-steps">
+              <AccordionTrigger className="text-sm text-muted-foreground hover:no-underline">
+                Show calculation steps
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <p>1. Sum task-level actual cost entries = {formatCurrency(totalACFromTasks || actualCostToDate)}.</p>
+                  <p>
+                    2. BAC = {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
+                  </p>
+                  <p>
+                    3. Budget Usage = (
+                    {formatCurrency(totalACFromTasks || actualCostToDate)} ÷{" "}
+                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "BAC"}
+                    ) × 100 = {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "N/A"}.
+                  </p>
+                </div>
+                <div className="space-y-2 pt-3">
+                  {budgetPaceTaskBreakdown.map((task) => (
+                    <div key={`budget-usage-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                            {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                          </p>
+                        </div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {formatCurrency(task.actualCost)}
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Logged spend = {formatCurrency(task.actualCost)}
+                      </p>
+                    </div>
+                  ))}
+                  <p className="text-sm font-semibold text-foreground">
+                    Σ Actual spend = {formatCurrency(totalACFromTasks || actualCostToDate)}
+                  </p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </DialogContent>
+      </Dialog>
+
       {currentViewMode === "pm" && (
         <>
           <AddTaskDialog
@@ -1823,6 +2664,13 @@ export default function DashboardV2() {
             tasks={tasks}
             open={showExpenseDialog}
             onOpenChange={setShowExpenseDialog}
+          />
+          <RiskAlertsDrawer
+            tasks={tasks}
+            projectEndDate={project?.endDate ?? new Date()}
+            open={showRiskAlertsDrawer}
+            onOpenChange={setShowRiskAlertsDrawer}
+            projectBudget={totalBudgetValue}
           />
 
           {FEATURE_FLAGS.AI_UI && (
@@ -1865,15 +2713,6 @@ export default function DashboardV2() {
             </>
           )}
 
-          <TaskDetailDrawer
-            task={detailTask}
-            open={showTaskDetailDrawer && detailTask !== null}
-            onOpenChange={(open) => {
-              setShowTaskDetailDrawer(open);
-              if (!open) setDetailTask(null);
-            }}
-            projectId={projectId}
-          />
 
           {showScenarioBuilder && scenarioTask && (
             <Dialog

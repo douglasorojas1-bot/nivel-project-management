@@ -25,7 +25,7 @@ const appNavItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/dashboard-v2', icon: LayoutDashboard, label: 'Dashboard V2' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
-  { to: '/schedule', icon: Calendar, label: 'Schedule' },
+  { to: '/schedule', icon: Calendar, label: 'Plan & Tasks' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
 ];
 

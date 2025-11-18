@@ -1,4 +1,6 @@
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/earned-value";
 
 interface BudgetStatusCardProps {
@@ -6,11 +8,35 @@ interface BudgetStatusCardProps {
   budgetAtCompletion: number;
   estimateAtCompletion: number;
   costVariance: number;
+  actualCost: number;
+  earnedValue: number;
 }
 
-const formatVariance = (value: number) => {
-  const prefix = value >= 0 ? "+" : "-";
-  return `${prefix}${formatCurrency(Math.abs(value))}`;
+const budgetMeta = {
+  positive: {
+    accent: "border-l-emerald-500",
+    label: "Cost efficiency holding",
+    copy: "Cost performance is ahead of plan.",
+    valueColor: "text-emerald-600",
+  },
+  neutral: {
+    accent: "border-l-slate-200",
+    label: "Spending on target",
+    copy: "Tracking close to target; continue monitoring spend.",
+    valueColor: "text-slate-700",
+  },
+  negative: {
+    accent: "border-l-rose-500",
+    label: "Potential overrun",
+    copy: "Actuals are outpacing earned value.",
+    valueColor: "text-rose-600",
+  },
+} as const;
+
+const getBudgetMetaKey = (cpi: number, variance: number) => {
+  if (cpi >= 1.02 || variance >= 0) return "positive";
+  if (cpi <= 0.98 || variance < 0) return "negative";
+  return "neutral";
 };
 
 export function BudgetStatusCard({
@@ -18,30 +44,103 @@ export function BudgetStatusCard({
   budgetAtCompletion,
   estimateAtCompletion,
   costVariance,
+  actualCost,
+  earnedValue,
 }: BudgetStatusCardProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const safeCPI = Number.isFinite(cpi) && cpi > 0 ? cpi : 1;
-  const bacLabel = formatCurrency(Math.max(0, budgetAtCompletion));
-  const eacLabel = formatCurrency(Math.max(0, estimateAtCompletion));
-  const varianceLabel = Number.isFinite(costVariance) ? formatVariance(costVariance) : "N/A";
-  const advisory = costVariance >= 0 ? "Cost efficiency OK." : "Overruns detected; review spend plan.";
+  const varianceValue = Number.isFinite(costVariance) ? costVariance : 0;
+  const metaKey = getBudgetMetaKey(safeCPI, varianceValue);
+  const meta = budgetMeta[metaKey];
+
+  const { cvLabel, bacLabel, eacLabel, eacCalcText, cvNarrative } = useMemo(() => {
+    const bac = Math.max(0, budgetAtCompletion);
+    const eac = Math.max(0, estimateAtCompletion);
+    const varianceText = `${varianceValue >= 0 ? "+" : "-"}${formatCurrency(Math.abs(varianceValue))}`;
+    const eacCalculation =
+      safeCPI > 0
+        ? `AC (${formatCurrency(actualCost)}) + ((BAC ${formatCurrency(bac)} − EV ${formatCurrency(earnedValue)}) ÷ ${safeCPI.toFixed(2)} CPI) = ${formatCurrency(
+            eac
+          )}`
+        : `Using BAC (${formatCurrency(bac)}) as fallback due to CPI = 0.`;
+
+    return {
+      bacLabel: formatCurrency(bac),
+      eacLabel: formatCurrency(eac),
+      cvLabel: varianceText,
+      eacCalcText: eacCalculation,
+      cvNarrative:
+        varianceValue >= 0
+          ? "Earned value is meeting or exceeding spend."
+          : "Actual cost is running ahead of progress; investigate drivers.",
+    };
+  }, [varianceValue, budgetAtCompletion, estimateAtCompletion, actualCost, earnedValue, safeCPI]);
 
   return (
-    <Card className="border-border/60 bg-card/80 shadow-sm rounded-2xl">
-      <CardHeader className="pb-2">
-        <CardDescription className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
-          Budget Status
-        </CardDescription>
-        <CardTitle className="text-base font-semibold text-muted-foreground">CPI signal</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1 text-sm text-muted-foreground">
-        <p className="text-3xl font-semibold text-foreground">{safeCPI.toFixed(2)} CPI</p>
-        <p className="text-sm text-muted-foreground">
-          BAC vs EAC: {bacLabel} → {eacLabel}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          CV: {varianceLabel}. {advisory}
-        </p>
-      </CardContent>
-    </Card>
+    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <DialogTrigger asChild>
+        <Card
+          role="button"
+          tabIndex={0}
+          className={`border border-border/60 bg-card/80 shadow-sm rounded-2xl border-l-4 ${meta.accent} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setIsDialogOpen(true);
+            }
+          }}
+        >
+          <CardHeader className="space-y-1 pb-1">
+            <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+              Cost Performance Index (CPI)
+            </CardDescription>
+            <CardTitle className="tracking-tight text-lg font-bold text-foreground">CPI</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm pt-0">
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-semibold text-foreground">{safeCPI.toFixed(2)}</p>
+              <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
+            </div>
+            <div className="text-[11px] leading-tight text-muted-foreground">
+              {meta.copy}
+            </div>
+            <div className={`flex items-baseline gap-2 text-[11px] ${varianceValue >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+              <span>Cost variance</span>
+              <span className="font-semibold">{cvLabel}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </DialogTrigger>
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Cost performance</DialogTitle>
+          <DialogDescription>Real-time CPI, variance, and EAC derived from the shared earned value dataset.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost Performance Index (CPI)</p>
+            <p className="text-2xl font-semibold text-foreground">{safeCPI.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground">{meta.copy}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost variance (Earned Value − Actual Cost)</p>
+            <p className="text-2xl font-semibold text-foreground">{cvLabel}</p>
+            <p className="text-xs text-muted-foreground">{cvNarrative}</p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-2 text-sm text-muted-foreground">
+          <p>
+            CPI tells us how efficiently we are turning spend into earned value: numbers above 1.0 mean we are getting more value for each
+            dollar spent, while numbers below 1.0 mean costs are outpacing progress. Cost variance is the dollar version of the same equation
+            (earned value minus actual cost), so it quickly shows whether we are burning cash faster than the work completed.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
+          <p>CPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(actualCost)} = {safeCPI.toFixed(2)}</p>
+          <p>Cost variance = {formatCurrency(earnedValue)} − {formatCurrency(actualCost)} = {cvLabel}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

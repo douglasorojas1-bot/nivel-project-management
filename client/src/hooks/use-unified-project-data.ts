@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useEffect } from "react";
 import { useProjectSSE } from '@/hooks/use-sse';
 import { usePageVisibility } from '@/hooks/use-page-visibility';
-import { Task, Project } from "@shared/schema";
+import { Task, Project, ChangeOrder } from "@shared/schema";
 import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
@@ -31,6 +31,7 @@ interface UnifiedProjectData {
   // Raw server data
   project: Project | undefined;
   tasks: Task[];
+  changeOrders: ChangeOrder[];
   isLoading: boolean;
   error: any;
   
@@ -81,6 +82,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
 
   const project: Project | undefined = (data as any)?.project;
   const tasks: Task[] = (data as any)?.tasks || [];
+  const changeOrders: ChangeOrder[] = (data as any)?.changeOrders || [];
 
   // Subscribe to SSE for this project (push-based updates) and pause when hidden
   const isVisible = usePageVisibility();
@@ -394,6 +396,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     // Raw data
     project,
     tasks,
+    changeOrders,
     isLoading,
     error,
     

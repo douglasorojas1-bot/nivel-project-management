@@ -52,21 +52,16 @@ export function BenchmarkCard({ spi }: BenchmarkCardProps) {
 
   return (
     <Card className="h-full">
-      <CardHeader className="gap-3">
-        <div className="space-y-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
-            Peer Performance Insight
-          </div>
-          <CardTitle className="text-lg font-semibold text-foreground">Benchmarks (Beta)</CardTitle>
-        </div>
-        <CardDescription>
-          Peers are anonymized projects in similar scope.
+      <CardHeader className="space-y-1 pb-1">
+        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+          Peer Performance Insight
         </CardDescription>
+        <CardTitle className="text-lg text-foreground">Benchmarks (Beta)</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1">
-          <div className="text-xl font-semibold text-foreground">{normalizedSPI.toFixed(2)}</div>
-          <div className="text-[11px] text-muted-foreground uppercase tracking-[0.04em]">{percentileLabel}</div>
+      <CardContent className="space-y-4 text-sm pt-0">
+        <div className="space-y-0.5">
+          <div className="text-sm font-semibold text-foreground">{normalizedSPI.toFixed(2)}</div>
+          <div className="text-[11px] leading-tight text-muted-foreground">{percentileLabel}</div>
         </div>
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
           <CollapsibleTrigger className="flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80">

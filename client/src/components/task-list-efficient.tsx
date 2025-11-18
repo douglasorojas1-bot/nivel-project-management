@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect } from "react";
 import { Task } from "@shared/schema";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp } from "lucide-react";
+import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 
@@ -18,13 +18,24 @@ interface TaskListEfficientProps {
   projectEndDate?: Date | string;
   tradeFilter?: string;
   onTradeFilterChange?: (trade: string | null) => void;
+  variant?: "card" | "embedded";
 }
 
-export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", onFilterChange, projectEndDate, tradeFilter, onTradeFilterChange }: TaskListEfficientProps) {
+export function TaskListEfficient({
+  tasks,
+  onEditTask,
+  initialFilter = "all",
+  onFilterChange,
+  projectEndDate,
+  tradeFilter,
+  onTradeFilterChange,
+  variant = "card",
+}: TaskListEfficientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "scheduled">(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewDensity, setViewDensity] = useState<'normal' | 'compact'>('normal');
+  const isEmbedded = variant === "embedded";
   const itemsPerPage = viewDensity === 'compact' ? 20 : 15;
 
   // Handle task click - opens unified task detail drawer managed by Dashboard
@@ -32,8 +43,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     onEditTask?.(task);
   };
 
-  // Trade classification function
-  const getTaskTrade = (taskName: string): string => {
+  const deriveTradeFromName = (taskName: string): string => {
     const name = taskName.toLowerCase();
     if (name.includes('permit') || name.includes('planning') || name.includes('approval')) return 'Permits';
     if (name.includes('demolition') || name.includes('demo') || name.includes('remove')) return 'Demolition';
@@ -41,6 +51,13 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
     if (name.includes('mep') || name.includes('electrical') || name.includes('plumbing') || name.includes('hvac') || name.includes('mechanical')) return 'MEP';
     if (name.includes('interior') || name.includes('finish') || name.includes('flooring') || name.includes('paint') || name.includes('drywall')) return 'Interior Finishes';
     return 'General';
+  };
+
+  const getTaskTrade = (task: Task): string => {
+    if (task.phase && task.phase.trim().length > 0) {
+      return task.phase;
+    }
+    return deriveTradeFromName(task.name);
   };
 
   // Filter tasks based on search, status, and trade using centralized status
@@ -51,7 +68,7 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
                            task.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const currentStatus = calculateTaskStatus(task, today);
       const matchesStatus = statusFilter === "all" || currentStatus === statusFilter;
-      const matchesTrade = !tradeFilter || getTaskTrade(task.name) === tradeFilter;
+      const matchesTrade = !tradeFilter || getTaskTrade(task) === tradeFilter;
       return matchesSearch && matchesStatus && matchesTrade;
     });
   }, [tasks, searchTerm, statusFilter, tradeFilter]);
@@ -83,262 +100,293 @@ export function TaskListEfficient({ tasks, onEditTask, initialFilter = "all", on
 
 
 
-  return (
-    <Card className="card-depth scrollbar-dark">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center justify-between text-hierarchy-primary">
-          <span>Tasks ({filteredTasks.length})</span>
-          <div className="flex items-center gap-2">
-            {(statusFilter !== "all" || tradeFilter) && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => {
-                  handleStatusChange("all");
-                  onTradeFilterChange?.(null);
-                }}
-                className="text-xs btn-secondary-depth"
-              >
-                Clear Filters
-              </Button>
-            )}
-            {tradeFilter && (
-              <Badge variant="outline" className="text-xs">
-                {tradeFilter} Trade
-              </Badge>
-            )}
-            <div className="text-sm text-hierarchy-tertiary">
-              {filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}
-            </div>
-          </div>
-        </CardTitle>
-        
-        {/* Search and Filter Controls */}
-        <div className="flex flex-col sm:flex-row gap-2 pt-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              placeholder="Search tasks..."
-              value={searchTerm}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 input-depth"
-            />
-          </div>
-          <Select value={statusFilter} onValueChange={handleStatusChange}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="scheduled">Scheduled</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="at-risk">At Risk</SelectItem>
-              <SelectItem value="complete">Complete</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={viewDensity} onValueChange={(value: 'normal' | 'compact') => setViewDensity(value)}>
-            <SelectTrigger className="w-[120px]">
-              <SelectValue placeholder="View density" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="normal">Normal ({15} per page)</SelectItem>
-              <SelectItem value="compact">Compact ({20} per page)</SelectItem>
-            </SelectContent>
-          </Select>
+  const headerSection = (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-3 text-hierarchy-primary">
+          <span className="text-base font-semibold">Tasks ({filteredTasks.length})</span>
+          {(statusFilter !== "all" || tradeFilter) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                handleStatusChange("all");
+                onTradeFilterChange?.(null);
+              }}
+              className="text-xs btn-secondary-depth"
+            >
+              Clear filters
+            </Button>
+          )}
         </div>
-      </CardHeader>
-      
-      <CardContent className="pt-3">
-        {/* Task List */}
-        <div className="grid gap-3">
-          {paginatedTasks.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
-            </div>
-          ) : (
-            paginatedTasks.map((task) => {
-              // Fix budget calculations with proper number parsing
-              const actualCost = typeof task.actualCost === 'string' ? parseFloat(task.actualCost) || 0 : task.actualCost || 0;
-              const budgetCost = typeof task.estimatedCost === 'string' ? parseFloat(task.estimatedCost) || 0 : task.estimatedCost || 0;
-              const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
-              
-              // Calculate task duration in days
-              const startDate = new Date(task.startDate);
-              const endDate = new Date(task.endDate);
-              const taskDurationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
-              
-              // Calculate days remaining and centralized status
-              const today = new Date();
-              const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-              const currentStatus = calculateTaskStatus(task, today);
-              
+        <div className="flex flex-wrap items-center gap-2 text-sm text-hierarchy-tertiary">
+          {tradeFilter && (
+            <Badge variant="outline" className="text-xs">
+              {tradeFilter} Trade
+            </Badge>
+          )}
+          <div>{filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}</div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
+          <Input
+            placeholder="Search tasks..."
+            value={searchTerm}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="pl-10 input-depth"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
+          <SelectTrigger className="w-[140px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="scheduled">Scheduled</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="at-risk">At Risk</SelectItem>
+            <SelectItem value="complete">Complete</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={viewDensity} onValueChange={(value: 'normal' | 'compact') => setViewDensity(value)}>
+          <SelectTrigger className="w-[120px]">
+            <SelectValue placeholder="View density" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="normal">Normal ({15} per page)</SelectItem>
+            <SelectItem value="compact">Compact ({20} per page)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
 
-              
-              return (
-                <div key={`${task.id}-${currentStatus}`} className="group relative overflow-hidden bg-card rounded-lg shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-pointer" onClick={() => handleTaskClick(task)}>
-                  <div className="p-4">
-                    {/* Task header */}
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start gap-2 mb-1">
-                          <h3 className="text-base font-semibold text-card-foreground leading-tight">{task.name}</h3>
-                          <Badge className={`text-xs font-medium ${getStatusBadgeVariant(currentStatus)} flex-shrink-0`}>
-                            {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
-                          </Badge>
-                        </div>
-                        {task.description && (
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            {task.description}
-                          </p>
-                        )}
+  const listSection = (
+    <>
+      <div className="grid gap-3">
+        {paginatedTasks.length === 0 ? (
+          <div className="py-8 text-center text-muted-foreground">
+            {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
+          </div>
+        ) : (
+          paginatedTasks.map((task) => {
+            const actualCost = typeof task.actualCost === 'string' ? parseFloat(task.actualCost) || 0 : task.actualCost || 0;
+            const budgetCost = typeof task.estimatedCost === 'string' ? parseFloat(task.estimatedCost) || 0 : task.estimatedCost || 0;
+            const budgetUsedPercent = budgetCost > 0 ? Math.round((actualCost / budgetCost) * 100) : 0;
+            const startDate = new Date(task.startDate);
+            const endDate = new Date(task.endDate);
+            const taskDurationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+            const today = new Date();
+            const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            const currentStatus = calculateTaskStatus(task, today);
+            const tradeLabel = getTaskTrade(task);
+            const contractorLabel = task.contractor?.trim();
+            const subcontractorLabel = task.subcontractor?.trim();
+
+            return (
+              <div
+                key={`${task.id}-${currentStatus}`}
+                className="group relative cursor-pointer overflow-hidden rounded-lg bg-card shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+                onClick={() => handleTaskClick(task)}
+              >
+                <div className="p-4">
+                  <div className="mb-3 flex items-start justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-start gap-2">
+                        <h3 className="text-base font-semibold leading-tight text-card-foreground">{task.name}</h3>
+                        <Badge className={`text-xs font-medium ${getStatusBadgeVariant(currentStatus)} flex-shrink-0`}>
+                          {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
+                        </Badge>
                       </div>
-                      
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleTaskClick(task);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 flex-shrink-0 hover:bg-primary/10 hover:text-primary ml-2"
-                      >
-                        <Edit className="h-3 w-3" />
-                      </Button>
+                      {task.description && (
+                        <p className="text-xs text-muted-foreground leading-relaxed">{task.description}</p>
+                      )}
+                      {(tradeLabel || contractorLabel || subcontractorLabel) && (
+                        <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                          {tradeLabel && (
+                            <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] uppercase tracking-wide">
+                              {tradeLabel}
+                            </Badge>
+                          )}
+                          {contractorLabel && (
+                            <Badge variant="secondary" className="rounded-full px-2 py-0 text-[10px] font-medium text-foreground">
+                              GC: {contractorLabel}
+                            </Badge>
+                          )}
+                          {subcontractorLabel && (
+                            <span className="inline-flex items-center gap-1">
+                              <ArrowRight className="h-3 w-3" />
+                              {subcontractorLabel}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    
-                    {/* Task info grid - Enhanced with duration columns */}
-                    <div className="grid grid-cols-6 gap-2 mb-3 text-xs">
-                      <div className="bg-neutral-subtle rounded p-2">
-                        <div className="flex items-center gap-1 text-muted-foreground mb-1">
-                          <Calendar className="h-3 w-3" />
-                          <span className="font-medium">Start</span>
-                        </div>
-                        <div className="font-semibold text-foreground">
-                          {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        </div>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTaskClick(task);
+                      }}
+                      className="ml-2 flex h-7 w-7 flex-shrink-0 items-center justify-center p-0 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-primary/10 hover:text-primary"
+                    >
+                      <Edit className="h-3 w-3" />
+                    </Button>
+                  </div>
+
+                  <div className="mb-3 grid grid-cols-6 gap-2 text-xs">
+                    <div className="rounded bg-neutral-subtle p-2">
+                      <div className="mb-1 flex items-center gap-1 text-muted-foreground">
+                        <Calendar className="h-3 w-3" />
+                        <span className="font-medium">Start</span>
                       </div>
-                      <div className="bg-neutral-subtle rounded p-2">
-                        <div className="flex items-center gap-1 text-muted-foreground mb-1">
-                          <Clock className="h-3 w-3" />
-                          <span className="font-medium">Duration</span>
-                        </div>
-                        <div className="font-semibold text-foreground">
-                          {taskDurationDays} days
-                        </div>
-                      </div>
-                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--info-surface))" }}>
-                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--info-text))" }}>
-                          <Clock className="h-3 w-3" />
-                          <span className="font-medium">Days Left</span>
-                        </div>
-                        <div className="font-semibold" style={{ color: "hsl(var(--info-text))" }}>
-                          {daysRemaining > 0 ? `${daysRemaining}` : currentStatus === 'complete' ? 'Done' : 'Overdue'}
-                        </div>
-                      </div>
-                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--primary-surface))" }}>
-                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
-                          <DollarSign className="h-3 w-3" />
-                          <span className="font-medium">Est. Budget</span>
-                        </div>
-                        <div className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
-                          ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
-                        </div>
-                      </div>
-                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--warning-surface))" }}>
-                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--warning-text))" }}>
-                          <TrendingUp className="h-3 w-3" />
-                          <span className="font-medium">Actual Cost</span>
-                        </div>
-                        <div className="font-semibold" style={{ color: "hsl(var(--warning-text))" }}>
-                          ${actualCost >= 1000 ? `${(actualCost / 1000).toFixed(0)}k` : actualCost.toFixed(0)}
-                        </div>
-                      </div>
-                      <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--success-surface))" }}>
-                        <div className="flex items-center gap-1" style={{ color: "hsl(var(--success-text))" }}>
-                          <TrendingUp className="h-3 w-3" />
-                          <span className="font-medium">Budget Var</span>
-                        </div>
-                        <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-error' : 'text-success'}`}>
-                          {budgetUsedPercent}%
-                        </div>
+                      <div className="font-semibold text-foreground">
+                        {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </div>
                     </div>
-                    
-                    {/* Progress section */}
-                    <div className="bg-neutral-subtle rounded p-2.5">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-muted-foreground">Progress: {task.progressPercent}%</span>
-                        <span className="text-xs text-muted-foreground">
-                          Budget: {budgetUsedPercent}% used
-                        </span>
+                    <div className="rounded bg-neutral-subtle p-2">
+                      <div className="mb-1 flex items-center gap-1 text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        <span className="font-medium">Duration</span>
                       </div>
-                      <div className="w-full rounded-full h-2" style={{ backgroundColor: "hsl(var(--neutral-200))" }}>
-                        <div 
-                          className={`h-2 rounded-full transition-all duration-300 ${
-                            currentStatus === 'complete' ? 'bg-success' :
-                            currentStatus === 'active' ? 'bg-primary' :
-                            currentStatus === 'at-risk' ? 'bg-error' :
-                            'bg-neutral-400'
-                          }`}
-                          style={{ width: `${task.progressPercent}%` }}
-                        ></div>
+                      <div className="font-semibold text-foreground">{taskDurationDays} days</div>
+                    </div>
+                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--info-surface))" }}>
+                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--info-text))" }}>
+                        <Clock className="h-3 w-3" />
+                        <span className="font-medium">Days Left</span>
+                      </div>
+                      <div className="font-semibold" style={{ color: "hsl(var(--info-text))" }}>
+                        {daysRemaining > 0 ? `${daysRemaining}` : currentStatus === 'complete' ? 'Done' : 'Overdue'}
+                      </div>
+                    </div>
+                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--primary-surface))" }}>
+                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
+                        <DollarSign className="h-3 w-3" />
+                        <span className="font-medium">Est. Budget</span>
+                      </div>
+                      <div className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
+                        ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
+                      </div>
+                    </div>
+                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--warning-surface))" }}>
+                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--warning-text))" }}>
+                        <TrendingUp className="h-3 w-3" />
+                        <span className="font-medium">Actual Cost</span>
+                      </div>
+                      <div className="font-semibold" style={{ color: "hsl(var(--warning-text))" }}>
+                        ${actualCost >= 1000 ? `${(actualCost / 1000).toFixed(0)}k` : actualCost.toFixed(0)}
+                      </div>
+                    </div>
+                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--success-surface))" }}>
+                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--success-text))" }}>
+                        <TrendingUp className="h-3 w-3" />
+                        <span className="font-medium">Budget Var</span>
+                      </div>
+                      <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-error' : 'text-success'}`}>
+                        {budgetUsedPercent}%
                       </div>
                     </div>
                   </div>
-                  
-                  {/* Status indicator line */}
-                  <div className={`absolute top-0 left-0 w-full h-0.5 ${
-                    currentStatus === 'complete' ? 'bg-success' :
-                    currentStatus === 'active' ? 'bg-primary' :
-                    currentStatus === 'at-risk' ? 'bg-error' :
-                    'bg-[hsl(var(--neutral-400))]'
-                  }`}></div>
-                </div>
-              );
-            })
-          )}
-        </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-6 pt-4 border-t">
-            <div className="text-sm text-muted-foreground">
-              Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredTasks.length)} of {filteredTasks.length} tasks
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <Button
-                    key={page}
-                    variant={currentPage === page ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setCurrentPage(page)}
-                    className="h-8 w-8 p-0"
-                  >
-                    {page}
-                  </Button>
-                ))}
+                  <div className="rounded bg-neutral-subtle p-2.5">
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">Progress: {task.progressPercent}%</span>
+                      <span className="text-xs text-muted-foreground">Budget: {budgetUsedPercent}% used</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full" style={{ backgroundColor: "hsl(var(--neutral-200))" }}>
+                      <div
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          currentStatus === 'complete'
+                            ? 'bg-success'
+                            : currentStatus === 'active'
+                            ? 'bg-primary'
+                            : currentStatus === 'at-risk'
+                            ? 'bg-error'
+                            : 'bg-neutral-400'
+                        }`}
+                        style={{ width: `${task.progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className={`absolute left-0 top-0 h-0.5 w-full ${
+                    currentStatus === 'complete'
+                      ? 'bg-success'
+                      : currentStatus === 'active'
+                      ? 'bg-primary'
+                      : currentStatus === 'at-risk'
+                      ? 'bg-error'
+                      : 'bg-[hsl(var(--neutral-400))]'
+                  }`}
+                />
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage + 1)}
-                disabled={currentPage === totalPages}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+            );
+          })
         )}
-      </CardContent>
+      </div>
+
+      {totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-between border-t pt-4">
+          <div className="text-sm text-muted-foreground">
+            Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredTasks.length)} of {filteredTasks.length} tasks
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center space-x-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <Button
+                  key={page}
+                  variant={currentPage === page ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentPage(page)}
+                  className="h-8 w-8 p-0"
+                >
+                  {page}
+                </Button>
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (isEmbedded) {
+    return (
+      <div className="space-y-4">
+        <div className="px-4">
+          {headerSection}
+        </div>
+        {listSection}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="card-depth scrollbar-dark">
+      <CardHeader className="pb-3">{headerSection}</CardHeader>
+      <CardContent className="pt-3">{listSection}</CardContent>
     </Card>
   );
 }

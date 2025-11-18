@@ -1,26 +1,11 @@
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { TriangleAlert, Info, Plus, Receipt, Calendar, FileText, Zap, TrendingUp, Settings, CheckCircle } from "lucide-react";
-import { formatCurrency } from "@/lib/earned-value";
-import { getDaysRemaining } from "@/lib/date-utils";
-import { calculateTaskStatus } from "@/lib/task-status";
-import { TaskListEfficient } from "./task-list-efficient";
 import { RiskAlertsDrawer } from "./risk-alerts-drawer";
-import { AIAnalysisDialog } from "./ai-analysis-dialog";
-import { RiskManagementCenter } from "./risk-management-center";
-import { RealTimeSyncIndicator, NetworkStatusIndicator } from "./real-time-sync-indicator";
 import { Project, Task } from "@shared/schema";
 
 interface ProjectSidebarProps {
   project: Project;
   tasks: Task[];
   riskCounts: { Critical: number; High: number; Medium: number };
-  onAddTask: () => void;
-  onLogExpense: () => void;
-  onUpdateProgress: () => void;
-  onGenerateReport: () => void;
   onFilterByTrade?: (trade: string) => void;
   adaptiveThresholds?: any;
   projectContext?: any;
@@ -28,14 +13,10 @@ interface ProjectSidebarProps {
   lastUpdated?: Date;
 }
 
-export function ProjectSidebar({ 
-  project, 
-  tasks, 
-  riskCounts, 
-  onAddTask, 
-  onLogExpense, 
-  onUpdateProgress, 
-  onGenerateReport, 
+export function ProjectSidebar({
+  project,
+  tasks,
+  riskCounts,
   onFilterByTrade,
   adaptiveThresholds,
   projectContext,
@@ -43,12 +24,6 @@ export function ProjectSidebar({
   lastUpdated
 }: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
-  const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
-  
-  const totalSpent = tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0);
-  const totalBudget = parseFloat(project.totalBudget);
-  const remainingBudget = totalBudget - totalSpent;
-  const daysRemaining = getDaysRemaining(project.endDate.toString());
 
   const handleRiskDrawerOpen = () => {
     setIsRiskDrawerOpen(true);
@@ -63,134 +38,6 @@ export function ProjectSidebar({
 
   return (
     <div className="space-y-6">
-      {/* Real-time sync indicator at top */}
-      {lastUpdated && refreshStrategy && (
-        <div className="flex items-center justify-between">
-          <RealTimeSyncIndicator
-            lastUpdated={lastUpdated}
-            refreshStrategy={refreshStrategy}
-            onRefresh={() => window.location.reload()}
-            projectContext={projectContext}
-          />
-          <NetworkStatusIndicator />
-        </div>
-      )}
-
-      {/* Risk Management Center - now surfaced above summary/actions */}
-      <RiskManagementCenter 
-        tasks={tasks} 
-        riskCounts={riskCounts}
-        onOpenDrawer={handleRiskDrawerOpen}
-        adaptiveThresholds={adaptiveThresholds}
-        projectContext={projectContext}
-      />
-      
-      {/* Project Summary - current budget/timeline snapshot */}
-      <Card className="card-depth overflow-hidden border-border shadow-sm">
-        <CardHeader className="bg-neutral-subtle border-b border-border">
-          <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-success-subtle flex items-center justify-center">
-                <Info className="w-4 h-4 text-success" />
-              </div>
-              <div>
-                <div className="font-semibold text-success">Project Summary</div>
-                <div className="text-xs text-muted-foreground font-normal">Budget & Timeline</div>
-              </div>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-5 space-y-4">
-          <div className="space-y-3">
-            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
-              <span className="text-sm font-medium text-hierarchy-secondary">Budget Used</span>
-              <span className="font-semibold text-hierarchy-primary">
-                {formatCurrency(totalSpent)} / {formatCurrency(totalBudget)}
-              </span>
-            </div>
-            
-            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
-              <span className="text-sm font-medium text-hierarchy-secondary">Remaining</span>
-              <span className={`font-semibold ${remainingBudget >= 0 ? 'text-success' : 'text-error'}`}>
-                {formatCurrency(remainingBudget)}
-              </span>
-            </div>
-            
-            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
-              <span className="text-sm font-medium text-hierarchy-secondary">Days Remaining</span>
-              <Badge variant={daysRemaining <= 30 ? "destructive" : "secondary"} className="text-xs">
-                {daysRemaining} days
-              </Badge>
-            </div>
-            
-            <div className="flex justify-between items-center p-3 rounded-lg bg-card border border-border shadow-sm">
-              <span className="text-sm font-medium text-hierarchy-secondary">Active Tasks</span>
-              <span className="font-semibold text-hierarchy-primary">
-                {tasks.filter(task => {
-                  const currentStatus = calculateTaskStatus(task, new Date());
-                  return currentStatus === 'active' || currentStatus === 'at-risk';
-                }).length} of {tasks.length}
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Quick Actions - tools */}
-      <Card className="card-depth overflow-hidden border-border shadow-sm">
-        <CardHeader className="bg-primary-subtle border-b border-border">
-          <CardTitle className="text-lg text-hierarchy-primary flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-primary-subtle flex items-center justify-center">
-                <Zap className="w-4 h-4 text-primary" />
-              </div>
-              <div>
-                <div className="font-semibold text-primary">Quick Actions</div>
-                <div className="text-xs text-muted-foreground font-normal">Project Tools</div>
-              </div>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-5 space-y-3">
-          <Button 
-            onClick={onAddTask} 
-            className="w-full justify-start h-11 bg-primary text-primary-foreground border border-primary/30 hover:bg-primary/90 transition-colors duration-200 shadow-sm"
-          >
-            <div className="p-1.5 rounded-lg bg-primary-foreground/10 mr-3">
-              <Plus className="h-4 w-4 text-primary-foreground" />
-            </div>
-            Add Task
-          </Button>
-          <Button 
-            onClick={onLogExpense} 
-            className="w-full justify-start h-11 bg-primary text-primary-foreground border border-primary/30 hover:bg-primary/90 transition-colors duration-200 shadow-sm"
-          >
-            <div className="p-1.5 rounded-lg bg-primary-foreground/10 mr-3">
-              <Receipt className="h-4 w-4 text-primary-foreground" />
-            </div>
-            Log Expense
-          </Button>
-          <Button 
-            onClick={onUpdateProgress} 
-            className="w-full justify-start h-11 bg-primary text-primary-foreground border border-primary/30 hover:bg-primary/90 transition-colors duration-200 shadow-sm"
-          >
-            <div className="p-1.5 rounded-lg bg-primary-foreground/10 mr-3">
-              <TrendingUp className="h-4 w-4 text-primary-foreground" />
-            </div>
-            Update Progress
-          </Button>
-          <Button 
-            onClick={onGenerateReport} 
-            className="w-full justify-start h-11 bg-primary text-primary-foreground border border-primary/30 hover:bg-primary/90 transition-colors duration-200 shadow-sm"
-          >
-            <div className="p-1.5 rounded-lg bg-primary-foreground/10 mr-3">
-              <FileText className="h-4 w-4 text-primary-foreground" />
-            </div>
-            Generate Report
-          </Button>
-        </CardContent>
-      </Card>
-
       {/* Risk Alerts Drawer */}
       <RiskAlertsDrawer 
         open={isRiskDrawerOpen}
@@ -198,17 +45,7 @@ export function ProjectSidebar({
         tasks={tasks}
         projectEndDate={project.endDate}
         onFilterByTrade={handleFilterByTrade}
-      />
-
-      {/* AI Analysis Dialog */}
-      <AIAnalysisDialog
-        open={isAIDialogOpen}
-        onOpenChange={setIsAIDialogOpen}
-        title="AI Dashboard Analysis"
-        analysisButtonText="Dashboard Analysis"
-        runAIValidation={async () => "Dashboard analysis completed"}
-        runCompleteApplicationAnalysis={async () => "Complete application analysis completed"}
-        showChatButton={true}
+        projectBudget={project ? parseFloat(project.totalBudget) : 0}
       />
     </div>
   );

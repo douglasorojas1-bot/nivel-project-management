@@ -36,6 +36,8 @@ export const tasks = pgTable("tasks", {
   statusOverride: text("status_override"), // scheduled, active, complete, at-risk (nullable)
   dependencies: text("dependencies"), // comma-separated task IDs
   phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
+  contractor: text("contractor"), // Prime or managing contractor responsible for the task
+  subcontractor: text("subcontractor"), // Trade partner executing the work
   lastModifiedBy: text("last_modified_by"), // User who last modified the task
   lastModifiedAt: timestamp("last_modified_at"), // When the task was last modified
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -48,6 +50,30 @@ export const tasks = pgTable("tasks", {
   validPhase: check("valid_phase", sql`${table.phase} IN ('Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other')`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
+}));
+
+export const changeOrders = pgTable("change_orders", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }).notNull(),
+  taskId: integer("task_id").references(() => tasks.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  reference: text("reference"),
+  status: text("status").notNull().default("pending"),
+  type: text("type").notNull().default("scope"),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  submittedDate: timestamp("submitted_date").defaultNow(),
+  decisionDate: timestamp("decision_date"),
+  requestedBy: text("requested_by"),
+  owner: text("owner"),
+  riskLevel: text("risk_level").default("medium"),
+  scheduleImpactDays: integer("schedule_impact_days").default(0),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  validStatus: check("valid_co_status", sql`${table.status} IN ('draft', 'pending', 'approved', 'rejected')`),
+  validType: check("valid_co_type", sql`${table.type} IN ('scope', 'allowance', 'credit', 'contingency')`),
+  validRisk: check("valid_co_risk", sql`${table.riskLevel} IN ('low', 'medium', 'high')`),
 }));
 
 export const progressUpdates = pgTable("progress_updates", {
@@ -120,6 +146,8 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
     errorMap: () => ({ message: "Phase must be one of: Planning, Demolition, Structural, MEP, Finishes, Other" }),
   }).default("Other"),
   dependencies: z.string().optional(),
+  contractor: z.string().max(255, "Contractor name too long").optional(),
+  subcontractor: z.string().max(255, "Subcontractor name too long").optional(),
 }).refine(data => new Date(data.endDate) > new Date(data.startDate), {
   message: "End date must be after start date",
   path: ["endDate"],
@@ -135,6 +163,55 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
     return !isNaN(num) && num >= 0 && num <= 1000000;
   }, "Actual cost must be a positive number up to $1M"),
   notes: z.string().max(1000, "Notes too long").optional(),
+});
+
+export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  projectId: z.number().int().positive(),
+  taskId: z.number().int().positive().optional(),
+  title: z.string().min(1, "Title is required").max(255, "Title too long"),
+  reference: z.string().max(50, "Reference too long").optional(),
+  status: z.enum(["draft", "pending", "approved", "rejected"]).default("pending"),
+  type: z.enum(["scope", "allowance", "credit", "contingency"]).default("scope"),
+  amount: z.union([z.string().min(1), z.number()]).transform((value) => {
+    return typeof value === "number" ? value.toString() : value;
+  }).refine(val => {
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0 && num <= 1000000;
+  }, "Amount must be a positive number up to $1M"),
+  submittedDate: z.preprocess(
+    (value) => {
+      if (!value) return undefined;
+      if (value instanceof Date) return value;
+      const parsed = new Date(value as string);
+      return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+    },
+    z.date().optional()
+  ),
+  decisionDate: z.preprocess(
+    (value) => {
+      if (!value) return undefined;
+      if (value instanceof Date) return value;
+      const parsed = new Date(value as string);
+      return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+    },
+    z.date().optional()
+  ),
+  requestedBy: z.string().max(120, "Requested by too long").optional(),
+  owner: z.string().max(120, "Owner too long").optional(),
+  riskLevel: z.enum(["low", "medium", "high"]).default("medium"),
+  scheduleImpactDays: z.preprocess(
+    (value) => {
+      if (value === undefined || value === null || value === "") return undefined;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    },
+    z.number().int().min(-60).max(120).optional()
+  ),
+  description: z.string().max(2000, "Description too long").optional(),
 });
 
 // Data integrity validation functions
@@ -416,6 +493,8 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
 export type InsertProgressUpdate = z.infer<typeof insertProgressUpdateSchema>;
 export type ProgressUpdate = typeof progressUpdates.$inferSelect;
+export type InsertChangeOrder = z.infer<typeof insertChangeOrderSchema>;
+export type ChangeOrder = typeof changeOrders.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertRole = z.infer<typeof insertRoleSchema>;

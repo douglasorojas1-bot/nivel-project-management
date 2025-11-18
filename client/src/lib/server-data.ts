@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Task, Project, ProgressUpdate, insertTaskSchema, insertProjectSchema } from '@shared/schema';
-import { useApiContext } from './api-context';
+import { useOptionalApiContext } from './api-context';
 import { QUERY_KEYS, API_ENDPOINTS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
 import { useCacheManager, CACHE_CONFIG } from './cache-management';
+import { apiRequest as defaultApiRequest } from './queryClient';
 
 /**
  * Server data hooks using React Query for caching and synchronization
@@ -46,6 +47,11 @@ const clearAllCacheTimeouts = () => {
     clearTimeout(timeoutId);
   });
   cacheUpdateTimeouts.clear();
+};
+
+const useResolvedApiRequest = () => {
+  const context = useOptionalApiContext();
+  return context?.apiRequest ?? defaultApiRequest;
 };
 
 // Enhanced apiRequest with timeout handling
@@ -197,7 +203,7 @@ const cleanupExpiredCache = () => {
 };
 
 export function useProjectData(projectId: number) {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   // Initialize cache management
   useCacheManager();
   
@@ -213,7 +219,7 @@ export function useProjectData(projectId: number) {
       }
       
       // Cache for offline use with debouncing
-      debouncedSetOfflineData(`project-${projectId}-dashboard`, data);
+      debouncedSetOfflineData(`project-${projectId}-dashboard-v2`, data);
       
       return data;
     },
@@ -221,12 +227,12 @@ export function useProjectData(projectId: number) {
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
-    placeholderData: () => getOfflineData(`project-${projectId}-dashboard`), // Offline support
+    placeholderData: () => getOfflineData(`project-${projectId}-dashboard-v2`), // Offline support
   });
 }
 
 export function useAllProjects() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   
   return useQuery({
     queryKey: ['/api/projects'],
@@ -240,19 +246,19 @@ export function useAllProjects() {
       }
       
       // Cache for offline use with debouncing
-      debouncedSetOfflineData('all-projects', data);
+      debouncedSetOfflineData('all-projects-v2', data);
       
       return data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
-    placeholderData: () => getOfflineData('all-projects'), // Offline support
+    placeholderData: () => getOfflineData('all-projects-v2'), // Offline support
   });
 }
 
 export function useTasksByProject(projectId: number) {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   
   return useQuery({
     queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId),
@@ -273,13 +279,16 @@ export function useTasksByProject(projectId: number) {
         endDate: z.string(),
         description: z.string().optional(),
         dependencies: z.string().optional(),
-      }));
+        contractor: z.string().optional(),
+        subcontractor: z.string().optional(),
+        phase: z.string().optional(),
+      }).passthrough());
       
       try {
         const validatedTasks = tasksArraySchema.parse(data);
         
         // Cache for offline use with debouncing
-        debouncedSetOfflineData(`tasks-project-${projectId}`, validatedTasks);
+        debouncedSetOfflineData(`tasks-project-${projectId}-v2`, validatedTasks);
         
         return validatedTasks;
       } catch (error: any) {
@@ -290,12 +299,12 @@ export function useTasksByProject(projectId: number) {
     staleTime: 2 * 60 * 1000, // 2 minutes
     gcTime: 5 * 60 * 1000, // 5 minutes (was cacheTime in v4)
     refetchOnReconnect: true, // Network recovery
-    placeholderData: () => getOfflineData(`tasks-project-${projectId}`), // Offline support
+    placeholderData: () => getOfflineData(`tasks-project-${projectId}-v2`), // Offline support
   });
 }
 
 export function useUpdateTask() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
@@ -321,7 +330,10 @@ export function useUpdateTask() {
           endDate: z.string(),
           description: z.string().optional(),
           dependencies: z.string().optional().nullable(),
-        });
+          contractor: z.string().optional().nullable(),
+          subcontractor: z.string().optional().nullable(),
+          phase: z.string().optional(),
+        }).passthrough();
         
         return taskSchema.parse(responseData);
       } catch (error: any) {
@@ -381,7 +393,7 @@ export function useUpdateTask() {
 }
 
 export function useUpdateTaskProgress() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
@@ -405,12 +417,12 @@ export function useUpdateTaskProgress() {
           progressPercent: z.number().min(0).max(100),
           projectId: z.number(),
           name: z.string(),
-          estimatedCost: z.number(),
-          actualCost: z.number(),
+          estimatedCost: z.union([z.string(), z.number()]),
+          actualCost: z.union([z.string(), z.number()]),
           status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
           startDate: z.string(),
           endDate: z.string(),
-        });
+        }).passthrough();
         
         return taskSchema.parse(responseData);
       } catch (error: any) {
@@ -459,7 +471,7 @@ export function useUpdateTaskProgress() {
 }
 
 export function useUpdateTaskCost() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
@@ -483,15 +495,15 @@ export function useUpdateTaskCost() {
       try {
         const taskSchema = z.object({
           id: z.number(),
-          actualCost: z.number().min(0),
-          estimatedCost: z.number().min(0),
+          actualCost: z.union([z.string(), z.number()]),
+          estimatedCost: z.union([z.string(), z.number()]),
           projectId: z.number(),
           name: z.string(),
           progressPercent: z.number(),
           status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
           startDate: z.string(),
           endDate: z.string(),
-        });
+        }).passthrough();
         
         return taskSchema.parse(responseData);
       } catch (error: any) {
@@ -544,7 +556,7 @@ export function useUpdateTaskCost() {
 }
 
 export function useCreateTask() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
@@ -598,7 +610,10 @@ export function useCreateTask() {
           endDate: z.string(),
           description: z.string().optional(),
           dependencies: z.string().optional().nullable(),
-        });
+          contractor: z.string().optional().nullable(),
+          subcontractor: z.string().optional().nullable(),
+          phase: z.string().optional(),
+        }).passthrough();
         
         return taskSchema.parse(responseData);
       } catch (error: any) {
@@ -667,7 +682,7 @@ export function useCreateTask() {
 }
 
 export function useDeleteTask() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({
@@ -743,7 +758,7 @@ export function useDeleteTask() {
 }
 
 export function useCreateProgressUpdate() {
-  const { apiRequest } = useApiContext();
+  const apiRequest = useResolvedApiRequest();
   const queryClient = useQueryClient();
   
   return useMutation({

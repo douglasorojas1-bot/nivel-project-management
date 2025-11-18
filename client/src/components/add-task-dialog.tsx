@@ -13,6 +13,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useCreateTask } from "@/lib/server-data";
 import { InsertTask } from "@shared/schema";
 
+const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
+
 interface AddTaskDialogProps {
   projectId: number;
   projectName?: string;
@@ -28,6 +30,9 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
     endDate: '',
     estimatedCost: '',
     status: 'scheduled',
+    contractor: '',
+    subcontractor: '',
+    phase: 'Other',
   });
 
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
@@ -84,6 +89,9 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
       actualCost: "0",
       progressPercent: 0,
       status: formData.status as InsertTask['status'],
+      phase: formData.phase as InsertTask['phase'],
+      contractor: formData.contractor || undefined,
+      subcontractor: formData.subcontractor || undefined,
       dependencies: undefined
     }, {
       onSuccess: () => {
@@ -98,6 +106,9 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
           endDate: '',
           estimatedCost: '',
           status: 'scheduled',
+          contractor: '',
+          subcontractor: '',
+          phase: 'Other',
         });
         setValidationErrors({});
         onOpenChange(false);
@@ -200,6 +211,49 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                 />
                 <div className="text-xs text-muted-foreground mt-1">
                   This will appear in task cards and help team members understand the scope
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Contractor <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Input
+                    value={formData.contractor}
+                    onChange={(e) => handleInputChange('contractor', e.target.value)}
+                    placeholder="e.g., North River Builders"
+                    className="rounded-full"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Subcontractor <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Input
+                    value={formData.subcontractor}
+                    onChange={(e) => handleInputChange('subcontractor', e.target.value)}
+                    placeholder="e.g., Brooklyn MEP Co"
+                    className="rounded-full"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Trade / Phase</Label>
+                <Select value={formData.phase} onValueChange={(value) => handleInputChange('phase', value)}>
+                  <SelectTrigger className="h-10 rounded-full">
+                    <SelectValue placeholder="Select a trade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PHASE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="text-xs text-muted-foreground">
+                  Used for SPI/CPI accountability by trade.
                 </div>
               </div>
             </div>
@@ -372,33 +426,46 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
             </div>
           </div>
 
-          {/* Action Buttons - Pill shaped */}
-          <div className="p-4">
-            <div className="flex justify-end space-x-3">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => onOpenChange(false)}
-                disabled={createTaskMutation.isPending}
-                className="rounded-full px-6 py-2 border-gray-300 hover:bg-gray-50"
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={createTaskMutation.isPending}
-                className="rounded-full px-6 py-2" 
-                style={{
-                  backgroundColor: 'rgba(96, 165, 250, 0.15)',
-                  borderColor: 'rgba(96, 165, 250, 0.3)',
-                  color: '#1e40af'
-                }}
-              >
-                {createTaskMutation.isPending ? "Creating..." : "Create Task"}
-              </Button>
-            </div>
+          </form>
+        </div>
+
+        {/* Sticky Footer with Actions */}
+        <div className="sticky bottom-0 bg-background border-t pt-4 pb-6 px-6 mt-auto">
+          <div className="flex justify-end space-x-3">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => {
+                setFormData({
+                  name: '',
+                  description: '',
+                  startDate: '',
+                  endDate: '',
+                  estimatedCost: '',
+                  status: 'scheduled',
+                  contractor: '',
+                  subcontractor: '',
+                  phase: 'Other',
+                });
+                setValidationErrors({});
+                onOpenChange(false);
+              }}
+              disabled={createTaskMutation.isPending}
+              className="px-6 rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              disabled={createTaskMutation.isPending}
+              className="px-6 rounded-full"
+              style={{backgroundColor: '#1e3a8a', color: 'white'}}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1e40af'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1e3a8a'}
+            >
+              {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+            </Button>
           </div>
-        </form>
         </div>
       </DrawerContent>
     </Drawer>

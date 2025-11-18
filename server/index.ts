@@ -83,6 +83,7 @@ app.use((req, res, next) => {
   }
 
   // Try to serve on configured port (default 5000) and fall back if it is occupied.
+  // Force restart comment to clear memory
   const preferredPort = Number(process.env.PORT || 5000);
   const startServer = (port: number): Promise<void> => {
     return new Promise((resolve, reject) => {

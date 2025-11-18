@@ -284,29 +284,28 @@ export function DailyDollarMeter({
             }
           }}
         >
-          <CardHeader className="gap-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">Cash Efficiency Signal</div>
-            <CardTitle className="text-lg font-semibold text-foreground">Daily Dollar Meter</CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
-              Shows how today&apos;s spend stacks against earned value and how many days of budget are left.
+          <CardHeader className="space-y-1 pb-1">
+            <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+              Cash Efficiency Signal
             </CardDescription>
+            <CardTitle className="text-lg text-foreground">Daily Dollar Meter</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-4">
-            <div className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Burned Today</div>
-              <div className="text-sm font-semibold text-foreground sm:text-base">{formatCurrency(burnedToday)}</div>
+          <CardContent className="grid gap-4 sm:grid-cols-4 text-sm pt-0">
+            <div className="space-y-0.5">
+              <div className="text-[11px] text-muted-foreground">Burned Today</div>
+              <div className="text-sm font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
             </div>
-            <div className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Earned Today</div>
-              <div className="text-sm font-semibold text-foreground sm:text-base">{formatCurrency(earnedToday)}</div>
+            <div className="space-y-0.5">
+              <div className="text-[11px] text-muted-foreground">Earned Today</div>
+              <div className="text-sm font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
             </div>
-            <div className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Delta</div>
-              <div className={`text-sm font-semibold sm:text-base ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
+            <div className="space-y-0.5">
+              <div className="text-[11px] text-muted-foreground">Delta</div>
+              <div className={`text-sm font-semibold ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
             </div>
-            <div className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">Budget Runway</div>
-              <div className="text-sm font-semibold text-foreground sm:text-base">{runwayLabel}</div>
+            <div className="space-y-0.5">
+              <div className="text-[11px] text-muted-foreground">Budget Runway</div>
+              <div className="text-sm font-semibold text-foreground">{runwayLabel}</div>
             </div>
           </CardContent>
         </Card>

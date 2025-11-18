@@ -527,7 +527,7 @@ export default function Home() {
                 <div className="h-12 w-12 rounded-lg bg-emerald-50 flex items-center justify-center mb-4">
                   <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                 </div>
-                <CardTitle className="text-xl font-heading">Plan Tasks</CardTitle>
+                <CardTitle className="text-xl font-heading">Plan & Tasks</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription className="text-slate-600">

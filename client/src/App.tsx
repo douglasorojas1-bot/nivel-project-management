@@ -29,6 +29,7 @@ import DemoAppInterface from "@/pages/demo-app-interface";
 import DashboardDraft from "@/pages/dashboard-draft";
 import DashboardExecMock from "@/pages/dashboard-exec-mock";
 import DashboardV2 from "@/pages/dashboard-v2";
+import TaskDrawerPreview from "@/pages/task-drawer-preview";
 
 function Router() {
   return (
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/dashboard-draft" component={DashboardDraft} />
       <Route path="/dashboard-exec-mock" component={DashboardExecMock} />
       <Route path="/dashboard-v2" component={DashboardV2} />
+      <Route path="/task-drawer-preview" component={TaskDrawerPreview} />
       <Route component={NotFound} />
     </Switch>
   );

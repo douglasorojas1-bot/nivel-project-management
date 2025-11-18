@@ -1,0 +1,1506 @@
+import { useState, useEffect } from "react";
+import { Task, ChangeOrder } from "@shared/schema";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Calendar,
+  Clock,
+  DollarSign,
+  Target,
+  Edit,
+  Trash2,
+  MoreHorizontal,
+  TrendingUp,
+  AlertTriangle,
+  CheckCircle2,
+  BarChart3,
+  Save,
+  X,
+  Loader2,
+  CalendarIcon,
+  Users,
+  Plus,
+  FileText,
+} from "lucide-react";
+import { formatCurrency } from "@/lib/earned-value";
+import { calculateTaskStatus } from '@/lib/task-status';
+import { ScenarioBuilder } from "@/components/scenario-builder";
+import { formatDate } from "@/lib/date-utils";
+import { useToast } from "@/hooks/use-toast";
+import { useUpdateTask, useUpdateTaskProgress, useDeleteTask } from "@/lib/server-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { useCreateChangeOrder, useUpdateChangeOrder } from "@/hooks/use-change-orders";
+import { AuditTrail } from "@/components/audit-trail";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
+const CO_TYPE_OPTIONS = ["scope", "allowance", "credit", "contingency"];
+const CO_STATUS_OPTIONS = ["pending", "approved", "rejected"];
+
+type StakeholderEntry = {
+  id: string;
+  name: string;
+  role: string;
+};
+
+const createStakeholderId = () => Math.random().toString(36).slice(2, 9);
+
+const buildStakeholderSeed = (task?: Task | null): StakeholderEntry[] => {
+  if (!task) {
+    return [{ id: createStakeholderId(), name: "Add stakeholder", role: "Role" }];
+  }
+  const seeds: StakeholderEntry[] = [];
+  if (task.contractor) {
+    seeds.push({ id: createStakeholderId(), name: task.contractor, role: "Owner" });
+  }
+  if (task.subcontractor) {
+    seeds.push({ id: createStakeholderId(), name: task.subcontractor, role: "Field Lead" });
+  }
+  if (seeds.length === 0 && task.lastModifiedBy) {
+    seeds.push({ id: createStakeholderId(), name: task.lastModifiedBy, role: "Reviewer" });
+  }
+  return seeds.length ? seeds : [{ id: createStakeholderId(), name: "Unassigned stakeholder", role: "Contributor" }];
+};
+
+interface TaskDetailDrawerV2Props {
+  task: Task | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  projectId: number;
+}
+
+type TabType = "overview" | "progress" | "budget" | "analysis" | "change-orders";
+
+export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: TaskDetailDrawerV2Props) {
+  const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
+  const [comment, setComment] = useState("");
+  
+  // Editing states
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [isEditingTimeline, setIsEditingTimeline] = useState(false);
+  const [isEditingPartners, setIsEditingPartners] = useState(false);
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  
+  // Change Order states
+  const [isCreatingCO, setIsCreatingCO] = useState(false);
+  const [editingCO, setEditingCO] = useState<ChangeOrder | null>(null);
+  const [coForm, setCoForm] = useState({
+    title: "",
+    reference: "",
+    type: "scope",
+    amount: "",
+    status: "pending",
+    description: "",
+  });
+
+  // Local values
+  const [localDescription, setLocalDescription] = useState(task?.description || "");
+  const [localStartDate, setLocalStartDate] = useState<Date | undefined>(task?.startDate ? new Date(task.startDate) : undefined);
+  const [localEndDate, setLocalEndDate] = useState<Date | undefined>(task?.endDate ? new Date(task.endDate) : undefined);
+  const [localPhase, setLocalPhase] = useState(task?.phase || "Other");
+  const [localContractor, setLocalContractor] = useState(task?.contractor || "");
+  const [localSubcontractor, setLocalSubcontractor] = useState(task?.subcontractor || "");
+  const [localEstimatedCost, setLocalEstimatedCost] = useState(task?.estimatedCost || "0");
+  const [localActualCost, setLocalActualCost] = useState(task?.actualCost || "0");
+  const [stakeholders, setStakeholders] = useState<StakeholderEntry[]>(() => buildStakeholderSeed(task));
+  const [isEditingStakeholders, setIsEditingStakeholders] = useState(false);
+  
+  const { toast } = useToast();
+  const { earnedValueMetrics, changeOrders: allChangeOrders } = useUnifiedProjectData(projectId);
+  
+  // Mutations
+  const updateTaskMutation = useUpdateTask();
+  const progressMutation = useUpdateTaskProgress();
+  const deleteTaskMutation = useDeleteTask();
+  const createCOMutation = useCreateChangeOrder();
+  const updateCOMutation = useUpdateChangeOrder();
+
+  // Filter change orders for this task
+  const taskChangeOrders = allChangeOrders?.filter(co => co.taskId === task?.id) || [];
+
+  // Update local state when task changes
+  useEffect(() => {
+    if (task) {
+      setLocalProgress(task.progressPercent || 0);
+      setLocalDescription(task.description || "");
+      setLocalStartDate(task.startDate ? new Date(task.startDate) : undefined);
+      setLocalEndDate(task.endDate ? new Date(task.endDate) : undefined);
+      setLocalPhase(task.phase || "Other");
+      setLocalContractor(task.contractor || "");
+      setLocalSubcontractor(task.subcontractor || "");
+      setLocalEstimatedCost(task.estimatedCost || "0");
+      setLocalActualCost(task.actualCost || "0");
+      setStakeholders(buildStakeholderSeed(task));
+      setIsEditingStakeholders(false);
+      setComment("");
+      setIsEditingDescription(false);
+      setIsEditingTimeline(false);
+      setIsEditingPartners(false);
+      setIsEditingBudget(false);
+      setIsCreatingCO(false);
+      setEditingCO(null);
+      setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+    }
+  }, [task]);
+
+  if (!task) return null;
+
+  const currentStatus = calculateTaskStatus(task, new Date());
+  const budgetUsed = parseFloat(task.actualCost || '0');
+  const budgetAllocated = parseFloat(task.estimatedCost || '0');
+  const budgetVariance = budgetAllocated - budgetUsed;
+  const budgetUsedPercent = budgetAllocated > 0 ? (budgetUsed / budgetAllocated) * 100 : 0;
+  const ownerName = task.contractor || task.lastModifiedBy || "Owner not assigned";
+  
+  const startDate = new Date(task.startDate);
+  const endDate = new Date(task.endDate);
+  const today = new Date();
+  const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const taskDuration = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+
+  // Risk level determination
+  const scheduleRiskLevel = daysRemaining < 0 ? "high" : daysRemaining < 3 ? "medium" : "low";
+  const budgetRiskLevel = budgetUsedPercent > 100 ? "high" : budgetUsedPercent > 90 ? "medium" : "low";
+  const overallRiskLevel = scheduleRiskLevel === "high" || budgetRiskLevel === "high" ? "high" : 
+                           scheduleRiskLevel === "medium" || budgetRiskLevel === "medium" ? "medium" : "low";
+
+  // Status color
+  const getStatusColor = () => {
+    switch (currentStatus) {
+      case 'complete': return '#10B981';
+      case 'active': return '#3B82F6';
+      case 'at-risk': return '#F59E0B';
+      default: return '#6B7280';
+    }
+  };
+
+  const getStatusLabel = () => {
+    switch (currentStatus) {
+      case 'complete': return 'Complete';
+      case 'active': return 'Active';
+      case 'at-risk': return 'At Risk';
+      case 'scheduled': return 'Scheduled';
+      default: return 'Unknown';
+    }
+  };
+
+  const getRiskColor = (level: string) => {
+    switch (level) {
+      case 'high': return { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200' };
+      case 'medium': return { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200' };
+      default: return { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200' };
+    }
+  };
+
+  // Handler functions
+  const handleProgressUpdate = () => {
+    if (!task) return;
+    
+    progressMutation.mutate({
+      taskId: task.id,
+      progressPercent: localProgress,
+      projectId: task.projectId,
+      comment: comment || undefined
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Progress Updated",
+          description: `Task is now ${localProgress}% complete`,
+        });
+        setComment("");
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          description: "Could not update progress",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleDescriptionSave = () => {
+    if (!task) return;
+    
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      data: { description: localDescription },
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ title: "Description Updated" });
+        setIsEditingDescription(false);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleTimelineSave = () => {
+    if (!task || !localStartDate || !localEndDate) return;
+    
+    if (localEndDate < localStartDate) {
+      toast({
+        title: "Invalid Dates",
+        description: "End date must be after start date",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      data: { 
+        startDate: localStartDate,
+        endDate: localEndDate
+      },
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ title: "Timeline Updated" });
+        setIsEditingTimeline(false);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handlePartnersSave = () => {
+    if (!task) return;
+    
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      data: { 
+        phase: localPhase,
+        contractor: localContractor,
+        subcontractor: localSubcontractor
+      },
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ title: "Partners Updated" });
+        setIsEditingPartners(false);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleBudgetSave = () => {
+    if (!task) return;
+    
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      data: { 
+        estimatedCost: localEstimatedCost,
+        actualCost: localActualCost
+      },
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ title: "Budget Updated" });
+        setIsEditingBudget(false);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleDeleteTask = () => {
+    if (!task || !confirm("Are you sure you want to delete this task?")) return;
+    
+    deleteTaskMutation.mutate(
+      { taskId: task.id, projectId: task.projectId },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Task Deleted",
+            description: "Task has been removed successfully",
+          });
+          onOpenChange(false);
+        },
+        onError: () => {
+          toast({
+            title: "Delete Failed",
+            description: "Could not delete task",
+            variant: "destructive",
+          });
+        }
+      }
+    );
+  };
+
+  const handleStakeholderFieldChange = (id: string, field: "name" | "role", value: string) => {
+    setStakeholders((prev) => prev.map((entry) => (entry.id === id ? { ...entry, [field]: value } : entry)));
+  };
+
+  const handleAddStakeholder = () => {
+    setStakeholders((prev) => [...prev, { id: createStakeholderId(), name: "", role: "" }]);
+  };
+
+  const handleRemoveStakeholder = (id: string) => {
+    setStakeholders((prev) => (prev.length === 1 ? prev : prev.filter((entry) => entry.id !== id)));
+  };
+
+  const handleCOSave = () => {
+    if (!task) return;
+    
+    const payload = {
+      projectId: task.projectId,
+      taskId: task.id,
+      title: coForm.title,
+      reference: coForm.reference,
+      type: coForm.type as any,
+      amount: coForm.amount,
+      status: coForm.status as any,
+      description: coForm.description,
+      riskLevel: "medium" as const,
+    };
+
+    if (editingCO) {
+      updateCOMutation.mutate({
+        id: editingCO.id,
+        data: payload,
+        projectId: task.projectId
+      }, {
+        onSuccess: () => {
+          toast({ title: "Change Order Updated" });
+          setEditingCO(null);
+          setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+        },
+        onError: () => toast({ title: "Update Failed", variant: "destructive" })
+      });
+    } else {
+      createCOMutation.mutate(payload, {
+        onSuccess: () => {
+          toast({ title: "Change Order Created" });
+          setIsCreatingCO(false);
+          setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+        },
+        onError: () => toast({ title: "Creation Failed", variant: "destructive" })
+      });
+    }
+  };
+
+  const startEditingCO = (co: ChangeOrder) => {
+    setEditingCO(co);
+    setCoForm({
+      title: co.title,
+      reference: co.reference || "",
+      type: co.type,
+      amount: co.amount.toString(),
+      status: co.status,
+      description: co.description || "",
+    });
+    setIsCreatingCO(false);
+  };
+
+  const riskColors = getRiskColor(overallRiskLevel);
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <style>{`
+        .no-overlay > .fixed.inset-0.z-50.bg-black\/80 {
+          background: transparent !important;
+        }
+      `}</style>
+      <DrawerContent className="max-w-[850px] ml-auto h-[100dvh] flex flex-col border-l border-border bg-background text-foreground shadow-2xl">
+        
+        {/* Sticky Header with colored border */}
+        <div className="sticky top-0 z-10 border-b border-border/80 bg-card/95 backdrop-blur" style={{ borderBottomColor: getStatusColor() }}>
+          <DrawerHeader className="pb-4">
+            <div className="mb-3 flex items-start justify-between">
+              <div className="flex-1 pr-4">
+                <DrawerTitle className="mb-2 text-2xl font-semibold leading-tight text-foreground">
+                  {task.name}
+                </DrawerTitle>
+                <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+                  <Badge className={cn(
+                    "font-medium border border-border/60 bg-muted/60",
+                    currentStatus === 'complete' && "text-emerald-600",
+                    currentStatus === 'active' && "text-primary",
+                    currentStatus === 'at-risk' && "text-rose-600",
+                    currentStatus === 'scheduled' && "text-amber-600"
+                  )}>
+                    {getStatusLabel()}
+                  </Badge>
+                  <Badge className={cn("font-medium", riskColors.bg, riskColors.text, riskColors.border)}>
+                    {overallRiskLevel === 'high' ? 'High Risk' : overallRiskLevel === 'medium' ? 'Medium Risk' : 'Low Risk'}
+                  </Badge>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <Target className="h-3 w-3" />
+                    <span>{task.progressPercent}% Complete</span>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <Users className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-foreground">{ownerName}</span>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground/80">Owner</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <DrawerClose asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                    title="Close panel"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </DrawerClose>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                      title="More options"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        onOpenChange(false);
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                      Close drawer
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-rose-600 focus:text-rose-600"
+                      disabled={deleteTaskMutation.isPending}
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        handleDeleteTask();
+                      }}
+                    >
+                      {deleteTaskMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                      Delete task
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </DrawerHeader>
+
+          {/* Hero Metrics Strip */}
+          <div className="px-6 pb-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {/* Progress Metric */}
+              <button
+                onClick={() => setActiveTab("progress")}
+                className={cn(
+                  "rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5",
+                  activeTab === "progress" && "border-primary shadow-lg shadow-primary/20"
+                )}
+              >
+                <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <TrendingUp className="h-3 w-3 text-primary" />
+                  Progress
+                </div>
+                <div className="text-2xl font-bold text-foreground">{task.progressPercent}%</div>
+                <div className="mt-1.5">
+                  <Progress value={task.progressPercent} className="h-1" />
+                </div>
+              </button>
+
+              {/* Budget Metric */}
+              <button
+                onClick={() => setActiveTab("budget")}
+                className={cn(
+                  "rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5",
+                  activeTab === "budget" && "border-primary shadow-lg shadow-primary/20"
+                )}
+              >
+                <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <DollarSign className="h-3 w-3 text-amber-500" />
+                  Budget
+                </div>
+                <div className="text-xl font-bold text-foreground">
+                  ${(budgetUsed / 1000).toFixed(0)}k
+                </div>
+                <div className={cn("mt-1 text-xs", budgetUsedPercent > 100 ? "text-rose-500" : "text-emerald-500")}>
+                  {Math.round(budgetUsedPercent)}% used
+                </div>
+              </button>
+
+              {/* Schedule Metric */}
+              <button
+                onClick={() => setActiveTab("overview")}
+                className={cn(
+                  "rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5",
+                  activeTab === "overview" && "border-primary shadow-lg shadow-primary/20"
+                )}
+              >
+                <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <Clock className="h-3 w-3 text-indigo-500" />
+                  Schedule
+                </div>
+                <div className="text-xl font-bold text-foreground">{Math.max(0, daysRemaining)}d</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {daysRemaining < 0 ? 'overdue' : 'left'}
+                </div>
+              </button>
+
+              {/* Risk Metric */}
+              <button
+                onClick={() => setActiveTab("analysis")}
+                className={cn(
+                  "rounded-2xl border border-border bg-card/70 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5",
+                  activeTab === "analysis" && "border-primary shadow-lg shadow-primary/20"
+                )}
+              >
+                <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <AlertTriangle className="h-3 w-3 text-rose-500" />
+                  Risk
+                </div>
+                <div
+                  className={cn(
+                    "text-xl font-bold",
+                    overallRiskLevel === 'high'
+                      ? 'text-rose-500'
+                      : overallRiskLevel === 'medium'
+                      ? 'text-amber-500'
+                      : 'text-emerald-500'
+                  )}
+                >
+                  {overallRiskLevel === 'high' ? 'High' : overallRiskLevel === 'medium' ? 'Medium' : 'Low'}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {overallRiskLevel === 'high' ? '⚠️' : overallRiskLevel === 'medium' ? '⚠️' : '✅'}
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="px-6 pb-0">
+            <div className="flex gap-1 border-b border-gray-200 overflow-x-auto">
+              {[
+                { key: "overview" as TabType, label: "Overview", icon: Calendar },
+                { key: "progress" as TabType, label: "Progress", icon: TrendingUp },
+                { key: "budget" as TabType, label: "Budget", icon: DollarSign },
+                { key: "analysis" as TabType, label: "Analysis", icon: BarChart3 },
+                { key: "change-orders" as TabType, label: "Change Orders", icon: FileText }
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors relative whitespace-nowrap ${
+                    activeTab === tab.key
+                      ? "text-blue-600"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <tab.icon className="h-4 w-4" />
+                  {tab.label}
+                  {activeTab === tab.key && (
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"></div>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Tab Content (Scrollable) */}
+        <div className="flex-1 overflow-y-auto px-6 pb-6">
+          <div className="space-y-6 pt-6">
+            
+            {/* OVERVIEW TAB */}
+            {activeTab === "overview" && (
+              <div className="space-y-6">
+                {/* Description */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Description</h3>
+                    {!isEditingDescription && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => setIsEditingDescription(true)}
+                      >
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                  {isEditingDescription ? (
+                    <div className="space-y-2">
+                      <Textarea 
+                        value={localDescription}
+                        onChange={(e) => setLocalDescription(e.target.value)}
+                        className="min-h-[100px] text-sm"
+                      />
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setIsEditingDescription(false);
+                            setLocalDescription(task.description || "");
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm"
+                          onClick={handleDescriptionSave}
+                          disabled={updateTaskMutation.isPending}
+                        >
+                          {updateTaskMutation.isPending ? (
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          ) : (
+                            <Save className="h-3 w-3 mr-1" />
+                          )}
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      {task.description || "No description provided"}
+                    </p>
+                  )}
+                </div>
+
+                {/* Timeline */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Timeline</h3>
+                    {!isEditingTimeline && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => setIsEditingTimeline(true)}
+                      >
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                  {isEditingTimeline ? (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <div className="text-xs text-gray-500 font-medium mb-2 uppercase">Start Date</div>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {localStartDate ? format(localStartDate, "PPP") : "Pick a date"}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <CalendarComponent
+                                mode="single"
+                                selected={localStartDate}
+                                onSelect={setLocalStartDate}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+                        <div>
+                          <div className="text-xs text-gray-500 font-medium mb-2 uppercase">End Date</div>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {localEndDate ? format(localEndDate, "PPP") : "Pick a date"}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <CalendarComponent
+                                mode="single"
+                                selected={localEndDate}
+                                onSelect={setLocalEndDate}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setIsEditingTimeline(false);
+                            setLocalStartDate(task.startDate ? new Date(task.startDate) : undefined);
+                            setLocalEndDate(task.endDate ? new Date(task.endDate) : undefined);
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm"
+                          onClick={handleTimelineSave}
+                          disabled={updateTaskMutation.isPending}
+                        >
+                          {updateTaskMutation.isPending ? (
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          ) : (
+                            <Save className="h-3 w-3 mr-1" />
+                          )}
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="rounded-lg border border-border bg-card p-4">
+                          <div className="text-xs font-medium uppercase text-muted-foreground mb-1">Start Date</div>
+                          <div className="text-lg font-semibold text-foreground">{formatDate(task.startDate)}</div>
+                        </div>
+                        <div className="rounded-lg border border-border bg-card p-4">
+                          <div className="text-xs font-medium uppercase text-muted-foreground mb-1">End Date</div>
+                          <div className="text-lg font-semibold text-foreground">{formatDate(task.endDate)}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3">
+                        <span className="text-sm text-muted-foreground">Duration</span>
+                        <span className="text-sm font-semibold text-foreground">⏱ {taskDuration} days</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Owner & Partners */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Owner & Partners</h3>
+                    {!isEditingPartners && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => setIsEditingPartners(true)}
+                      >
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                  {isEditingPartners ? (
+                    <div className="space-y-3">
+                      <div>
+                        <div className="text-xs text-muted-foreground font-medium mb-2 uppercase">Trade / Phase</div>
+                        <Select value={localPhase} onValueChange={setLocalPhase}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select phase" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PHASE_OPTIONS.map((phase) => (
+                              <SelectItem key={phase} value={phase}>
+                                {phase}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <div className="text-xs text-muted-foreground font-medium mb-2 uppercase">Owner</div>
+                        <Input
+                          value={localContractor}
+                          onChange={(e) => setLocalContractor(e.target.value)}
+                          placeholder="Enter owner name"
+                        />
+                      </div>
+                      <div>
+                        <div className="text-xs text-muted-foreground font-medium mb-2 uppercase">Partner</div>
+                        <Input
+                          value={localSubcontractor}
+                          onChange={(e) => setLocalSubcontractor(e.target.value)}
+                          placeholder="Enter subcontractor name"
+                        />
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setIsEditingPartners(false);
+                            setLocalPhase(task.phase || "Other");
+                            setLocalContractor(task.contractor || "");
+                            setLocalSubcontractor(task.subcontractor || "");
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm"
+                          onClick={handlePartnersSave}
+                          disabled={updateTaskMutation.isPending}
+                        >
+                          {updateTaskMutation.isPending ? (
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          ) : (
+                            <Save className="h-3 w-3 mr-1" />
+                          )}
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="p-4 rounded-lg border border-border bg-card">
+                        <div className="text-xs text-muted-foreground font-medium mb-1 uppercase">Trade / Phase</div>
+                        <div className="text-base font-semibold text-foreground">{task.phase || "Not assigned"}</div>
+                      </div>
+                      <div className="p-4 rounded-lg border border-border bg-card">
+                        <div className="text-xs text-muted-foreground font-medium mb-1 uppercase">Owner</div>
+                        <div className="text-base font-semibold text-foreground">{ownerName}</div>
+                      </div>
+                      <div className="p-4 rounded-lg border border-border bg-card">
+                        <div className="text-xs text-muted-foreground font-medium mb-1 uppercase">Partner</div>
+                        <div className="text-base font-semibold text-foreground">{task.subcontractor || "Not assigned"}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Stakeholders */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Stakeholders</h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => setIsEditingStakeholders((prev) => !prev)}
+                    >
+                      <Users className="mr-1 h-3 w-3" />
+                      {isEditingStakeholders ? "Done" : "Edit"}
+                    </Button>
+                  </div>
+                  {isEditingStakeholders ? (
+                    <div className="space-y-3">
+                      {stakeholders.map((entry) => (
+                        <div key={entry.id} className="grid gap-2 rounded-2xl border border-border bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
+                          <Input
+                            value={entry.name}
+                            onChange={(e) => handleStakeholderFieldChange(entry.id, "name", e.target.value)}
+                            placeholder="Name"
+                          />
+                          <Input
+                            value={entry.role}
+                            onChange={(e) => handleStakeholderFieldChange(entry.id, "role", e.target.value)}
+                            placeholder="Role"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="justify-self-end text-destructive hover:text-destructive"
+                            onClick={() => handleRemoveStakeholder(entry.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddStakeholder}>
+                          <Plus className="mr-1 h-4 w-4" />
+                          Add stakeholder
+                        </Button>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setStakeholders(buildStakeholderSeed(task));
+                              setIsEditingStakeholders(false);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <Button type="button" size="sm" onClick={() => setIsEditingStakeholders(false)}>
+                            Save
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-3">
+                      {stakeholders.length ? (
+                        stakeholders.map((entry) => (
+                          <div key={entry.id} className="rounded-2xl border border-border bg-muted/40 px-4 py-3">
+                            <p className="text-sm font-semibold text-foreground">{entry.name}</p>
+                            <p className="text-xs text-muted-foreground">{entry.role || "Role"}</p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No stakeholders captured yet.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* PROGRESS TAB */}
+            {activeTab === "progress" && (
+              <div className="space-y-6">
+                {/* Large Circular Progress */}
+                <div className="flex flex-col items-center py-8">
+                  <div className="relative w-48 h-48">
+                    <svg className="w-full h-full transform -rotate-90">
+                      <circle
+                        cx="96"
+                        cy="96"
+                        r="88"
+                        stroke="#E5E7EB"
+                        strokeWidth="12"
+                        fill="none"
+                      />
+                      <circle
+                        cx="96"
+                        cy="96"
+                        r="88"
+                        stroke="#3B82F6"
+                        strokeWidth="12"
+                        fill="none"
+                        strokeDasharray={`${2 * Math.PI * 88}`}
+                        strokeDashoffset={`${2 * Math.PI * 88 * (1 - localProgress / 100)}`}
+                        strokeLinecap="round"
+                        className="transition-all duration-500"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <div className="text-5xl font-bold text-gray-900">{localProgress}%</div>
+                      <div className="text-sm text-gray-500 mt-1">Complete</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Progress Buttons */}
+                <div>
+                  <div className="text-sm font-medium text-gray-700 mb-3">Quick Set</div>
+                  <div className="flex gap-2">
+                    {[0, 25, 50, 75, 100].map((percent) => (
+                      <Button
+                        key={percent}
+                        variant="outline"
+                        size="sm"
+                        className={`flex-1 ${localProgress === percent ? 'bg-blue-50 border-blue-500 text-blue-700 font-semibold' : ''}`}
+                        onClick={() => setLocalProgress(percent)}
+                      >
+                        {percent}%
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Progress Slider */}
+                <div>
+                  <div className="text-sm font-medium text-gray-700 mb-3">Adjust Progress</div>
+                  <div className="space-y-3">
+                    <Slider
+                      value={[localProgress]}
+                      onValueChange={(values) => setLocalProgress(values[0])}
+                      max={100}
+                      step={5}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500">
+                      <span>0%</span>
+                      <span className="font-semibold text-blue-600">{localProgress}%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Progress Notes */}
+                <div>
+                  <div className="text-sm font-medium text-gray-700 mb-2">Progress Notes</div>
+                  <Textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Add update notes here..."
+                    className="min-h-[80px] text-sm"
+                  />
+                  <div className="text-xs text-gray-500 mt-1">
+                    Optional: Add context about this progress update
+                  </div>
+                </div>
+
+                {/* Save Button */}
+                <Button 
+                  className="w-full rounded-full border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
+                  onClick={handleProgressUpdate}
+                  disabled={progressMutation.isPending}
+                >
+                  {progressMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Progress Update
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
+            {/* BUDGET TAB */}
+            {activeTab === "budget" && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Financial Snapshot</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => setIsEditingBudget((prev) => !prev)}
+                  >
+                    <Edit className="mr-1 h-3 w-3" />
+                    {isEditingBudget ? "Close" : "Edit"}
+                  </Button>
+                </div>
+                {/* Budget Cards */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="rounded-2xl border border-border bg-card/80 p-4">
+                    <div className="text-xs font-medium uppercase text-muted-foreground">Estimated</div>
+                    {isEditingBudget ? (
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={localEstimatedCost}
+                        onChange={(e) => setLocalEstimatedCost(e.target.value)}
+                        className="mt-3"
+                      />
+                    ) : (
+                      <div className="text-2xl font-bold text-foreground mt-3">{formatCurrency(budgetAllocated)}</div>
+                    )}
+                    <div className="mt-1 text-xs text-muted-foreground">Budget</div>
+                  </div>
+                  <div className="rounded-2xl border border-border bg-card/80 p-4">
+                    <div className="text-xs font-medium uppercase text-muted-foreground">Actual</div>
+                    {isEditingBudget ? (
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={localActualCost}
+                        onChange={(e) => setLocalActualCost(e.target.value)}
+                        className="mt-3"
+                      />
+                    ) : (
+                      <div className="text-2xl font-bold text-foreground mt-3">{formatCurrency(budgetUsed)}</div>
+                    )}
+                    <div className="mt-1 text-xs text-muted-foreground">Spent</div>
+                  </div>
+                  <div className={cn(
+                    "rounded-2xl border p-4",
+                    budgetVariance >= 0 ? "border-emerald-400/40 bg-emerald-500/10" : "border-rose-400/40 bg-rose-500/10"
+                  )}>
+                    <div className="text-xs font-medium uppercase text-muted-foreground">Variance</div>
+                    <div className="mt-3 text-2xl font-bold text-foreground">
+                      {budgetVariance >= 0 ? '' : '-'}{formatCurrency(Math.abs(budgetVariance))}
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {budgetVariance >= 0 ? 'Under plan' : 'Over plan'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Budget Health */}
+                <div className={cn(
+                  "p-4 rounded-2xl border",
+                  budgetUsedPercent > 100 ? "border-rose-400/40 bg-rose-500/10" : 
+                  budgetUsedPercent > 90 ? "border-amber-400/40 bg-amber-500/10" : 
+                  "border-emerald-400/40 bg-emerald-500/10"
+                )}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      {budgetUsedPercent > 100 ? (
+                        <AlertTriangle className="h-5 w-5 text-red-600" />
+                      ) : (
+                        <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      )}
+                      <span className={cn(
+                        "text-sm font-semibold",
+                        budgetUsedPercent > 100 ? "text-red-900" : "text-green-900"
+                      )}>
+                        Budget Health: {budgetUsedPercent > 100 ? 'Over Budget' : 'Under Budget'}
+                      </span>
+                    </div>
+                    <span className={cn(
+                      "text-sm font-semibold",
+                      budgetUsedPercent > 100 ? "text-red-700" : "text-green-700"
+                    )}>
+                      {Math.round(budgetUsedPercent)}% used
+                    </span>
+                  </div>
+                  <Progress value={Math.min(budgetUsedPercent, 100)} className="h-2" />
+                </div>
+                {isEditingBudget && (
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIsEditingBudget(false);
+                        setLocalEstimatedCost(task.estimatedCost || "0");
+                        setLocalActualCost(task.actualCost || "0");
+                      }}
+                    >
+                      <X className="mr-1 h-3 w-3" />
+                      Cancel
+                    </Button>
+                    <Button size="sm" onClick={handleBudgetSave} disabled={updateTaskMutation.isPending}>
+                      {updateTaskMutation.isPending ? (
+                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                      ) : (
+                        <Save className="mr-1 h-3 w-3" />
+                      )}
+                      Save
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ANALYSIS TAB */}
+            {activeTab === "analysis" && (
+              <div className="space-y-6">
+                {/* Risk Overview */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Risk Overview</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Schedule Risk */}
+                    <div className={cn(
+                      "p-4 rounded-lg border",
+                      scheduleRiskLevel === 'high' ? "bg-red-50 border-red-200" :
+                      scheduleRiskLevel === 'medium' ? "bg-orange-50 border-orange-200" :
+                      "bg-green-50 border-green-200"
+                    )}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertTriangle className={cn(
+                          "h-4 w-4",
+                          scheduleRiskLevel === 'high' ? "text-red-600" :
+                          scheduleRiskLevel === 'medium' ? "text-orange-600" :
+                          "text-green-600"
+                        )} />
+                        <div className={cn(
+                          "text-xs font-medium uppercase",
+                          scheduleRiskLevel === 'high' ? "text-red-600" :
+                          scheduleRiskLevel === 'medium' ? "text-orange-600" :
+                          "text-green-600"
+                        )}>
+                          Schedule Risk
+                        </div>
+                      </div>
+                      <div className={cn(
+                        "text-xl font-bold mb-1",
+                        scheduleRiskLevel === 'high' ? "text-red-900" :
+                        scheduleRiskLevel === 'medium' ? "text-orange-900" :
+                        "text-green-900"
+                      )}>
+                        {scheduleRiskLevel === 'high' ? 'High' : scheduleRiskLevel === 'medium' ? 'Medium' : 'Low'}
+                      </div>
+                      <div className={cn(
+                        "text-xs",
+                        scheduleRiskLevel === 'high' ? "text-red-700" :
+                        scheduleRiskLevel === 'medium' ? "text-orange-700" :
+                        "text-green-700"
+                      )}>
+                        {daysRemaining < 0 ? `${Math.abs(daysRemaining)} days overdue` : 
+                         daysRemaining < 3 ? `${daysRemaining} days left` : 
+                         'On track'}
+                      </div>
+                    </div>
+
+                    {/* Budget Risk */}
+                    <div className={cn(
+                      "p-4 rounded-lg border",
+                      budgetRiskLevel === 'high' ? "bg-red-50 border-red-200" :
+                      budgetRiskLevel === 'medium' ? "bg-orange-50 border-orange-200" :
+                      "bg-green-50 border-green-200"
+                    )}>
+                      <div className="flex items-center gap-2 mb-2">
+                        {budgetRiskLevel === 'high' || budgetRiskLevel === 'medium' ? (
+                          <AlertTriangle className={cn(
+                            "h-4 w-4",
+                            budgetRiskLevel === 'high' ? "text-red-600" : "text-orange-600"
+                          )} />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        )}
+                        <div className={cn(
+                          "text-xs font-medium uppercase",
+                          budgetRiskLevel === 'high' ? "text-red-600" :
+                          budgetRiskLevel === 'medium' ? "text-orange-600" :
+                          "text-green-600"
+                        )}>
+                          Budget Risk
+                        </div>
+                      </div>
+                      <div className={cn(
+                        "text-xl font-bold mb-1",
+                        budgetRiskLevel === 'high' ? "text-red-900" :
+                        budgetRiskLevel === 'medium' ? "text-orange-900" :
+                        "text-green-900"
+                      )}>
+                        {budgetRiskLevel === 'high' ? 'High' : budgetRiskLevel === 'medium' ? 'Medium' : 'Low'}
+                      </div>
+                      <div className={cn(
+                        "text-xs",
+                        budgetRiskLevel === 'high' ? "text-red-700" :
+                        budgetRiskLevel === 'medium' ? "text-orange-700" :
+                        "text-green-700"
+                      )}>
+                        {budgetUsedPercent > 100 ? 'Over budget' : 'Under budget'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* What-If Scenarios */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">What-If Scenarios</h3>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <ScenarioBuilder 
+                      task={task} 
+                      earnedValueMetrics={earnedValueMetrics}
+                    />
+                  </div>
+                </div>
+
+                {/* Audit Trail */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Audit Trail</h3>
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <AuditTrail 
+                      targetId={task.id.toString()} 
+                      targetType="task"
+                      targetName={task.name}
+                      logs={[]}
+                      compact={true}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {/* CHANGE ORDERS TAB */}
+            {activeTab === "change-orders" && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Change Orders</h3>
+                  {!isCreatingCO && !editingCO && (
+                    <Button 
+                      size="sm" 
+                      onClick={() => {
+                        setIsCreatingCO(true);
+                        setEditingCO(null);
+                        setCoForm({ title: "", type: "scope", amount: "", status: "pending", description: "" });
+                      }}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Change Order
+                    </Button>
+                  )}
+                </div>
+                
+                {isCreatingCO || editingCO ? (
+                  <div className="rounded-lg border border-border bg-card p-4 space-y-4">
+                    <h4 className="font-medium mb-2">{editingCO ? "Edit Change Order" : "New Change Order"}</h4>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium uppercase text-muted-foreground">Title</label>
+                        <Input 
+                          placeholder="e.g. Additional electrical outlets" 
+                          value={coForm.title}
+                          onChange={(e) => setCoForm({...coForm, title: e.target.value})}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium uppercase text-muted-foreground">Ref #</label>
+                        <Input 
+                          placeholder="e.g. CO-001" 
+                          value={coForm.reference}
+                          onChange={(e) => setCoForm({...coForm, reference: e.target.value})}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium uppercase text-muted-foreground">Amount</label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-2.5 text-muted-foreground">$</span>
+                          <Input 
+                            type="number" 
+                            className="pl-7" 
+                            placeholder="0.00"
+                            value={coForm.amount}
+                            onChange={(e) => setCoForm({...coForm, amount: e.target.value})}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium uppercase text-muted-foreground">Type</label>
+                        <Select 
+                          value={coForm.type} 
+                          onValueChange={(val) => setCoForm({...coForm, type: val})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CO_TYPE_OPTIONS.map(type => (
+                              <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium uppercase text-muted-foreground">Status</label>
+                        <Select 
+                          value={coForm.status} 
+                          onValueChange={(val) => setCoForm({...coForm, status: val})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CO_STATUS_OPTIONS.map(status => (
+                              <SelectItem key={status} value={status} className="capitalize">{status}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium uppercase text-muted-foreground">Description</label>
+                      <Textarea 
+                        placeholder="Details about this change order..."
+                        value={coForm.description}
+                        onChange={(e) => setCoForm({...coForm, description: e.target.value})}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => {
+                          setIsCreatingCO(false);
+                          setEditingCO(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleCOSave}
+                        disabled={!coForm.title || !coForm.amount || createCOMutation.isPending || updateCOMutation.isPending}
+                      >
+                        {(createCOMutation.isPending || updateCOMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                        Save Change Order
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {taskChangeOrders.length === 0 ? (
+                      <div className="text-center py-8 border border-dashed rounded-lg text-muted-foreground bg-muted/20">
+                        <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p>No change orders associated with this task.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {taskChangeOrders.map(co => (
+                          <div 
+                            key={co.id} 
+                            className="rounded-lg border border-border bg-card p-4 hover:bg-muted/40 transition-colors cursor-pointer"
+                            onClick={() => startEditingCO(co)}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <div className="font-medium text-foreground">{co.title}</div>
+                                <div className="text-sm text-muted-foreground mt-1 line-clamp-1">{co.description || "No description"}</div>
+                                <div className="flex gap-2 mt-2">
+                                  <Badge variant="outline" className="capitalize text-[10px]">{co.type}</Badge>
+                                  <Badge 
+                                    className={cn(
+                                      "capitalize text-[10px]", 
+                                      co.status === 'approved' ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : 
+                                      co.status === 'rejected' ? "bg-rose-100 text-rose-700 hover:bg-rose-100" : 
+                                      "bg-amber-100 text-amber-700 hover:bg-amber-100"
+                                    )}
+                                  >
+                                    {co.status}
+                                  </Badge>
+                                </div>
+                              </div>
+                              <div className={cn(
+                                "font-bold text-sm",
+                                co.type === 'credit' ? "text-emerald-600" : "text-foreground"
+                              )}>
+                                {co.type === 'credit' ? '-' : '+'}{formatCurrency(Number(co.amount))}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+      </DrawerContent>
+    </Drawer>
+  );
+}

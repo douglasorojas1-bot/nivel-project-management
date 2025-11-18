@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { InsertProjectInput } from "@shared/schema";
@@ -40,11 +41,23 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
   const [tasks, setTasks] = useState<any[]>([]);
+  const phaseOptions = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
 
   // Seed one empty task row when opening to make the section discoverable
   useEffect(() => {
     if (open && tasks.length === 0) {
-      setTasks([{ name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '', subcontractor: '' }]);
+      setTasks([{
+        name: '',
+        description: '',
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        estimatedCost: '',
+        actualCost: '',
+        progressPercent: 0,
+        contractor: '',
+        subcontractor: '',
+        phase: 'Other'
+      }]);
     }
   }, [open]);
 
@@ -115,7 +128,8 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
             actualCost: String(t.actualCost || '0'),
             progressPercent: t.progressPercent || 0,
             contractor: t.contractor || '',
-            subcontractor: t.subcontractor || ''
+            subcontractor: t.subcontractor || '',
+            phase: t.phase || 'Other'
           };
           await apiRequest('POST', `/api/projects/${created.id}/tasks`, payload);
         }
@@ -517,7 +531,21 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setTasks(prev => ([...prev, { name: '', description: '', startDate: formData.startDate, endDate: formData.endDate, estimatedCost: '', actualCost: '', progressPercent: 0, contractor: '' }]))}
+                onClick={() => setTasks(prev => ([
+                  ...prev,
+                  {
+                    name: '',
+                    description: '',
+                    startDate: formData.startDate,
+                    endDate: formData.endDate,
+                    estimatedCost: '',
+                    actualCost: '',
+                    progressPercent: 0,
+                    contractor: '',
+                    subcontractor: '',
+                    phase: 'Other'
+                  }
+                ]))}
                 className="rounded-full px-4 py-2 text-xs border-gray-300 hover:bg-gray-50"
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -598,6 +626,29 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                             placeholder="Contractor" 
                             className="rounded-full text-xs"
                           />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input
+                            value={t.subcontractor}
+                            onChange={e=>setTasks(a=>a.map((x,i)=>i===idx?{...x,subcontractor:e.target.value}:x))}
+                            placeholder="Subcontractor"
+                            className="rounded-full text-xs"
+                          />
+                          <Select
+                            value={t.phase || "Other"}
+                            onValueChange={(value) => setTasks(a => a.map((x,i)=>i===idx?{...x,phase:value}:x))}
+                          >
+                            <SelectTrigger className="rounded-full text-xs h-9">
+                              <SelectValue placeholder="Trade / Phase" />
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                              {phaseOptions.map((phase) => (
+                                <SelectItem key={phase} value={phase} className="text-xs">
+                                  {phase}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <Input 
                           value={t.description} 
