@@ -2,8 +2,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { formatCurrency } from "@/lib/earned-value";
 import { Badge } from "@/components/ui/badge";
 import { ChangeOrder, Task } from "@shared/schema";
-import { AlertTriangle, CheckCircle2, Clock, FileText, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileText, TrendingUp, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface ChangeOrderDialogProps {
   open: boolean;
@@ -168,6 +169,66 @@ export function ChangeOrderDialog({
               </div>
             </div>
           )}
+
+          {/* Glossary Section */}
+          <div className="border-t border-border pt-4">
+            <div className="w-full">
+              <Accordion type="single" collapsible>
+                <AccordionItem value="glossary">
+                  <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                      <span>Understanding the Terms</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-4 text-sm text-muted-foreground pt-2">
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">BAC (Budget at Completion)</p>
+                        <p>The total amount of money originally approved for this project. This is your baseline budget before any changes.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">EAC (Estimate at Completion)</p>
+                        <p>Our best guess at what the project will actually cost when it's finished, based on how much we've spent so far and how efficiently we're working. This number updates as the project progresses.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Change Orders</p>
+                        <p>Requests to add, remove, or modify work that wasn't in the original plan. These can increase or decrease the project cost and timeline.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Pending Change Orders</p>
+                        <p>Change orders that have been submitted but haven't been approved or rejected yet. These are waiting for a decision and could affect your budget if approved.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Approved Change Orders</p>
+                        <p>Change orders that have been officially approved. These are already included in your current approved budget.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Credits</p>
+                        <p>Change orders that reduce the project cost, like removing work or finding cheaper alternatives. These show as negative amounts.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Scope</p>
+                        <p>The total amount of work included in the project. When scope changes (additions or removals), it usually affects both cost and schedule.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">Baseline</p>
+                        <p>The original approved plan for the project, including budget, schedule, and scope. This is what you compare everything else against.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">BAC′ (BAC Prime)</p>
+                        <p>What your budget would become if all pending change orders are approved. This shows the potential impact of decisions still being made.</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground mb-1">EAC′ (EAC Prime)</p>
+                        <p>What your final cost estimate would become if all pending change orders are approved. This helps you see the full financial picture including pending decisions.</p>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

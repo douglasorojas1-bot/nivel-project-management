@@ -654,6 +654,8 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 {/* Enhanced Y-axis with Cash Flow Label */}
                 <YAxis 
                   domain={yAxisDomain}
+                  width={70}
+                  tickCount={6}
                   label={{ 
                     value: 'Cash Flow ($k)', 
                     angle: -90, 
@@ -869,6 +871,8 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                           height={36}
                         />
                         <YAxis 
+                          width={70}
+                          tickCount={6}
                           tick={{ fontSize: 11, fill: "#6B7280", fontWeight: 500 }}
                           tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
                           axisLine={{ stroke: "#D1D5DB" }}
