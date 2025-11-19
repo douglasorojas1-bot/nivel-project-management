@@ -57,6 +57,11 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 ## Recent Changes
 
 ### November 19, 2025
+- **Account/Billing Pages Simplified for Internal Testing**: Streamlined account, billing, and profile pages for internal use
+  - **Billing Page**: Removed subscription plans, payment methods, and billing history sections; replaced with simple internal testing mode message
+  - **Account Settings**: Kept only essential regional settings, appearance, and user experience options; removed compliance controls, planning rhythm, beta program, and session reminders
+  - **Profile Page**: Simplified to basic profile information editing and avatar upload; removed identity verification, profile visibility controls, and data export features
+  - Application configured for internal testing only - full billing/subscription features will be enabled for production
 - **Stakeholder View Removal**: Removed stakeholder view toggle from both dashboard pages
   - Removed all stakeholder-related imports, components, and state management
   - Removed view mode toggle UI from dashboard headers
