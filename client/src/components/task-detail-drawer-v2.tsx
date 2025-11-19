@@ -163,13 +163,6 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const { data: budgetLogs, refetch: refetchBudgetLogs } = useBudgetLogs(task?.id || 0);
   const { data: progressUpdates, refetch: refetchProgressUpdates } = useProgressUpdates(task?.id || 0);
   const { data: auditLogs, refetch: refetchAuditLogs } = useAuditLogs('Task', task?.id?.toString() || '0');
-  
-  console.log('🔧 REACT QUERY DATA:', {
-    taskId: task?.id,
-    budgetLogs,
-    progressUpdates,
-    auditLogs
-  });
 
 
   // Filter change orders for this task
@@ -185,6 +178,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const fetchDirectData = async () => {
     if (!task?.id) return;
     
+    console.log('🔍 FETCHING DATA FOR TASK:', {
+      taskId: task.id,
+      taskName: task.name
+    });
+    
     try {
       const [progressRes, budgetRes, auditRes] = await Promise.all([
         fetch(`/api/tasks/${task.id}/progress-updates`),
@@ -198,10 +196,12 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
         auditRes.json()
       ]);
       
-      console.log('💰 BUDGET LOGS FETCHED:', {
+      console.log('📦 FETCHED DATA:', {
         taskId: task.id,
-        budgetLogsCount: budgetData?.length || 0,
-        budgetLogs: budgetData
+        progressCount: progressData?.length || 0,
+        budgetCount: budgetData?.length || 0,
+        auditCount: auditData?.length || 0,
+        budgetData: budgetData
       });
       
       setDirectProgressUpdates(progressData);
@@ -239,6 +239,22 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
       fetchDirectData();
     }
   }, [task]);
+
+  useEffect(() => {
+    if (progressUpdates) {
+      setDirectProgressUpdates(progressUpdates);
+    } else {
+      setDirectProgressUpdates([]);
+    }
+  }, [progressUpdates]);
+
+  useEffect(() => {
+    if (budgetLogs) {
+      setDirectBudgetLogs(budgetLogs);
+    } else {
+      setDirectBudgetLogs([]);
+    }
+  }, [budgetLogs]);
 
   if (!task) return null;
 
@@ -409,7 +425,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     const adjustment = parseFloat(budgetAdjustmentAmount);
     const newAmount = (currentAmount + adjustment).toString();
     
-    if (newAmount < 0) {
+    if (parseFloat(newAmount) < 0) {
       toast({
         title: "Invalid Amount",
         description: "Budget cannot be negative",
@@ -428,8 +444,8 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
         toast({ 
           title: "Budget Adjusted", 
           description: adjustment >= 0 
-            ? `Increased budget by ${formatCurrency(adjustment)}. New total: ${formatCurrency(newAmount)}`
-            : `Decreased budget by ${formatCurrency(Math.abs(adjustment))}. New total: ${formatCurrency(newAmount)}`
+            ? `Increased budget by ${formatCurrency(Math.abs(adjustment))}. New total: ${formatCurrency(parseFloat(newAmount))}`
+            : `Decreased budget by ${formatCurrency(Math.abs(adjustment))}. New total: ${formatCurrency(parseFloat(newAmount))}`
         });
         setIsBudgetDialogOpen(false);
         setBudgetAdjustmentAmount("");
@@ -456,7 +472,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     // Add to actual cost (spent)
     const currentSpent = parseFloat(task.actualCost || "0");
     const expense = parseFloat(expenseAmount);
-    const newSpent = (currentSpent + expense).toString();
+    const newSpent = currentSpent + expense;
     
     updateTaskCostMutation.mutate({
       taskId: task.id,
@@ -1317,7 +1333,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                         <div className="space-y-4 py-4">
                           <div className="p-3 bg-muted/50 rounded-lg border">
                             <div className="text-xs text-muted-foreground mb-1">Current Budget</div>
-                            <div className="text-lg font-semibold">{formatCurrency(task.estimatedCost || "0")}</div>
+                            <div className="text-lg font-semibold">{formatCurrency(parseFloat(task.estimatedCost || "0"))}</div>
                           </div>
                           <div className="space-y-2">
                             <label className="text-sm font-medium">Adjustment Amount ($)</label>
@@ -1336,7 +1352,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                               <div className="text-xs text-muted-foreground mb-1">New Budget</div>
                               <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
-                                {formatCurrency((parseFloat(task.estimatedCost || "0") + parseFloat(budgetAdjustmentAmount || "0")).toString())}
+                                {formatCurrency(parseFloat(task.estimatedCost || "0") + parseFloat(budgetAdjustmentAmount || "0"))}
                               </div>
                             </div>
                           )}
@@ -1381,7 +1397,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                         <div className="space-y-4 py-4">
                           <div className="p-3 bg-muted/50 rounded-lg border">
                             <div className="text-xs text-muted-foreground mb-1">Current Spent</div>
-                            <div className="text-lg font-semibold">{formatCurrency(task.actualCost || "0")}</div>
+                            <div className="text-lg font-semibold">{formatCurrency(parseFloat(task.actualCost || "0"))}</div>
                           </div>
                           <div className="space-y-2">
                             <label className="text-sm font-medium">Expense Amount ($)</label>
@@ -1398,10 +1414,10 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                               <div className="text-xs text-muted-foreground mb-1">New Spent Total</div>
                               <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
-                                {formatCurrency((parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0")).toString())}
+                                {formatCurrency(parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0"))}
                               </div>
                               <div className="text-xs text-muted-foreground mt-2">
-                                Remaining: {formatCurrency((parseFloat(task.estimatedCost || "0") - (parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0"))).toString())}
+                                Remaining: {formatCurrency(parseFloat(task.estimatedCost || "0") - (parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0")))}
                               </div>
                             </div>
                           )}
@@ -1460,15 +1476,8 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                 <div>
                   <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
                     <History className="h-4 w-4" />
-                    Budget History ({directBudgetLogs.length} logs)
+                    Budget History ({directBudgetLogs.length} records)
                   </h4>
-                  
-                  {/* DEBUG: Show what we have */}
-                  <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded text-xs">
-                    <div><strong>DEBUG:</strong></div>
-                    <div>directBudgetLogs: {JSON.stringify(directBudgetLogs)}</div>
-                    <div>budgetLogs (React Query): {JSON.stringify(budgetLogs)}</div>
-                  </div>
                   
                   {directBudgetLogs.length > 0 ? (
                     <div className="space-y-4">
@@ -1667,7 +1676,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                       onClick={() => {
                         setIsCreatingCO(true);
                         setEditingCO(null);
-                        setCoForm({ title: "", type: "scope", amount: "", status: "pending", description: "" });
+                        setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
                       }}
                     >
                       <Plus className="h-4 w-4 mr-1" />

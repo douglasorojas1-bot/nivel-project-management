@@ -10,7 +10,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 
 import Home from "@/pages/home";
-import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
@@ -35,7 +34,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/dashboard" component={DashboardV2} />
       <Route path="/projects" component={Projects} />
       <Route path="/schedule" component={Schedule} />
       <Route path="/schedule/:id" component={Schedule} />
@@ -51,7 +50,7 @@ function Router() {
       <Route path="/notifications" component={Notifications} />
       <Route path="/billing" component={Billing} />
       <Route path="/help" component={Help} />
-      <Route path="/project/:id" component={Dashboard} />
+      <Route path="/project/:id" component={DashboardV2} />
       <Route path="/demo-homepage" component={DemoHomepage} />
       <Route path="/demo-app-interface" component={DemoAppInterface} />
       <Route path="/dashboard-draft" component={DashboardDraft} />

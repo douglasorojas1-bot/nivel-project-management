@@ -7,6 +7,7 @@ import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } f
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
 import { safeParseNumber } from "@/lib/project-validation";
+import { QUERY_KEYS } from "@/lib/constants";
 import { 
   analyzeProjectContext, 
   calculateAdaptiveThresholds, 
@@ -221,14 +222,30 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   
   const updateTaskMutation = useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: number; updates: Partial<Task> }) => {
+      console.log('🚀 CLIENT: updateTask mutation called:', {
+        taskId,
+        updates,
+        url: `/api/tasks/${taskId}`,
+        hasEstimatedCost: 'estimatedCost' in updates,
+        hasActualCost: 'actualCost' in updates
+      });
+      
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(updates),
       });
+      
+      console.log('📥 CLIENT: Server response:', {
+        status: response.status,
+        ok: response.ok
+      });
+      
       if (!response.ok) throw new Error('Failed to update task');
-      return response.json();
+      const data = await response.json();
+      console.log('📦 CLIENT: Response data:', data);
+      return data;
     },
     onMutate: async ({ taskId, updates }) => {
       await queryClient.cancelQueries({ queryKey: dashboardQueryKey });
@@ -295,8 +312,11 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       }
       return { previousData };
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       toast({ title: "Progress updated", description: "All calculations updated across application" });
+      if (variables?.taskId) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(variables.taskId) });
+      }
     },
     onError: (error, _variables, context) => {
       if (context?.previousData) {

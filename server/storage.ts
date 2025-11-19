@@ -13,7 +13,7 @@ export interface IStorage {
   getTask(id: number): Promise<Task | undefined>;
   getTasksByProject(projectId: number): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
-  updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string, userId?: number): Promise<Task | undefined>;
+  updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string, userId?: number, context?: TaskUpdateContext): Promise<Task | undefined>;
   deleteTask(id: number): Promise<boolean>;
 
   // Progress Updates
@@ -85,6 +85,11 @@ export interface IStorage {
   getBudgetLogs(taskId: number): Promise<BudgetLog[]>;
   updateTaskBudget(taskId: number, newAmount: string, reason: string, changedBy: string, userId?: number): Promise<{ task: Task; log: BudgetLog }>;
 }
+
+type TaskUpdateContext = {
+  estimatedCostReason?: string;
+  actualCostReason?: string;
+};
 
 export class MemStorage implements IStorage {
   private projects: Map<number, Project>;
@@ -479,7 +484,13 @@ export class MemStorage implements IStorage {
     });
   }
 
-  async updateTask(id: number, updateData: Partial<InsertTask>, modifiedBy?: string, userId?: number): Promise<Task | undefined> {
+  async updateTask(
+    id: number,
+    updateData: Partial<InsertTask>,
+    modifiedBy?: string,
+    userId?: number,
+    context?: TaskUpdateContext
+  ): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
 
@@ -487,6 +498,15 @@ export class MemStorage implements IStorage {
     const oldProgress = task.progressPercent ?? 0;
     const oldEstimatedCost = task.estimatedCost;
     const oldActualCost = task.actualCost;
+    
+    console.log('🔧 UPDATE TASK:', {
+      taskId: id,
+      updateData,
+      oldEstimatedCost,
+      oldActualCost,
+      newEstimatedCost: updateData.estimatedCost,
+      newActualCost: updateData.actualCost
+    });
 
     // Apply the updates
     const updatedTask = { ...task, ...updateData };
@@ -539,12 +559,20 @@ export class MemStorage implements IStorage {
       const nextAmount = updateData.estimatedCost ?? "0";
       const changeAmount = (parseFloat(nextAmount) - parseFloat(previousAmount)).toString();
 
+      console.log('💰 CREATING BUDGET LOG (estimatedCost):', {
+        taskId: id,
+        previousAmount,
+        nextAmount,
+        changeAmount,
+        reason: "Manual update via task edit"
+      });
+
       await this.createBudgetLog({
         taskId: id,
         previousAmount,
         newAmount: nextAmount,
         changeAmount,
-        reason: "Manual update via task edit",
+        reason: context?.estimatedCostReason || "Manual update via task edit",
         changedBy: modifiedBy || "System",
       });
 
@@ -559,6 +587,29 @@ export class MemStorage implements IStorage {
     }
 
     if (updateData.actualCost !== undefined && updateData.actualCost !== oldActualCost) {
+      // Create budget log for actual cost changes (expense tracking)
+      const previousActual = oldActualCost ?? "0";
+      const nextActual = updateData.actualCost?.toString() ?? "0";
+      const changeAmount = (parseFloat(nextActual) - parseFloat(previousActual)).toString();
+      
+      console.log('💸 CREATING BUDGET LOG (actualCost):', {
+        taskId: id,
+        previousAmount: previousActual,
+        newAmount: nextActual,
+        changeAmount,
+      });
+      
+      await this.createBudgetLog({
+        taskId: id,
+        previousAmount: previousActual,
+        newAmount: nextActual,
+        changeAmount,
+        reason:
+          context?.actualCostReason ||
+          `Actual cost updated from $${parseFloat(previousActual).toFixed(2)} to $${parseFloat(nextActual).toFixed(2)}`,
+        changedBy: modifiedBy || "System",
+      });
+      
       await this.createAuditLog({
         entityType: 'Task',
         entityId: id.toString(),
@@ -1494,29 +1545,13 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
     };
     this.budgetLogs.set(log.id, log);
-    console.log('✅ BUDGET LOG CREATED:', {
-      id: log.id,
-      taskId: log.taskId,
-      changeAmount: log.changeAmount,
-      reason: log.reason,
-      totalBudgetLogs: this.budgetLogs.size
-    });
     return log;
   }
 
   async getBudgetLogs(taskId: number): Promise<BudgetLog[]> {
-    const logs = Array.from(this.budgetLogs.values())
+    return Array.from(this.budgetLogs.values())
       .filter(log => log.taskId === taskId)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    
-    console.log('📊 GET BUDGET LOGS:', {
-      taskId,
-      totalLogsInStorage: this.budgetLogs.size,
-      logsForThisTask: logs.length,
-      logs: logs
-    });
-    
-    return logs;
   }
 
   async updateTaskBudget(taskId: number, newAmount: string, reason: string, changedBy: string, userId?: number): Promise<{ task: Task; log: BudgetLog }> {

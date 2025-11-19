@@ -72,7 +72,7 @@ const statusClass = (status?: string) => {
   }
 };
 
-export default function ReportsExportPage() {
+const ReportsExportPage = () => {
   const { projectId, reportType } = parseExportParams();
   const {
     project,
@@ -539,5 +539,6 @@ export default function ReportsExportPage() {
       </div>
     </>
   );
-}
+};
 
+export default ReportsExportPage;

@@ -8,6 +8,7 @@ export interface ViewProps {
   project: Project;
   earnedValueMetrics: EarnedValueMetrics | null;
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
+  updateTaskProgress?: (taskId: number, progress: number) => Promise<void>;
   refreshAll?: () => Promise<void>;
   headerless?: boolean;
   gridId?: string;

@@ -27,6 +27,7 @@ import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
 
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { useUpdateTaskBudget, useUpdateTaskCost } from "@/lib/server-data";
 import { useProjectStore } from "@/stores/projectStore";
 import { calculateTaskStatus } from "@/lib/task-status";
 import { formatDate } from "@/lib/date-utils";
@@ -178,6 +179,21 @@ function InlineEditable<T>({
   );
 }
 
+const parseCurrencyInput = (value: string): number | null => {
+  if (!value) return null;
+  const cleaned = value.replace(/[$,\s]/g, '');
+  const parsed = parseFloat(cleaned);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatCurrencyString = (value: number): string => {
+  if (!Number.isFinite(value)) {
+    return "0";
+  }
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(2);
+};
+
 const isSameDateValue = (a?: string | Date | null, b?: string | Date | null) => {
   if (!a && !b) return true;
   if (!a || !b) return false;
@@ -260,7 +276,7 @@ export default function Schedule() {
   const [milestoneDrawerOpen, setMilestoneDrawerOpen] = useState(false);
   
   // Task drawer state (for TaskDetailDrawer - used in task tab)
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
   
   // Add task dialog state
@@ -271,6 +287,8 @@ export default function Schedule() {
   
   // Expense log dialog state
   const [expenseLogDialogOpen, setExpenseLogDialogOpen] = useState(false);
+  const [budgetAdjustmentDraft, setBudgetAdjustmentDraft] = useState(0);
+  const [expenseAdjustmentDraft, setExpenseAdjustmentDraft] = useState(0);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
@@ -294,6 +312,13 @@ export default function Schedule() {
   // Fetch project data for the selected project (moved here to be available for callbacks)
 
   const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll } = useUnifiedProjectData(selectedProjectId);
+  const selectedTask = useMemo(
+    () => (selectedTaskId != null ? tasks.find((task) => task.id === selectedTaskId) ?? null : null),
+    [tasks, selectedTaskId]
+  );
+  const projectIdFromData = project?.id;
+  const updateBudgetMutation = useUpdateTaskBudget();
+  const updateTaskCostMutation = useUpdateTaskCost();
 
   const recomputeSelectedMilestone = useCallback(
     (overrides?: Partial<TaskDrawerData>) => {
@@ -359,8 +384,8 @@ export default function Schedule() {
 
   const handleTaskInspect = useCallback(
     (task: Task) => {
-      // Set the actual Task for TaskDetailDrawer
-      setSelectedTask(task);
+      // Track the selected task by ID so updates stay in sync
+      setSelectedTaskId(task.id);
       setTaskDrawerOpen(true);
       
       // Also set selectedMilestone for statusToken calculation (used elsewhere)
@@ -401,6 +426,11 @@ export default function Schedule() {
     if (!selectedMilestone) return;
     recomputeSelectedMilestone();
   }, [tasks, selectedMilestone?.id, recomputeSelectedMilestone]);
+
+  useEffect(() => {
+    setBudgetAdjustmentDraft(0);
+    setExpenseAdjustmentDraft(0);
+  }, [selectedMilestone?.id]);
 
 
 
@@ -627,7 +657,18 @@ export default function Schedule() {
 
   const handleBudgetCommit = useCallback(
     async (field: 'planned' | 'actual', amount: number): Promise<InlineEditableCommitResult> => {
-      if (!selectedMilestone) return;
+      console.log('🎯 handleBudgetCommit CALLED:', {
+        field,
+        amount,
+        selectedMilestone: selectedMilestone?.id,
+        selectedMilestoneName: selectedMilestone?.title,
+        hasSelectedMilestone: !!selectedMilestone
+      });
+      
+      if (!selectedMilestone) {
+        console.log('❌ NO selectedMilestone - returning early');
+        return;
+      }
       if (!Number.isFinite(amount)) {
         throw new Error('Enter a valid dollar amount.');
       }
@@ -637,6 +678,17 @@ export default function Schedule() {
       const taskId = selectedMilestone.id;
       const previousPlanned = selectedMilestone.costBudget;
       const previousActual = selectedMilestone.costSpent;
+      const projectIdForMutation = selectedMilestone.projectId ?? projectIdFromData ?? selectedProjectId;
+      
+      console.log('📊 Budget commit values:', {
+        taskId,
+        field,
+        normalized,
+        stringValue,
+        previousPlanned,
+        previousActual,
+        projectId: projectIdForMutation
+      });
 
       const parseNumeric = (value: unknown): number | null => {
         if (value === null || value === undefined) return null;
@@ -649,12 +701,24 @@ export default function Schedule() {
       const previousPlannedNumeric = parseNumeric(previousPlanned);
       const previousActualNumeric = parseNumeric(previousActual);
 
+      console.log('🔍 Checking if value changed:', {
+        field,
+        normalized,
+        previousPlannedNumeric,
+        previousActualNumeric,
+        difference: field === 'planned' 
+          ? Math.abs((previousPlannedNumeric || 0) - normalized)
+          : Math.abs((previousActualNumeric || 0) - normalized)
+      });
+
       if (field === 'planned') {
         if (previousPlannedNumeric != null && Math.abs(previousPlannedNumeric - normalized) < 0.005) {
+          console.log('⏭️ No change detected (planned) - returning early');
           return;
         }
       } else {
         if (previousActualNumeric != null && Math.abs(previousActualNumeric - normalized) < 0.005) {
+          console.log('⏭️ No change detected (actual) - returning early');
           return;
         }
       }
@@ -705,9 +769,31 @@ export default function Schedule() {
 
       try {
         if (field === 'planned') {
-          await updateTask(taskId, { estimatedCost: stringValue });
+          console.log('💵 CALLING budget mutation for estimatedCost:', {
+            taskId,
+            estimatedCost: stringValue,
+            previousPlanned,
+            projectId: projectIdForMutation
+          });
+          await updateBudgetMutation.mutateAsync({
+            taskId,
+            newAmount: stringValue,
+            reason: 'Progress view: planned budget edited inline',
+            projectId: projectIdForMutation
+          });
         } else {
-          await updateTask(taskId, { actualCost: stringValue });
+          console.log('💸 CALLING cost mutation for ACTUAL COST:', {
+            taskId,
+            actualCost: stringValue,
+            previousActual,
+            projectId: projectIdForMutation
+          });
+          await updateTaskCostMutation.mutateAsync({
+            taskId,
+            actualCost: normalized,
+            description: 'Progress view: actual spend edited inline',
+            projectId: projectIdForMutation
+          });
         }
         // Keep indicator visible for minimum 800ms
         await new Promise((resolve) => setTimeout(resolve, 800));
@@ -723,7 +809,73 @@ export default function Schedule() {
         throw error;
       }
     },
-    [selectedMilestone, updateTask, recomputeSelectedMilestone]
+    [selectedMilestone, recomputeSelectedMilestone, updateBudgetMutation, updateTaskCostMutation, projectIdFromData, selectedProjectId]
+  );
+
+  const handleBudgetAdjustmentLineCommit = useCallback(
+    async (delta: number): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone) return;
+      if (!Number.isFinite(delta) || delta === 0) {
+        throw new Error('Enter a non-zero amount (use negative values to decrease).');
+      }
+      const currentBudget = toNumber(selectedMilestone.costBudget, 0);
+      const nextBudget = Math.round((currentBudget + delta) * 100) / 100;
+      if (nextBudget < 0) {
+        throw new Error('Budget cannot go below zero.');
+      }
+      const nextBudgetString = formatCurrencyString(nextBudget);
+      const projectIdForMutation = selectedMilestone.projectId ?? projectIdFromData ?? selectedProjectId;
+      try {
+        await updateBudgetMutation.mutateAsync({
+          taskId: selectedMilestone.id,
+          newAmount: nextBudgetString,
+          reason:
+            delta > 0
+              ? `Budget increased by ${formatCurrency(Math.abs(delta))}`
+              : `Budget decreased by ${formatCurrency(Math.abs(delta))}`,
+          projectId: projectIdForMutation,
+        });
+        recomputeSelectedMilestone({ id: selectedMilestone.id, costBudget: nextBudgetString });
+        setBudgetAdjustmentDraft(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unable to adjust budget.';
+        throw new Error(message);
+      }
+    },
+    [selectedMilestone, updateBudgetMutation, recomputeSelectedMilestone, projectIdFromData, selectedProjectId]
+  );
+
+  const handleActualAdjustmentLineCommit = useCallback(
+    async (delta: number): Promise<InlineEditableCommitResult> => {
+      if (!selectedMilestone) return;
+      if (!Number.isFinite(delta) || delta === 0) {
+        throw new Error('Enter a non-zero amount (use negative values to reduce).');
+      }
+      const currentActual = toNumber(selectedMilestone.costSpent, 0);
+      const nextActual = Math.round((currentActual + delta) * 100) / 100;
+      if (nextActual < 0) {
+        throw new Error('Actual spend cannot be negative.');
+      }
+      const projectIdForMutation = selectedMilestone.projectId ?? projectIdFromData ?? selectedProjectId;
+      try {
+        await updateTaskCostMutation.mutateAsync({
+          taskId: selectedMilestone.id,
+          actualCost: nextActual,
+          description:
+            delta > 0
+              ? `Expense added (${formatCurrency(Math.abs(delta))})`
+              : `Expense reduced (${formatCurrency(Math.abs(delta))})`,
+          projectId: projectIdForMutation,
+        });
+        const nextActualString = formatCurrencyString(nextActual);
+        recomputeSelectedMilestone({ id: selectedMilestone.id, costSpent: nextActualString });
+        setExpenseAdjustmentDraft(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unable to adjust actual cost.';
+        throw new Error(message);
+      }
+    },
+    [selectedMilestone, updateTaskCostMutation, recomputeSelectedMilestone, projectIdFromData, selectedProjectId]
   );
 
 
@@ -2510,6 +2662,7 @@ export default function Schedule() {
                       project={project}
                       earnedValueMetrics={earnedValueMetrics}
                       updateTask={updateTask}
+                      updateTaskProgress={updateTaskProgress}
                       openDetailCardDialog={openDetailCardDialog}
                       openMetricDialog={openMetricDialog}
                       searchTerm={searchTerm}
@@ -2686,7 +2839,7 @@ export default function Schedule() {
         onOpenChange={(open) => {
           setTaskDrawerOpen(open);
           if (!open) {
-            setSelectedTask(null);
+            setSelectedTaskId(null);
             setSelectedMilestone(null);
           }
         }}
@@ -2884,10 +3037,10 @@ export default function Schedule() {
                         icon={<DollarSign className="h-4 w-4" />}
                         accent="emerald"
                         value={
-                          milestoneBudgetActual != null
-                            ? formatCurrency(milestoneBudgetActual)
-                            : milestoneBudgetPlanned != null
+                          milestoneBudgetPlanned != null
                             ? formatCurrency(milestoneBudgetPlanned)
+                            : milestoneBudgetActual != null
+                            ? formatCurrency(milestoneBudgetActual)
                             : '—'
                         }
                       >
@@ -2936,6 +3089,46 @@ export default function Schedule() {
                               </dd>
                             </div>
                           )}
+                          <div className="flex items-center justify-between">
+                            <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">Adjust Budget</dt>
+                            <dd className="font-semibold text-gray-900">
+                              <InlineEditable
+                                value={budgetAdjustmentDraft}
+                                onCommit={handleBudgetAdjustmentLineCommit}
+                                format={(v) => (v === 0 ? '' : `${v > 0 ? '+' : '-'}${formatCurrency(Math.abs(v))}`)}
+                                parse={(raw) => {
+                                  const cleaned = raw.replace(/[$,]/g, '').trim();
+                                  const num = parseFloat(cleaned);
+                                  return Number.isNaN(num) ? null : num;
+                                }}
+                                ariaLabel="Adjust planned budget"
+                                placeholder="+/- amount"
+                                className="font-semibold text-gray-900"
+                                onValidationError={showValidationError}
+                                invalidMessage="Enter a positive or negative amount to adjust the budget."
+                              />
+                            </dd>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">Adjust Actual</dt>
+                            <dd className="font-semibold text-gray-900">
+                              <InlineEditable
+                                value={expenseAdjustmentDraft}
+                                onCommit={handleActualAdjustmentLineCommit}
+                                format={(v) => (v === 0 ? '' : `${v > 0 ? '+' : '-'}${formatCurrency(Math.abs(v))}`)}
+                                parse={(raw) => {
+                                  const cleaned = raw.replace(/[$,]/g, '').trim();
+                                  const num = parseFloat(cleaned);
+                                  return Number.isNaN(num) ? null : num;
+                                }}
+                                ariaLabel="Adjust actual spend"
+                                placeholder="+/- amount"
+                                className="font-semibold text-gray-900"
+                                onValidationError={showValidationError}
+                                invalidMessage="Enter a positive or negative amount to adjust actual cost."
+                              />
+                            </dd>
+                          </div>
                         </dl>
                       </DrawerMetricCard>
                     )}
@@ -3044,7 +3237,7 @@ export default function Schedule() {
         onFilterByTrade={handleFilterByTrade}
         projectBudget={project ? parseFloat(String(project.totalBudget ?? 0)) : 0}
         onEditTask={(task) => {
-          setSelectedTask(task);
+          setSelectedTaskId(task.id);
           setTaskDrawerOpen(true);
         }}
       />

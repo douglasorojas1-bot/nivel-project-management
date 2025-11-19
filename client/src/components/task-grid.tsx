@@ -32,6 +32,7 @@ export interface TaskGridProps {
   cpmOverlay: boolean;
   criticalSet: Set<number>;
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
+  updateTaskProgress?: (taskId: number, progress: number) => Promise<void>;
 }
 
 export const TaskGrid: React.FC<TaskGridProps> = ({
@@ -42,7 +43,8 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
   visibleColumns,
   cpmOverlay,
   criticalSet,
-  updateTask
+  updateTask,
+  updateTaskProgress
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -71,7 +73,18 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         let warningMessage = "";
 
         if (field === "progressPercent") {
-          updateData[field] = Math.max(0, Math.min(100, parseFloat(value) || 0));
+          const sanitizedProgress = Math.max(0, Math.min(100, parseFloat(value) || 0));
+          if (updateTaskProgress) {
+            await updateTaskProgress(taskId, sanitizedProgress);
+            toast({
+              title: "Progress Updated",
+              description: `Task progress set to ${sanitizedProgress}%`,
+              variant: "default"
+            });
+            setEditingCell(null);
+            return;
+          }
+          updateData[field] = sanitizedProgress;
         } else if (field === "startDate" || field === "endDate") {
           const newDate = new Date(value);
           if (isNaN(newDate.getTime())) {

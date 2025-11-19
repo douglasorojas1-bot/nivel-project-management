@@ -358,6 +358,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const user = getCurrentUser(req);
         const id = validateRequiredId(req.params.id, "Task ID");
 
+        console.log('📡 PATCH /api/tasks/:id CALLED:', {
+          taskId: id,
+          body: req.body,
+          user: user.name
+        });
+
         // Get old task for audit log
         const oldTask = await storage.getTask(id);
         if (!oldTask) {
@@ -368,6 +374,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!task) {
           return res.status(404).json({ message: "Task not found" });
         }
+
+        console.log('✅ TASK UPDATED:', {
+          taskId: id,
+          oldEstimatedCost: oldTask.estimatedCost,
+          newEstimatedCost: task.estimatedCost,
+          oldActualCost: oldTask.actualCost,
+          newActualCost: task.actualCost
+        });
 
         // Audit log the task update
         await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, task);
@@ -642,31 +656,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (actualCost !== undefined) updateData.actualCost = actualCost;
         if (estimatedCost !== undefined) updateData.estimatedCost = estimatedCost;
         
-        const updatedTask = await storage.updateTask(taskId, updateData, user.name, user.id);
+        let actualCostReason: string | undefined;
+        if (actualCost !== undefined && actualCost !== oldTask.actualCost) {
+          const delta = parseFloat(actualCost) - parseFloat(oldTask.actualCost || "0");
+          if (description && description.trim().length > 0) {
+            actualCostReason = description.trim();
+          } else if (delta > 0) {
+            actualCostReason = `Expense logged: $${delta.toFixed(2)}`;
+          } else if (delta < 0) {
+            actualCostReason = `Expense reversed: $${Math.abs(delta).toFixed(2)}`;
+          }
+        }
+
+        const estimatedCostReason =
+          estimatedCost !== undefined
+            ? description && description.trim().length > 0
+              ? description.trim()
+              : "Budget updated via cost endpoint"
+            : undefined;
+        
+        const updatedTask = await storage.updateTask(taskId, updateData, user.name, user.id, {
+          actualCostReason,
+          estimatedCostReason,
+        });
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
-        }
-        
-        // If actualCost was updated (expense logged), create a budget log entry to track the expense
-        if (actualCost !== undefined && actualCost !== oldTask.actualCost) {
-          const expenseAmount = parseFloat(actualCost) - parseFloat(oldTask.actualCost || "0");
-          if (expenseAmount !== 0) {
-            // Create a budget log entry for the expense transaction
-            const reason = description 
-              ? `Expense logged: $${Math.abs(expenseAmount).toFixed(2)} - ${description}`
-              : expenseAmount > 0 
-                ? `Expense logged: $${expenseAmount.toFixed(2)}`
-                : `Expense reversed: $${Math.abs(expenseAmount).toFixed(2)}`;
-            
-            await storage.createBudgetLog({
-              taskId,
-              previousAmount: oldTask.estimatedCost || "0",
-              newAmount: updatedTask.estimatedCost || "0",
-              changeAmount: expenseAmount.toString(),
-              reason,
-              changedBy: user.name || "System",
-            });
-          }
         }
         
         try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:cost', { id: updatedTask.id }); } catch {}

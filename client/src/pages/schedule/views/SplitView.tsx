@@ -808,6 +808,7 @@ const SplitView: React.FC<
   project,
   earnedValueMetrics,
   updateTask,
+  updateTaskProgress,
   openDetailCardDialog,
   openMetricDialog,
   searchTerm: propSearchTerm,
@@ -1647,6 +1648,7 @@ const SplitView: React.FC<
                 cpmOverlay={cpmOverlay}
                 criticalSet={criticalSet}
                 updateTask={updateTask}
+                updateTaskProgress={updateTaskProgress}
               />
             </div>
           </div>

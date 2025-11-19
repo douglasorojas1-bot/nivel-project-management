@@ -389,6 +389,9 @@ export function useUpdateTask() {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(data.projectId) });
       }
+      if (variables?.taskId) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.BUDGET_LOGS(variables.taskId) });
+      }
       // Invalidate audit logs
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
@@ -553,6 +556,9 @@ export function useUpdateTaskCost() {
       if (data.projectId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(data.projectId) });
+      }
+      if (variables?.taskId) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.BUDGET_LOGS(variables.taskId) });
       }
       // Invalidate audit logs
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
