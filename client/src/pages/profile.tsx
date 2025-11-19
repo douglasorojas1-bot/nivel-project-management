@@ -8,8 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
-import { User, Mail, Phone, MapPin, Camera, Save, Edit3, Upload, ShieldCheck, AlertTriangle, FileText, Download } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { Mail, Phone, MapPin, Camera, Save, Edit3, Upload, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -20,46 +19,6 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [verificationStatus, setVerificationStatus] = useState(() => {
-    try {
-      const stored = localStorage.getItem("nivel_profile_verification");
-      return stored
-        ? JSON.parse(stored)
-        : {
-            email: "unverified",
-            phone: "pending",
-            lastRequested: null,
-          };
-    } catch (error) {
-      console.error("Failed to parse verification data", error);
-      return {
-        email: "unverified",
-        phone: "pending",
-        lastRequested: null,
-      };
-    }
-  });
-  const [privacySettings, setPrivacySettings] = useState(() => {
-    try {
-      const stored = localStorage.getItem("nivel_profile_privacy");
-      return stored
-        ? JSON.parse(stored)
-        : {
-            showEmail: false,
-            showPhone: false,
-            allowTagging: true,
-            allowProfileDiscovery: true,
-          };
-    } catch (error) {
-      console.error("Failed to parse privacy settings", error);
-      return {
-        showEmail: false,
-        showPhone: false,
-        allowTagging: true,
-        allowProfileDiscovery: true,
-      };
-    }
-  });
 
   // Fetch current user profile
   const { data: profile, isLoading } = useQuery({
@@ -74,8 +33,7 @@ export default function Profile() {
     title: "",
     department: "",
     location: "",
-    bio: "",
-    timezone: ""
+    bio: ""
   });
 
   // Update form state when profile is loaded
@@ -89,19 +47,10 @@ export default function Profile() {
         title: (profile as any).title || "",
         department: (profile as any).department || "",
         location: (profile as any).location || "",
-        bio: (profile as any).bio || "",
-        timezone: (profile as any).timezone || ""
+        bio: (profile as any).bio || ""
       });
     }
   }, [profile]);
-
-  useEffect(() => {
-    localStorage.setItem("nivel_profile_verification", JSON.stringify(verificationStatus));
-  }, [verificationStatus]);
-
-  useEffect(() => {
-    localStorage.setItem("nivel_profile_privacy", JSON.stringify(privacySettings));
-  }, [privacySettings]);
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -141,8 +90,7 @@ export default function Profile() {
         title: (profile as any).title || "",
         department: (profile as any).department || "",
         location: (profile as any).location || "",
-        bio: (profile as any).bio || "",
-        timezone: (profile as any).timezone || ""
+        bio: (profile as any).bio || ""
       });
     }
     setIsEditing(false);
@@ -150,56 +98,6 @@ export default function Profile() {
 
   const handleInputChange = (field: string, value: string) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handlePrivacyToggle = (field: keyof typeof privacySettings, value: boolean) => {
-    setPrivacySettings(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleVerificationRequest = (channel: "email" | "phone") => {
-    const updated = {
-      ...verificationStatus,
-      [channel]: "pending",
-      lastRequested: new Date().toISOString(),
-    };
-    setVerificationStatus(updated);
-    toast({
-      title: channel === "email" ? "Verification email sent" : "Verification code sent",
-      description:
-        channel === "email"
-          ? "Check your inbox for a secure link to confirm your email address."
-          : "We sent a one-time passcode to your mobile number.",
-    });
-  };
-
-  const handleDataExport = () => {
-    toast({
-      title: "Export requested",
-      description: "We'll prepare an encrypted archive of your account data within 24 hours.",
-    });
-  };
-
-  const completeVerification = (channel: "email" | "phone") => {
-    const updated = {
-      ...verificationStatus,
-      [channel]: "verified",
-    };
-    setVerificationStatus(updated);
-    toast({
-      title: channel === "email" ? "Email verified" : "Mobile verified",
-      description: "Your contact information is now trusted for account recovery.",
-    });
-  };
-
-  const renderVerificationBadge = (status: string) => {
-    switch (status) {
-      case "verified":
-        return <Badge className="bg-emerald-100 text-emerald-700">Verified</Badge>;
-      case "pending":
-        return <Badge variant="outline" className="border-amber-200 text-amber-600">Pending</Badge>;
-      default:
-        return <Badge variant="outline" className="border-rose-200 text-rose-600">Unverified</Badge>;
-    }
   };
 
   // Avatar upload handler
@@ -231,7 +129,6 @@ export default function Profile() {
 
     try {
       // For development, we'll simulate the upload by converting to base64
-      // In a real app, this would upload to a file service like S3
       const reader = new FileReader();
       reader.onload = async (e) => {
         const avatarUrl = e.target?.result as string;
@@ -284,7 +181,7 @@ export default function Profile() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Profile</h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Manage your personal information and preferences
+              Manage your personal information
             </p>
           </div>
 
@@ -398,7 +295,6 @@ export default function Profile() {
                         value={profileData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full"
                       />
                     </div>
                     <div className="space-y-2">
@@ -408,7 +304,6 @@ export default function Profile() {
                         value={profileData.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full"
                       />
                     </div>
                   </div>
@@ -422,7 +317,7 @@ export default function Profile() {
                         value={profileData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full pl-10"
+                        className="pl-10"
                       />
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     </div>
@@ -437,7 +332,7 @@ export default function Profile() {
                         value={profileData.phone}
                         onChange={(e) => handleInputChange('phone', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full pl-10"
+                        className="pl-10"
                         placeholder="+1 (555) 123-4567"
                       />
                       <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -452,7 +347,6 @@ export default function Profile() {
                         value={profileData.title}
                         onChange={(e) => handleInputChange('title', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full"
                         placeholder="e.g., Project Manager"
                       />
                     </div>
@@ -463,7 +357,6 @@ export default function Profile() {
                         value={profileData.department}
                         onChange={(e) => handleInputChange('department', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full"
                         placeholder="e.g., Construction Management"
                       />
                     </div>
@@ -477,7 +370,7 @@ export default function Profile() {
                         value={profileData.location}
                         onChange={(e) => handleInputChange('location', e.target.value)}
                         disabled={!isEditing}
-                        className="rounded-full pl-10"
+                        className="pl-10"
                         placeholder="e.g., New York, NY"
                       />
                       <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -500,148 +393,20 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="mt-8 space-y-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-primary" />
-                    Identity Verification
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">Secure your recovery channels and protect sensitive project data.</p>
-                </div>
-                {verificationStatus.lastRequested && (
-                  <p className="text-xs text-muted-foreground">Last requested {new Date(verificationStatus.lastRequested).toLocaleString()}</p>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Primary email</p>
-                    <p className="text-xs text-muted-foreground">{profileData.email || "Not provided"}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {renderVerificationBadge(verificationStatus.email)}
-                    {verificationStatus.email === "verified" ? (
-                      <Button variant="outline" size="sm" onClick={() => handleVerificationRequest("email")}>
-                        Resend link
-                      </Button>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => handleVerificationRequest("email")}>
-                          Send link
-                        </Button>
-                        <Button size="sm" onClick={() => completeVerification("email")}>
-                          Mark verified
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Recovery phone</p>
-                    <p className="text-xs text-muted-foreground">{profileData.phone || "Not provided"}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {renderVerificationBadge(verificationStatus.phone)}
-                    {verificationStatus.phone === "verified" ? (
-                      <Button variant="outline" size="sm" onClick={() => handleVerificationRequest("phone")}>
-                        Send new code
-                      </Button>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => handleVerificationRequest("phone")}>
-                          Send code
-                        </Button>
-                        <Button size="sm" onClick={() => completeVerification("phone")}>
-                          Mark verified
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-start gap-3 text-xs text-muted-foreground">
-                  <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
-                  <span>Keep at least one verified recovery channel enabled. This helps admins assist you with MFA resets securely.</span>
-                </div>
-              </CardContent>
-            </Card>
-
+          {/* Security Note */}
+          <div className="mt-8">
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <User className="h-5 w-5 text-primary" />
-                  Profile Visibility
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  Security
                 </CardTitle>
-                <p className="text-xs text-muted-foreground">Control how teammates discover and contact you across Nivel.</p>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Show email to project collaborators</p>
-                    <p className="text-xs text-muted-foreground">Visible on project rosters you are assigned to.</p>
-                  </div>
-                  <Switch checked={privacySettings.showEmail} onCheckedChange={(checked) => handlePrivacyToggle("showEmail", Boolean(checked))} />
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Show phone for emergency escalation</p>
-                    <p className="text-xs text-muted-foreground">Only available to incident commanders and admins.</p>
-                  </div>
-                  <Switch checked={privacySettings.showPhone} onCheckedChange={(checked) => handlePrivacyToggle("showPhone", Boolean(checked))} />
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Allow teammates to @mention me</p>
-                    <p className="text-xs text-muted-foreground">Disabling hides you from mention suggestions.</p>
-                  </div>
-                  <Switch checked={privacySettings.allowTagging} onCheckedChange={(checked) => handlePrivacyToggle("allowTagging", Boolean(checked))} />
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Appear in organization directory search</p>
-                    <p className="text-xs text-muted-foreground">Admins can still access your profile for compliance.</p>
-                  </div>
-                  <Switch checked={privacySettings.allowProfileDiscovery} onCheckedChange={(checked) => handlePrivacyToggle("allowProfileDiscovery", Boolean(checked))} />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  Data Controls
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">Stay compliant by exporting your data and reviewing activity trails.</p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Export personal data</p>
-                    <p className="text-xs text-muted-foreground">Generates a password-protected ZIP with profile, tasks, and audit entries.</p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={handleDataExport}>
-                    <Download className="h-4 w-4 mr-2" />
-                    Request export
-                  </Button>
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Review profile audit trail</p>
-                    <p className="text-xs text-muted-foreground">Track who updated your details in the last 90 days.</p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => toast({ title: "Audit trail coming soon", description: "Detailed profile activity will appear here." })}>
-                    View activity
-                  </Button>
-                </div>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  This application is in internal testing mode. Full security features including two-factor authentication, 
+                  identity verification, and advanced security controls will be enabled when the application is ready for production.
+                </p>
               </CardContent>
             </Card>
           </div>
