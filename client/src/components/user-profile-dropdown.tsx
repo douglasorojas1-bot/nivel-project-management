@@ -75,18 +75,19 @@ export function UserProfileDropdown({
       href: "/security",
       description: "Password & security settings"
     },
-    {
-      icon: Bell,
-      label: "Notifications",
-      href: "/notifications", 
-      description: "Manage your notifications"
-    },
-    {
-      icon: CreditCard,
-      label: "Billing",
-      href: "/billing",
-      description: "Manage subscription & billing"
-    },
+    // Hidden for internal testing - will be re-enabled for production
+    // {
+    //   icon: Bell,
+    //   label: "Notifications",
+    //   href: "/notifications", 
+    //   description: "Manage your notifications"
+    // },
+    // {
+    //   icon: CreditCard,
+    //   label: "Billing",
+    //   href: "/billing",
+    //   description: "Manage subscription & billing"
+    // },
     {
       icon: HelpCircle,
       label: "Help & Support",
