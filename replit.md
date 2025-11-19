@@ -56,6 +56,15 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 
 ## Recent Changes
 
+### November 19, 2025
+- **Stakeholder View Removal**: Removed stakeholder view toggle from both dashboard pages
+  - Removed all stakeholder-related imports, components, and state management
+  - Removed view mode toggle UI from dashboard headers
+  - Updated Share Project button to share standard project links (not stakeholder-specific links)
+  - Removed stakeholder-specific milestone timeline code
+  - Both dashboard.tsx and dashboard-v2.tsx now display only the PM (Project Manager) view
+  - Simplified navigation and reduced UI complexity
+
 ### November 6, 2025
 - **Task Modification Tracking**: Added "last modified by" tracking to tasks
   - New fields: `lastModifiedBy` and `lastModifiedAt` in task schema

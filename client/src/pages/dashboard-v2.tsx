@@ -71,6 +71,7 @@ import { ScenarioBuilder } from "@/components/scenario-builder";
 import { calculateTaskStatus } from '@/lib/task-status';
 import type { Project, Task } from "@shared/schema";
 import { useUser } from "@/contexts/user-context";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
 import { HealthScoreCard } from "@/components/pm-dashboard/health-score-card";
 import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
@@ -1109,16 +1110,6 @@ export default function DashboardV2() {
     });
     return latest;
   }, [tasks]);
-
-  const stakeholderLastUpdatedAtEffective =
-    stakeholderLastUpdatedAt ??
-    (latestTaskUpdate?.date ? latestTaskUpdate.date.toISOString() : undefined) ??
-    (project?.createdAt ? new Date(project.createdAt).toISOString() : undefined);
-
-  const stakeholderLastUpdatedByEffective =
-    stakeholderLastUpdatedBy ??
-    latestTaskUpdate?.user ??
-    stakeholderDisplayName;
 
   // IMPROVED Data Preparation Function - handles both string and number inputs
   const prepareDataForAnalysis = useMemo(() => {
