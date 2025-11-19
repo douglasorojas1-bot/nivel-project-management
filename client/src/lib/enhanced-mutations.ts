@@ -26,7 +26,7 @@ export const useCreateTask = () => {
       // Validate dates if provided using UTC conversion
       if (taskData.startDate && taskData.endDate) {
         const { validateDateRange } = await import('./date-utils');
-        if (!validateDateRange(taskData.startDate, taskData.endDate)) {
+        if (!validateDateRange(taskData.startDate.toISOString(), taskData.endDate.toISOString())) {
           throw new Error('Task end date must be after or equal to start date');
         }
       }

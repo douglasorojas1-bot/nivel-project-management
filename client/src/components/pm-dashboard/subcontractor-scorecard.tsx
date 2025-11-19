@@ -31,7 +31,8 @@ const toNumber = (value: unknown): number => {
 
 const parseDate = (value: unknown): Date | null => {
   if (!value) return null;
-  const date = value instanceof Date ? value : new Date(value);
+  if (value instanceof Date) return value;
+  const date = new Date(value as string | number);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 

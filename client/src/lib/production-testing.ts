@@ -4,8 +4,15 @@
  */
 
 import { getCurrentUtcDate, parseTaskDateToUtc, calculateTimeElapsed } from './timezone-utils';
-import { queryClient } from './queryClient';
-import { QUERY_KEYS } from './constants';
+
+type DebouncedCacheUpdateResult = {
+  updateCount: number;
+  debounceWorking: boolean;
+};
+
+type TimeoutTestResult = {
+  timeoutWorking: boolean;
+};
 
 // Test 1: Timezone-safe EVM calculations
 export function testTimezoneConsistency() {
@@ -89,7 +96,8 @@ export function testCacheRobustness() {
     console.log('✅ Undefined data handling test passed');
     localStorage.removeItem(testKey);
   } catch (error) {
-    console.log('❌ Undefined data handling failed:', error.message);
+    const message = error instanceof Error ? error.message : String(error);
+    console.log('❌ Undefined data handling failed:', message);
   }
   
   // Test 3c: localStorage quota simulation
@@ -154,21 +162,24 @@ export function testOptimisticUpdates() {
 }
 
 // Test 6: Debounced cache updates
-export function testDebouncedCacheUpdates() {
+export function testDebouncedCacheUpdates(): Promise<DebouncedCacheUpdateResult> {
   console.log('🧪 Testing debounced cache updates...');
   
   let cacheUpdateCount = 0;
-  const mockSetOfflineData = (key: string, data: any) => {
+  const mockSetOfflineData = (key: string, data: unknown) => {
     cacheUpdateCount++;
     console.log(`Cache update ${cacheUpdateCount} for key: ${key}`);
   };
   
   // Simulate rapid updates
-  const timeouts = new Map();
+  const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
   
-  const debouncedUpdate = (key: string, data: any) => {
+  const debouncedUpdate = (key: string, data: unknown) => {
     if (timeouts.has(key)) {
-      clearTimeout(timeouts.get(key));
+      const timeoutId = timeouts.get(key);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
     
     const timeoutId = setTimeout(() => {
@@ -184,7 +195,7 @@ export function testDebouncedCacheUpdates() {
     debouncedUpdate('test-key', { data: i });
   }
   
-  return new Promise((resolve) => {
+  return new Promise<DebouncedCacheUpdateResult>((resolve) => {
     setTimeout(() => {
       console.log(`✅ Debouncing test: ${cacheUpdateCount} cache updates (should be 1)`);
       resolve({ updateCount: cacheUpdateCount, debounceWorking: cacheUpdateCount === 1 });
@@ -193,31 +204,42 @@ export function testDebouncedCacheUpdates() {
 }
 
 // Test 7: Timeout handling
-export function testTimeoutHandling() {
+export function testTimeoutHandling(): Promise<TimeoutTestResult> {
   console.log('🧪 Testing timeout handling...');
   
   // Simulate timeout with AbortController
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 100);
   
-  const timeoutPromise = new Promise((_, reject) => {
+  const timeoutPromise = new Promise<never>((_, reject) => {
     controller.signal.addEventListener('abort', () => {
       reject(new Error('Request timeout'));
     });
   });
   
-  return timeoutPromise.catch(error => {
+  return timeoutPromise.catch((error: unknown) => {
     clearTimeout(timeoutId);
-    console.log(`✅ Timeout handled: ${error.message}`);
-    return { timeoutWorking: error.message === 'Request timeout' };
+    const message = error instanceof Error ? error.message : String(error);
+    console.log(`✅ Timeout handled: ${message}`);
+    return { timeoutWorking: message === 'Request timeout' };
   });
 }
 
 // Run all tests
+type ProductionTestResults = {
+  timezone: ReturnType<typeof testTimezoneConsistency>;
+  idCollision: ReturnType<typeof testIdCollisionPrevention>;
+  cache: ReturnType<typeof testCacheRobustness>;
+  projectId: ReturnType<typeof testProjectIdHandling>;
+  optimistic: ReturnType<typeof testOptimisticUpdates>;
+  debounced: DebouncedCacheUpdateResult;
+  timeout: TimeoutTestResult;
+};
+
 export async function runAllProductionTests() {
   console.log('🚀 Running comprehensive production tests...');
   
-  const results = {
+  const results: ProductionTestResults = {
     timezone: testTimezoneConsistency(),
     idCollision: testIdCollisionPrevention(),
     cache: testCacheRobustness(),

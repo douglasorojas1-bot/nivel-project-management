@@ -41,7 +41,9 @@ class DashboardState {
   // Subscribe to state changes
   subscribe(listener: DashboardUpdateListener) {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
   
   // Notify all components of state changes
@@ -72,7 +74,9 @@ export function useDashboardState() {
       forceUpdate({});
     });
     
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+    };
   }, []);
   
   return {

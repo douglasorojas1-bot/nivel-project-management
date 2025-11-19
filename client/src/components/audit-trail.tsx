@@ -18,7 +18,7 @@ export interface LogEntry {
   userRole: string;
   action: string;
   change: string;
-  targetType: 'task' | 'project' | 'user' | 'system';
+  targetType: 'task' | 'project' | 'user' | 'system' | 'change-order';
   targetId: string;
   targetName: string;
   ipAddress?: string;
@@ -29,7 +29,7 @@ export interface LogEntry {
 
 interface AuditTrailProps {
   targetName: string;
-  targetType: 'task' | 'project' | 'user' | 'system';
+  targetType: 'task' | 'project' | 'user' | 'system' | 'change-order';
   targetId: string;
   logs: LogEntry[];
   showPermissions?: boolean;
@@ -221,6 +221,7 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
             placeholder="Search by user, action, or target..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            aria-label="Search audit log entries"
             className="pl-10"
           />
         </div>

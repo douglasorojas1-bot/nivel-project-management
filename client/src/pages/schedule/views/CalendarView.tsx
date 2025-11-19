@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import FullCalendar, {
+import FullCalendar from "@fullcalendar/react";
+import {
   DateSelectArg,
   EventClickArg,
   EventContentArg,
   DatesSetArg
-} from "@fullcalendar/react";
+} from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";

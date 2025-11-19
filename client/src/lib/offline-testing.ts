@@ -94,7 +94,7 @@ export function simulateOnlineRestore(apiRequest: Function): Promise<OfflineTest
           processedMutations,
         });
       }, 1000);
-    } catch (error) {
+    } catch (error: any) {
       resolve({
         success: false,
         message: `Online restoration failed: ${error.message}`,

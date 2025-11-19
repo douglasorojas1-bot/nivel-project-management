@@ -164,7 +164,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     dependencies: task?.dependencies || "",
     contractor: task?.contractor || "",
     subcontractor: task?.subcontractor || "",
-    phase: task?.phase || "Other",
+    phase: (task?.phase || "Other") as "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other",
   }), [task, projectId]);
 
   const form = useForm<z.infer<typeof editTaskSchema>>({

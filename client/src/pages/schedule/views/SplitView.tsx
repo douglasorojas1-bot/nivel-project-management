@@ -1071,12 +1071,12 @@ const SplitView: React.FC<
   const analytics = useMemo(() => {
     const baseAnalytics = computeTaskAnalytics(enhancedTasks, new Date());
     // Add SplitView-specific calculations
-    const upcomingTasks = enhancedTasks.filter(t => isUpcomingByStart(t as any)).length;
+    const upcomingTasks = enhancedTasks.filter((t) => isUpcomingByStart(t)).length;
 
     return {
       ...baseAnalytics,
       upcomingTasks,
-      totalBudget: formatCurrency(baseAnalytics.totalEstimated)
+      totalBudget: formatCurrency(baseAnalytics.totalEstimated),
     };
   }, [enhancedTasks]);
 
@@ -1105,7 +1105,7 @@ const SplitView: React.FC<
       if (activeFilters.includes(FILTER_TYPES.AT_RISK) && calculateTaskStatus(task, now) !== TASK_STATUSES.AT_RISK) return false;
       if (activeFilters.includes(FILTER_TYPES.OVERDUE) && (new Date(task.endDate) >= now || calculateTaskStatus(task, now) === TASK_STATUSES.COMPLETE)) return false;
       if (activeFilters.includes(FILTER_TYPES.UPCOMING)) {
-        return isUpcomingByStart(task as any);
+        return isUpcomingByStart(task);
       }
       if (activeFilters.includes(FILTER_TYPES.ACTIVE) && calculateTaskStatus(task, now) !== TASK_STATUSES.ACTIVE) return false;
       if (activeFilters.includes(FILTER_TYPES.COMPLETED) && calculateTaskStatus(task, now) !== TASK_STATUSES.COMPLETE) return false;
@@ -1152,7 +1152,7 @@ const SplitView: React.FC<
       return start.toISOString().slice(0,10);
     };
     for (const t of atRisk) {
-      const phase = (t as any).phase || 'Other';
+      const phase = t.phase ?? 'Other';
       const week = weekOf(new Date(t.endDate));
       const key = `${phase}|${week}`;
       const entry = byKey.get(key) || { phase, week, count: 0 };
@@ -1339,7 +1339,7 @@ const SplitView: React.FC<
             }
             else if (isUpcoming) { 
               label = 'Upcoming';
-              count = enhancedTasks.filter(t => isUpcomingByStart(t as any)).length;
+              count = enhancedTasks.filter((t) => isUpcomingByStart(t)).length;
             }
             return (
               <div

@@ -152,7 +152,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #10b981'}}>
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16 border-b-2 border-green-500">
           <DrawerHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -337,7 +337,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
             <Button 
               onClick={handleSubmit}
               disabled={updateTaskCostMutation.isPending}
-              className="px-6 bg-green-600 hover:bg-green-700 rounded-full"
+              className="px-6 rounded-full bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700"
             >
               {updateTaskCostMutation.isPending ? "Logging..." : "Log Expense"}
             </Button>

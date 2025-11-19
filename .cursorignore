@@ -1,0 +1,23 @@
+# --- standard ignores ---
+node_modules/
+dist/
+.git/
+
+# --- replit & system junk (CRITICAL) ---
+.cache/
+.upm/
+.config/
+.local/
+attached_assets/
+
+# --- database & logs ---
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pdf
+*.png
+
+# --- build artifacts ---
+client/dist/
+server/dist/

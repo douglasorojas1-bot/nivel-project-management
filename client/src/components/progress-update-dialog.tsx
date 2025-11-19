@@ -140,7 +140,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #f97316'}}>
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16 border-b-2 border-orange-500">
           <DrawerHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -333,7 +333,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
             <Button 
               onClick={handleSubmit}
               disabled={updateTaskProgressMutation.isPending}
-              className="px-6 bg-orange-600 hover:bg-orange-700 rounded-full"
+              className="px-6 rounded-full bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-700"
             >
               {updateTaskProgressMutation.isPending ? "Updating..." : "Update Progress"}
             </Button>

@@ -15,13 +15,14 @@ const createMockFetch = () => {
     }
     return Promise.resolve(response);
   });
-  return {
+  const api = {
     mock,
     queue(response: any) {
       responses.push(response);
-      return this;
+      return api;
     },
-  } as const;
+  };
+  return api;
 };
 
 const mockFetchResponse = (body: any, init: Partial<Response> = {}) => ({
@@ -159,7 +160,7 @@ describe('exportService helpers', () => {
     const setFontSize = vi.fn();
     const text = vi.fn();
 
-    vi.mock('jspdf', () => ({
+    vi.doMock('jspdf', () => ({
       jsPDF: vi.fn(() => ({ setFont, setFontSize, text, addImage, save })),
     }), { virtual: true });
 

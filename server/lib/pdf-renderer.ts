@@ -57,7 +57,6 @@ async function ensureChromeAvailable(puppeteerModule: any): Promise<void> {
 
       const cacheDir = resolvePuppeteerCacheDir(puppeteerModule);
       const installed = await getInstalledBrowsers({
-        browser: PuppeteerBrowser.CHROME,
         cacheDir,
       });
 

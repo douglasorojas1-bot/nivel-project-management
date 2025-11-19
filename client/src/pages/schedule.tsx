@@ -1054,9 +1054,15 @@ export default function Schedule() {
               break;
 
             case FILTER_TYPES.UPCOMING:
-
-              if (isUpcomingByStart({ startDate: new Date(task.startDate).toISOString(), progressPercent: task.progressPercent })) return true;
-
+              if (
+                isUpcomingByStart(
+                  { startDate: task.startDate, progressPercent: task.progressPercent },
+                  undefined,
+                  now,
+                )
+              ) {
+                return true;
+              }
               break;
 
             case FILTER_TYPES.ACTIVE:
@@ -2272,7 +2278,7 @@ export default function Schedule() {
 
                 <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
 
-                  <SelectTrigger className="w-[280px] h-9 rounded-full">
+                  <SelectTrigger className="w-full sm:w-[280px] h-9 rounded-full">
 
                     <SelectValue placeholder="Select a project" />
 

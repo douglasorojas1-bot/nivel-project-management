@@ -127,9 +127,10 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
 
           if (field === "actualCost") {
             const estimatedCost = task.estimatedCost || 0;
-            if (num > estimatedCost) {
+            const numericEstimated = typeof estimatedCost === 'string' ? parseFloat(estimatedCost) : estimatedCost;
+            if (num > numericEstimated) {
               hasWarning = true;
-              warningMessage = `Actual cost ($${num.toFixed(2)}) exceeds estimated cost ($${estimatedCost.toFixed(2)})`;
+              warningMessage = `Actual cost ($${num.toFixed(2)}) exceeds estimated cost ($${numericEstimated.toFixed(2)})`;
             }
           }
         } else {
@@ -202,7 +203,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         const dateValue = currentValue ? new Date(currentValue as string).toISOString().split("T")[0] : "";
         setEditValue(dateValue);
       } else if (field === "estimatedCost" || field === "actualCost") {
-        const numericValue = currentValue !== undefined && currentValue !== null ? toNumber(currentValue) : undefined;
+        const numericValue = currentValue !== undefined && currentValue !== null ? toNumber(currentValue as string | number) : undefined;
         setEditValue(
           numericValue !== undefined && Number.isFinite(numericValue)
             ? numericValue.toString()

@@ -1,10 +1,13 @@
 import { storage } from "../storage";
 import { InsertAuditLog } from "@shared/schema";
 
+export type AuditEntityType = 'Task' | 'Project' | 'User' | 'Role' | 'ChangeOrder';
+type AuditLogTargetType = 'task' | 'project' | 'user' | 'system' | 'change-order';
+
 interface AuditEntry {
   userId: number;
   action: string;
-  entityType: 'Task' | 'Project' | 'User' | 'Role';
+  entityType: AuditEntityType;
   entityId: string;
   oldValue?: any;
   newValue?: any;
@@ -102,7 +105,7 @@ export class AuditService {
         userRole: 'Admin', // In production, get from user join
         action: log.action.toLowerCase().replace('_', ' '),
         change: this.formatChangeDescription(log),
-        targetType: log.entityType.toLowerCase() as 'task' | 'project' | 'user' | 'system',
+        targetType: this.mapTargetType(log.entityType),
         targetId: log.entityId,
         targetName: this.getEntityName(log.entityType, log.entityId),
         isAnomaly: false, // Basic MVP - can enhance later
@@ -162,6 +165,22 @@ export class AuditService {
     }
     
     return `${action.toLowerCase().replace(/_/g, ' ')} on ${entityType}`;
+  }
+
+  private static mapTargetType(entityType: string): AuditLogTargetType {
+    switch (entityType) {
+      case 'Task':
+        return 'task';
+      case 'Project':
+        return 'project';
+      case 'User':
+      case 'Role':
+        return 'user';
+      case 'ChangeOrder':
+        return 'change-order';
+      default:
+        return 'system';
+    }
   }
 
   private static getEntityName(entityType: string, entityId: string): string {

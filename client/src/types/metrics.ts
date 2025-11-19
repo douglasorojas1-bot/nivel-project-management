@@ -14,8 +14,8 @@ export interface CPMTask {
   isCritical: boolean; // whether this task is on the critical path
   status: 'scheduled' | 'active' | 'complete' | 'at-risk';
   progressPercent: number;
-  estimatedCost: number;
-  actualCost: number;
+  estimatedCost: string | number; // Backend returns string, client may parse to number
+  actualCost: string | number; // Backend returns string, client may parse to number
   startDate: string;
   endDate: string;
   projectId: number;
@@ -35,8 +35,8 @@ export const CPMTaskSchema = z.object({
   isCritical: z.boolean(),
   status: z.enum(['scheduled', 'active', 'complete', 'at-risk']),
   progressPercent: z.number().min(0).max(100),
-  estimatedCost: z.number().min(0),
-  actualCost: z.number().min(0),
+  estimatedCost: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val),
+  actualCost: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val),
   startDate: z.string(),
   endDate: z.string(),
   projectId: z.number(),
@@ -95,8 +95,8 @@ export const TaskUpdateSchema = z.object({
   name: z.string().optional(),
   status: z.enum(['scheduled', 'active', 'complete', 'at-risk']).optional(),
   progressPercent: z.number().min(0).max(100).optional(),
-  estimatedCost: z.number().min(0).optional(),
-  actualCost: z.number().min(0).optional(),
+  estimatedCost: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val).optional(),
+  actualCost: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val).optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   dependencies: z.string().optional(),
@@ -104,7 +104,7 @@ export const TaskUpdateSchema = z.object({
 }).refine((data) => {
   // Validate that actualCost doesn't exceed estimatedCost by more than 200%
   if (data.actualCost && data.estimatedCost) {
-    return data.actualCost <= data.estimatedCost * 2;
+    return Number(data.actualCost) <= Number(data.estimatedCost) * 2;
   }
   return true;
 }, {

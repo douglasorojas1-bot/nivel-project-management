@@ -265,9 +265,9 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-              portfolioMetrics,
+              portfolioMetrics: portfolioMetrics || {},
               projects: [
-                { id: 1, name: 'Brooklyn Heights Renovation', spi: portfolioMetrics.averageSPI, cpi: portfolioMetrics.averageCPI },
+                { id: 1, name: 'Brooklyn Heights Renovation', spi: portfolioMetrics?.averageSPI ?? 1, cpi: portfolioMetrics?.averageCPI ?? 1 },
                 { id: 2, name: 'Manhattan Office Complex', spi: 1.1, cpi: 1.05 }
               ]
             })
@@ -281,7 +281,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-              portfolioMetrics,
+              portfolioMetrics: portfolioMetrics || {},
               includeWhatIfScenarios: true,
               focusArea: 'performance-improvement'
             })

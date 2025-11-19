@@ -8,6 +8,7 @@ type Job = {
   filename: string
   html: string
   status: JobStatus
+  userId?: number  // Track which user owns this job
   error?: string
   result?: Buffer
   engine?: string
@@ -44,24 +45,38 @@ async function processJob(job: Job) {
   }
 }
 
-export function enqueuePDF(html: string, filename: string) {
+export function enqueuePDF(html: string, filename: string, userId?: number) {
   const id = crypto.randomBytes(8).toString('hex')
-  const job: Job = { id, filename, html, status: 'queued' }
+  const job: Job = { id, filename, html, status: 'queued', userId }
   jobs.set(id, job)
   queue.push(job)
   next()
   return id
 }
 
-export function getJobStatus(id: string) {
+export function getJobStatus(id: string, userId?: number) {
   const job = jobs.get(id)
   if (!job) return null
+  
+  // SECURITY: Verify job ownership
+  if (userId !== undefined && job.userId !== undefined && job.userId !== userId) {
+    console.warn(`⚠️ SECURITY: User ${userId} attempted to access job ${id} owned by user ${job.userId}`);
+    return null;  // Return null for unauthorized access
+  }
+  
   return { id: job.id, status: job.status, error: job.error }
 }
 
-export function getJobResult(id: string) {
+export function getJobResult(id: string, userId?: number) {
   const job = jobs.get(id)
   if (!job || job.status !== 'done' || !job.result) return null
+  
+  // SECURITY: Verify job ownership
+  if (userId !== undefined && job.userId !== undefined && job.userId !== userId) {
+    console.warn(`⚠️ SECURITY: User ${userId} attempted to download job ${id} owned by user ${job.userId}`);
+    return null;  // Return null for unauthorized access
+  }
+  
   return { filename: job.filename, pdf: job.result }
 }
 

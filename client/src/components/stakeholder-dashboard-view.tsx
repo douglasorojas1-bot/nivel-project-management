@@ -175,6 +175,15 @@ export function StakeholderDashboardView({
   const spiTrend = earnedValueMetricsWithTrends?.trends?.spi;
   const cpiTrend = earnedValueMetricsWithTrends?.trends?.cpi;
 
+  const riskLevel: "Critical" | "High" | "Medium" | "Low" =
+    riskCounts.Critical > 0
+      ? "Critical"
+      : riskCounts.High > 0
+      ? "High"
+      : riskCounts.Medium > 0
+      ? "Medium"
+      : "Low";
+
   const executiveMetrics = {
     scheduleEfficiency: {
       value: spi,
@@ -188,14 +197,7 @@ export function StakeholderDashboardView({
     },
     projectedDelay: projectedDelayDays,
     budgetVariance: earnedValue - actualCost,
-    riskLevel:
-      riskCounts.Critical > 0
-        ? "Critical"
-        : riskCounts.High > 0
-        ? "High"
-        : riskCounts.Medium > 0
-        ? "Medium"
-        : "Low",
+    riskLevel,
     performanceScore: healthScore,
   };
 
@@ -422,4 +424,3 @@ export function StakeholderDashboardView({
     </div>
   );
 }
-

@@ -52,6 +52,8 @@ interface EditTaskDialogProps {
 // Use the centralized insertTaskSchema directly (already validated and refined in shared schema)
 const editTaskSchema = insertTaskSchema;
 
+import { TaskStatus } from "@/lib/task-status";
+
 export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -68,7 +70,10 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
       estimatedCost: task.estimatedCost,
       actualCost: task.actualCost,
       progressPercent: task.progressPercent,
-      status: task.status,
+      status: task.status as TaskStatus,
+      phase: task.phase as "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other",
+      contractor: task.contractor || "",
+      subcontractor: task.subcontractor || "",
     },
   });
 
@@ -84,7 +89,10 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
         estimatedCost: task.estimatedCost,
         actualCost: task.actualCost,
         progressPercent: task.progressPercent,
-        status: task.status,
+        status: task.status as TaskStatus,
+        phase: task.phase as "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other",
+        contractor: task.contractor || "",
+        subcontractor: task.subcontractor || "",
       });
     }
   }, [task, form]);

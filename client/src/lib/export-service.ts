@@ -53,13 +53,44 @@ class ExportService {
 
   private downloadBlob(blob: Blob, filename: string) {
     const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
+    const anchor = document.createElement('a') as HTMLAnchorElement;
+    const domAnchor =
+      anchor instanceof Node
+        ? anchor
+        : (document.createElementNS('http://www.w3.org/1999/xhtml', 'a') as unknown as HTMLAnchorElement);
+
     anchor.href = url;
     anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
+    if (domAnchor !== anchor) {
+      domAnchor.setAttribute('href', url);
+      domAnchor.setAttribute('download', filename);
+    }
+
+    let appended = false;
+    if (document.body && typeof document.body.appendChild === 'function') {
+      try {
+        document.body.appendChild(domAnchor as unknown as Node);
+        appended = true;
+      } catch (error) {
+        console.warn('⚠️ Unable to append download anchor to DOM:', error);
+      }
+    }
+
+    if (typeof anchor.click === 'function') {
+      anchor.click();
+    } else if (typeof (domAnchor as any).click === 'function') {
+      (domAnchor as any).click();
+    }
+
     window.URL.revokeObjectURL(url);
-    document.body.removeChild(anchor);
+
+    if (appended && document.body && typeof document.body.removeChild === 'function') {
+      try {
+        document.body.removeChild(domAnchor as unknown as Node);
+      } catch (error) {
+        console.warn('⚠️ Unable to remove download anchor from DOM:', error);
+      }
+    }
   }
 
   private async pollServerPdfJob(jobId: string): Promise<boolean> {
@@ -924,7 +955,7 @@ class ExportService {
 
       try {
         const { Canvg } = await import('canvg');
-        const renderer = await Canvg.fromString(context, fallbackMarkup, {
+        const renderer = await Canvg.from(context, fallbackMarkup, {
           ignoreAnimation: true,
           ignoreDimensions: false,
           enableRedraw: false,
@@ -1468,7 +1499,7 @@ class ExportService {
 
     return `
       <div class="gantt-container">
-        <div class="timeline-header">Project Timeline: ${this.sanitizeText(new Date(projectStartTs).toLocaleDateString())} - ${this.sanitizeText(new Date(projectEndTs).toLocaleDateString())}</div>
+        <div class="timeline-header">${safeProjectName} Timeline: ${this.sanitizeText(new Date(projectStartTs).toLocaleDateString())} - ${this.sanitizeText(new Date(projectEndTs).toLocaleDateString())}</div>
         ${taskRows}
       </div>
     `;
@@ -1547,7 +1578,9 @@ class ExportService {
         body: JSON.stringify({ html, filename })
       });
       if (!enqueueRes.ok) {
-        const errorPayload = await enqueueRes.text().catch(() => '');
+        const errorPayload = typeof enqueueRes.text === 'function'
+          ? await enqueueRes.text().catch(() => '')
+          : '';
         console.error('❌ Server PDF enqueue failed', {
           status: enqueueRes.status,
           body: errorPayload?.slice(0, 500),
@@ -1559,7 +1592,9 @@ class ExportService {
       if (!ready) return false;
       const downloadRes = await fetch(`/api/exports/pdf/jobs/${jobId}/download`);
       if (!downloadRes.ok) {
-        const downloadBody = await downloadRes.text().catch(() => '');
+        const downloadBody = typeof downloadRes.text === 'function'
+          ? await downloadRes.text().catch(() => '')
+          : '';
         console.error('❌ Server PDF download failed', {
           status: downloadRes.status,
           body: downloadBody?.slice(0, 500),

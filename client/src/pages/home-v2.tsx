@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,6 @@ import { PerformanceAlertSystem } from "@/components/home-v2/performance-alert-s
 import { ExecutiveMetricsGrid } from "@/components/home-v2/executive-metrics-card";
 import { 
   LineChart,
-  Sparkles,
   CalendarClock,
   Banknote,
   Grid3X3,
@@ -26,7 +25,8 @@ import {
   Search,
   Bell,
   ChevronDown,
-  MoreHorizontal
+  MoreHorizontal,
+  TrendingUp
 } from "lucide-react";
 
 // Custom Nivel Logo Component - Three Bars (Growth/Levels)
@@ -43,20 +43,33 @@ const NivelLogo = ({ className = "h-6 w-6" }: { className?: string }) => (
 );
 
 export default function HomeV2() {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+
   useEffect(() => {
-    document.title = "Nivel - Enterprise Intelligence at Every Level";
+    document.title = "Nivel - Construction Intelligence at Every Level";
+    
+    const handleMouseMove = (e: MouseEvent) => {
+      const x = (e.clientX / window.innerWidth) * 50; // Sensitivity factor
+      const y = (e.clientY / window.innerHeight) * 50; // Sensitivity factor
+      setMousePosition({ x, y });
+    };
+    
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
   }, []);
 
   const features = [
     {
       icon: <LineChart className="h-6 w-6 text-blue-600" />,
       title: "Predictive EVM",
-      description: "Real-time PV, EV, AC tracking with AI-driven performance forecasting.",
+      description: "Real-time PV, EV, AC tracking with automated performance forecasting.",
       category: "Analytics"
     },
     {
       icon: <CalendarClock className="h-6 w-6 text-emerald-600" />,
-      title: "Critical Path AI",
+      title: "Critical Path Analysis",
       description: "Automated CPM analysis that identifies bottlenecks before they happen.",
       category: "Scheduling"
     },
@@ -80,8 +93,8 @@ export default function HomeV2() {
     },
     {
       icon: <Cpu className="h-6 w-6 text-cyan-600" />,
-      title: "Neural Insights",
-      description: "Machine learning models that detect schedule slippage anomalies.",
+      title: "Pattern Insights",
+      description: "Advanced algorithms that detect schedule slippage anomalies.",
       category: "In Development"
     }
   ];
@@ -228,7 +241,7 @@ export default function HomeV2() {
       iconColor: "text-red-600",
       title: "Automated Risk Alerts",
       subtitle: "Proactive Anomaly Detection",
-      description: "AI-driven alerts for schedule variance and budget overruns.",
+      description: "Automated alerts for schedule variance and budget overruns.",
       live: (
         <div className="w-full h-full overflow-auto">
           <PerformanceAlertSystem spi={0.78} cpi={0.92} percentComplete={38} timelineProgress={55} projectName={demoProject.name} />
@@ -263,7 +276,13 @@ export default function HomeV2() {
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Clean Enterprise Background */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.4]" />
+        <div 
+          className="absolute inset-0 bg-grid-pattern opacity-[0.6]" 
+          style={{
+            backgroundPosition: `${mousePosition.x}px ${mousePosition.y}px`,
+            transition: 'background-position 0.1s ease-out'
+          }}
+        />
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-bl from-blue-50/50 to-transparent rounded-full blur-3xl opacity-60" />
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-to-tr from-slate-100/80 to-transparent rounded-full blur-3xl opacity-60" />
       </div>
@@ -276,8 +295,8 @@ export default function HomeV2() {
           <div className="max-w-7xl mx-auto text-center">
             <div className="mb-12 animate-fade-in-up">
               <Badge className="mb-8 px-4 py-1.5 text-sm font-semibold bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100 transition-colors rounded-full">
-                <Sparkles className="h-3.5 w-3.5 mr-2 text-blue-600" />
-                New: Neural Risk Prediction Engine 2.0
+                <TrendingUp className="h-3.5 w-3.5 mr-2 text-blue-600" />
+                New: Risk Prediction Engine
               </Badge>
               
               <h1 className="text-6xl sm:text-7xl lg:text-8xl font-heading font-extrabold text-slate-900 mb-8 leading-[1.1] tracking-tight">
@@ -289,7 +308,7 @@ export default function HomeV2() {
               
               <p className="text-xl sm:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
                 Nivel transforms construction data into predictive insights. 
-                Master your critical path with enterprise-grade EVM analytics.
+                Gain complete visibility with integrated project controls and EVM analytics.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
@@ -297,11 +316,6 @@ export default function HomeV2() {
                   <Button size="lg" className="h-16 px-10 text-lg font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-xl shadow-slate-200 transition-all duration-300 hover:scale-105 hover:-translate-y-1 cursor-pointer">
                     <Zap className="mr-2 h-5 w-5 fill-current" />
                     Launch Platform
-                  </Button>
-                </Link>
-                <Link href="/projects">
-                  <Button variant="outline" size="lg" className="h-16 px-10 text-lg font-semibold border-slate-200 text-slate-600 hover:bg-white hover:text-slate-900 rounded-full hover:border-slate-300 hover:shadow-lg transition-all duration-300 cursor-pointer bg-white/50 backdrop-blur-sm">
-                    View Interactive Demo
                   </Button>
                 </Link>
               </div>
@@ -361,7 +375,7 @@ export default function HomeV2() {
                             <div className="mt-auto p-4 border-t border-slate-100">
                                 <div className="bg-slate-900 rounded-xl p-4 text-white relative overflow-hidden">
                                     <div className="absolute top-0 right-0 p-2 opacity-10"><Zap className="h-12 w-12" /></div>
-                                    <div className="text-xs font-medium text-slate-400 mb-1">AI Insights</div>
+                                    <div className="text-xs font-medium text-slate-400 mb-1">Insights</div>
                                     <div className="text-sm font-semibold mb-3">3 New risks detected</div>
                                     <Button size="sm" variant="secondary" className="w-full text-xs h-8 bg-white text-slate-900 hover:bg-slate-100 border-none">Review</Button>
                                 </div>
@@ -450,21 +464,21 @@ export default function HomeV2() {
           </div>
         </section>
 
-        {/* Features Grid - Enterprise Light */}
-        <section className="py-32 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-100">
+        {/* Features Grid - Professional / Integrated */}
+        <section className="py-32 px-4 sm:px-6 lg:px-8 bg-transparent border-t border-slate-100">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-24">
               <h2 className="text-3xl sm:text-4xl font-heading font-bold text-slate-900 mb-6">
-                Enterprise Grade Capabilities
+                Professional Grade Capabilities
               </h2>
               <p className="text-xl text-slate-600 max-w-3xl mx-auto font-light">
-                Engineered for construction firms and developers who demand absolute precision in their project controls.
+                Engineered for construction firms and developers who demand precision in their project controls.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {features.map((feature, index) => (
-                <Card key={index} className="bg-white border-slate-100 shadow-sm hover:shadow-hover hover:border-blue-100 transition-all duration-300 group rounded-2xl">
+                <Card key={index} className="bg-white/90 backdrop-blur-sm border-slate-100 shadow-sm hover:shadow-hover hover:border-blue-100 transition-all duration-300 group rounded-2xl">
                   <CardHeader>
                     <div className="h-14 w-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-50 group-hover:border-blue-100 transition-all duration-300">
                       {feature.icon}
@@ -526,38 +540,14 @@ export default function HomeV2() {
           </div>
         </section>
 
-        {/* Enterprise Stats Section */}
-        <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-100">
-           <div className="max-w-7xl mx-auto">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-                  <div>
-                      <div className="text-4xl font-heading font-bold text-slate-900 mb-2">98%</div>
-                      <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Accuracy</div>
-                  </div>
-                  <div>
-                      <div className="text-4xl font-heading font-bold text-slate-900 mb-2">$2B+</div>
-                      <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Managed Volume</div>
-                  </div>
-                  <div>
-                      <div className="text-4xl font-heading font-bold text-slate-900 mb-2">15%</div>
-                      <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Cost Savings</div>
-                  </div>
-                  <div>
-                      <div className="text-4xl font-heading font-bold text-slate-900 mb-2">24/7</div>
-                      <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Risk Monitoring</div>
-                  </div>
-              </div>
-           </div>
-        </section>
-
         {/* CTA Section */}
-        <section className="py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <section className="py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-transparent">
           <div className="absolute inset-0 bg-slate-900" />
           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')] opacity-10 bg-cover bg-center mix-blend-overlay" />
           
           <div className="max-w-5xl mx-auto text-center relative z-10">
             <h2 className="text-5xl sm:text-6xl font-heading font-bold text-white mb-8 leading-tight">
-              Stop Guessing.<br />Start Predicting.
+              Stop Guessing.<br /><span className="text-blue-400">See The Future.</span>
             </h2>
             <p className="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
               Join the construction leaders who have moved beyond spreadsheets to true predictive intelligence.
@@ -576,42 +566,16 @@ export default function HomeV2() {
         {/* Footer */}
         <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-                <div className="col-span-1 md:col-span-1">
-                    <div className="flex items-center gap-3 mb-6">
-                      <NivelLogo className="h-8 w-8" />
-                      <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
-                    </div>
-                    <p className="text-slate-500 text-sm leading-relaxed">
-                        Enterprise Intelligence for the built environment. Predictive EVM and Critical Path Analysis.
-                    </p>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div className="flex items-center gap-3">
+                  <NivelLogo className="h-8 w-8" />
+                  <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
                 </div>
-                <div>
-                    <h4 className="font-bold text-slate-900 mb-4">Platform</h4>
-                    <ul className="space-y-3 text-sm text-slate-600">
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Features</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Solutions</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Enterprise</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 className="font-bold text-slate-900 mb-4">Company</h4>
-                    <ul className="space-y-3 text-sm text-slate-600">
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">About</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Careers</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Contact</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 className="font-bold text-slate-900 mb-4">Resources</h4>
-                    <ul className="space-y-3 text-sm text-slate-600">
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Blog</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Documentation</a></li>
-                        <li><a href="#" className="hover:text-blue-600 transition-colors">Help Center</a></li>
-                    </ul>
-                </div>
+                <p className="text-slate-500 text-sm leading-relaxed max-w-md text-center md:text-right">
+                    Integrated Intelligence for the built environment. Predictive EVM and Critical Path Analysis.
+                </p>
             </div>
-            <div className="border-t border-slate-100 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div className="border-t border-slate-100 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
               <p className="text-sm text-slate-400 font-medium">
                 © 2025 Nivel Inc. All rights reserved.
               </p>
@@ -626,4 +590,3 @@ export default function HomeV2() {
     </div>
   );
 }
-

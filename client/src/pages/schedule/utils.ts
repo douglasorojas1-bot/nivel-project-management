@@ -1,6 +1,25 @@
-export function isUpcomingByStart(task: { startDate?: string; progressPercent?: number }, windowDays?: number) {
+type UpcomingTaskLike = {
+  startDate?: string | Date | null;
+  targetDate?: string | Date | null;
+  progressPercent?: number | null;
+};
+
+const parseDateValue = (value?: string | Date | null): Date | null => {
+  if (!value) return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+export function isUpcomingByStart(
+  task: UpcomingTaskLike,
+  windowDays?: number,
+  referenceDate?: Date,
+) {
   try {
-    const now = new Date();
+    const now = referenceDate ? new Date(referenceDate) : new Date();
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
 
@@ -11,8 +30,8 @@ export function isUpcomingByStart(task: { startDate?: string; progressPercent?: 
       endOfWindow.setHours(23, 59, 59, 999);
     }
 
-    const start = new Date(task.startDate as string);
-    if (isNaN(start.getTime())) return false;
+    const start = parseDateValue(task.startDate ?? task.targetDate);
+    if (!start) return false;
 
     const progress = task.progressPercent ?? 0;
     const afterToday = start >= startOfToday;
@@ -22,4 +41,3 @@ export function isUpcomingByStart(task: { startDate?: string; progressPercent?: 
     return false;
   }
 }
-

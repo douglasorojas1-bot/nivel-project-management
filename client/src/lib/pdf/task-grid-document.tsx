@@ -92,7 +92,7 @@ interface TaskGridDocumentProps {
 }
 
 export const TaskGridDocument: React.FC<TaskGridDocumentProps> = ({ project, tasks }) => {
-  const sortedTasks = [...tasks].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+  const sortedTasks = [...tasks].sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
   return (
     <Document>

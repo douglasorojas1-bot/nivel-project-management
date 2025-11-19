@@ -252,12 +252,14 @@ export function AIChat({ projectId = 1, userId = 1 }: AIChatProps) {
             onKeyPress={handleKeyPress}
             placeholder="Ask me anything about your project..."
             disabled={isLoading}
+            aria-label="AI chat message input"
             className="flex-1"
           />
           <Button 
             onClick={handleSend} 
             disabled={isLoading || !input.trim()}
             size="sm"
+            aria-label={isLoading ? "Sending message" : "Send message"}
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -146,7 +146,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
-        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16" style={{borderBottom: '2px solid #3b82f6'}}>
+        <div className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16 border-b-2 border-primary">
           <DrawerHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -458,10 +458,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
             <Button 
               onClick={handleSubmit}
               disabled={createTaskMutation.isPending}
-              className="px-6 rounded-full"
-              style={{backgroundColor: '#1e3a8a', color: 'white'}}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1e40af'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1e3a8a'}
+              className="px-6 rounded-full bg-primary hover:bg-primary/90"
             >
               {createTaskMutation.isPending ? "Creating..." : "Create Task"}
             </Button>

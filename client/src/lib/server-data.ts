@@ -887,7 +887,9 @@ export function useCreateProgressUpdate() {
           (oldUpdates: ProgressUpdate[] | undefined) => {
             const normalizedUpdate: ProgressUpdate = {
               ...data,
-              updatedAt: data.updatedAt || new Date().toISOString(),
+              notes: data.notes ?? null,
+              actualCost: String(data.actualCost || "0"),
+              updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(),
             };
             if (!oldUpdates) {
               return [normalizedUpdate];
@@ -1006,7 +1008,7 @@ export function useAuditLogs(entityType?: string, entityId?: string) {
       const data = await response.json();
       return data as LogEntry[];
     },
-    enabled: isValidId,
+    enabled: !!isValidId,
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: 'always',

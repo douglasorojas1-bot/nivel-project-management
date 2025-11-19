@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Info } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-type ConstraintName = "Schedule Clearance" | "Dependencies" | "Cost Exposure";
+type ConstraintName = "Schedule Clearance" | "Dependencies" | "Cost Exposure" | "None";
 type ReadinessStatus = "ready" | "at-risk" | "blocked";
 
 const ONE_DAY_MS = 1000 * 60 * 60 * 24;
@@ -111,7 +111,7 @@ const deriveConstraintState = (
         readySlots = Math.max(readySlots, 3);
       }
     }
-    if (daysToFinish < 0 && status !== "complete") {
+    if (daysToFinish < 0) {
       readySlots = Math.min(readySlots, 2);
     }
   }
@@ -124,7 +124,8 @@ const deriveConstraintState = (
     dependencyIds.every((depId) => {
       const dependencyTask = taskLookup.get(depId);
       if (!dependencyTask) return false;
-      return (dependencyTask.progressPercent ?? 0) >= 100;
+      const depStatus = calculateTaskStatus(dependencyTask, now);
+      return (dependencyTask.progressPercent ?? 0) >= 100 || depStatus === "complete";
     });
 
   const scheduleReady = dependenciesReady && (readySlots >= 3 || status === "complete");
@@ -317,6 +318,45 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
     : null;
 
   const manualOverrideCount = Object.keys(manualOverrides).length;
+  const overrideTaskId =
+    typeof overrideTask?.task?.id === "number" ? overrideTask.task.id : null;
+
+  const openOverrideDialog = useCallback((task: ReadinessTask) => {
+    setOverrideTask(task);
+    setIsOverrideDialogOpen(true);
+  }, []);
+
+  const closeOverrideDialog = useCallback(() => {
+    setIsOverrideDialogOpen(false);
+    setOverrideTask(null);
+  }, []);
+
+  const handleOverrideSelection = useCallback(
+    (status: ReadinessStatus) => {
+      if (overrideTaskId === null) {
+        return;
+      }
+      const timestamp = Date.now();
+      setManualOverrides((prev) => ({
+        ...prev,
+        [overrideTaskId]: { status, updatedAt: timestamp },
+      }));
+      closeOverrideDialog();
+    },
+    [closeOverrideDialog, overrideTaskId],
+  );
+
+  const handleOverrideReset = useCallback(() => {
+    if (overrideTaskId === null) {
+      return;
+    }
+    setManualOverrides((prev) => {
+      const next = { ...prev };
+      delete next[overrideTaskId];
+      return next;
+    });
+    closeOverrideDialog();
+  }, [closeOverrideDialog, overrideTaskId]);
   const lookaheadLabel =
     totalInWindow === 1 ? "1 task" : `${totalInWindow} tasks`;
 
@@ -328,59 +368,13 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
       : `Blocked work needs clearance in ${earliestBlockedStartDays}d.`;
 
   const topBlockerLabel =
-    topBlocker === "None" ? "None" : `${topBlocker} (${constraintInsights[0]?.count ?? 0})`;
+    (topBlocker as string) === "None" ? "None" : `${topBlocker} (${constraintInsights[0]?.count ?? 0})`;
 
   const lookaheadWindowLabel = `Next ${timeframe} days`;
   const lookaheadBudgetLabel = formatCurrency(totalBudget);
   const atRiskNextStartLabel = formatDaysDistance(atRiskNextStart);
-
-  const handleManualOverride = (taskId: number, status: ReadinessStatus) => {
-    setManualOverrides((prev) => {
-      const existing = prev[taskId];
-      if (existing?.status === status) {
-        const next = { ...prev };
-        delete next[taskId];
-        return next;
-      }
-      return {
-        ...prev,
-        [taskId]: { status, updatedAt: Date.now() },
-      };
-    });
-  };
-
-  const handleResetManualOverride = (taskId: number) => {
-    setManualOverrides((prev) => {
-      const next = { ...prev };
-      delete next[taskId];
-      return next;
-    });
-  };
-
-  const openOverrideDialog = (task: ReadinessTask) => {
-    setOverrideTask(task);
-    setIsOverrideDialogOpen(true);
-  };
-
-  const closeOverrideDialog = () => {
-    setIsOverrideDialogOpen(false);
-    setOverrideTask(null);
-  };
-
-  const handleOverrideSelection = (status: ReadinessStatus) => {
-    if (!overrideTask?.task || typeof overrideTask.task.id !== "number") return;
-    handleManualOverride(overrideTask.task.id, status);
-    closeOverrideDialog();
-  };
-
-  const handleOverrideReset = () => {
-    if (!overrideTask?.task || typeof overrideTask.task.id !== "number") return;
-    handleResetManualOverride(overrideTask.task.id);
-    closeOverrideDialog();
-  };
-
-  const overrideTaskId =
-    overrideTask && typeof overrideTask.task.id === "number" ? overrideTask.task.id : null;
+  
+  // ... (rest of the file)
 
   const gaugeValue = Math.max(0, Math.min(100, readyPercent));
   const gaugeAngle = (gaugeValue / 100) * 360;
@@ -389,7 +383,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
     background: `conic-gradient(${gaugeColor} 0deg ${gaugeAngle}deg, #E4E4E7 ${gaugeAngle}deg 360deg)`,
   };
   const constraintDisplayLabel =
-    topBlocker === "None" ? "None" : `${topBlocker} (${constraintInsights[0]?.count ?? 0})`;
+    (topBlocker as string) === "None" ? "None" : `${topBlocker} (${constraintInsights[0]?.count ?? 0})`;
   const showConstraintPopover = constraintInsights.length > 1;
 
   const renderTaskCard = (item: ReadinessTask, options?: { compact?: boolean }) => {
@@ -786,4 +780,3 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
     </>
   );
 }
-

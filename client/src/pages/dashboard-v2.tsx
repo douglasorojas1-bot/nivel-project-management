@@ -112,6 +112,7 @@ type ChangeOrderInsights = {
     owner: string | null;
     amount: number;
     submittedDate: Date | null;
+    isCredit: boolean;
   } | null;
 };
 
@@ -362,6 +363,8 @@ export default function DashboardV2() {
       const normalizedType = (rawOrder.type ?? "scope").toString().toLowerCase();
       const isCredit = normalizedType === "credit";
       const netAmount = isCredit ? -amount : amount;
+      const magnitude = Math.abs(netAmount);
+      const currentLeaderMagnitude = acc.largestPending ? Math.abs(acc.largestPending.amount) : -1;
 
       if (normalizedStatus === "approved") {
         acc.approvedTotal += netAmount;
@@ -374,7 +377,7 @@ export default function DashboardV2() {
       } else {
         acc.pendingTotal += netAmount;
         acc.pendingCount += 1;
-        if (!acc.largestPending || amount > acc.largestPending.amount) {
+        if (!acc.largestPending || magnitude > currentLeaderMagnitude) {
           const submittedDate =
             rawOrder.submittedDate instanceof Date
               ? rawOrder.submittedDate
@@ -386,8 +389,9 @@ export default function DashboardV2() {
             title: rawOrder.title ?? "Pending change order",
             reference: rawOrder.reference ?? null,
             owner: rawOrder.owner ?? null,
-            amount,
+            amount: netAmount,
             submittedDate: Number.isNaN(submittedDate?.getTime() ?? NaN) ? null : submittedDate,
+            isCredit,
           };
         }
 
@@ -474,7 +478,7 @@ export default function DashboardV2() {
   const pickPositiveNumber = (...values: unknown[]): number | null => {
     for (const value of values) {
       const parsed = safeParseNumber(value);
-      if (parsed > 0) {
+      if (parsed !== null && parsed > 0) {
         return parsed;
       }
     }
@@ -506,10 +510,11 @@ export default function DashboardV2() {
       : "No COs";
   const changeOrderNarrative = (() => {
     if (changeOrderInsights.pendingCount > 0 && changeOrderInsights.largestPending) {
-      const { title, reference, owner, amount } = changeOrderInsights.largestPending;
+      const { title, reference, owner, amount, isCredit } = changeOrderInsights.largestPending;
       const refText = reference ? ` (${reference})` : "";
       const ownerText = owner ? ` • ${owner}` : "";
-      return `${title}${refText} is the biggest pending item at ${formatCurrency(amount)}${ownerText}.`;
+      const descriptor = isCredit ? "credit" : "addition";
+      return `${title}${refText} is the biggest pending ${descriptor} at ${formatCurrency(amount)}${ownerText}.`;
     }
     if (changeOrderInsights.approvedCount > 0) {
       const isNetReduction = changeOrderInsights.approvedTotal < 0;
@@ -1371,7 +1376,7 @@ export default function DashboardV2() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-[260px] h-9 rounded-full">
+                  <SelectTrigger className="w-full sm:w-[260px] h-9 rounded-full">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>

@@ -262,12 +262,14 @@ export function AIChatInterface({ projectId = 1, userId = 1, height = "h-[400px]
               onKeyPress={handleKeyPress}
               placeholder="Ask me anything..."
               disabled={isLoading}
+              aria-label="AI chat message input"
               className="flex-1 text-sm"
             />
             <Button 
               onClick={handleSend} 
               disabled={isLoading || !input.trim()}
               size="sm"
+              aria-label={isLoading ? "Sending message" : "Send message"}
               className="px-3"
             >
               {isLoading ? (

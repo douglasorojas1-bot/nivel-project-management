@@ -216,7 +216,7 @@ export default function Security() {
     updateSecurityMutation.mutate(newSettings);
   };
 
-  const togglePasswordVisibility = (field: string) => {
+  const togglePasswordVisibility = (field: keyof typeof showPasswords) => {
     setShowPasswords(prev => ({ ...prev, [field]: !prev[field] }));
   };
 
@@ -483,7 +483,7 @@ export default function Security() {
                       id="recoveryEmail"
                       type="email"
                       value={recoverySettings.recoveryEmail}
-                      onChange={(event) => setRecoverySettings(prev => ({ ...prev, recoveryEmail: event.target.value }))}
+                      onChange={(event) => setRecoverySettings((prev: any) => ({ ...prev, recoveryEmail: event.target.value }))}
                       className="rounded-full pl-10"
                       placeholder="security-team@example.com"
                     />

@@ -20,11 +20,13 @@ interface AIAnalysisDialogProps {
 
 export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
   const [result, setResult] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPageAnalysisLoading, setIsPageAnalysisLoading] = useState(false);
+  const [isReportLoading, setIsReportLoading] = useState(false);
   const { toast } = useToast();
   
-  const handleAnalysis = async (runFn: () => Promise<string>) => {
-    setIsLoading(true);
+  const handleAnalysis = async (runFn: () => Promise<string>, loadingType: 'page' | 'report') => {
+    const setLoading = loadingType === 'page' ? setIsPageAnalysisLoading : setIsReportLoading;
+    setLoading(true);
     setResult('');
     try {
       const data = await runFn();
@@ -42,7 +44,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
         variant: "destructive",
       });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -72,28 +74,28 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
           </DialogTitle>
           <div className="flex gap-3 mt-3">
             <Button 
-              onClick={() => handleAnalysis(props.runAIValidation)} 
-              disabled={isLoading} 
+              onClick={() => handleAnalysis(props.runAIValidation, 'page')} 
+              disabled={isPageAnalysisLoading || isReportLoading} 
               variant="outline" 
               size="sm" 
               className="flex items-center gap-2 border-border hover:border-primary/50"
             >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BarChart3 className="w-4 h-4" />}
-              {isLoading ? 'Analyzing...' : props.analysisButtonText}
+              {isPageAnalysisLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <BarChart3 className="w-4 h-4" />}
+              {isPageAnalysisLoading ? 'Analyzing...' : props.analysisButtonText}
             </Button>
             <Button 
-              onClick={() => handleAnalysis(props.runCompleteApplicationAnalysis)} 
-              disabled={isLoading} 
+              onClick={() => handleAnalysis(props.runCompleteApplicationAnalysis, 'report')} 
+              disabled={isPageAnalysisLoading || isReportLoading} 
               size="sm" 
               className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4" />}
-              {isLoading ? 'Generating...' : 'Generate Report'}
+              {isReportLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4" />}
+              {isReportLoading ? 'Generating...' : 'Generate Report'}
             </Button>
             {props.showChatButton && (
               <Button 
                 onClick={props.onChatClick} 
-                disabled={isLoading}
+                disabled={isPageAnalysisLoading || isReportLoading}
                 variant="outline" 
                 size="sm" 
                 className="flex items-center gap-2 border-border hover:border-primary/50"
@@ -105,13 +107,13 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
           </div>
         </DialogHeader>
         
-        {isLoading && (
+        {(isPageAnalysisLoading || isReportLoading) && (
           <div className="p-4 bg-primary/10 rounded flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-primary" />
             <span className="text-primary">Grok AI is analyzing your project...</span>
           </div>
         )}
-        {result && !isLoading && <p className="p-4 bg-primary/10 rounded whitespace-pre-wrap">{result}</p>}
+        {result && !isPageAnalysisLoading && !isReportLoading && <p className="p-4 bg-primary/10 rounded whitespace-pre-wrap">{result}</p>}
         
         {props.children}
       </DialogContent>

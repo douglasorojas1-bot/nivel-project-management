@@ -51,7 +51,7 @@ export interface TaskDrawerData {
   successors: TaskDrawerLink[];
   health: "healthy" | "concern" | "critical";
   isTask: boolean;
-  context?: "progress" | "calendar";
+  context?: "progress" | "calendar" | "tasks";
   projectId?: number;
   lastModifiedBy?: string | null;
   lastModifiedAt?: Date | null;
@@ -313,7 +313,7 @@ function resolveHealth(
 export function buildTaskDrawerData(
   task: TaskLike,
   allTasks: Task[],
-  options?: { context?: "progress" | "calendar" }
+  options?: { context?: "progress" | "calendar" | "tasks" }
 ): TaskDrawerData {
   const now = new Date();
   const baseTask = allTasks.find((t) => t.id === task.id);

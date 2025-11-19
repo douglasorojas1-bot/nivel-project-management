@@ -15,7 +15,7 @@ interface AuditLog {
   userRole: string;
   action: string;
   change: string;
-  targetType: 'task' | 'project' | 'user' | 'system';
+  targetType: 'task' | 'project' | 'user' | 'system' | 'change-order';
   targetId: string;
   targetName: string;
   ipAddress?: string;
@@ -49,7 +49,7 @@ interface ProjectState {
   
   // Audit trail actions
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
-  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system') => AuditLog[];
+  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system' | 'change-order') => AuditLog[];
   
   // Recalculation triggers
   recalculateMetrics: () => void;
@@ -305,7 +305,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }));
   },
   
-  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system') => {
+  getAuditLogs: (targetId?: string, targetType?: 'task' | 'project' | 'user' | 'system' | 'change-order') => {
     const { auditLogs } = get();
     
     if (!targetId && !targetType) {

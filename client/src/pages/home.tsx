@@ -221,7 +221,13 @@ export default function Home() {
       progressPercent: 85,
       status: "active",
       dependencies: "",
-      createdAt: new Date()
+      createdAt: new Date(),
+      phase: "Planning",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedBy: null,
+      lastModifiedAt: null
     },
     {
       id: 2,
@@ -237,7 +243,13 @@ export default function Home() {
       progressPercent: 60,
       status: "at-risk",
       dependencies: "1",
-      createdAt: new Date()
+      createdAt: new Date(),
+      phase: "Structural",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedBy: null,
+      lastModifiedAt: null
     },
     {
       id: 3,
@@ -253,7 +265,13 @@ export default function Home() {
       progressPercent: 30,
       status: "scheduled",
       dependencies: "2",
-      createdAt: new Date()
+      createdAt: new Date(),
+      phase: "Structural",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedBy: null,
+      lastModifiedAt: null
     },
     {
       id: 4,
@@ -269,7 +287,13 @@ export default function Home() {
       progressPercent: 10,
       status: "scheduled",
       dependencies: "3",
-      createdAt: new Date()
+      createdAt: new Date(),
+      phase: "MEP",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedBy: null,
+      lastModifiedAt: null
     }
   ];
 

@@ -12,6 +12,7 @@ import { calculateTaskStatus } from "@/lib/task-status";
 import { toNumber } from "@/lib/utils";
 import { ViewProps } from "../types";
 import { buildTaskDrawerData } from "../utils/task-drawer";
+import { isUpcomingByStart } from "../utils";
 import {
   Activity,
   AlertTriangle,
@@ -539,14 +540,9 @@ const ProgressView: React.FC<ViewProps> = ({
                   case FILTER_TYPES.OVERDUE:
                     return task.status === 'overdue'; // Past deadline
                   case FILTER_TYPES.UPCOMING:
-                    {
-                      const start = new Date((task as any).startDate || task.targetDate);
-                      if (isNaN(start.getTime())) return false;
-                      const progress = (task as any).progressPercent ?? 0;
-                      const startOfToday = new Date();
-                      startOfToday.setHours(0, 0, 0, 0);
-                      return progress < 100 && start >= startOfToday;
-                    }
+                    return isUpcomingByStart(
+                      { startDate: task.startDate ?? task.targetDate, progressPercent: task.progressPercent },
+                    );
                   case FILTER_TYPES.ALL:
                   default:
                     return true;

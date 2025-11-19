@@ -6,14 +6,14 @@ import { renderPdfFromHtml, renderPdfFromUrl } from './lib/pdf-renderer';
 import fs from 'fs';
 import path from 'path';
 import { storage } from "./storage";
-import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema, insertChangeOrderSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema, insertChangeOrderSchema, insertUserSchema, insertChatMessageSchema } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { runScenarioSimulation } from "./lib/scenario-engine";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
 import { validateDashboard, analyzeProjectWithQuestion } from "./lib/ai-services";
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
 import { requirePermission, requireRole, getCurrentUser } from "./lib/permission-middleware";
-import { AuditService } from "./lib/audit-service";
+import { AuditService, type AuditEntityType } from "./lib/audit-service";
 import { safeParseInt, validateRequiredId, ClientError } from "./lib/safe-parsing";
 import { getRecentErrors } from "./lib/error-monitor";
 
@@ -30,6 +30,22 @@ const EXPORT_BASE_URL =
   `http://127.0.0.1:${process.env.PORT ?? 3000}`;
 
 const changeOrderUpdateSchema = insertChangeOrderSchema.omit({ projectId: true }).partial();
+const AUDIT_ENTITY_TYPES: ReadonlySet<AuditEntityType> = new Set([
+  'Project',
+  'Task',
+  'User',
+  'Role',
+  'ChangeOrder',
+]);
+
+const normalizeQueryParam = (value: unknown): string | undefined => {
+  if (Array.isArray(value)) {
+    return typeof value[0] === 'string' ? value[0] : undefined;
+  }
+  return typeof value === 'string' ? value : undefined;
+};
+
+const isValidAuditEntityType = (value: string): value is AuditEntityType => AUDIT_ENTITY_TYPES.has(value as AuditEntityType);
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -207,12 +223,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get('/api/sse/stats', (req, res) => {
-    res.json(getSSEStats());
+    try {
+      res.json(getSSEStats());
+    } catch (error) {
+      console.error('SSE stats error:', error);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
   });
 
   if (app.get('env') !== 'production') {
     app.get('/api/debug/errors', (req, res) => {
-      res.json(getRecentErrors());
+      try {
+        res.json(getRecentErrors());
+      } catch (error) {
+        console.error('Debug errors endpoint error:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+      }
     });
   }
   // Projects
@@ -435,8 +461,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects/:projectId/change-orders",
-    requirePermission('write'),
+  app.post(
+    "/api/projects/:projectId/change-orders",
+    requirePermission("write"),
     async (req, res) => {
       try {
         const projectId = validateRequiredId(req.params.projectId, "Project ID");
@@ -458,33 +485,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         const changeOrder = await storage.createChangeOrder(parsed.data);
-        
-        // Audit log the change order creation
+        const changeOrderSummary = {
+          title: changeOrder.title,
+          amount: changeOrder.amount,
+          status: changeOrder.status,
+        };
+
+        const user = getCurrentUser(req);
         await AuditService.logAction({
-          userId: getCurrentUser(req).id,
-          action: 'CHANGE_ORDER_CREATE',
-          entityType: 'ChangeOrder',
+          userId: user.id,
+          action: "CHANGE_ORDER_CREATE",
+          entityType: "ChangeOrder",
           entityId: changeOrder.id.toString(),
-          newValue: { title: changeOrder.title, amount: changeOrder.amount }
+          newValue: changeOrderSummary,
         });
 
-        // Also log to the task if applicable so it appears in task history
         if (changeOrder.taskId) {
           await AuditService.logAction({
-            userId: getCurrentUser(req).id,
-            action: 'CHANGE_ORDER_ADDED',
-            entityType: 'Task',
+            userId: user.id,
+            action: "CHANGE_ORDER_ADDED",
+            entityType: "Task",
             entityId: changeOrder.taskId.toString(),
-            newValue: { changeOrderId: changeOrder.id, title: changeOrder.title, amount: changeOrder.amount }
+            newValue: { changeOrderId: changeOrder.id, ...changeOrderSummary },
           });
         }
 
-        try { broadcastProjectEvent(projectId, 'change-order:create', { id: changeOrder.id }); } catch {}
+        try {
+          broadcastProjectEvent(projectId, "change-order:create", { id: changeOrder.id });
+        } catch {}
         res.status(201).json(changeOrder);
       } catch (error) {
         return handleRouteError(res, error, "Failed to create change order");
       }
-    }
+    },
   );
 
   app.patch("/api/change-orders/:id",
@@ -510,6 +543,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!updated) {
           return res.status(404).json({ message: "Change order not found" });
         }
+
+        const summary = {
+          title: updated.title,
+          amount: updated.amount,
+          status: updated.status,
+        };
+
+        await AuditService.logAction({
+          userId: user.id,
+          action: 'CHANGE_ORDER_UPDATE',
+          entityType: 'ChangeOrder',
+          entityId: updated.id.toString(),
+          oldValue: {
+            title: existing.title,
+            amount: existing.amount,
+            status: existing.status,
+          },
+          newValue: summary,
+        });
 
         try { if (updated.projectId) broadcastProjectEvent(updated.projectId, 'change-order:update', { id: updated.id }); } catch {}
         res.json(updated);
@@ -547,11 +599,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     requirePermission('read'),
     async (req, res) => {
       try {
-        const { entityType, entityId } = req.query;
-        const logs = await AuditService.getAuditLogs(
-          entityType as string, 
-          entityId as string
-        );
+        const entityTypeParam = normalizeQueryParam(req.query.entityType);
+        if (entityTypeParam && !isValidAuditEntityType(entityTypeParam)) {
+          return res.status(400).json({ message: "Invalid entityType parameter" });
+        }
+
+        const entityIdParamRaw = normalizeQueryParam(req.query.entityId);
+        const entityIdParam = entityIdParamRaw?.trim() ? entityIdParamRaw.trim() : undefined;
+
+        const logs = await AuditService.getAuditLogs(entityTypeParam, entityIdParam);
         res.json(logs);
       } catch (error) {
         res.status(500).json({ message: "Failed to fetch audit logs" });
@@ -619,7 +675,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (progressPercent !== undefined && progressPercent !== oldTask.progressPercent) {
           await storage.createProgressUpdate({
             taskId,
-            projectId: updatedTask.projectId,
             progressPercent,
             actualCost: updatedTask.actualCost || '0',
             notes: `Progress updated from ${oldTask.progressPercent}% to ${progressPercent}%`
@@ -1542,6 +1597,7 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
   // PDF Export Job Queue
   app.post('/api/exports/pdf/jobs', async (req, res) => {
     try {
+      const user = getCurrentUser(req);
       const { html, filename } = req.body || {};
       if (!html) {
         console.warn('❌ PDF job rejected: missing html payload');
@@ -1557,10 +1613,11 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
       console.log('📨 Enqueuing PDF job', {
         filename,
         htmlLength,
+        userId: user.id,
         limit: process.env.EXPORT_HTML_LIMIT || '25mb',
       });
 
-      const id = enqueuePDF(html, filename || `report_${Date.now()}.pdf`);
+      const id = enqueuePDF(html, filename || `report_${Date.now()}.pdf`, user.id);
       res.json({ jobId: id });
     } catch (e: any) {
       console.error('❌ Failed to enqueue PDF job:', e);
@@ -1569,17 +1626,29 @@ Provide concise executive insights on portfolio health, risks, and strategic rec
   });
 
   app.get('/api/exports/pdf/jobs/:id', (req, res) => {
-    const st = getJobStatus(req.params.id);
-    if (!st) return res.status(404).json({ error: 'Job not found' });
-    res.json(st);
+    try {
+      const user = getCurrentUser(req);
+      const st = getJobStatus(req.params.id, user.id);
+      if (!st) return res.status(404).json({ error: 'Job not found or access denied' });
+      res.json(st);
+    } catch (error) {
+      console.error('PDF job status error:', error);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
   });
 
   app.get('/api/exports/pdf/jobs/:id/download', (req, res) => {
-    const result = getJobResult(req.params.id);
-    if (!result) return res.status(404).json({ error: 'Not ready' });
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
-    res.send(result.pdf);
+    try {
+      const user = getCurrentUser(req);
+      const result = getJobResult(req.params.id, user.id);
+      if (!result) return res.status(404).json({ error: 'Not ready or access denied' });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+      res.send(result.pdf);
+    } catch (error) {
+      console.error('PDF job download error:', error);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
   });
 
   app.post('/api/ai/analyze-variance', async (req, res) => {
@@ -2420,7 +2489,19 @@ Format your response as a clear, professional summary suitable for executive rev
   // Create new user
   app.post("/api/users", async (req, res) => {
     try {
-      const user = await storage.createUser(req.body);
+      // SECURITY: Validate input with Zod schema
+      const validationResult = insertUserSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        console.warn('⚠️ SECURITY: Invalid user data submitted:', validationResult.error.issues);
+        return res.status(400).json({ 
+          error: "Invalid user data", 
+          issues: validationResult.error.issues 
+        });
+      }
+      
+      const userData = validationResult.data;
+      const user = await storage.createUser(userData);
       res.status(201).json(user);
     } catch (error) {
       console.error("Failed to create user:", error);
@@ -2431,7 +2512,15 @@ Format your response as a clear, professional summary suitable for executive rev
   // Update user
   app.patch("/api/users/:id", async (req, res) => {
     try {
+      const currentUser = getCurrentUser(req);
       const userId = parseInt(req.params.id);
+      
+      // SECURITY: Only allow Admins OR the user themselves to modify the account
+      if (currentUser.role !== 'Admin' && currentUser.id !== userId) {
+        console.warn(`⚠️ SECURITY: User ${currentUser.id} (${currentUser.role}) attempted to modify user ${userId}`);
+        return res.status(403).json({ error: "Forbidden: You can only modify your own account unless you are an Admin" });
+      }
+      
       const user = await storage.updateUser(userId, req.body);
       res.json(user);
     } catch (error) {
@@ -2443,7 +2532,15 @@ Format your response as a clear, professional summary suitable for executive rev
   // Delete user
   app.delete("/api/users/:id", async (req, res) => {
     try {
+      const currentUser = getCurrentUser(req);
       const userId = parseInt(req.params.id);
+      
+      // SECURITY: Only allow Admins OR the user themselves to delete the account
+      if (currentUser.role !== 'Admin' && currentUser.id !== userId) {
+        console.warn(`⚠️ SECURITY: User ${currentUser.id} (${currentUser.role}) attempted to delete user ${userId}`);
+        return res.status(403).json({ error: "Forbidden: You can only delete your own account unless you are an Admin" });
+      }
+      
       await storage.deleteUser(userId);
       res.status(204).send();
     } catch (error) {
@@ -2726,8 +2823,21 @@ Format your response as a clear, professional summary suitable for executive rev
   app.post("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      
+      // SECURITY: Validate input with Zod schema
       const messageData = { ...req.body, projectId };
-      const message = await storage.saveChatMessage(messageData);
+      const validationResult = insertChatMessageSchema.safeParse(messageData);
+      
+      if (!validationResult.success) {
+        console.warn('⚠️ SECURITY: Invalid chat message data submitted:', validationResult.error.issues);
+        return res.status(400).json({ 
+          error: "Invalid chat message data", 
+          issues: validationResult.error.issues 
+        });
+      }
+      
+      const validatedMessageData = validationResult.data;
+      const message = await storage.saveChatMessage(validatedMessageData);
       res.status(201).json(message);
     } catch (error) {
       console.error("Failed to save chat message:", error);
@@ -2989,14 +3099,18 @@ Format your response as a clear, professional summary suitable for executive rev
           user.id,
         );
 
-        await AuditService.logAction({
-          userId: user.id,
-          action: 'BUDGET_UPDATE',
-          entityType: 'Task',
-          entityId: taskId.toString(),
-          oldValue: { estimatedCost: previousAmount },
-          newValue: { estimatedCost: newAmount, reason }
-        });
+        try {
+          await AuditService.logAction({
+            userId: user.id,
+            action: 'BUDGET_UPDATE',
+            entityType: 'Task',
+            entityId: taskId.toString(),
+            oldValue: { estimatedCost: previousAmount },
+            newValue: { estimatedCost: newAmount, reason }
+          });
+        } catch (auditError) {
+          console.warn('Failed to log budget update audit entry', auditError);
+        }
 
         try { if (updatedTask.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:update', { id: taskId }); } catch {}
 

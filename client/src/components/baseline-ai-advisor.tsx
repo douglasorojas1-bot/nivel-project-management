@@ -193,16 +193,20 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
     const projectedCompletion = new Date();
     projectedCompletion.setDate(projectedCompletion.getDate() + analytics.recoveryTime);
 
-      setPredictions({
+    setPredictions({
       completionProbability: Math.min(100, Math.max(10, currentTrend * 100)),
       budgetRisk: baseline.cpi < 0.9 ? 'HIGH' : baseline.cpi < 1.0 ? 'MEDIUM' : 'LOW',
       scheduleRisk: baseline.spi < 0.9 ? 'HIGH' : baseline.spi < 1.0 ? 'MEDIUM' : 'LOW',
       overallHealth: currentTrend > 0.9 ? 'EXCELLENT' : currentTrend > 0.8 ? 'GOOD' : currentTrend > 0.7 ? 'FAIR' : 'POOR',
       projectedCompletion,
+      completionDate: projectedCompletion.toISOString(),
+      budgetProjection: project.totalBudget / (baseline.cpi || 1),
+      riskLevel: analytics.riskLevel,
+      confidence: 85, // Default confidence score
       keyRisks: [
         ...(baseline.spi < 0.9 ? ['Schedule delays'] : []),
         ...(baseline.cpi < 0.9 ? ['Budget overruns'] : []),
-          ...(analytics.riskLevel === 'HIGH' ? ['Resource constraints'] : [])
+        ...(analytics.riskLevel === 'HIGH' ? ['Resource constraints'] : [])
       ]
     });
   };

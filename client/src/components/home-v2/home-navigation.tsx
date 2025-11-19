@@ -31,17 +31,7 @@ export default function HomeNavigation() {
               </a>
             </Link>
             
-            <div className="hidden md:flex items-center gap-8">
-              <Link href="/dashboard">
-                <a className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Dashboard</a>
-              </Link>
-              <Link href="/projects">
-                <a className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Projects</a>
-              </Link>
-              <Link href="/reports">
-                <a className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Reports</a>
-              </Link>
-            </div>
+            {/* Removed Dashboard, Projects, Reports links */}
           </div>
 
           <div className="flex items-center gap-4">
@@ -61,4 +51,3 @@ export default function HomeNavigation() {
     </nav>
   );
 }
-
