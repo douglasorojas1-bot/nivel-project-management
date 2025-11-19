@@ -44,8 +44,25 @@ export function useCreateChangeOrder() {
     },
     onSuccess: (data) => {
       if (data.projectId) {
+        queryClient.setQueryData(
+          QUERY_KEYS.PROJECT_DASHBOARD(data.projectId),
+          (oldData: any) => {
+            if (!oldData) return oldData;
+            const existing = Array.isArray(oldData.changeOrders) ? oldData.changeOrders : [];
+            const alreadyExists = existing.some((order: ChangeOrder) => order.id === data.id);
+            if (alreadyExists) {
+              return oldData;
+            }
+            return {
+              ...oldData,
+              changeOrders: [data, ...existing],
+            };
+          }
+        );
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
       }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
 }
@@ -65,9 +82,24 @@ export function useUpdateChangeOrder() {
     },
     onSuccess: (data) => {
       if (data.projectId) {
+        queryClient.setQueryData(
+          QUERY_KEYS.PROJECT_DASHBOARD(data.projectId),
+          (oldData: any) => {
+            if (!oldData) return oldData;
+            const existing = Array.isArray(oldData.changeOrders) ? oldData.changeOrders : [];
+            const nextChangeOrders = existing.map((order: ChangeOrder) =>
+              order.id === data.id ? data : order
+            );
+            return {
+              ...oldData,
+              changeOrders: nextChangeOrders,
+            };
+          }
+        );
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
       }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
 }
-

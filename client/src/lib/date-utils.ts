@@ -97,6 +97,71 @@ export const formatDate = (date: Date | string, format: 'short' | 'long' | 'iso'
 };
 
 /**
+ * Formats date and time for display
+ * @param date - Date to format (Date object or string)
+ * @param format - Format type ('short' | 'long' | 'full')
+ * @returns {string} Formatted date and time string
+ */
+export const formatDateTime = (date: Date | string, format: 'short' | 'long' | 'full' = 'short'): string => {
+  if (!date) return 'N/A';
+  
+  try {
+    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    
+    // Check if the date is valid
+    if (isNaN(dateObj.getTime())) {
+      return 'Invalid Date';
+    }
+    
+    switch (format) {
+      case 'short':
+        return dateObj.toLocaleString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+      case 'long':
+        return dateObj.toLocaleString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+      case 'full':
+        return dateObj.toLocaleString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          weekday: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+          timeZoneName: 'short'
+        });
+      default:
+        return dateObj.toLocaleString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+    }
+  } catch (error) {
+    console.warn('Date/time formatting error:', error);
+    return 'Invalid Date';
+  }
+};
+
+/**
  * Formats date range for display
  * @param startDate - Start date string
  * @param endDate - End date string

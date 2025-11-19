@@ -48,6 +48,10 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
       }
     }
     
+    if (!formData.description || formData.description.trim() === '') {
+      errors.description = 'Expense description is required';
+    }
+    
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -79,6 +83,8 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     updateTaskCostMutation.mutate({
       taskId: selectedTask.id,
       actualCost: newActualCost,
+      description: formData.description,
+      projectId: selectedTask.projectId,
     }, {
       onSuccess: () => {
         // Add audit log
@@ -287,7 +293,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
                   <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
                     <FileText className="w-4 h-4" />
                     Description
-                    <span className="text-muted-foreground">(Optional)</span>
+                    <span className="text-red-500">*</span>
                   </Label>
                   <Textarea
                     id="description"
@@ -295,8 +301,14 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
                     onChange={(e) => handleInputChange('description', e.target.value)}
                     placeholder="Add details about this expense (e.g., materials, labor, equipment rental)..."
                     rows={3}
-                    className="resize-none mt-1"
+                    className={`resize-none mt-1 ${validationErrors.description ? 'border-red-500' : ''}`}
                   />
+                  {validationErrors.description && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.description}
+                    </div>
+                  )}
                   <div className="text-xs text-muted-foreground mt-1">
                     Provide context for this expense to help with budget tracking
                   </div>

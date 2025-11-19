@@ -9,7 +9,7 @@ import { Sparkles, History, AlertTriangle, Shield, User, Clock, Activity, Search
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 
-interface LogEntry {
+export interface LogEntry {
   id: string;
   date: string;
   timestamp: string;
@@ -156,19 +156,17 @@ export function AuditTrail({ targetName, targetType, targetId, logs, showPermiss
 
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const hours = Math.floor(diff / (1000 * 60 * 60));
+    if (isNaN(date.getTime())) return 'Invalid Date';
     
-    if (hours < 1) {
-      const minutes = Math.floor(diff / (1000 * 60));
-      return `${minutes}m ago`;
-    } else if (hours < 24) {
-      return `${hours}h ago`;
-    } else {
-      const days = Math.floor(hours / 24);
-      return `${days}d ago`;
-    }
+    // Show date and time
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
   };
 
   if (compact) {

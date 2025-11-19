@@ -138,8 +138,30 @@ export class AuditService {
       const newVal = log.newValue ? JSON.parse(log.newValue) : {};
       return `Changed user role from "${oldVal.role}" to "${newVal.role}"`;
     }
+
+    if (action === 'CHANGE_ORDER_CREATE') {
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      return `Created change order "${newVal.title}" for $${Number(newVal.amount || 0).toLocaleString()}`;
+    }
+
+    if (action === 'CHANGE_ORDER_ADDED') {
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      return `Added change order "${newVal.title}" ($${Number(newVal.amount || 0).toLocaleString()})`;
+    }
+
+    if (action === 'CHANGE_ORDER_STATUS') {
+      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      return `Change order status updated: ${oldVal} → ${newVal}`;
+    }
+
+    if (action === 'CHANGE_ORDER_AMOUNT') {
+      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
+      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      return `Change order amount updated: $${Number(oldVal).toLocaleString()} → $${Number(newVal).toLocaleString()}`;
+    }
     
-    return `${action.toLowerCase().replace('_', ' ')} on ${entityType}`;
+    return `${action.toLowerCase().replace(/_/g, ' ')} on ${entityType}`;
   }
 
   private static getEntityName(entityType: string, entityId: string): string {

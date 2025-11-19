@@ -13,13 +13,13 @@ export interface IStorage {
   getTask(id: number): Promise<Task | undefined>;
   getTasksByProject(projectId: number): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
-  updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string): Promise<Task | undefined>;
+  updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string, userId?: number): Promise<Task | undefined>;
   deleteTask(id: number): Promise<boolean>;
 
   // Progress Updates
   getProgressUpdate(id: number): Promise<ProgressUpdate | undefined>;
   getProgressUpdatesByTask(taskId: number): Promise<ProgressUpdate[]>;
-  createProgressUpdate(update: InsertProgressUpdate): Promise<ProgressUpdate>;
+  createProgressUpdate(update: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate>;
 
   // Dashboard Data
   getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[]; changeOrders: ChangeOrder[] } | undefined>;
@@ -28,7 +28,7 @@ export interface IStorage {
   getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
   getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]>;
   createChangeOrder(changeOrder: InsertChangeOrder): Promise<ChangeOrder>;
-  updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>): Promise<ChangeOrder | undefined>;
+  updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined>;
   deleteChangeOrder(id: number): Promise<boolean>;
 
   // NEW: Users Management
@@ -83,6 +83,7 @@ export interface IStorage {
   // Budget Logs
   createBudgetLog(log: InsertBudgetLog): Promise<BudgetLog>;
   getBudgetLogs(taskId: number): Promise<BudgetLog[]>;
+  updateTaskBudget(taskId: number, newAmount: string, reason: string, changedBy: string, userId?: number): Promise<{ task: Task; log: BudgetLog }>;
 }
 
 export class MemStorage implements IStorage {
@@ -468,6 +469,8 @@ export class MemStorage implements IStorage {
         dependencies: insertTask.dependencies || null,
         statusOverride: insertTask.statusOverride || null,
         phase: insertTask.phase || "Other",
+        contractor: insertTask.contractor ?? null,
+        subcontractor: insertTask.subcontractor ?? null,
         lastModifiedBy: null,
         lastModifiedAt: null,
       };
@@ -476,9 +479,14 @@ export class MemStorage implements IStorage {
     });
   }
 
-  async updateTask(id: number, updateData: Partial<InsertTask>, modifiedBy?: string): Promise<Task | undefined> {
+  async updateTask(id: number, updateData: Partial<InsertTask>, modifiedBy?: string, userId?: number): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
+
+    const oldStatus = task.status;
+    const oldProgress = task.progressPercent ?? 0;
+    const oldEstimatedCost = task.estimatedCost;
+    const oldActualCost = task.actualCost;
 
     // Apply the updates
     const updatedTask = { ...task, ...updateData };
@@ -501,6 +509,66 @@ export class MemStorage implements IStorage {
     }
     
     this.tasks.set(id, updatedTask);
+
+    // Audit logging for status changes
+    if (updatedTask.status !== oldStatus) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'STATUS_CHANGE',
+        oldValue: oldStatus,
+        newValue: updatedTask.status,
+        userId: userId ?? null,
+      });
+    }
+
+    // Audit logging for progress changes
+    if (updateData.progressPercent !== undefined && updateData.progressPercent !== oldProgress) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'PROGRESS_UPDATE',
+        oldValue: oldProgress.toString(),
+        newValue: updateData.progressPercent.toString(),
+        userId: userId ?? null,
+      });
+    }
+
+    if (updateData.estimatedCost !== undefined && updateData.estimatedCost !== oldEstimatedCost) {
+      const previousAmount = oldEstimatedCost ?? "0";
+      const nextAmount = updateData.estimatedCost ?? "0";
+      const changeAmount = (parseFloat(nextAmount) - parseFloat(previousAmount)).toString();
+
+      await this.createBudgetLog({
+        taskId: id,
+        previousAmount,
+        newAmount: nextAmount,
+        changeAmount,
+        reason: "Manual update via task edit",
+        changedBy: modifiedBy || "System",
+      });
+
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'BUDGET_UPDATE',
+        oldValue: previousAmount,
+        newValue: nextAmount,
+        userId: userId ?? null,
+      });
+    }
+
+    if (updateData.actualCost !== undefined && updateData.actualCost !== oldActualCost) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'ACTUAL_COST_UPDATE',
+        oldValue: (oldActualCost ?? "0").toString(),
+        newValue: updateData.actualCost.toString(),
+        userId: userId ?? null,
+      });
+    }
+
     return updatedTask;
   }
 
@@ -519,7 +587,11 @@ export class MemStorage implements IStorage {
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }
 
-  async createProgressUpdate(insertUpdate: InsertProgressUpdate): Promise<ProgressUpdate> {
+  async createProgressUpdate(insertUpdate: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate> {
+    const task = this.tasks.get(insertUpdate.taskId);
+    const previousProgress = task?.progressPercent ?? 0;
+    const previousStatus = task?.status ?? null;
+    const previousActualCost = task?.actualCost ?? "0";
     const id = this.currentProgressUpdateId++;
     const update: ProgressUpdate = {
       ...insertUpdate,
@@ -530,14 +602,53 @@ export class MemStorage implements IStorage {
     this.progressUpdates.set(id, update);
 
     // Update the task's progress and actual cost
-    const task = this.tasks.get(insertUpdate.taskId);
     if (task) {
       const updatedTask = {
         ...task,
         progressPercent: insertUpdate.progressPercent,
         actualCost: insertUpdate.actualCost || task.actualCost,
       };
+
+      if (insertUpdate.progressPercent >= 100) {
+        updatedTask.status = 'complete';
+      } else if (insertUpdate.progressPercent > 0 && task.status === 'scheduled') {
+        updatedTask.status = 'active';
+      }
+
       this.tasks.set(task.id, updatedTask);
+
+      if (previousStatus !== null && updatedTask.status !== previousStatus) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: task.id.toString(),
+          action: 'STATUS_CHANGE',
+          oldValue: previousStatus,
+          newValue: updatedTask.status,
+          userId: userId ?? null,
+        });
+      }
+
+      if (insertUpdate.actualCost && insertUpdate.actualCost !== previousActualCost) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: task.id.toString(),
+          action: 'ACTUAL_COST_UPDATE',
+          oldValue: previousActualCost.toString(),
+          newValue: insertUpdate.actualCost.toString(),
+          userId: userId ?? null,
+        });
+      }
+    }
+
+    if (insertUpdate.progressPercent !== previousProgress) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: insertUpdate.taskId.toString(),
+        action: 'PROGRESS_UPDATE',
+        oldValue: previousProgress.toString(),
+        newValue: insertUpdate.progressPercent.toString(),
+        userId: userId ?? null,
+      });
     }
 
     return update;
@@ -556,6 +667,7 @@ export class MemStorage implements IStorage {
     const changeOrder: ChangeOrder = {
       id: this.currentChangeOrderId++,
       projectId: changeOrderData.projectId,
+      taskId: changeOrderData.taskId ?? null,
       title: changeOrderData.title,
       reference: changeOrderData.reference ?? null,
       status: changeOrderData.status ?? "pending",
@@ -576,13 +688,17 @@ export class MemStorage implements IStorage {
     return changeOrder;
   }
 
-  async updateChangeOrder(id: number, changeOrderData: Partial<InsertChangeOrder>): Promise<ChangeOrder | undefined> {
+  async updateChangeOrder(id: number, changeOrderData: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined> {
     const existingOrder = this.changeOrders.get(id);
     if (!existingOrder) return undefined;
+
+    const oldStatus = existingOrder.status;
+    const oldAmount = existingOrder.amount;
 
     const updatedOrder: ChangeOrder = {
       ...existingOrder,
       ...changeOrderData,
+      taskId: changeOrderData.taskId ?? existingOrder.taskId,
       reference: changeOrderData.reference !== undefined ? changeOrderData.reference : existingOrder.reference,
       status: changeOrderData.status ?? existingOrder.status,
       type: changeOrderData.type ?? existingOrder.type,
@@ -598,6 +714,53 @@ export class MemStorage implements IStorage {
     };
 
     this.changeOrders.set(id, updatedOrder);
+
+    if (changeOrderData.status && changeOrderData.status !== oldStatus) {
+      await this.createAuditLog({
+        entityType: 'ChangeOrder',
+        entityId: id.toString(),
+        action: 'STATUS_CHANGE',
+        oldValue: oldStatus,
+        newValue: changeOrderData.status,
+        userId: userId ?? null,
+      });
+
+      // Also log to Task
+      if (updatedOrder.taskId) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: updatedOrder.taskId.toString(),
+          action: 'CHANGE_ORDER_STATUS',
+          oldValue: oldStatus,
+          newValue: changeOrderData.status,
+          userId: userId ?? null,
+        });
+      }
+    }
+
+    if (changeOrderData.amount && changeOrderData.amount !== oldAmount) {
+      await this.createAuditLog({
+        entityType: 'ChangeOrder',
+        entityId: id.toString(),
+        action: 'AMOUNT_CHANGE',
+        oldValue: oldAmount.toString(),
+        newValue: changeOrderData.amount.toString(),
+        userId: userId ?? null,
+      });
+
+      // Also log to Task
+      if (updatedOrder.taskId) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: updatedOrder.taskId.toString(),
+          action: 'CHANGE_ORDER_AMOUNT',
+          oldValue: oldAmount.toString(),
+          newValue: changeOrderData.amount.toString(),
+          userId: userId ?? null,
+        });
+      }
+    }
+
     return updatedOrder;
   }
 
@@ -1001,7 +1164,10 @@ export class MemStorage implements IStorage {
   async createUserSession(sessionData: InsertUserSession): Promise<UserSession> {
     const session: UserSession = {
       id: this.currentUserSessionId++,
-      ...sessionData,
+      userId: sessionData.userId,
+      deviceInfo: sessionData.deviceInfo,
+      location: sessionData.location ?? null,
+      ipAddress: sessionData.ipAddress ?? null,
       isActive: true,
       lastActivity: new Date(),
       createdAt: new Date(),
@@ -1328,13 +1494,67 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
     };
     this.budgetLogs.set(log.id, log);
+    console.log('✅ BUDGET LOG CREATED:', {
+      id: log.id,
+      taskId: log.taskId,
+      changeAmount: log.changeAmount,
+      reason: log.reason,
+      totalBudgetLogs: this.budgetLogs.size
+    });
     return log;
   }
 
   async getBudgetLogs(taskId: number): Promise<BudgetLog[]> {
-    return Array.from(this.budgetLogs.values())
+    const logs = Array.from(this.budgetLogs.values())
       .filter(log => log.taskId === taskId)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    
+    console.log('📊 GET BUDGET LOGS:', {
+      taskId,
+      totalLogsInStorage: this.budgetLogs.size,
+      logsForThisTask: logs.length,
+      logs: logs
+    });
+    
+    return logs;
+  }
+
+  async updateTaskBudget(taskId: number, newAmount: string, reason: string, changedBy: string, userId?: number): Promise<{ task: Task; log: BudgetLog }> {
+    const task = this.tasks.get(taskId);
+    if (!task) {
+      throw new Error("Task not found");
+    }
+
+    const previousAmount = task.estimatedCost || "0";
+    const previousValue = parseFloat(previousAmount);
+    const nextValue = parseFloat(newAmount);
+    const changeAmount = (nextValue - previousValue).toString();
+
+    const updatedTask: Task = {
+      ...task,
+      estimatedCost: newAmount,
+    };
+    this.tasks.set(taskId, updatedTask);
+
+    const log = await this.createBudgetLog({
+      taskId,
+      previousAmount,
+      newAmount,
+      changeAmount,
+      reason,
+      changedBy,
+    });
+
+    await this.createAuditLog({
+      entityType: 'Task',
+      entityId: taskId.toString(),
+      action: 'BUDGET_UPDATE',
+      oldValue: previousAmount,
+      newValue: newAmount,
+      userId: userId ?? null,
+    });
+
+    return { task: updatedTask, log };
   }
 }
 

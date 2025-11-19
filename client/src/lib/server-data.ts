@@ -6,6 +6,7 @@ import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
 import { useCacheManager, CACHE_CONFIG } from './cache-management';
 import { apiRequest as defaultApiRequest } from './queryClient';
+import type { LogEntry } from '@/components/audit-trail';
 
 /**
  * Server data hooks using React Query for caching and synchronization
@@ -388,6 +389,8 @@ export function useUpdateTask() {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(data.projectId) });
       }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
 }
@@ -475,7 +478,7 @@ export function useUpdateTaskCost() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ taskId, actualCost, estimatedCost, projectId }: { taskId: number; actualCost?: number; estimatedCost?: number; projectId?: number }) => {
+    mutationFn: async ({ taskId, actualCost, estimatedCost, description, projectId }: { taskId: number; actualCost?: number; estimatedCost?: number; description?: string; projectId?: number }) => {
       // Validate input
       if (actualCost !== undefined && actualCost < 0) {
         throw new Error('Actual cost cannot be negative');
@@ -488,7 +491,7 @@ export function useUpdateTaskCost() {
         throw new Error('Project ID is required for cost updates');
       }
       
-      const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}/cost`, { actualCost, estimatedCost });
+      const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}/cost`, { actualCost, estimatedCost, description });
       const responseData = await response.json();
       
       // Enhanced type safety with Zod parsing
@@ -551,6 +554,8 @@ export function useUpdateTaskCost() {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(data.projectId) });
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(data.projectId) });
       }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
 }
@@ -871,12 +876,28 @@ export function useCreateProgressUpdate() {
     },
     onSuccess: (data, variables, context) => {
       if (data.taskId) {
+        queryClient.setQueryData(
+          QUERY_KEYS.PROGRESS_UPDATES(data.taskId),
+          (oldUpdates: ProgressUpdate[] | undefined) => {
+            const normalizedUpdate: ProgressUpdate = {
+              ...data,
+              updatedAt: data.updatedAt || new Date().toISOString(),
+            };
+            if (!oldUpdates) {
+              return [normalizedUpdate];
+            }
+            const alreadyExists = oldUpdates.some((update) => update.id === normalizedUpdate.id);
+            return alreadyExists ? oldUpdates : [normalizedUpdate, ...oldUpdates];
+          }
+        );
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
       }
       if (context?.projectId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context.projectId) });
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(context.projectId) });
       }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
 }
@@ -890,7 +911,14 @@ export function useBudgetLogs(taskId: number) {
       const data = await response.json();
       return data as BudgetLog[];
     },
-    enabled: !!taskId,
+    enabled: !!taskId && taskId > 0,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: (data) => {
+      return taskId > 0 ? 2000 : false;
+    },
   });
 }
 
@@ -909,11 +937,29 @@ export function useUpdateTaskBudget() {
       return responseData;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.BUDGET_LOGS(variables.taskId) });
-      if (variables.projectId) {
-         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(variables.projectId) });
-         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId) });
+      if (variables.taskId) {
+        queryClient.setQueryData(
+          QUERY_KEYS.BUDGET_LOGS(variables.taskId),
+          (oldLogs: BudgetLog[] | undefined) => {
+            const newLog = (data as { log?: BudgetLog })?.log;
+            if (!newLog) {
+              return oldLogs;
+            }
+            if (!oldLogs) {
+              return [newLog];
+            }
+            const alreadyExists = oldLogs.some((log) => log.id === newLog.id);
+            return alreadyExists ? oldLogs : [newLog, ...oldLogs];
+          }
+        );
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.BUDGET_LOGS(variables.taskId) });
       }
+      if (variables.projectId) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(variables.projectId) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(variables.projectId) });
+      }
+      // Invalidate audit logs
+      queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     }
   });
 }
@@ -928,6 +974,39 @@ export function useProgressUpdates(taskId: number) {
       const data = await response.json();
       return data as ProgressUpdate[];
     },
-    enabled: !!taskId,
+    enabled: !!taskId && taskId > 0,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: (data) => {
+      return taskId > 0 ? 2000 : false;
+    },
+  });
+}
+
+export function useAuditLogs(entityType?: string, entityId?: string) {
+  const apiRequest = useResolvedApiRequest();
+  const isValidId = entityId && entityId !== '0' && entityId !== 'undefined';
+
+  return useQuery({
+    queryKey: ['audit-logs', entityType, entityId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (entityType) params.append('entityType', entityType);
+      if (entityId) params.append('entityId', entityId);
+      
+      const response = await apiRequest('GET', `/api/audit-logs?${params.toString()}`);
+      const data = await response.json();
+      return data as LogEntry[];
+    },
+    enabled: isValidId,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: (data) => {
+      return isValidId ? 2000 : false;
+    },
   });
 }

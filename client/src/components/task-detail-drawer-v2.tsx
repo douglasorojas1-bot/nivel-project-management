@@ -32,9 +32,9 @@ import {
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus } from '@/lib/task-status';
 import { ScenarioBuilder } from "@/components/scenario-builder";
-import { formatDate } from "@/lib/date-utils";
+import { formatDate, formatDateTime } from "@/lib/date-utils";
 import { useToast } from "@/hooks/use-toast";
-import { useUpdateTask, useDeleteTask, useUpdateTaskBudget, useProgressUpdates, useCreateProgressUpdate, useBudgetLogs } from "@/lib/server-data";
+import { useUpdateTask, useDeleteTask, useUpdateTaskBudget, useUpdateTaskCost, useProgressUpdates, useCreateProgressUpdate, useBudgetLogs, useAuditLogs } from "@/lib/server-data";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useCreateChangeOrder, useUpdateChangeOrder } from "@/hooks/use-change-orders";
 import { AuditTrail } from "@/components/audit-trail";
@@ -104,6 +104,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const [localProgress, setLocalProgress] = useState(task?.progressPercent || 0);
   const [comment, setComment] = useState("");
   
+  // Direct fetch state for debugging
+  const [directProgressUpdates, setDirectProgressUpdates] = useState<any[]>([]);
+  const [directBudgetLogs, setDirectBudgetLogs] = useState<any[]>([]);
+  const [directAuditLogs, setDirectAuditLogs] = useState<any[]>([]);
+  
   // Editing states
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [isEditingTimeline, setIsEditingTimeline] = useState(false);
@@ -124,8 +129,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
 
   // Budget Update State
   const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
-  const [budgetUpdateAmount, setBudgetUpdateAmount] = useState("");
-  const [budgetUpdateReason, setBudgetUpdateReason] = useState("");
+  const [isExpenseDialogOpen, setIsExpenseDialogOpen] = useState(false);
+  const [budgetAdjustmentAmount, setBudgetAdjustmentAmount] = useState("");
+  const [budgetAdjustmentReason, setBudgetAdjustmentReason] = useState("");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [expenseReason, setExpenseReason] = useState("");
 
   // Local values
   const [localDescription, setLocalDescription] = useState(task?.description || "");
@@ -149,10 +157,20 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const createCOMutation = useCreateChangeOrder();
   const updateCOMutation = useUpdateChangeOrder();
   const updateBudgetMutation = useUpdateTaskBudget();
+  const updateTaskCostMutation = useUpdateTaskCost();
 
-  // Queries
-  const { data: budgetLogs } = useBudgetLogs(task?.id ?? 0);
-  const { data: progressUpdates } = useProgressUpdates(task?.id ?? 0);
+  // Queries - only fetch if task exists
+  const { data: budgetLogs, refetch: refetchBudgetLogs } = useBudgetLogs(task?.id || 0);
+  const { data: progressUpdates, refetch: refetchProgressUpdates } = useProgressUpdates(task?.id || 0);
+  const { data: auditLogs, refetch: refetchAuditLogs } = useAuditLogs('Task', task?.id?.toString() || '0');
+  
+  console.log('🔧 REACT QUERY DATA:', {
+    taskId: task?.id,
+    budgetLogs,
+    progressUpdates,
+    auditLogs
+  });
+
 
   // Filter change orders for this task
   const taskChangeOrders = allChangeOrders?.filter(co => co.taskId === task?.id) || [];
@@ -162,6 +180,37 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   }, 0);
 
   const isProgressUpdating = createProgressUpdateMutation.isPending;
+
+  // Direct fetch function for debugging
+  const fetchDirectData = async () => {
+    if (!task?.id) return;
+    
+    try {
+      const [progressRes, budgetRes, auditRes] = await Promise.all([
+        fetch(`/api/tasks/${task.id}/progress-updates`),
+        fetch(`/api/tasks/${task.id}/budget-logs`),
+        fetch(`/api/audit-logs?entityType=Task&entityId=${task.id}`)
+      ]);
+      
+      const [progressData, budgetData, auditData] = await Promise.all([
+        progressRes.json(),
+        budgetRes.json(),
+        auditRes.json()
+      ]);
+      
+      console.log('💰 BUDGET LOGS FETCHED:', {
+        taskId: task.id,
+        budgetLogsCount: budgetData?.length || 0,
+        budgetLogs: budgetData
+      });
+      
+      setDirectProgressUpdates(progressData);
+      setDirectBudgetLogs(budgetData);
+      setDirectAuditLogs(auditData);
+    } catch (error) {
+      console.error('Direct fetch error:', error);
+    }
+  };
 
   // Update local state when task changes
   useEffect(() => {
@@ -185,6 +234,9 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
       setIsCreatingCO(false);
       setEditingCO(null);
       setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+      
+      // Fetch direct data for debugging
+      fetchDirectData();
     }
   }, [task]);
 
@@ -248,12 +300,18 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
       notes: comment || undefined
     }, {
       onSuccess: () => {
-        toast({
-          title: "Progress Updated",
-          description: `Task is now ${localProgress}% complete`,
-        });
-        setComment("");
-      },
+          toast({
+            title: "Progress Updated",
+            description: `Task is now ${localProgress}% complete`,
+          });
+          setComment("");
+          // Explicitly refetch to ensure history is up to date
+          setTimeout(() => {
+            refetchProgressUpdates();
+            refetchAuditLogs();
+            fetchDirectData(); // Also trigger direct fetch
+          }, 100);
+        },
       onError: () => {
         toast({
           title: "Update Failed",
@@ -343,20 +401,83 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     });
   };
 
-  const handleBudgetUpdate = () => {
+  const handleBudgetAdjustment = () => {
     if (!task) return;
+    
+    // Calculate new amount: current estimated cost + adjustment (can be positive or negative)
+    const currentAmount = parseFloat(task.estimatedCost || "0");
+    const adjustment = parseFloat(budgetAdjustmentAmount);
+    const newAmount = (currentAmount + adjustment).toString();
+    
+    if (newAmount < 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Budget cannot be negative",
+        variant: "destructive",
+      });
+      return;
+    }
     
     updateBudgetMutation.mutate({
       taskId: task.id,
-      newAmount: budgetUpdateAmount,
-      reason: budgetUpdateReason,
+      newAmount: newAmount,
+      reason: budgetAdjustmentReason || (adjustment >= 0 ? `Increased budget by ${formatCurrency(adjustment)}` : `Decreased budget by ${formatCurrency(Math.abs(adjustment))}`),
       projectId: task.projectId
     }, {
       onSuccess: () => {
-        toast({ title: "Budget Updated", description: "Estimated cost and history updated." });
+        toast({ 
+          title: "Budget Adjusted", 
+          description: adjustment >= 0 
+            ? `Increased budget by ${formatCurrency(adjustment)}. New total: ${formatCurrency(newAmount)}`
+            : `Decreased budget by ${formatCurrency(Math.abs(adjustment))}. New total: ${formatCurrency(newAmount)}`
+        });
         setIsBudgetDialogOpen(false);
-        setBudgetUpdateAmount("");
-        setBudgetUpdateReason("");
+        setBudgetAdjustmentAmount("");
+        setBudgetAdjustmentReason("");
+        // Explicitly refetch logs after a short delay to ensure server has processed
+        setTimeout(() => {
+          refetchBudgetLogs();
+          refetchAuditLogs();
+          fetchDirectData(); // Also trigger direct fetch
+        }, 300);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleExpenseLog = () => {
+    if (!task) return;
+    
+    // Add to actual cost (spent)
+    const currentSpent = parseFloat(task.actualCost || "0");
+    const expense = parseFloat(expenseAmount);
+    const newSpent = (currentSpent + expense).toString();
+    
+    updateTaskCostMutation.mutate({
+      taskId: task.id,
+      actualCost: newSpent,
+      description: expenseReason,
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ 
+          title: "Expense Logged", 
+          description: `Added ${formatCurrency(expense)} to spent. New total: ${formatCurrency(newSpent)}` 
+        });
+        setIsExpenseDialogOpen(false);
+        setExpenseAmount("");
+        setExpenseReason("");
+        // Explicitly refetch logs after a short delay to ensure server has processed
+        setTimeout(() => {
+          refetchBudgetLogs();
+          refetchAuditLogs();
+          fetchDirectData(); // Also trigger direct fetch
+        }, 300);
       },
       onError: () => {
         toast({
@@ -428,6 +549,10 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
           toast({ title: "Change Order Updated" });
           setEditingCO(null);
           setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+          setTimeout(() => {
+            refetchAuditLogs();
+            fetchDirectData();
+          }, 100);
         },
         onError: () => toast({ title: "Update Failed", variant: "destructive" })
       });
@@ -437,6 +562,10 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
           toast({ title: "Change Order Created" });
           setIsCreatingCO(false);
           setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
+          setTimeout(() => {
+            refetchAuditLogs();
+            fetchDirectData();
+          }, 100);
         },
         onError: () => toast({ title: "Creation Failed", variant: "destructive" })
       });
@@ -1127,9 +1256,9 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                     Progress History
                   </h4>
                   
-                  {progressUpdates && progressUpdates.length > 0 ? (
+                  {directProgressUpdates.length > 0 ? (
                     <div className="space-y-4">
-                      {progressUpdates.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).map((update) => (
+                      {directProgressUpdates.sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).map((update: any) => (
                         <div key={update.id} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card/50">
                           <div className="mt-1 p-1.5 rounded-full bg-blue-100 text-blue-600">
                             <TrendingUp className="h-4 w-4" />
@@ -1147,7 +1276,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                                 )}
                               </div>
                               <div className="text-right">
-                                <div className="text-xs text-muted-foreground">{formatDate(update.updatedAt)}</div>
+                                <div className="text-xs text-muted-foreground">{formatDateTime(update.updatedAt)}</div>
                               </div>
                             </div>
                           </div>
@@ -1169,48 +1298,137 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Financial Overview</h3>
                   
-                  <Dialog open={isBudgetDialogOpen} onOpenChange={setIsBudgetDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="default" size="sm">
-                        <Edit className="mr-2 h-3 w-3" />
-                        Update Budget
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Update Estimated Cost</DialogTitle>
-                        <DialogDescription>
-                          Change the estimated cost for this task. This will be logged in the budget history.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">New Amount ($)</label>
-                          <Input 
-                            type="number" 
-                            value={budgetUpdateAmount} 
-                            onChange={(e) => setBudgetUpdateAmount(e.target.value)}
-                            placeholder="0.00"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">Reason for Change</label>
-                          <Textarea 
-                            value={budgetUpdateReason}
-                            onChange={(e) => setBudgetUpdateReason(e.target.value)}
-                            placeholder="e.g. Scope change, vendor quote update..."
-                          />
-                        </div>
-                      </div>
-                      <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsBudgetDialogOpen(false)}>Cancel</Button>
-                        <Button onClick={handleBudgetUpdate} disabled={updateBudgetMutation.isPending || !budgetUpdateAmount}>
-                          {updateBudgetMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Update Budget
+                  <div className="flex gap-2">
+                    {/* Adjust Budget Dialog */}
+                    <Dialog open={isBudgetDialogOpen} onOpenChange={setIsBudgetDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="default" size="sm">
+                          <Edit className="mr-2 h-3 w-3" />
+                          Adjust Budget
                         </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Adjust Budget</DialogTitle>
+                          <DialogDescription>
+                            Increase or decrease the estimated cost (budget). Enter a positive amount to increase, or a negative amount to decrease.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="p-3 bg-muted/50 rounded-lg border">
+                            <div className="text-xs text-muted-foreground mb-1">Current Budget</div>
+                            <div className="text-lg font-semibold">{formatCurrency(task.estimatedCost || "0")}</div>
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Adjustment Amount ($)</label>
+                            <Input 
+                              type="number" 
+                              step="0.01"
+                              value={budgetAdjustmentAmount} 
+                              onChange={(e) => setBudgetAdjustmentAmount(e.target.value)}
+                              placeholder="Enter positive to increase, negative to decrease"
+                            />
+                            <div className="text-xs text-muted-foreground">
+                              Use positive numbers to increase budget, negative to decrease
+                            </div>
+                          </div>
+                          {budgetAdjustmentAmount && !isNaN(parseFloat(budgetAdjustmentAmount)) && (
+                            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                              <div className="text-xs text-muted-foreground mb-1">New Budget</div>
+                              <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
+                                {formatCurrency((parseFloat(task.estimatedCost || "0") + parseFloat(budgetAdjustmentAmount || "0")).toString())}
+                              </div>
+                            </div>
+                          )}
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Reason for Adjustment</label>
+                            <Textarea 
+                              value={budgetAdjustmentReason}
+                              onChange={(e) => setBudgetAdjustmentReason(e.target.value)}
+                              placeholder="e.g. Scope change, vendor quote update, budget revision..."
+                            />
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => {
+                            setIsBudgetDialogOpen(false);
+                            setBudgetAdjustmentAmount("");
+                            setBudgetAdjustmentReason("");
+                          }}>Cancel</Button>
+                          <Button onClick={handleBudgetAdjustment} disabled={updateBudgetMutation.isPending || !budgetAdjustmentAmount || isNaN(parseFloat(budgetAdjustmentAmount))}>
+                            {updateBudgetMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Adjust Budget
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+
+                    {/* Log Expense Dialog */}
+                    <Dialog open={isExpenseDialogOpen} onOpenChange={setIsExpenseDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <Plus className="mr-2 h-3 w-3" />
+                          Log Expense
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Log Expense</DialogTitle>
+                          <DialogDescription>
+                            Record an expense that has been spent. This will increase the "Spent" amount and decrease the "Remaining" budget.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="p-3 bg-muted/50 rounded-lg border">
+                            <div className="text-xs text-muted-foreground mb-1">Current Spent</div>
+                            <div className="text-lg font-semibold">{formatCurrency(task.actualCost || "0")}</div>
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Expense Amount ($)</label>
+                            <Input 
+                              type="number" 
+                              min="0"
+                              step="0.01"
+                              value={expenseAmount} 
+                              onChange={(e) => setExpenseAmount(e.target.value)}
+                              placeholder="0.00"
+                            />
+                          </div>
+                          {expenseAmount && parseFloat(expenseAmount) > 0 && (
+                            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                              <div className="text-xs text-muted-foreground mb-1">New Spent Total</div>
+                              <div className="text-lg font-semibold text-blue-600 dark:text-blue-400">
+                                {formatCurrency((parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0")).toString())}
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-2">
+                                Remaining: {formatCurrency((parseFloat(task.estimatedCost || "0") - (parseFloat(task.actualCost || "0") + parseFloat(expenseAmount || "0"))).toString())}
+                              </div>
+                            </div>
+                          )}
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Expense Description <span className="text-red-500">*</span></label>
+                            <Textarea 
+                              value={expenseReason}
+                              onChange={(e) => setExpenseReason(e.target.value)}
+                              placeholder="e.g. Materials purchase, labor costs, equipment rental..."
+                              required
+                            />
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => {
+                            setIsExpenseDialogOpen(false);
+                            setExpenseAmount("");
+                            setExpenseReason("");
+                          }}>Cancel</Button>
+                          <Button onClick={handleExpenseLog} disabled={updateTaskCostMutation.isPending || !expenseAmount || parseFloat(expenseAmount) <= 0 || !expenseReason.trim()}>
+                            {updateTaskCostMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Log Expense
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </div>
 
                 {/* Main Budget Metric - Hero Style */}
@@ -1242,12 +1460,19 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                 <div>
                   <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
                     <History className="h-4 w-4" />
-                    Budget History
+                    Budget History ({directBudgetLogs.length} logs)
                   </h4>
                   
-                  {budgetLogs && budgetLogs.length > 0 ? (
+                  {/* DEBUG: Show what we have */}
+                  <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded text-xs">
+                    <div><strong>DEBUG:</strong></div>
+                    <div>directBudgetLogs: {JSON.stringify(directBudgetLogs)}</div>
+                    <div>budgetLogs (React Query): {JSON.stringify(budgetLogs)}</div>
+                  </div>
+                  
+                  {directBudgetLogs.length > 0 ? (
                     <div className="space-y-4">
-                      {budgetLogs.map((log) => {
+                      {directBudgetLogs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((log: any) => {
                         const isIncrease = parseFloat(log.changeAmount) > 0;
                         return (
                           <div key={log.id} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card/50">
@@ -1268,7 +1493,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                                   </div>
                                 </div>
                                 <div className="text-right">
-                                  <div className="text-xs text-muted-foreground">{formatDate(log.createdAt)}</div>
+                                  <div className="text-xs text-muted-foreground">{formatDateTime(log.createdAt)}</div>
                                   <div className="text-xs font-medium text-muted-foreground mt-1">
                                     {formatCurrency(parseFloat(log.previousAmount))} → {formatCurrency(parseFloat(log.newAmount))}
                                   </div>
@@ -1401,14 +1626,15 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                 {/* Audit Trail */}
                 <div>
                   <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Audit Trail</h3>
+                  
                   <div className="bg-white border border-gray-200 rounded-lg p-4">
-                    <AuditTrail 
-                      targetId={task.id.toString()} 
-                      targetType="task"
-                      targetName={task.name}
-                      logs={[]}
-                      compact={true}
-                    />
+                  <AuditTrail 
+                    targetId={task.id.toString()} 
+                    targetType="task"
+                    targetName={task.name}
+                    logs={directAuditLogs}
+                    compact={true}
+                  />
                   </div>
                 </div>
               </div>

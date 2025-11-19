@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TaskListEfficient } from "@/components/task-list-efficient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard, Shield } from "lucide-react";
+import { Bot, Play, Loader2, BarChart3, Zap, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -29,11 +29,6 @@ import { ScenarioBuilder } from "@/components/scenario-builder";
 import { calculateTaskStatus } from '@/lib/task-status';
 import type { Project, Task } from "@shared/schema";
 import { useUser } from "@/contexts/user-context";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { StakeholderDashboardView } from "@/components/stakeholder-dashboard-view";
-import { useStakeholderPreferences } from "@/hooks/use-stakeholder-preferences";
-import { useMilestoneMedia } from "@/hooks/use-milestone-media";
-import type { StakeholderMilestone } from "@/components/stakeholder-milestone-timeline";
 import { BenchmarkCard } from "@/components/pm-dashboard/benchmark-card";
 import { DailyDollarMeter } from "@/components/pm-dashboard/daily-dollar-meter";
 import { FinishForecastCard } from "@/components/pm-dashboard/finish-forecast-card";
@@ -122,41 +117,13 @@ export default function Dashboard() {
     setTaskFilter,
     setTradeFilter,
     setSelectedTask,
-    setDialogOpen,
-    setDashboardViewMode
+    setDialogOpen
   } = useUIState();
 
   const { user } = useUser();
-  const stakeholderDisplayName = user?.name ?? "Project Manager";
   const normalizedRole = (user?.role ?? "Manager").toLowerCase();
   const isStakeholderRole = normalizedRole === "stakeholder" || normalizedRole === "viewer";
   const canEdit = !isStakeholderRole;
-
-  const currentViewMode = isStakeholderRole ? "stakeholder" : uiState.dashboardViewMode ?? "pm";
-
-  useEffect(() => {
-    if (isStakeholderRole && uiState.dashboardViewMode !== "stakeholder") {
-      setDashboardViewMode("stakeholder");
-    }
-  }, [isStakeholderRole, uiState.dashboardViewMode, setDashboardViewMode]);
-
-  const handleViewModeChange = useCallback(
-    (mode: "pm" | "stakeholder") => {
-      if (!mode || !canEdit) return;
-      setDashboardViewMode(mode);
-    },
-    [canEdit, setDashboardViewMode]
-  );
-
-  const {
-    sections: stakeholderSections,
-    changeLog: stakeholderChangeLog,
-    recordShareEvent,
-    lastUpdatedAt: stakeholderLastUpdatedAt,
-    lastUpdatedBy: stakeholderLastUpdatedBy
-  } = useStakeholderPreferences(projectId);
-
-  const { getMediaForMilestone } = useMilestoneMedia(projectId);
 
   // Check online status and placeholder data usage
   const isOnline = true; // Simplified - offline mode disabled for now
@@ -207,7 +174,7 @@ export default function Dashboard() {
 
   const handleShareProject = useCallback(async () => {
     const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-    const shareTarget = `${baseUrl}/project/${projectId}?view=stakeholder`;
+    const shareTarget = `${baseUrl}/project/${projectId}`;
     let copied = false;
 
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -236,34 +203,18 @@ export default function Dashboard() {
     }
 
     toast({
-      title: copied ? "Stakeholder link copied" : "Stakeholder link ready",
+      title: copied ? "Link copied" : "Link ready",
       description: copied
-        ? "Send it to stakeholders for the curated view."
+        ? "Dashboard link copied to clipboard."
         : shareTarget,
     });
-
-    recordShareEvent(stakeholderDisplayName, `Generated stakeholder link for ${project?.name ?? "project"}`);
-  }, [projectId, toast, recordShareEvent, stakeholderDisplayName, project?.name]);
+  }, [projectId, toast, project?.name]);
 
   // State for Risk Management Center
   const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
   const [scenarioTask, setScenarioTask] = useState<Task | null>(null);
   const [showTaskDetailDrawer, setShowTaskDetailDrawer] = useState(false);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
-
-  useEffect(() => {
-    if (currentViewMode === "stakeholder") {
-      setDialogOpen('showAddTaskDialog', false);
-      setDialogOpen('showProgressDialog', false);
-      setDialogOpen('showExpenseDialog', false);
-      setDialogOpen('showAIDialog', false);
-      setDialogOpen('showAIChat', false);
-      setShowTaskDetailDrawer(false);
-      setShowScenarioBuilder(false);
-      setDetailTask(null);
-      setScenarioTask(null);
-    }
-  }, [currentViewMode, setDialogOpen]);
 
   // Calculate at-risk tasks using centralized status system
   const atRiskTasks = useMemo(() => {
@@ -340,67 +291,6 @@ export default function Dashboard() {
     return counts;
   }, [atRiskTasks]);
 
-  const milestoneTimelineData = useMemo<StakeholderMilestone[]>(() => {
-    if (!project || !tasks.length) return [];
-    const phases = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
-
-    return phases
-      .map((phase) => {
-        const phaseTasks = tasks.filter((task) => (task.phase ?? "Other") === phase);
-        if (phaseTasks.length === 0) return null;
-
-        const plannedDateCandidate = phaseTasks
-          .map((task) => task.baselineEndDate ?? task.endDate)
-          .map((date) => new Date(date))
-          .filter((date) => !Number.isNaN(date.getTime()))
-          .sort((a, b) => a.getTime() - b.getTime())[0];
-
-        const plannedDate = plannedDateCandidate
-          ? plannedDateCandidate.toISOString()
-          : new Date(project.endDate).toISOString();
-
-        const completedTasks = phaseTasks.filter((task) => (task.progressPercent ?? 0) >= 100);
-        const actualCompletionDate = completedTasks
-          .map((task) => new Date(task.endDate))
-          .filter((date) => !Number.isNaN(date.getTime()))
-          .sort((a, b) => b.getTime() - a.getTime())[0];
-
-        const anyAtRisk = phaseTasks.some((task) => (task.statusOverride ?? task.status) === "at-risk");
-        const allComplete = completedTasks.length === phaseTasks.length && phaseTasks.length > 0;
-
-        let status: StakeholderMilestone["status"] = "upcoming";
-        if (allComplete && actualCompletionDate) {
-          const planned = new Date(plannedDate);
-          status = actualCompletionDate.getTime() > planned.getTime() ? "late" : "completed";
-        } else if (anyAtRisk) {
-          status = "at-risk";
-        }
-
-        const avgProgress =
-          phaseTasks.reduce((sum, task) => sum + (task.progressPercent ?? 0), 0) / phaseTasks.length;
-
-        const representativeTask = phaseTasks.sort(
-          (a, b) => (b.progressPercent ?? 0) - (a.progressPercent ?? 0)
-        )[0];
-
-        return {
-          id: `phase-${phase.toLowerCase()}`,
-          title: `${phase} Phase`,
-          description: representativeTask?.description ?? undefined,
-          plannedDate,
-          actualDate: actualCompletionDate?.toISOString(),
-          status,
-          impactSummary:
-            status === "at-risk"
-              ? "This phase is being actively managed with recovery actions."
-              : undefined,
-          media: getMediaForMilestone(`phase-${phase.toLowerCase()}`),
-          progressPercent: Math.round(avgProgress),
-        } as StakeholderMilestone;
-      })
-      .filter((milestone): milestone is StakeholderMilestone => milestone !== null);
-  }, [project, tasks, getMediaForMilestone]);
-
   const currentSPI =
     earnedValueMetrics?.schedulePerformanceIndex ??
     earnedValueMetrics?.spi ??
@@ -444,16 +334,6 @@ export default function Dashboard() {
     });
     return latest;
   }, [tasks]);
-
-  const stakeholderLastUpdatedAtEffective =
-    stakeholderLastUpdatedAt ??
-    (latestTaskUpdate?.date ? latestTaskUpdate.date.toISOString() : undefined) ??
-    (project?.createdAt ? new Date(project.createdAt).toISOString() : undefined);
-
-  const stakeholderLastUpdatedByEffective =
-    stakeholderLastUpdatedBy ??
-    latestTaskUpdate?.user ??
-    stakeholderDisplayName;
 
   // IMPROVED Data Preparation Function - handles both string and number inputs
   const prepareDataForAnalysis = useMemo(() => {
@@ -763,13 +643,13 @@ export default function Dashboard() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-3">
               <h1 className="text-3xl font-bold leading-7 text-foreground sm:text-4xl">
-                {currentViewMode === "stakeholder" ? "Stakeholder Dashboard" : "Project Dashboard"}
+                Project Dashboard
               </h1>
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
                 <span>/</span>
                 <span className="text-foreground font-medium">
-                  {currentViewMode === "stakeholder" ? "Stakeholder View" : "Dashboard"}
+                  Dashboard
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -805,43 +685,15 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {canEdit ? (
-                <>
-                  <ToggleGroup
-                    type="single"
-                    value={currentViewMode}
-                    onValueChange={(value) => value && handleViewModeChange(value as "pm" | "stakeholder")}
-                    className="rounded-full border border-border bg-muted/50 p-1"
-                  >
-                    <ToggleGroupItem
-                      value="pm"
-                      className="rounded-full px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                    >
-                      <LayoutDashboard className="h-4 w-4" />
-                      PM View
-                    </ToggleGroupItem>
-                    <ToggleGroupItem
-                      value="stakeholder"
-                      className="rounded-full px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                    >
-                      <Shield className="h-4 w-4" />
-                      Stakeholder Preview
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                  <Button
-                    variant="outline"
-                    className="rounded-full gap-2"
-                    onClick={handleShareProject}
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Share Project
-                  </Button>
-                </>
-              ) : (
-                <Badge variant="outline" className="gap-2 text-sm px-3 py-1 rounded-full">
-                  <Shield className="h-4 w-4" />
-                  Stakeholder View
-                </Badge>
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  className="rounded-full gap-2"
+                  onClick={handleShareProject}
+                >
+                  <Share2 className="h-4 w-4" />
+                  Share Project
+                </Button>
               )}
             </div>
           </div>
@@ -850,7 +702,7 @@ export default function Dashboard() {
         <ProjectHeader
           project={project}
           onAddTask={canEdit ? () => setShowAddTaskDialog(true) : undefined}
-          canEdit={canEdit && currentViewMode === "pm"}
+          canEdit={canEdit}
           spi={currentSPI}
           cpi={currentCPI}
           percentComplete={percentComplete}
@@ -858,28 +710,7 @@ export default function Dashboard() {
           timelineProgress={timelineProgress}
         />
 
-        {currentViewMode === "stakeholder" ? (
-          <StakeholderDashboardView
-            project={project}
-            tasks={tasks}
-            percentComplete={percentComplete}
-            budgetUtilization={budgetUtilization}
-            timelineProgress={timelineProgress}
-            earnedValueMetrics={earnedValueMetrics}
-            earnedValueMetricsWithTrends={earnedValueMetricsWithTrends}
-            sections={stakeholderSections}
-            changeLog={stakeholderChangeLog}
-            riskCounts={riskCounts}
-            atRiskTasks={atRiskTasks}
-            viewMode={currentViewMode}
-            lastUpdatedBy={stakeholderLastUpdatedByEffective}
-            lastUpdatedAt={stakeholderLastUpdatedAtEffective}
-            projectManagerName={stakeholderDisplayName}
-            getMediaForMilestone={getMediaForMilestone}
-            milestones={milestoneTimelineData}
-          />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
             <div className="lg:col-span-3 space-y-4 lg:space-y-8">
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <BenchmarkCard spi={currentSPI} />
@@ -969,12 +800,9 @@ export default function Dashboard() {
               />
             </div>
           </div>
-        )}
       </main>
 
-      {currentViewMode === "pm" && (
-        <>
-          <AddTaskDialog
+      <AddTaskDialog
             projectId={projectId}
             projectName={project?.name}
             open={showAddTaskDialog}
@@ -1036,7 +864,7 @@ export default function Dashboard() {
             </>
           )}
 
-          <TaskDetailDrawer
+      <TaskDetailDrawer
             task={detailTask}
             open={showTaskDetailDrawer && detailTask !== null}
             onOpenChange={(open) => {
@@ -1068,8 +896,6 @@ export default function Dashboard() {
               </DialogContent>
             </Dialog>
           )}
-        </>
-      )}
 
       {/* AI Analysis Widget (hidden via feature flag) */}
       {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}

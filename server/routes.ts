@@ -364,7 +364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
 
-        const task = await storage.updateTask(id, req.body, user.name);
+        const task = await storage.updateTask(id, req.body, user.name, user.id);
         if (!task) {
           return res.status(404).json({ message: "Task not found" });
         }
@@ -444,6 +444,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         const changeOrder = await storage.createChangeOrder(parsed.data);
+        
+        // Audit log the change order creation
+        await AuditService.logAction({
+          userId: getCurrentUser(req).id,
+          action: 'CHANGE_ORDER_CREATE',
+          entityType: 'ChangeOrder',
+          entityId: changeOrder.id.toString(),
+          newValue: { title: changeOrder.title, amount: changeOrder.amount }
+        });
+
+        // Also log to the task if applicable so it appears in task history
+        if (changeOrder.taskId) {
+          await AuditService.logAction({
+            userId: getCurrentUser(req).id,
+            action: 'CHANGE_ORDER_ADDED',
+            entityType: 'Task',
+            entityId: changeOrder.taskId.toString(),
+            newValue: { changeOrderId: changeOrder.id, title: changeOrder.title, amount: changeOrder.amount }
+          });
+        }
+
         try { broadcastProjectEvent(projectId, 'change-order:create', { id: changeOrder.id }); } catch {}
         res.status(201).json(changeOrder);
       } catch (error) {
@@ -456,6 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     requirePermission('write'),
     async (req, res) => {
       try {
+        const user = getCurrentUser(req);
         const id = validateRequiredId(req.params.id, "Change Order ID");
         const existing = await storage.getChangeOrder(id);
         if (!existing) {
@@ -470,7 +492,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const updated = await storage.updateChangeOrder(id, parsed.data);
+        const updated = await storage.updateChangeOrder(id, parsed.data, user.id);
         if (!updated) {
           return res.status(404).json({ message: "Change order not found" });
         }
@@ -535,7 +557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           taskId,
         };
 
-        const update = await storage.createProgressUpdate(progressData);
+        const update = await storage.createProgressUpdate(progressData, user.id);
         
         // Audit log the progress update
         await AuditService.logAction({
@@ -574,9 +596,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
         
-        const updatedTask = await storage.updateTask(taskId, { progressPercent }, user.name);
+        const updatedTask = await storage.updateTask(taskId, { progressPercent }, user.name, user.id);
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
+        }
+        
+        // Create a progress update record for history tracking
+        if (progressPercent !== undefined && progressPercent !== oldTask.progressPercent) {
+          await storage.createProgressUpdate({
+            taskId,
+            projectId: updatedTask.projectId,
+            progressPercent,
+            actualCost: updatedTask.actualCost || '0',
+            notes: `Progress updated from ${oldTask.progressPercent}% to ${progressPercent}%`
+          }, user.id);
         }
         
         // Audit log the progress update
@@ -597,16 +630,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         const taskId = parseInt(req.params.taskId);
-        const { actualCost, estimatedCost } = req.body;
+        const { actualCost, estimatedCost, description } = req.body;
+        
+        // Get old task for comparison
+        const oldTask = await storage.getTask(taskId);
+        if (!oldTask) {
+          return res.status(404).json({ message: "Task not found" });
+        }
         
         const updateData: any = {};
         if (actualCost !== undefined) updateData.actualCost = actualCost;
         if (estimatedCost !== undefined) updateData.estimatedCost = estimatedCost;
         
-        const updatedTask = await storage.updateTask(taskId, updateData, user.name);
+        const updatedTask = await storage.updateTask(taskId, updateData, user.name, user.id);
         if (!updatedTask) {
           return res.status(404).json({ message: "Task not found" });
         }
+        
+        // If actualCost was updated (expense logged), create a budget log entry to track the expense
+        if (actualCost !== undefined && actualCost !== oldTask.actualCost) {
+          const expenseAmount = parseFloat(actualCost) - parseFloat(oldTask.actualCost || "0");
+          if (expenseAmount !== 0) {
+            // Create a budget log entry for the expense transaction
+            const reason = description 
+              ? `Expense logged: $${Math.abs(expenseAmount).toFixed(2)} - ${description}`
+              : expenseAmount > 0 
+                ? `Expense logged: $${expenseAmount.toFixed(2)}`
+                : `Expense reversed: $${Math.abs(expenseAmount).toFixed(2)}`;
+            
+            await storage.createBudgetLog({
+              taskId,
+              previousAmount: oldTask.estimatedCost || "0",
+              newAmount: updatedTask.estimatedCost || "0",
+              changeAmount: expenseAmount.toString(),
+              reason,
+              changedBy: user.name || "System",
+            });
+          }
+        }
+        
         try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:cost', { id: updatedTask.id }); } catch {}
         res.json(updatedTask);
       } catch (error) {
@@ -2905,17 +2967,13 @@ Format your response as a clear, professional summary suitable for executive rev
         }
 
         const previousAmount = task.estimatedCost;
-        const changeAmount = (parseFloat(newAmount) - parseFloat(previousAmount)).toString();
-
-        const updatedTask = await storage.updateTask(taskId, { estimatedCost: newAmount.toString() }, user.name);
-        const budgetLog = await storage.createBudgetLog({
+        const { task: updatedTask, log: budgetLog } = await storage.updateTaskBudget(
           taskId,
-          previousAmount: previousAmount,
-          newAmount: newAmount.toString(),
-          changeAmount: changeAmount,
-          reason: reason || "Manual update",
-          changedBy: user.name,
-        });
+          newAmount.toString(),
+          reason || "Manual update",
+          user.name,
+          user.id,
+        );
 
         await AuditService.logAction({
           userId: user.id,
@@ -2926,7 +2984,7 @@ Format your response as a clear, professional summary suitable for executive rev
           newValue: { estimatedCost: newAmount, reason }
         });
 
-        try { if (task.projectId) broadcastProjectEvent(task.projectId, 'task:update', { id: taskId }); } catch {}
+        try { if (updatedTask.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:update', { id: taskId }); } catch {}
 
         res.json({ task: updatedTask, log: budgetLog });
       } catch (error) {

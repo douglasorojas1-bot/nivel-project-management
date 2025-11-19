@@ -562,7 +562,7 @@ export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
   timestamp: true,
 }).extend({
   action: z.string().min(1, "Action is required"),
-  entityType: z.enum(["Task", "Project", "User", "Role"]),
+  entityType: z.enum(["Task", "Project", "User", "Role", "ChangeOrder"]),
   entityId: z.string().min(1, "Entity ID is required"),
   oldValue: z.string().optional(),
   newValue: z.string().optional(),
