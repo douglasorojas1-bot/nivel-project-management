@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
-import { Settings, Globe, Save, Palette, Calendar, Shield } from "lucide-react";
+import { Settings, Globe, Save, Palette } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -29,14 +29,7 @@ export default function Account() {
     compactMode: false,
     showTutorials: true,
     autoSave: true,
-    emailDigest: "weekly",
-    defaultView: "dashboard",
-    weekStart: "monday",
-    retentionPeriod: "180",
-    privacyLockdown: false,
-    betaProgram: false,
-    sessionReminders: true,
-    accessibilityMode: false
+    defaultView: "dashboard"
   });
 
   // Update form state when preferences are loaded
@@ -51,14 +44,7 @@ export default function Account() {
         compactMode: (preferences as any).compactMode || false,
         showTutorials: (preferences as any).showTutorials !== false,
         autoSave: (preferences as any).autoSave !== false,
-        emailDigest: (preferences as any).emailDigest || "weekly",
-        defaultView: (preferences as any).defaultView || "dashboard",
-        weekStart: (preferences as any).weekStart || "monday",
-        retentionPeriod: (preferences as any).retentionPeriod || "180",
-        privacyLockdown: (preferences as any).privacyLockdown === true,
-        betaProgram: (preferences as any).betaProgram === true,
-        sessionReminders: (preferences as any).sessionReminders !== false,
-        accessibilityMode: (preferences as any).accessibilityMode === true
+        defaultView: (preferences as any).defaultView || "dashboard"
       }));
     }
   }, [preferences]);
@@ -137,14 +123,13 @@ export default function Account() {
                   <Globe className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">Regional Settings</CardTitle>
                 </div>
-                <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="language">Language</Label>
                     <Select value={settings.language} onValueChange={(value) => handleChange('language', value)}>
-                      <SelectTrigger id="language" className="rounded-full">
+                      <SelectTrigger id="language">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -160,7 +145,7 @@ export default function Account() {
                   <div className="space-y-2">
                     <Label htmlFor="timezone">Time Zone</Label>
                     <Select value={settings.timezone} onValueChange={(value) => handleChange('timezone', value)}>
-                      <SelectTrigger id="timezone" className="rounded-full">
+                      <SelectTrigger id="timezone">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -178,7 +163,7 @@ export default function Account() {
                   <div className="space-y-2">
                     <Label htmlFor="dateFormat">Date Format</Label>
                     <Select value={settings.dateFormat} onValueChange={(value) => handleChange('dateFormat', value)}>
-                      <SelectTrigger id="dateFormat" className="rounded-full">
+                      <SelectTrigger id="dateFormat">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -192,7 +177,7 @@ export default function Account() {
                   <div className="space-y-2">
                     <Label htmlFor="currency">Currency</Label>
                     <Select value={settings.currency} onValueChange={(value) => handleChange('currency', value)}>
-                      <SelectTrigger id="currency" className="rounded-full">
+                      <SelectTrigger id="currency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -214,7 +199,6 @@ export default function Account() {
                   <Palette className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">Appearance</CardTitle>
                 </div>
-                <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -238,13 +222,12 @@ export default function Account() {
                   <Settings className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">User Experience</CardTitle>
                 </div>
-                <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="defaultView">Default Landing Page</Label>
                   <Select value={settings.defaultView} onValueChange={(value) => handleChange('defaultView', value)}>
-                    <SelectTrigger id="defaultView" className="rounded-full">
+                    <SelectTrigger id="defaultView">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -282,129 +265,6 @@ export default function Account() {
                       onCheckedChange={(checked) => handleToggle('autoSave', checked)}
                     />
                   </div>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-2">
-                  <Label htmlFor="emailDigest">Email Digest Frequency</Label>
-                  <Select value={settings.emailDigest} onValueChange={(value) => handleChange('emailDigest', value)}>
-                    <SelectTrigger id="emailDigest" className="rounded-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="daily">Daily</SelectItem>
-                      <SelectItem value="weekly">Weekly</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                      <SelectItem value="never">Never</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Work Week & Reminders */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Planning Rhythm</CardTitle>
-                </div>
-                <div className="h-px bg-blue-500 w-full"></div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="weekStart">Week Starts On</Label>
-                  <Select value={settings.weekStart} onValueChange={(value) => handleChange('weekStart', value)}>
-                    <SelectTrigger id="weekStart" className="rounded-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="monday">Monday</SelectItem>
-                      <SelectItem value="sunday">Sunday</SelectItem>
-                      <SelectItem value="saturday">Saturday</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Session reminders</Label>
-                    <p className="text-xs text-muted-foreground">Ping me if I leave workspaces idle for over 2 hours.</p>
-                  </div>
-                  <Switch
-                    checked={settings.sessionReminders}
-                    onCheckedChange={(checked) => handleToggle('sessionReminders', checked)}
-                  />
-                </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Accessibility contrast</Label>
-                    <p className="text-xs text-muted-foreground">Strengthen colors and add focus outlines across the app.</p>
-                  </div>
-                  <Switch
-                    checked={settings.accessibilityMode}
-                    onCheckedChange={(checked) => handleToggle('accessibilityMode', checked)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Compliance & Privacy */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Compliance Controls</CardTitle>
-                </div>
-                <div className="h-px bg-blue-500 w-full"></div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="retentionPeriod">Document Retention</Label>
-                  <Select value={settings.retentionPeriod} onValueChange={(value) => handleChange('retentionPeriod', value)}>
-                    <SelectTrigger id="retentionPeriod" className="rounded-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="90">90 days</SelectItem>
-                      <SelectItem value="180">180 days</SelectItem>
-                      <SelectItem value="365">365 days</SelectItem>
-                      <SelectItem value="retain">Retain indefinitely</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">Affects archived reports and automated purge schedules.</p>
-                </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Privacy lockdown mode</Label>
-                    <p className="text-xs text-muted-foreground">Restrict integrations and hide profile details by default.</p>
-                  </div>
-                  <Switch
-                    checked={settings.privacyLockdown}
-                    onCheckedChange={(checked) => handleToggle('privacyLockdown', checked)}
-                  />
-                </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Join beta security previews</Label>
-                    <p className="text-xs text-muted-foreground">Get early access to hardened authentication flows.</p>
-                  </div>
-                  <Switch
-                    checked={settings.betaProgram}
-                    onCheckedChange={(checked) => handleToggle('betaProgram', checked)}
-                  />
                 </div>
               </CardContent>
             </Card>
