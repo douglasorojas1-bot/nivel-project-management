@@ -29,11 +29,13 @@ import DashboardDraft from "@/pages/dashboard-draft";
 import DashboardExecMock from "@/pages/dashboard-exec-mock";
 import DashboardV2 from "@/pages/dashboard-v2";
 import TaskDrawerPreview from "@/pages/task-drawer-preview";
+import HomeV2 from "@/pages/home-v2";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/v2" component={HomeV2} />
       <Route path="/dashboard" component={DashboardV2} />
       <Route path="/projects" component={Projects} />
       <Route path="/schedule" component={Schedule} />

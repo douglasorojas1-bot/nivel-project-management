@@ -61,7 +61,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Bot, Play, Loader2, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, Share2, LayoutDashboard, Gauge, CircleDollarSign, ArrowRight } from "lucide-react";
+import { Bot, Play, Loader2, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, LayoutDashboard, Gauge, CircleDollarSign, ArrowRight } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -251,44 +251,6 @@ export default function DashboardV2() {
 
   // Toast notifications
   const { toast } = useToast();
-
-  const handleShareProject = useCallback(async () => {
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-    const shareTarget = `${baseUrl}/project/${projectId}`;
-    let copied = false;
-
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(shareTarget);
-        copied = true;
-      } catch (error) {
-        console.warn("Clipboard write failed, falling back", error);
-      }
-    }
-
-    if (!copied && typeof document !== "undefined") {
-      // Fallback copy
-      const textArea = document.createElement("textarea");
-      textArea.value = shareTarget;
-      document.body.appendChild(textArea);
-      textArea.select();
-      try {
-        document.execCommand("copy");
-        copied = true;
-      } catch (error) {
-        console.warn("Fallback copy failed", error);
-      } finally {
-        document.body.removeChild(textArea);
-      }
-    }
-
-    toast({
-      title: copied ? "Project link copied" : "Project link ready",
-      description: copied
-        ? "Share this link with team members."
-        : shareTarget,
-    });
-  }, [projectId, toast]);
 
   // State for Risk Management Center
   const [showScenarioBuilder, setShowScenarioBuilder] = useState(false);
@@ -1427,16 +1389,6 @@ export default function DashboardV2() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="outline"
-                className="rounded-full gap-2"
-                onClick={handleShareProject}
-              >
-                <Share2 className="h-4 w-4" />
-                Share Project
-              </Button>
             </div>
           </div>
         </div>

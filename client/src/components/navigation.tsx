@@ -17,11 +17,13 @@ import { useState } from 'react';
 
 const publicNavItems = [
   { to: '/', icon: Home, label: 'Home' },
+  { to: '/v2', icon: Home, label: 'Home V2' },
   { to: '/login', icon: LogIn, label: 'Sign In' },
 ];
 
 const appNavItems = [
   { to: '/', icon: Home, label: 'Home' },
+  { to: '/v2', icon: Home, label: 'Home V2' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Plan & Tasks' },
