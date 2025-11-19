@@ -23,10 +23,9 @@ const publicNavItems = [
 const appNavItems = [
   { to: '/', icon: Home, label: 'Home' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  // Hidden for internal testing - will be re-enabled for production
-  // { to: '/projects', icon: FolderKanban, label: 'Projects' },
-  // { to: '/schedule', icon: Calendar, label: 'Plan & Tasks' },
-  // { to: '/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/projects', icon: FolderKanban, label: 'Projects' },
+  { to: '/schedule', icon: Calendar, label: 'Plan & Tasks' },
+  { to: '/reports', icon: BarChart3, label: 'Reports' },
 ];
 
 // Nivel Icon - Apple-Quality Ascending Bars

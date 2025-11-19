@@ -57,12 +57,11 @@ Nivel (NEE-vel) is a comprehensive web application for real estate and construct
 ## Recent Changes
 
 ### November 19, 2025
-- **Navigation Simplified for Internal Testing**: Hidden most navigation pages, keeping only essential pages
-  - **Main Navigation - Hidden Pages**: Projects, Schedule (Plan & Tasks), and Reports are commented out in code
-  - **Main Navigation - Visible Pages**: Home and Dashboard remain visible
+- **Navigation Simplified for Internal Testing**: Hidden user menu items for billing and notifications
+  - **Main Navigation - Visible Pages**: Home, Dashboard, Projects, Schedule (Plan & Tasks), and Reports are all accessible
   - **User Menu - Hidden Pages**: Notifications and Billing are commented out in code
   - **User Menu - Visible Pages**: Only Profile, Security, Account Settings, and Help & Support are accessible
-  - Pages are not deleted, just hidden from navigation and can be easily re-enabled for production
+  - Hidden pages are not deleted, just commented out for easy restoration when ready for production
 - **Account/Billing Pages Simplified for Internal Testing**: Streamlined account, billing, and profile pages for internal use
   - **Billing Page**: Removed subscription plans, payment methods, and billing history sections; replaced with simple internal testing mode message
   - **Account Settings**: Kept only essential regional settings, appearance, and user experience options; removed compliance controls, planning rhythm, beta program, and session reminders
