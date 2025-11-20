@@ -1,20 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
-
-// Custom Nivel Logo Component - Three Bars (Growth/Levels)
-const NivelLogo = ({ className = "h-6 w-6" }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Bar 1: Foundation - Light/Grey */}
-    <rect x="3" y="12" width="5" height="9" rx="1.5" className="fill-slate-400/80" />
-    
-    {/* Bar 2: Structure - Primary Blue */}
-    <rect x="9.5" y="8" width="5" height="13" rx="1.5" className="fill-blue-500" />
-    
-    {/* Bar 3: Executive - Dark Navy */}
-    <rect x="16" y="3" width="5" height="18" rx="1.5" className="fill-slate-900" />
-  </svg>
-);
+import NivelLogo from "@/components/nivel-logo";
 
 export default function HomeNavigation() {
   return (

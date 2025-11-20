@@ -242,7 +242,11 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
         ok: response.ok
       });
       
-      if (!response.ok) throw new Error('Failed to update task');
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ CLIENT: Server returned error:', errorText);
+        throw new Error(`Server error: ${response.status} - ${errorText}`);
+      }
       const data = await response.json();
       console.log('📦 CLIENT: Response data:', data);
       return data;

@@ -10,7 +10,7 @@ import { Project, Task } from "@shared/schema";
 
 import Navigation from "@/components/navigation";
 import { ProjectSidebar } from "@/components/project-sidebar";
-import NivelIcon from "@/components/nivel-icon";
+import NivelLogo from "@/components/nivel-logo";
 import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card";
@@ -2144,12 +2144,9 @@ export default function Schedule() {
 
                 <Link href="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
 
-                  <NivelIcon
-
-                    className="h-10 w-10 text-primary flex-shrink-0"
-
+                  <NivelLogo
+                    className="h-10 w-10 flex-shrink-0"
                     data-testid="icon-logo"
-
                   />
 
                   <span className="text-xl font-bold text-foreground ml-3">Nivel</span>

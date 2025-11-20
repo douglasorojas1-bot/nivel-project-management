@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, decimal, check } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, decimal, check, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
@@ -50,6 +50,8 @@ export const tasks = pgTable("tasks", {
   validPhase: check("valid_phase", sql`${table.phase} IN ('Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other')`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
+  tasksProjectIdIdx: index("tasks_project_id_idx").on(table.projectId),
+  tasksStatusIdx: index("tasks_status_idx").on(table.status),
 }));
 
 export const changeOrders = pgTable("change_orders", {
@@ -74,6 +76,7 @@ export const changeOrders = pgTable("change_orders", {
   validStatus: check("valid_co_status", sql`${table.status} IN ('draft', 'pending', 'approved', 'rejected')`),
   validType: check("valid_co_type", sql`${table.type} IN ('scope', 'allowance', 'credit', 'contingency')`),
   validRisk: check("valid_co_risk", sql`${table.riskLevel} IN ('low', 'medium', 'high')`),
+  changeOrdersProjectIdIdx: index("change_orders_project_id_idx").on(table.projectId),
 }));
 
 export const progressUpdates = pgTable("progress_updates", {
@@ -87,6 +90,7 @@ export const progressUpdates = pgTable("progress_updates", {
   // Database-level constraints for data integrity
   validProgress: check("valid_progress", sql`${table.progressPercent} >= 0 AND ${table.progressPercent} <= 100`),
   validCost: check("valid_cost", sql`${table.actualCost} >= 0`),
+  progressUpdatesTaskIdIdx: index("progress_updates_task_id_idx").on(table.taskId),
 }));
 
 export const budgetLogs = pgTable("budget_logs", {

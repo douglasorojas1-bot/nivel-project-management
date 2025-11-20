@@ -9,7 +9,6 @@ import { UserProvider } from "@/contexts/user-context";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 
-import Home from "@/pages/home";
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
@@ -34,7 +33,7 @@ import HomeV2 from "@/pages/home-v2";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={HomeV2} />
       <Route path="/v2" component={HomeV2} />
       <Route path="/dashboard" component={DashboardV2} />
       <Route path="/projects" component={Projects} />
@@ -107,6 +106,8 @@ function AppEventHandlers() {
   return null;
 }
 
+import { OnboardingTour } from "@/components/onboarding-tour";
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -115,6 +116,7 @@ function App() {
           <TooltipProvider>
             <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
               <Toaster />
+              <OnboardingTour />
               <AppEventHandlers />
               <Router />
             </div>

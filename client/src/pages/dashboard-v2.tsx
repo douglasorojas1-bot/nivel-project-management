@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, ReactNode } from "react";
 
 /**
  * DashboardV2 – Design Notes
@@ -55,6 +55,7 @@ import { SkeletonLoader } from "@/components/ui/skeleton-loader";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
+import { OnboardingTour } from "@/components/onboarding-tour";
 import { FEATURE_FLAGS } from "@/lib/constants";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { useToast } from "@/hooks/use-toast";
@@ -83,6 +84,8 @@ import { SubcontractorScorecard } from "@/components/pm-dashboard/subcontractor-
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDateRange, formatDate } from "@/lib/date-utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
+import AutoSizer from "react-virtualized-auto-sizer";
+import { FixedSizeList, ListChildComponentProps } from "react-window";
 
 type EvSnapshotKey = "bac" | "ac" | "pv" | "ev";
 type PercentCompleteStatus = "ahead" | "lagging" | "on-track" | "no-budget" | "no-schedule" | "no-progress";
@@ -97,6 +100,17 @@ type TaskPulseRow = {
   daysRemaining: number;
   severity: number;
   progress: number;
+};
+type BudgetPaceTask = {
+  id: number | string | null | undefined;
+  name?: string | null;
+  status?: string | null;
+  estimatedCost: number;
+  actualCost: number;
+  workProgress: number;
+  timeProgress: number;
+  pvContribution: number;
+  evContribution: number;
 };
 type ChangeOrderInsights = {
   pendingTotal: number;
@@ -604,7 +618,7 @@ export default function DashboardV2() {
       ? `EV is ahead of plan by ${evSnapshotVarianceAmountText} (${evSnapshotVariancePercentText}); keep resources lined up to capitalize.`
       : `EV is behind plan by ${evSnapshotVarianceAmountText} (${evSnapshotVariancePercentText}); pull forward recovery action.`;
   const evSnapshotQuickReadText = evSnapshotMessage;
-  const budgetPaceTaskBreakdown = useMemo(() => {
+  const budgetPaceTaskBreakdown = useMemo<BudgetPaceTask[]>(() => {
     const now = new Date();
     return tasks.map((task) => {
       const estimatedCost = parseFloat(task.estimatedCost ?? "0") || 0;
@@ -643,7 +657,7 @@ export default function DashboardV2() {
         timeProgress: timeProgress * 100,
         pvContribution,
         evContribution,
-      };
+      } as BudgetPaceTask;
     });
   }, [tasks]);
 
@@ -1259,7 +1273,7 @@ export default function DashboardV2() {
                   View All Projects
                 </Link>
               </Button>
-              <Button variant="outline" onClick={() => setShowAddTaskDialog(true)}>
+              <Button id="tour-new-project" variant="outline" onClick={() => setShowAddTaskDialog(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Create New Project
               </Button>
@@ -1274,6 +1288,9 @@ export default function DashboardV2() {
   if (tasks.length === 0) {
     return (
       <div className="min-h-screen bg-background">
+        {/* Onboarding Tour */}
+        <OnboardingTour hasProject={!!project} tasksCount={tasks.length} />
+        
         <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
           <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
             <div className="flex justify-between items-center h-16">
@@ -1281,7 +1298,9 @@ export default function DashboardV2() {
                 <Link href="/">
                   <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Nivel</h1>
                 </Link>
-                <Navigation />
+                <div id="tour-sidebar">
+                  <Navigation />
+                </div>
               </div>
               <div className="flex items-center space-x-4">
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
@@ -1292,7 +1311,7 @@ export default function DashboardV2() {
           </div>
         </header>
 
-        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
+        <div id="dashboard-container" className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
           <Card className="max-w-md">
             <CardHeader>
               <CardTitle>No Tasks Yet</CardTitle>
@@ -1302,7 +1321,7 @@ export default function DashboardV2() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-col gap-3">
-                <Button onClick={() => setShowAddTaskDialog(true)}>
+                <Button id="tour-new-project" onClick={() => setShowAddTaskDialog(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Your First Task
                 </Button>
@@ -1318,13 +1337,16 @@ export default function DashboardV2() {
         </div>
 
         {/* AI Analysis Widget (hidden via feature flag) */}
-        {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
+        <div id="tour-ai-analysis">
+          {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
+      
       {/* Header Navigation - Enhanced with proper dark mode */}
       <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
         <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
@@ -1333,10 +1355,12 @@ export default function DashboardV2() {
               <Link href="/">
                 <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Nivel</h1>
               </Link>
-              <Navigation />
+              <div id="tour-sidebar">
+                <Navigation />
+              </div>
             </div>
             <div className="flex items-center space-x-4">
-              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
+              <div id="tour-user-profile" className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
                 <span className="text-primary-foreground text-sm font-medium">JD</span>
               </div>
             </div>
@@ -1349,7 +1373,7 @@ export default function DashboardV2() {
         <OfflineModeBanner />
       </div>
 
-      <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+      <main id="dashboard-container" className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
         <div className="mb-8 border-b border-border pb-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-3">
@@ -1363,7 +1387,7 @@ export default function DashboardV2() {
                   Dashboard
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div id="tour-project-selector" className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted-foreground">Project:</span>
                 <Select
                   value={projectId.toString()}
@@ -1963,25 +1987,28 @@ export default function DashboardV2() {
                   </div>
                   {stat.key === "pv" && (
                     <div className="space-y-2 pt-3">
-                      {budgetPaceTaskBreakdown.map((task) => (
-                        <div key={`${stat.key}-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
-                                {task.workProgress.toFixed(1)}%
+                      <BudgetPaceVirtualizedList
+                        tasks={budgetPaceTaskBreakdown}
+                        renderRow={(task) => (
+                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                  {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
+                                  {task.workProgress.toFixed(1)}%
+                                </p>
+                              </div>
+                              <p className="text-sm font-semibold text-foreground">
+                                {formatCurrency(task.pvContribution)}
                               </p>
                             </div>
-                            <p className="text-sm font-semibold text-foreground">
-                              {formatCurrency(task.pvContribution)}
+                            <p className="text-xs text-muted-foreground">
+                              {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
                             </p>
                           </div>
-                          <p className="text-xs text-muted-foreground">
-                            {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
-                          </p>
-                        </div>
-                      ))}
+                        )}
+                      />
                       <p className="text-sm font-semibold text-foreground">
                         Total PV (Σ tasks) = {formatCurrency(totalPVFromTasks || plannedValue)}
                       </p>
@@ -1989,24 +2016,27 @@ export default function DashboardV2() {
                   )}
                   {stat.key === "ev" && (
                     <div className="space-y-2 pt-3">
-                      {budgetPaceTaskBreakdown.map((task) => (
-                        <div key={`${stat.key}-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                      <BudgetPaceVirtualizedList
+                        tasks={budgetPaceTaskBreakdown}
+                        renderRow={(task) => (
+                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                  {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                </p>
+                              </div>
+                              <p className="text-sm font-semibold text-foreground">
+                                {formatCurrency(task.evContribution)}
                               </p>
                             </div>
-                            <p className="text-sm font-semibold text-foreground">
-                              {formatCurrency(task.evContribution)}
+                            <p className="text-xs text-muted-foreground">
+                              {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
                             </p>
                           </div>
-                          <p className="text-xs text-muted-foreground">
-                            {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
-                          </p>
-                        </div>
-                      ))}
+                        )}
+                      />
                       <p className="text-sm font-semibold text-foreground">
                         Total EV (Σ tasks) = {formatCurrency(totalEVFromTasks || earnedValueValue)}
                       </p>
@@ -2014,24 +2044,27 @@ export default function DashboardV2() {
                   )}
                   {stat.key === "ac" && (
                     <div className="space-y-2 pt-3">
-                      {budgetPaceTaskBreakdown.map((task) => (
-                        <div key={`${stat.key}-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                      <BudgetPaceVirtualizedList
+                        tasks={budgetPaceTaskBreakdown}
+                        renderRow={(task) => (
+                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                  {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                </p>
+                              </div>
+                              <p className="text-sm font-semibold text-foreground">
+                                {formatCurrency(task.actualCost)}
                               </p>
                             </div>
-                            <p className="text-sm font-semibold text-foreground">
-                              {formatCurrency(task.actualCost)}
+                            <p className="text-xs text-muted-foreground">
+                              Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
                             </p>
                           </div>
-                          <p className="text-xs text-muted-foreground">
-                            Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
-                          </p>
-                        </div>
-                      ))}
+                        )}
+                      />
                       <p className="text-sm font-semibold text-foreground">
                         Running total to date = AC today → {formatCurrency(totalACFromTasks || actualCostValue)}
                       </p>
@@ -2143,48 +2176,56 @@ export default function DashboardV2() {
                     ))}
                     {budgetPaceView === "pv" ? (
                       <div className="space-y-2 pt-2">
-                        {budgetPaceTaskBreakdown.map((task) => (
-                          <div key={task.id} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <div>
-                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                  {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
+                        <BudgetPaceVirtualizedList
+                          tasks={budgetPaceTaskBreakdown}
+                          renderRow={(task) => (
+                            <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                              <div className="flex items-center justify-between gap-3">
+                                <div>
+                                  <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                    {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
+                                  </p>
+                                </div>
+                                <p className="text-sm font-semibold text-foreground">
+                                  {formatCurrency(task.pvContribution)}
                                 </p>
                               </div>
-                              <p className="text-sm font-semibold text-foreground">
-                                {formatCurrency(task.pvContribution)}
+                              <p className="text-xs text-muted-foreground">
+                                {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
                               </p>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
-                            </p>
-                          </div>
-                        ))}
+                          )}
+                          minHeight={200}
+                        />
                         <p className="text-sm font-semibold text-foreground">
                           Total PV (Σ tasks) = {formatCurrency(totalPVFromTasks || plannedValue)}
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-2 pt-2">
-                        {budgetPaceTaskBreakdown.map((task) => (
-                          <div key={task.id} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <div>
-                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                  {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                        <BudgetPaceVirtualizedList
+                          tasks={budgetPaceTaskBreakdown}
+                          renderRow={(task) => (
+                            <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                              <div className="flex items-center justify-between gap-3">
+                                <div>
+                                  <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                  </p>
+                                </div>
+                                <p className="text-sm font-semibold text-foreground">
+                                  {formatCurrency(task.actualCost)}
                                 </p>
                               </div>
-                              <p className="text-sm font-semibold text-foreground">
-                                {formatCurrency(task.actualCost)}
+                              <p className="text-xs text-muted-foreground">
+                                Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
                               </p>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
-                            </p>
-                          </div>
-                        ))}
+                          )}
+                          minHeight={200}
+                        />
                         <p className="text-sm font-semibold text-foreground">
                           Total AC (Σ tasks) = {formatCurrency(totalACFromTasks || actualCostValue)}
                         </p>
@@ -2284,24 +2325,28 @@ export default function DashboardV2() {
                   </p>
                 </div>
                 <div className="space-y-2 pt-3">
-                  {budgetPaceTaskBreakdown.map((task) => (
-                    <div key={`percent-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                  <BudgetPaceVirtualizedList
+                    tasks={budgetPaceTaskBreakdown}
+                    renderRow={(task) => (
+                      <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                            </p>
+                          </div>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(task.evContribution)}
                           </p>
                         </div>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(task.evContribution)}
+                        <p className="text-xs text-muted-foreground">
+                          {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
                         </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
-                      </p>
-                    </div>
-                  ))}
+                    )}
+                    minHeight={200}
+                  />
                   <p className="text-sm font-semibold text-foreground">
                     Σ EV = {formatCurrency(totalEVFromTasks || earnedValueValue)}
                   </p>
@@ -2400,24 +2445,28 @@ export default function DashboardV2() {
                   </p>
                 </div>
                 <div className="space-y-2 pt-3">
-                  {budgetPaceTaskBreakdown.map((task) => (
-                    <div key={`budget-usage-${task.id}`} className="rounded-xl border border-border/40 bg-card/60 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
-                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                  <BudgetPaceVirtualizedList
+                    tasks={budgetPaceTaskBreakdown}
+                    renderRow={(task) => (
+                      <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                            </p>
+                          </div>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(task.actualCost)}
                           </p>
                         </div>
-                        <p className="text-sm font-semibold text-foreground">
-                          {formatCurrency(task.actualCost)}
+                        <p className="text-xs text-muted-foreground">
+                          Logged spend = {formatCurrency(task.actualCost)}
                         </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        Logged spend = {formatCurrency(task.actualCost)}
-                      </p>
-                    </div>
-                  ))}
+                    )}
+                    minHeight={200}
+                  />
                   <p className="text-sm font-semibold text-foreground">
                     Σ Actual spend = {formatCurrency(totalACFromTasks || actualCostToDate)}
                   </p>
@@ -2521,7 +2570,67 @@ export default function DashboardV2() {
       )}
 
       {/* AI Analysis Widget (hidden via feature flag) */}
-      {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
+      <div id="tour-ai-analysis">
+        {FEATURE_FLAGS.AI_UI && <AIBAR onClick={() => setShowAIDialog(true)} />}
+      </div>
+    </div>
+  );
+}
+
+const BUDGET_PACE_ROW_HEIGHT = 64;
+
+type BudgetPaceListData = {
+  tasks: BudgetPaceTask[];
+  renderRow: (task: BudgetPaceTask) => ReactNode;
+};
+
+type BudgetPaceVirtualizedListProps = {
+  tasks: BudgetPaceTask[];
+  renderRow: (task: BudgetPaceTask) => ReactNode;
+  minHeight?: number;
+  maxHeight?: number;
+};
+
+const BudgetPaceVirtualizedRow = ({ index, style, data }: ListChildComponentProps<BudgetPaceListData>) => (
+  <div style={style} className="px-0.5 py-1">
+    {data.renderRow(data.tasks[index])}
+  </div>
+);
+
+function BudgetPaceVirtualizedList({
+  tasks,
+  renderRow,
+  minHeight = 240,
+  maxHeight = 480,
+}: BudgetPaceVirtualizedListProps) {
+  if (!tasks || tasks.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-border/80 p-4 text-center text-sm text-muted-foreground">
+        No tasks available.
+      </div>
+    );
+  }
+
+  const minAllowedHeight = Math.max(BUDGET_PACE_ROW_HEIGHT, minHeight);
+  const totalHeight = tasks.length * BUDGET_PACE_ROW_HEIGHT;
+  const computedHeight = Math.min(Math.max(totalHeight, minAllowedHeight), maxHeight);
+
+  return (
+    <div className="w-full" style={{ height: computedHeight }}>
+      <AutoSizer>
+        {({ height, width }) => (
+          <FixedSizeList<BudgetPaceListData>
+            height={height}
+            width={width}
+            itemCount={tasks.length}
+            itemSize={BUDGET_PACE_ROW_HEIGHT}
+            itemData={{ tasks, renderRow }}
+            itemKey={(index, data) => data.tasks[index]?.id ?? index}
+          >
+            {BudgetPaceVirtualizedRow}
+          </FixedSizeList>
+        )}
+      </AutoSizer>
     </div>
   );
 }

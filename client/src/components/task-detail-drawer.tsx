@@ -317,17 +317,36 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
     if (task) {
-      editTaskMutation.mutate({
-        taskId: task.id,
-        data: {
-          ...data,
-          startDate: data.startDate.toISOString(),
-          endDate: data.endDate.toISOString(),
-          estimatedCost: data.estimatedCost,
-          actualCost: data.actualCost,
-        } as any, // Type assertion to handle API interface mismatch
-        projectId: task.projectId
-      });
+      editTaskMutation.mutate(
+        {
+          taskId: task.id,
+          data: {
+            ...data,
+            startDate: data.startDate.toISOString(),
+            endDate: data.endDate.toISOString(),
+            estimatedCost: data.estimatedCost,
+            actualCost: data.actualCost,
+          } as any, // Type assertion to handle API interface mismatch
+          projectId: task.projectId
+        },
+        {
+          onSuccess: () => {
+            setIsEditingTask(false);
+            toast({
+              title: "Task updated",
+              description: "Changes saved successfully."
+            });
+          },
+          onError: (error) => {
+            console.error('Task update error:', error);
+            toast({
+              title: "Update failed",
+              description: error instanceof Error ? error.message : "Please try again.",
+              variant: "destructive"
+            });
+          }
+        }
+      );
     }
   };
 

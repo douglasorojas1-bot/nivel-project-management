@@ -48,6 +48,15 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   
   tasks.forEach(task => {
     const estimatedCost = safeParseFloat(task.estimatedCost);
+    
+    // Skip tasks with missing dates
+    if (!task.startDate || !task.endDate) {
+      if (import.meta.env.DEV) {
+        console.warn(`Task ${task.id} is missing start or end date`);
+      }
+      return; // Skip this task
+    }
+    
     const startDate = task.startDate instanceof Date ? task.startDate : parseTaskDateToUtc(task.startDate);
     const endDate = task.endDate instanceof Date ? task.endDate : parseTaskDateToUtc(task.endDate);
     
@@ -152,11 +161,18 @@ export function calculateTimelineProgress(tasks: Task[], fixedDate?: Date): numb
   const currentDate = fixedDate || getCurrentUtcDate();
   
   // Find project start and end dates with timezone-safe parsing
-  const projectStart = new Date(Math.min(...tasks.map(t => {
+  // Filter out tasks with missing dates
+  const tasksWithDates = tasks.filter(t => t.startDate && t.endDate);
+  
+  if (tasksWithDates.length === 0) {
+    return 0; // No valid tasks to calculate from
+  }
+  
+  const projectStart = new Date(Math.min(...tasksWithDates.map(t => {
     const date = t.startDate instanceof Date ? t.startDate : parseTaskDateToUtc(t.startDate);
     return date.getTime();
   })));
-  const projectEnd = new Date(Math.max(...tasks.map(t => {
+  const projectEnd = new Date(Math.max(...tasksWithDates.map(t => {
     const date = t.endDate instanceof Date ? t.endDate : parseTaskDateToUtc(t.endDate);
     return date.getTime();
   })));

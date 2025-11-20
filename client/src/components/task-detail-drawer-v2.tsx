@@ -374,8 +374,8 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     updateTaskMutation.mutate({
       taskId: task.id,
       data: { 
-        startDate: localStartDate,
-        endDate: localEndDate
+        startDate: localStartDate.toISOString(),
+        endDate: localEndDate.toISOString()
       },
       projectId: task.projectId
     }, {
@@ -383,9 +383,11 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
         toast({ title: "Timeline Updated" });
         setIsEditingTimeline(false);
       },
-      onError: () => {
+      onError: (error) => {
+        console.error('❌ Timeline update error:', error);
         toast({
           title: "Update Failed",
+          description: error instanceof Error ? error.message : "Please try again.",
           variant: "destructive",
         });
       }

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { UserProfileDropdown } from '@/components/user-profile-dropdown';
 import { useUser } from '@/contexts/user-context';
+import NivelLogo from '@/components/nivel-logo';
 import {
   Home,
   LayoutDashboard,
@@ -30,20 +31,6 @@ const appNavItems = [
   { to: '/reports', icon: BarChart3, label: 'Reports' },
 ];
 
-// Nivel Icon - Apple-Quality Ascending Bars
-const NivelIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 64 64"
-    className={className}
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <rect x="15" y="42" width="9" height="12" rx="1.5" fill="currentColor" opacity="0.40" />
-    <rect x="27.5" y="32" width="9" height="22" rx="1.5" fill="currentColor" opacity="0.70" />
-    <rect x="40" y="22" width="9" height="32" rx="1.5" fill="currentColor" opacity="1" />
-  </svg>
-);
-
 export default function Navigation() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -56,10 +43,7 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
               <Link to="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
-                <NivelIcon
-                  className="h-10 w-10 text-primary flex-shrink-0"
-                  data-testid="icon-logo"
-                />
+                <NivelLogo className="h-10 w-10 flex-shrink-0" data-testid="icon-logo" />
                 <span className="text-xl font-bold text-foreground ml-3">Nivel</span>
               </Link>
             </div>
@@ -67,20 +51,32 @@ export default function Navigation() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-            {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
-                  location === to
-                    ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
-                }`}
-              >
-                <Icon className="inline-block w-4 h-4 mr-2" />
-                {label}
-              </Link>
-            ))}
+            {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => {
+              // Add IDs for tour
+              const getTourId = () => {
+                if (to === '/dashboard') return 'tour-nav-dashboard';
+                if (to === '/projects') return 'tour-nav-projects';
+                if (to === '/schedule') return 'tour-nav-schedule';
+                if (to === '/reports') return 'tour-nav-reports';
+                return undefined;
+              };
+              
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  id={getTourId()}
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                    location === to
+                      ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
+                  }`}
+                >
+                  <Icon className="inline-block w-4 h-4 mr-2" />
+                  {label}
+                </Link>
+              );
+            })}
             {isLoggedIn && user ? (
               <UserProfileDropdown user={user} />
             ) : (

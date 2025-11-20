@@ -1,0 +1,154 @@
+/* Onboarding Tour Styles - Home V2 Aesthetic */
+.driver-popover.onboarding-popover {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  border-radius: 1rem;
+  box-shadow: 
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+  max-width: 400px;
+  padding: 1.5rem;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.driver-popover.onboarding-popover .driver-popover-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.025em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.driver-popover.onboarding-popover .driver-popover-description {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.driver-popover.onboarding-popover .driver-popover-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.driver-popover.onboarding-popover .driver-popover-progress-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.driver-popover.onboarding-popover .driver-popover-next-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: white;
+  border: none;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px; /* Pill shape */
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.driver-popover.onboarding-popover .driver-popover-next-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 8px -1px rgba(37, 99, 235, 0.3);
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.driver-popover.onboarding-popover .driver-popover-done-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: none;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+}
+
+.driver-popover.onboarding-popover .driver-popover-done-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 8px -1px rgba(16, 185, 129, 0.3);
+}
+
+.driver-popover.onboarding-popover .driver-popover-close-btn {
+  background: transparent;
+  color: #64748b;
+  border: none;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.driver-popover.onboarding-popover .driver-popover-close-btn:hover {
+  color: #0f172a;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* Hide the previous button */
+.driver-popover.onboarding-popover .driver-popover-prev-btn {
+  display: none !important;
+}
+
+/* Overlay styling */
+.driver-overlay {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+/* Highlighted element styling */
+.driver-active-element {
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5) !important;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .driver-popover.onboarding-popover {
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .driver-popover.onboarding-popover .driver-popover-title {
+    color: #f1f5f9;
+  }
+
+  .driver-popover.onboarding-popover .driver-popover-description {
+    color: #cbd5e1;
+  }
+
+  .driver-popover.onboarding-popover .driver-popover-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .driver-popover.onboarding-popover .driver-popover-close-btn {
+    color: #94a3b8;
+  }
+
+  .driver-popover.onboarding-popover .driver-popover-close-btn:hover {
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+

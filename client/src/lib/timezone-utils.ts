@@ -16,8 +16,14 @@ export const getCurrentUtcDate = (): Date => {
   ));
 };
 
-export const parseTaskDateToUtc = (dateString: string): Date => {
+export const parseTaskDateToUtc = (dateString: string | null | undefined): Date => {
   // Medium Priority Fix: Enhanced timezone parsing to handle edge cases
+  
+  // Handle null/undefined dates
+  if (!dateString) {
+    return new Date(); // Return current date as fallback
+  }
+  
   const parsedDate = new Date(dateString);
   
   // If the date string ends with 'Z', it's already UTC

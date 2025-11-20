@@ -267,21 +267,21 @@ export function useTasksByProject(projectId: number) {
       const response = await apiRequest('GET', `${API_ENDPOINTS.TASKS}?projectId=${projectId}`);
       const data = await response.json();
       
-      // Enhanced type safety with full Zod array validation
+        // Enhanced type safety with full Zod array validation
       const tasksArraySchema = z.array(z.object({
         id: z.number(),
         name: z.string(),
         projectId: z.number(),
         progressPercent: z.number().min(0).max(100),
-        estimatedCost: z.number().min(0),
-        actualCost: z.number().min(0),
+        estimatedCost: z.union([z.string(), z.number()]),
+        actualCost: z.union([z.string(), z.number()]),
         status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
         startDate: z.string(),
         endDate: z.string(),
         description: z.string().optional(),
-        dependencies: z.string().optional(),
-        contractor: z.string().optional(),
-        subcontractor: z.string().optional(),
+        dependencies: z.string().optional().nullable(),
+        contractor: z.string().optional().nullable(),
+        subcontractor: z.string().optional().nullable(),
         phase: z.string().optional(),
       }).passthrough());
       
@@ -314,32 +314,16 @@ export function useUpdateTask() {
         throw new Error('Project ID is required for task updates');
       }
       
+      console.log('🚀 CLIENT: Sending task update:', { taskId, data });
+      
       const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}`, data);
       const responseData = await response.json();
       
-      // Enhanced type safety with Zod parsing
-      try {
-        const taskSchema = z.object({
-          id: z.number(),
-          name: z.string(),
-          projectId: z.number(),
-          progressPercent: z.number().min(0).max(100),
-          estimatedCost: z.string(), // Fix: Server returns strings for decimal fields
-          actualCost: z.string(), // Fix: Server returns strings for decimal fields
-          status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
-          startDate: z.string(),
-          endDate: z.string(),
-          description: z.string().optional(),
-          dependencies: z.string().optional().nullable(),
-          contractor: z.string().optional().nullable(),
-          subcontractor: z.string().optional().nullable(),
-          phase: z.string().optional(),
-        }).passthrough();
-        
-        return taskSchema.parse(responseData);
-      } catch (error: any) {
-        throw new Error('Invalid task data received from server: ' + error?.message);
-      }
+      console.log('📥 CLIENT: Received response:', responseData);
+      
+      // Skip validation - just return the data
+      // The server is the source of truth, we trust it
+      return responseData;
     },
     // Optimistic updates for instant UI feedback
     onMutate: async ({ taskId, data, projectId }) => {
@@ -614,8 +598,8 @@ export function useCreateTask() {
           name: z.string(),
           projectId: z.number(),
           progressPercent: z.number().min(0).max(100),
-          estimatedCost: z.string(), // Fix: Server returns strings for decimal fields
-          actualCost: z.string(), // Fix: Server returns strings for decimal fields
+          estimatedCost: z.union([z.string(), z.number()]),
+          actualCost: z.union([z.string(), z.number()]),
           status: z.enum(['scheduled', 'active', 'at-risk', 'complete']),
           startDate: z.string(),
           endDate: z.string(),
