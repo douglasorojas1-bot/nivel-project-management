@@ -187,6 +187,7 @@ export default function HomeV2() {
 
   const demoProject: Project = {
     id: 1,
+    organizationId: 1,
     name: "Harbor Point Tower – Phase 1",
     description: "New construction of 6‑story mixed‑use building",
     location: "San Francisco, CA",

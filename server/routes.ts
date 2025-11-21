@@ -360,13 +360,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const organizationId = (user as any).organizationId || 1;
         
         // The validation middleware has already transformed dates and validated the data
-        // Inject organizationId from authenticated user
-        const projectData = {
-          ...req.body,
-          organizationId
-        };
+        const projectData = req.body;
         
-        const project = await storage.createProject(projectData);
+        const project = await storage.createProject(projectData, organizationId);
         
         // Audit log the project creation
         await AuditService.logAction({
@@ -576,13 +572,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         const user = getCurrentUser(req);
         
-        // Inject ownerId from authenticated user
-        const changeOrderData = {
-          ...parsed.data,
-          ownerId: user.id, // Save user ID as change order owner
-        };
+        // Pass ownerId as separate parameter (backend-injected field)
+        const changeOrderData = parsed.data;
         
-        const changeOrder = await storage.createChangeOrder(changeOrderData);
+        const changeOrder = await storage.createChangeOrder(changeOrderData, user.id);
         const changeOrderSummary = {
           title: changeOrder.title,
           amount: changeOrder.amount,
@@ -2611,7 +2604,10 @@ Format your response as a clear, professional summary suitable for executive rev
       }
       
       const userData = validationResult.data;
-      const user = await storage.createUser(userData);
+      // Get organizationId from authenticated user or default to 1
+      const currentUser = getCurrentUser(req);
+      const organizationId = (currentUser as any).organizationId || 1;
+      const user = await storage.createUser(userData, organizationId);
       res.status(201).json(user);
     } catch (error) {
       console.error("Failed to create user:", error);

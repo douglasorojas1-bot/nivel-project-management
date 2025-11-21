@@ -541,6 +541,7 @@ export type InsertProjectInput = {
 };
 
 // Type for the output data (after transformation)
+export type Organization = typeof organizations.$inferSelect;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;

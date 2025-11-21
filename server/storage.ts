@@ -8,7 +8,7 @@ export interface IStorage {
   // Projects
   getProject(id: number): Promise<Project | undefined>;
   getAllProjects(): Promise<Project[]>;
-  createProject(project: InsertProject): Promise<Project>;
+  createProject(project: InsertProject, organizationId: number): Promise<Project>;
   updateProject(id: number, project: Partial<InsertProject>): Promise<Project | undefined>;
 
   // Tasks
@@ -29,13 +29,13 @@ export interface IStorage {
   // Change Orders
   getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
   getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]>;
-  createChangeOrder(changeOrder: InsertChangeOrder): Promise<ChangeOrder>;
+  createChangeOrder(changeOrder: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder>;
   updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined>;
   deleteChangeOrder(id: number): Promise<boolean>;
 
   // NEW: Users Management
   getAllUsers(): Promise<User[]>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: InsertUser, organizationId: number): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
   deleteUser(id: number): Promise<void>;
   getUserByEmail(email: string): Promise<User | undefined>;
@@ -83,7 +83,7 @@ export interface IStorage {
   getAuditLogs(entityType?: string, entityId?: string): Promise<AuditLog[]>;
 
   // Budget Logs
-  createBudgetLog(log: InsertBudgetLog): Promise<BudgetLog>;
+  createBudgetLog(log: InsertBudgetLog, changedById?: number): Promise<BudgetLog>;
   getBudgetLogs(taskId: number): Promise<BudgetLog[]>;
   updateTaskBudget(taskId: number, newAmount: string, reason: string, changedById?: number, userId?: number): Promise<{ task: Task; log: BudgetLog }>;
 }
@@ -454,12 +454,13 @@ export class MemStorage implements IStorage {
     return Array.from(this.projects.values());
   }
 
-  async createProject(insertProject: InsertProject): Promise<Project> {
+  async createProject(insertProject: InsertProject, organizationId: number): Promise<Project> {
     return this.withLock('project-creation', async () => {
       const id = this.currentProjectId++;
       const project: Project = {
         ...insertProject,
         id,
+        organizationId,
         createdAt: new Date(),
       };
       this.projects.set(id, project);
@@ -527,6 +528,7 @@ export class MemStorage implements IStorage {
       const task: Task = {
         ...insertTask,
         id,
+        description: insertTask.description || "",
         createdAt: new Date(),
         baselineStartDate: null,
         baselineEndDate: null,
@@ -639,8 +641,7 @@ export class MemStorage implements IStorage {
         newAmount: nextAmount,
         changeAmount,
         reason: context?.estimatedCostReason || "Manual update via task edit",
-        changedById: undefined, // Should be actual user ID when available
-      });
+      }, userId);
 
       await this.createAuditLog({
         entityType: 'Task',
@@ -673,8 +674,7 @@ export class MemStorage implements IStorage {
         reason:
           context?.actualCostReason ||
           `Actual cost updated from $${parseFloat(previousActual).toFixed(2)} to $${parseFloat(nextActual).toFixed(2)}`,
-        changedById: undefined, // Should be actual user ID when available
-      });
+      }, userId);
       
       await this.createAuditLog({
         entityType: 'Task',
@@ -796,7 +796,7 @@ export class MemStorage implements IStorage {
     ) as any[];
   }
 
-  async createChangeOrder(changeOrderData: InsertChangeOrder): Promise<ChangeOrder> {
+  async createChangeOrder(changeOrderData: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder> {
     const changeOrder: ChangeOrder = {
       id: this.currentChangeOrderId++,
       projectId: changeOrderData.projectId,
@@ -809,9 +809,9 @@ export class MemStorage implements IStorage {
       submittedDate: changeOrderData.submittedDate ?? new Date(),
       decisionDate: changeOrderData.decisionDate ?? null,
       requestedBy: changeOrderData.requestedBy ?? null,
-      ownerId: changeOrderData.ownerId ?? null,
-      approvedById: changeOrderData.approvedById ?? null,
-      approvalDate: changeOrderData.approvalDate ?? null,
+      ownerId: ownerId ?? null,
+      approvedById: null,
+      approvalDate: null,
       riskLevel: changeOrderData.riskLevel ?? "medium",
       scheduleImpactDays: changeOrderData.scheduleImpactDays ?? 0,
       description: changeOrderData.description ?? null,
@@ -846,9 +846,9 @@ export class MemStorage implements IStorage {
       submittedDate: changeOrderData.submittedDate ?? existingOrder.submittedDate,
       decisionDate: changeOrderData.decisionDate ?? existingOrder.decisionDate,
       requestedBy: changeOrderData.requestedBy !== undefined ? changeOrderData.requestedBy : existingOrder.requestedBy,
-      ownerId: changeOrderData.ownerId !== undefined ? changeOrderData.ownerId : existingOrder.ownerId,
-      approvedById: changeOrderData.approvedById !== undefined ? changeOrderData.approvedById : existingOrder.approvedById,
-      approvalDate: changeOrderData.approvalDate !== undefined ? changeOrderData.approvalDate : existingOrder.approvalDate,
+      ownerId: existingOrder.ownerId,
+      approvedById: userId ?? existingOrder.approvedById,
+      approvalDate: changeOrderData.status === 'approved' ? new Date() : existingOrder.approvalDate,
       riskLevel: changeOrderData.riskLevel ?? existingOrder.riskLevel,
       scheduleImpactDays: changeOrderData.scheduleImpactDays ?? existingOrder.scheduleImpactDays,
       description: changeOrderData.description !== undefined ? changeOrderData.description : existingOrder.description,
@@ -932,10 +932,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values());
   }
 
-  async createUser(userData: InsertUser): Promise<User> {
+  async createUser(userData: InsertUser, organizationId: number): Promise<User> {
     const user: User = {
       id: this.currentUserId++,
-      organizationId: userData.organizationId, // Required FK
+      organizationId,
       name: userData.name,
       email: userData.email,
       status: userData.status || "active",
@@ -1633,7 +1633,7 @@ export class MemStorage implements IStorage {
   }
 
   // Budget Logs
-  async createBudgetLog(logData: InsertBudgetLog): Promise<BudgetLog> {
+  async createBudgetLog(logData: InsertBudgetLog, changedById?: number): Promise<BudgetLog> {
     const log: BudgetLog = {
       id: this.currentBudgetLogId++,
       taskId: logData.taskId,
@@ -1641,7 +1641,7 @@ export class MemStorage implements IStorage {
       newAmount: logData.newAmount,
       changeAmount: logData.changeAmount,
       reason: logData.reason || null,
-      changedById: logData.changedById || null,
+      changedById: changedById || null,
       createdAt: new Date(),
     };
     this.budgetLogs.set(log.id, log);
@@ -1688,8 +1688,7 @@ export class MemStorage implements IStorage {
       newAmount,
       changeAmount,
       reason,
-      changedById,
-    });
+    }, changedById);
 
     await this.createAuditLog({
       entityType: 'Task',
@@ -1710,6 +1709,7 @@ export class MemStorage implements IStorage {
 
 export class DatabaseStorage implements IStorage {
   private initialized = false;
+  public baselines: any[] = [];
 
   /**
    * Initialize the database with default organization and seed data
@@ -1866,7 +1866,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
-    const [task] = await db.insert(tasks).values(insertTask).returning();
+    const [task] = await db.insert(tasks).values({
+      ...insertTask,
+      description: insertTask.description || "",
+    }).returning();
     
     // Fetch with user hydration
     const hydratedTask = await this.getTask(task.id);
@@ -1930,8 +1933,11 @@ export class DatabaseStorage implements IStorage {
     return result as any[];
   }
 
-  async createChangeOrder(changeOrderData: InsertChangeOrder): Promise<ChangeOrder> {
-    const [changeOrder] = await db.insert(changeOrders).values(changeOrderData).returning();
+  async createChangeOrder(changeOrderData: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder> {
+    const [changeOrder] = await db.insert(changeOrders).values({
+      ...changeOrderData,
+      ownerId: ownerId || null,
+    }).returning();
     
     // Fetch with user hydration
     const hydratedChangeOrder = await this.getChangeOrder(changeOrder.id);
@@ -1973,8 +1979,11 @@ export class DatabaseStorage implements IStorage {
     return result as any[];
   }
 
-  async createBudgetLog(logData: InsertBudgetLog): Promise<BudgetLog> {
-    const [log] = await db.insert(budgetLogs).values(logData).returning();
+  async createBudgetLog(logData: InsertBudgetLog, changedById?: number): Promise<BudgetLog> {
+    const [log] = await db.insert(budgetLogs).values({
+      ...logData,
+      changedById: changedById || null,
+    }).returning();
     
     // Fetch with user hydration
     const hydrated = await db.query.budgetLogs.findFirst({
@@ -2000,9 +2009,12 @@ export class DatabaseStorage implements IStorage {
     return db.query.projects.findMany();
   }
 
-  async createProject(insertProject: InsertProject): Promise<Project> {
+  async createProject(insertProject: InsertProject, organizationId: number): Promise<Project> {
     try {
-      const [project] = await db.insert(projects).values(insertProject).returning();
+      const [project] = await db.insert(projects).values({
+        ...insertProject,
+        organizationId,
+      }).returning();
       return project;
     } catch (error: any) {
       // Check if it's a foreign key constraint error
@@ -2011,11 +2023,11 @@ export class DatabaseStorage implements IStorage {
         
         // Check if organization exists
         const orgExists = await db.query.organizations.findFirst({
-          where: eq(organizations.id, insertProject.organizationId),
+          where: eq(organizations.id, organizationId),
         });
         
         if (!orgExists) {
-          throw new Error(`Organization with ID ${insertProject.organizationId} does not exist. Please ensure the organization is created first.`);
+          throw new Error(`Organization with ID ${organizationId} does not exist. Please ensure the organization is created first.`);
         }
         
         // Re-throw with more context
@@ -2080,8 +2092,11 @@ export class DatabaseStorage implements IStorage {
     return db.query.users.findMany();
   }
 
-  async createUser(userData: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(userData).returning();
+  async createUser(userData: InsertUser, organizationId: number): Promise<User> {
+    const [user] = await db.insert(users).values({
+      ...userData,
+      organizationId,
+    }).returning();
     return user;
   }
 
@@ -2335,8 +2350,7 @@ export class DatabaseStorage implements IStorage {
       newAmount,
       changeAmount,
       reason,
-      changedById,
-    });
+    }, changedById);
 
     const updatedTask = await this.getTask(taskId);
     return { task: updatedTask!, log };
