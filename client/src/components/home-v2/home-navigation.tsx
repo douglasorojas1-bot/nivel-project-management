@@ -9,29 +9,27 @@ export default function HomeNavigation() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
           <div className="flex items-center gap-10">
-            <Link href="/">
-              <a className="flex items-center gap-3 group">
-                <div className="group-hover:scale-105 transition-transform duration-300">
-                  <NivelLogo className="h-8 w-8" />
-                </div>
-                <span className="font-heading text-2xl font-bold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">Nivel</span>
-              </a>
+            <Link href="/" className="flex items-center gap-3 group" data-testid="link-home">
+              <div className="group-hover:scale-105 transition-transform duration-300">
+                <NivelLogo className="h-8 w-8" />
+              </div>
+              <span className="font-heading text-2xl font-bold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">Nivel</span>
             </Link>
             
             {/* Removed Dashboard, Projects, Reports links */}
           </div>
 
           <div className="flex items-center gap-4">
-            <Link href="/login">
-              <Button variant="ghost" size="sm" className="text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium">
+            <Button variant="ghost" size="sm" className="text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium" asChild data-testid="button-signin">
+              <Link href="/login" data-testid="link-login">
                 Sign In
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm" className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5">
+              </Link>
+            </Button>
+            <Button size="sm" className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5" asChild data-testid="button-get-started">
+              <Link href="/register" data-testid="link-register">
                 Get Started <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

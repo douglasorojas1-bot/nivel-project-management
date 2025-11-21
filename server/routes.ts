@@ -3205,7 +3205,7 @@ Format your response as a clear, professional summary suitable for executive rev
           taskId,
           newAmount.toString(),
           reason || "Manual update",
-          user.name,
+          user.id,
           user.id,
         );
 

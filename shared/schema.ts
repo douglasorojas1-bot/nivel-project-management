@@ -244,9 +244,10 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   updatedAt: true,
 }).extend({
   progressPercent: z.coerce.number().int().min(0).max(100),
-  actualCost: z.union([z.string(), z.number()]).pipe(
-     z.string().transform(val => val || "0")
-  ),
+  actualCost: z.union([z.string(), z.number()]).transform(val => {
+    if (typeof val === "number") return val.toString();
+    return val === "" ? "0" : (val || "0");
+  }),
   notes: z.string().optional(),
 });
 
@@ -455,7 +456,7 @@ export const auditLog = pgTable("audit_log", {
   oldValue: text("old_value"), // JSON string of previous state
   newValue: text("new_value"), // JSON string of new state
 }, (table) => ({
-  validEntityType: check("valid_entity_type", sql`${table.entityType} IN ('Task', 'Project', 'User', 'Role')`),
+  validEntityType: check("valid_entity_type", sql`${table.entityType} IN ('Task', 'Project', 'User', 'Role', 'ChangeOrder')`),
 }));
 
 // NEW: Schema validation for dynamic entities
