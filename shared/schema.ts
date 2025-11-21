@@ -216,12 +216,14 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   baselineEndDate: z.preprocess(coerceDate, z.date().optional().nullable()),
 
   // Coerce Money/Numbers (Handle "5000" -> "5000" string for Decimal)
-  estimatedCost: z.union([z.string(), z.number()]).pipe(
-    z.string().transform(val => val === "" ? "0" : val)
-  ),
-  actualCost: z.union([z.string(), z.number()]).pipe(
-    z.string().transform(val => val === "" ? "0" : val)
-  ),
+  estimatedCost: z.union([z.string(), z.number()]).transform(val => {
+    if (typeof val === "number") return val.toString();
+    return val === "" ? "0" : val;
+  }),
+  actualCost: z.union([z.string(), z.number()]).transform(val => {
+    if (typeof val === "number") return val.toString();
+    return val === "" ? "0" : val;
+  }),
 
   // Coerce Progress (Handle "50" string -> 50 number)
   progressPercent: z.coerce.number().int().min(0).max(100).default(0),

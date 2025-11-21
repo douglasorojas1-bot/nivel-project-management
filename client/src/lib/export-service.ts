@@ -911,7 +911,16 @@ class ExportService {
     tempContainer.style.opacity = '0';
     tempContainer.style.left = '-10000px';
     tempContainer.style.top = '-10000px';
-    tempContainer.innerHTML = params.rawSvgMarkup;
+    
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(params.rawSvgMarkup, 'image/svg+xml');
+    const svgElement = doc.documentElement;
+    
+    if (svgElement.nodeName.toLowerCase() !== 'svg') {
+      throw new Error('Invalid SVG markup: root element is not an SVG');
+    }
+    
+    tempContainer.appendChild(svgElement);
     document.body.appendChild(tempContainer);
 
     try {
